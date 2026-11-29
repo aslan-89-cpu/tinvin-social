@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#0b1020">
+<meta name="theme-color" content="#0b0b0d">
 <title>TinVin Social</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Cormorant+Garamond:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#0b1020;--card:#151c30;--line:#263049;--fg:#e8ecf5;--mut:#8f9ab3;--ac:#38bdf8;--up:#22c55e;--dn:#ef4444}
 *{box-sizing:border-box}body{margin:0;background:transparent;color:var(--fg);font-family:Arial,sans-serif;padding-bottom:70px}
@@ -144,10 +144,76 @@ nav .orb{border:2px solid rgba(195,215,255,.55);background:radial-gradient(circl
 .rmr.on{border-color:#22d3ee;box-shadow:0 0 14px rgba(34,211,238,.6)}
 .rmc{position:relative;z-index:2;max-height:32%;overflow-y:auto;padding:6px 14px;font-size:14px;text-shadow:0 1px 4px #000;margin-top:auto}
 .rmf{position:relative;z-index:2;padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
+/* THEME v3 - black & gold / ivory & gold */
+:root,html[data-theme="dark"]{--bg:#0b0b0d;--card:#131211;--line:rgba(212,175,55,.36);--fg:#f4efe3;--mut:#a39a86;--ac:#d9ad34;--gline:rgba(212,175,55,.5);--glow:rgba(212,175,55,.26);--surf:#171512;--navbg:rgba(16,15,12,.94);--input:#0f0e0c;--sheetbg:#15130f;--bub:#211f1a;--overlay:rgba(0,0,0,.72);--stripe:rgba(212,175,55,.14)}
+html[data-theme="light"]{--bg:#fbf8f1;--card:#ffffff;--line:rgba(184,140,30,.42);--fg:#1c1810;--mut:#8b7f66;--ac:#b8860b;--gline:rgba(184,140,30,.55);--glow:rgba(212,175,55,.32);--surf:#fffdf7;--navbg:rgba(255,253,247,.95);--input:#fbf7ea;--sheetbg:#fffdf7;--bub:#f3ecd9;--overlay:rgba(20,16,6,.55);--stripe:rgba(184,140,30,.14)}
+html{background:var(--bg)}
+body{background:transparent;color:var(--fg);padding-bottom:100px}
+body::before{background:radial-gradient(700px 420px at 50% -12%,var(--glow),transparent 72%),var(--bg)}
+body::after{display:none}
+.hdr{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--navbg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.hdr .logo{flex:1;text-align:center;font-family:'Cormorant Garamond','Playfair Display',Georgia,serif;font-weight:700;font-size:31px;line-height:1.1;letter-spacing:.02em;background:linear-gradient(135deg,#f7e08f,#d9ad34 50%,#a8791a);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
+.hdr .ic{color:var(--ac);display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border:1px solid var(--line);border-radius:13px;background:var(--surf)}
+.card,.glass{background:var(--card);border:1px solid var(--line);border-radius:22px;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:0 10px 28px -14px var(--glow)}
+.glass h4{color:var(--mut)}
+input,textarea{background:var(--input);border:1px solid var(--line);color:var(--fg)}
+input:focus,textarea:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
+.btn,.sheet .btn{background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);color:#1a1405;border:0;box-shadow:0 8px 18px -8px var(--glow);font-weight:700}
+.ghost{background:transparent;color:var(--fg);border:1px solid var(--gline);box-shadow:none}
+.ic{color:var(--fg)}
+.err{color:#d64538}
+.cm{border-top:1px solid var(--line)}
+nav{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding-bottom:0;background:var(--navbg);border:1px solid var(--line);border-radius:30px;box-shadow:0 12px 30px -12px var(--glow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 2px 8px;font-size:11px;font-weight:600;color:var(--mut)}
+nav button svg{width:22px;height:22px}
+nav .on{color:var(--ac);text-shadow:none}
+nav .orb{flex:0 0 60px;height:60px;margin-top:-26px;border-radius:50%;background:linear-gradient(135deg,#f9e79a,#d9ad34 55%,#a8791a);color:#1a1405;border:3px solid var(--bg);box-shadow:0 10px 22px -6px var(--glow);font-size:36px;font-weight:300;line-height:1;padding:0;display:flex;align-items:center;justify-content:center}
+.sheet{background:var(--overlay)}
+.sheet>div{background:var(--sheetbg);border:1px solid var(--line);color:var(--fg)}
+.sheet button{color:var(--fg);border-bottom:1px solid var(--line)}
+.sheet .d{color:#d64538}
+.toast{background:var(--sheetbg);color:var(--fg);border:1px solid var(--gline)}
+.srow{color:var(--fg);border-bottom:1px solid var(--line)}
+.si{color:var(--ac)}.ch{color:var(--mut)}
+.srow.d,.srow.d .si{color:#d64538}
+.pill{background:var(--stripe);color:var(--ac)}
+.avw,.ava,.ava2,.camb{background:linear-gradient(135deg,#f6dd8a,#c9962a);color:#1a1405}
+.camb{border-color:var(--bg)}
+.str{gap:10px;padding:2px 2px 8px}
+.sc{width:58px;font-size:10px;color:var(--mut)}
+.sr{width:54px;height:54px;padding:2px;background:linear-gradient(135deg,#f6dd8a,#c9962a 60%,#a8791a);box-shadow:0 0 10px var(--glow)}
+.sr>div{background:var(--card);color:var(--fg)}
+.sr .avw{border:2px solid var(--bg);font-size:18px!important}
+.sr.add{background:linear-gradient(135deg,#f9e79a,#d9ad34 55%,#a8791a)}
+.sr.add>div{background:transparent;color:#1a1405;font-size:28px;font-weight:300}
+.ftabs button{color:var(--mut)}
+.ftabs .on{color:var(--fg);border-color:var(--ac)}
+.post{padding:12px}
+.post img{border-radius:18px;max-height:78vh;object-fit:cover;margin:10px 0}
+.post p{font-size:16px}
+.act{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:46px;height:42px;padding:0 12px;border-radius:14px;border:1px solid var(--gline);background:var(--surf);color:var(--ac);font-size:13px;font-weight:600}
+.bub.me{background:linear-gradient(135deg,#f6dd8a,#d9ad34);color:#1a1405}
+.bub.th{background:var(--bub);color:var(--fg)}
+.cbar{background:var(--navbg)}
+.cpill{background:var(--surf);border:1px solid var(--gline)}
+.cpill .ic,.cs{color:var(--ac)!important}
+.tsep,.seen{color:var(--mut)}
+.lvc{background:var(--card);border:1px solid var(--line)}
+.lvb.rm{background:var(--ac);color:#1a1405}
+.cl,.crop,.rmv{background:radial-gradient(600px 400px at 50% 0,var(--glow),transparent 70%),var(--bg);color:var(--fg)}
+.rmv.live{background:#000;color:#fff;--fg:#fff;--mut:#d8d2c0}
+.rmh{background:linear-gradient(var(--overlay),transparent)}
+.rmr.on{border-color:var(--ac);box-shadow:0 0 14px var(--glow)}
+.rmc{text-shadow:none}
+.rmv.live .rmc{text-shadow:0 1px 4px #000}
+.cb{background:var(--surf);border:1px solid var(--gline);color:var(--fg)}
+.cb.ok{background:#2e9e5b;border-color:#2e9e5b;color:#fff}
+.cb.no{background:#d64538;border-color:#d64538;color:#fff}
+.crop canvas{box-shadow:0 0 0 3px var(--ac),0 0 40px var(--glow)}
 </style>
 </head>
 <body>
-<header class="row"><div>TinVin <span>Social</span></div><span class="sp"></span><button class="ic hidden" id="gear" aria-label="Settings" style="font-size:22px">&#9881;</button></header>
+<header class="hdr"><button class="ic hidden" id="gear" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="logo">TinVin</div><button class="ic hidden" id="srch" aria-label="Search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button></header>
 <div class="wrap">
 
 <div id="auth" class="card hidden">
@@ -165,16 +231,24 @@ nav .orb{border:2px solid rgba(195,215,255,.55);background:radial-gradient(circl
 </div>
 
 <nav id="nav" class="hidden">
-  <button data-v="home" class="on"><span>Home</span></button>
-  <button data-v="search"><span>Search</span></button>
+  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg><span>Home</span></button>
+  <button data-v="rooms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="3" width="12" height="14" rx="3"/><path d="M4 8v10a3 3 0 0 0 3 3h8"/></svg><span>Rooms</span></button>
   <button data-v="create" class="orb" aria-label="Create">+</button>
-  <button data-v="chats"><span>Chats</span><i id="cb" class="bd hidden"></i></button>
-  <button data-v="me"><span>Profile</span></button>
+  <button data-v="chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Messages</span><i id="cb" class="bd hidden"></i></button>
+  <button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Profile</span></button>
 </nav>
 <div id="sheet" class="sheet hidden"></div>
 
 <script>
 "use strict";
+function themePref(){try{return localStorage.getItem("tvs_theme")||"auto"}catch{return "auto"}}
+function applyTheme(){
+  const p=themePref(),dark=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme=dark?"dark":"light";
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?"#0b0b0d":"#fbf8f1";
+}
+applyTheme();
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch{}
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
 let token=localStorage.getItem("tvs_token")||"",me=null,mode="login",tab=0;
 const $=id=>document.getElementById(id);
@@ -246,8 +320,8 @@ async function shareIt(text,url){
 
 /* AVATARS, ICONS, IMAGES */
 const av=(name,key,sz=40,extra="")=>`<span class="avw" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${key}" alt="" loading="lazy">`:esc((name||"?")[0].toUpperCase())}</span>`;
-const IC2={phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',video:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',back:'<path d="M15 5l-7 7 7 7"/>'};
-const ic2=(n,sz=22)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC2[n]}</svg>`;
+const IC2={phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',video:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',back:'<path d="M15 5l-7 7 7 7"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',share:'<path d="M14 4l7 7-7 7M21 11H9a5 5 0 0 0-5 5v3"/>'};
+const ic2=(n,sz=22,f="none")=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="${f}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC2[n]}</svg>`;
 function shrink(file,max=1280){
   return new Promise(res=>{
     const u=URL.createObjectURL(file),im=new Image();
@@ -350,11 +424,11 @@ function resetMode(t){resetTok=t;mode="reset";$("aT").textContent="Set new passw
 function logout(silent){
   if(!silent&&token)api("/api/logout",{method:"POST"}).catch(()=>{});
   token="";me=null;localStorage.removeItem("tvs_token");
-  $("auth").classList.remove("hidden");$("app").classList.add("hidden");$("nav").classList.add("hidden");$("gear").classList.add("hidden");clearInterval(unT);clearInterval(chatT);clearInterval(sigT);if(call)endCall(false);if(rm)leaveRoom(false);
+  $("auth").classList.remove("hidden");$("app").classList.add("hidden");$("nav").classList.add("hidden");$("gear").classList.add("hidden");$("srch").classList.add("hidden");clearInterval(unT);clearInterval(chatT);clearInterval(sigT);if(call)endCall(false);if(rm)leaveRoom(false);
 }
 async function start(){
   try{me=(await api("/api/me")).user}catch{return logout(true)}
-  $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("nav").classList.remove("hidden");$("gear").classList.remove("hidden");
+  $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("nav").classList.remove("hidden");$("gear").classList.remove("hidden");$("srch").classList.remove("hidden");
   {const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];dl?go("user",dl):go("home")}pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000);sigLast=0;clearInterval(sigT);sigT=setInterval(pollSignals,2000);
 }
 
@@ -365,6 +439,7 @@ function go(v,arg){
   if(v==="create")return create();
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
   if(v==="chats")return chats();
+  if(v==="rooms")return roomsPage();
   if(v==="home")return home();
   if(v==="search")return search();
   if(v==="me")return profile(me.username);
@@ -375,9 +450,9 @@ function go(v,arg){
 /* POST CARD */
 function card(p,refresh){
   const d=document.createElement("div");d.className="card post";
-  d.innerHTML=`<div class="row"><span class="u">${av(p.username,p.av,38)}</span><b class="u">${nm(p.username,p.verified)}</b><span class="mut">${ago(p.created_at)}</span><span class="sp"></span><button class="ic" data-m aria-label="More">&#8943;</button></div>
+  d.innerHTML=`<div class="row"><span class="u">${av(p.username,p.av,46)}</span><div style="min-width:0"><b class="u">${nm(p.username,p.verified)}</b><div class="mut" style="font-size:12px">${ago(p.created_at)}</div></div><span class="sp"></span><button class="ic" data-m aria-label="More">&#8943;</button></div>
   ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key?`<img loading="lazy" src="${API}/img/${p.image_key}" alt="">`:""}
-  <div class="row"><button class="ic" data-l>${p.liked?"&#9829;":"&#9825;"} ${p.likes}</button><button class="ic" data-c>Comments ${p.comments}</button><button class="ic" data-s>Share</button></div>
+  <div class="row" style="gap:10px"><button class="act" data-l aria-label="Like">${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes}</button><button class="act" data-c aria-label="Comments">${ic2("chat",20)}${p.comments}</button><button class="act" data-s aria-label="Share">${ic2("share",20)}</button></div>
   <div class="cm hidden"></div>`;
   d.querySelectorAll(".u").forEach(x=>x.onclick=()=>go("user",p.username));
   d.querySelector("[data-l]").onclick=async()=>{await post("/api/like/"+p.id);refresh()};
@@ -477,7 +552,7 @@ function search(){
 
 /* STORIES / CHATS */
 let chatT=null,unT=null;
-$("gear").onclick=()=>go("settings");
+$("gear").onclick=()=>go("settings");$("srch").onclick=()=>go("search");
 async function pollUnread(){
   try{const n=(await api("/api/unread")).n,b=$("cb");b.textContent=n>9?"9+":n;b.classList.toggle("hidden",!n)}catch{}
 }
@@ -827,6 +902,20 @@ async function loadRooms(){
     });
   }catch{}
 }
+async function roomsPage(){
+  $("view").innerHTML=`<div class="card"><h3 style="margin:0 0 10px">Rooms &amp; Live</h3><div class="row pbtns"><button class="btn sp" id="rsV">Voice room</button><button class="btn ghost sp" id="rsL">Go live</button></div></div><div id="rsl" class="mut">Loading...</div>`;
+  $("rsV").onclick=()=>newRoom("room");$("rsL").onclick=()=>newRoom("live");
+  try{
+    const l=(await api("/api/rooms")).rooms,box=$("rsl");
+    if(!l.length){box.textContent="Nothing live right now. Start a voice room or go live!";return}
+    box.innerHTML="";
+    l.forEach(r=>{
+      const c=document.createElement("div");c.className="card row";c.style.cssText="padding:12px;margin-bottom:10px;cursor:pointer;gap:12px";
+      c.innerHTML=`${av(r.username,r.av,46)}<div style="min-width:0;flex:1"><span class="lvb ${r.kind==="live"?"":"rm"}">${r.kind==="live"?"LIVE":"ROOM"}</span><div style="font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title)}</div><div class="mut" style="font-size:12px">${nm(r.username,r.verified)} &middot; ${r.n} here</div></div>`;
+      c.onclick=()=>openRoom(r.id);box.appendChild(c);
+    });
+  }catch(e){$("rsl").textContent=e.message}
+}
 function newRoom(kind){
   const live=kind==="live",s=$("sheet");s.classList.remove("hidden");
   s.innerHTML=`<div><b>${live?"Go live":"Start a voice room"}</b><input id="nrT" maxlength="60" placeholder="Title" style="margin-top:8px"><p class="mut" style="font-size:12px;margin:2px 0 6px">${live?"Your camera and microphone are shared with everyone watching.":"Anyone can listen. Tap Speak to talk (up to 8 speakers)."}</p><div class="err" id="nrM"></div><button class="btn" id="nrS">${live?"Start live":"Start room"}</button><button id="nrX">Cancel</button></div>`;
@@ -880,7 +969,7 @@ async function roomPublish(withVideo){
 }
 function roomBuild(){
   const R=rm;let o=$("rmv");if(o)return o;
-  o=document.createElement("div");o.id="rmv";o.className="rmv";
+  o=document.createElement("div");o.id="rmv";o.className="rmv"+(R.kind==="live"?" live":"");
   o.innerHTML=`<video id="rmV" class="rv hidden" autoplay playsinline></video>
     <div class="rmh"><span class="lvb ${R.kind==="live"?"":"rm"}">${R.kind==="live"?"LIVE":"ROOM"}</span><b id="rmT" style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></b><span class="mut" id="rmN"></span><button class="ic" id="rmX" style="font-size:22px" aria-label="Leave">&#10005;</button></div>
     <div id="rmP" class="rmp${R.kind==="live"?" hidden":""}"></div>
@@ -1013,14 +1102,16 @@ fr:["Discussions","Accueil","Rechercher","Profil","Paramètres","Compte","Sécur
 es:["Chats","Inicio","Buscar","Perfil","Ajustes","Cuenta","Seguridad","Acerca de","Cambiar nombre","Cambiar correo","Cambiar contraseña","Idioma","Autenticación en dos pasos","Cerrar sesión en todos los dispositivos","Cuentas bloqueadas","Política de privacidad","Términos y normas de la comunidad","Cerrar sesión","Eliminar cuenta","Guardar","Pronto","Contraseña actual","Nueva contraseña (8+ caracteres)","Nuevo correo","Contraseña","Desbloquear","No hay cuentas bloqueadas."]
 };
 for(const k in ADD)I[k]=Object.fromEntries(KEYS.map((key,i)=>[key,ADD[k][i]]));
+const EXTRA={ckb:["ژوورەکان","نامەکان","ڕووکار"],ar:["الغرف","الرسائل","المظهر"],kmr:["Ode","Peyam","Dîmen"],fa:["اتاق‌ها","پیام‌ها","نمای برنامه"],tr:["Odalar","Mesajlar","Tema"],de:["Räume","Nachrichten","Design"],fr:["Salons","Messages","Thème"],es:["Salas","Mensajes","Tema"]};
+Object.entries(EXTRA).forEach(([l,v])=>{I[l].Rooms=v[0];I[l].Messages=v[1];I[l].Theme=v[2]});
 const T=k=>(I[lang]&&I[lang][k])||k;
 function applyLang(){
-  const n={home:"Home",search:"Search",chats:"Chats",me:"Profile"};
+  const n={home:"Home",rooms:"Rooms",chats:"Messages",me:"Profile"};
   document.querySelectorAll("nav button").forEach(b=>{const sp=b.querySelector("span");if(sp)sp.textContent=T(n[b.dataset.v])});
 }
 
 /* SETTINGS */
-const IC={user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',devices:'<rect x="3" y="4" width="14" height="10" rx="2"/><path d="M8 18h4M7 21h6"/>',block:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>'};
+const IC={user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',devices:'<rect x="3" y="4" width="14" height="10" rx="2"/><path d="M8 18h4M7 21h6"/>',block:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
 const ico=n=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 const R=(id,ic,label,extra="",cls="")=>`<button class="srow ${cls}" id="${id}"><span class="si">${ico(ic)}</span><span class="sl">${T(label)}</span>${extra}<span class="ch">&rsaquo;</span></button>`;
 const LK=(href,label)=>`<a class="srow" href="${href}" style="text-decoration:none"><span class="si">${ico("doc")}</span><span class="sl">${T(label)}</span><span class="ch">&rsaquo;</span></a>`;
@@ -1035,6 +1126,8 @@ function settings(){
     <div id="pE" class="spanel hidden"><input id="eN" type="email" placeholder="${T("New email")}" autocomplete="email"><input id="eP" type="password" placeholder="${T("Password")}" autocomplete="current-password"><button class="btn" id="eS">${T("Save")}</button><div class="err" id="eM"></div></div>
     ${R("sP","lock","Change password")}
     <div id="pf" class="spanel hidden"><input id="pC" type="password" placeholder="${T("Current password")}" autocomplete="current-password"><input id="pN" type="password" placeholder="${T("New password (8+ characters)")}" autocomplete="new-password"><button class="btn" id="pS">${T("Save")}</button><div class="err" id="pM2"></div></div>
+    ${R("sT","sun","Theme")}
+    <div id="pTh" class="spanel hidden">${["auto","light","dark"].map(k=>`<button class="btn ${themePref()===k?"":"ghost"}" data-th="${k}" style="margin:3px">${{auto:"Auto",light:"Light",dark:"Dark"}[k]}</button>`).join("")}</div>
     ${R("sL","globe","Language")}
     <div id="pL" class="spanel hidden">${Object.entries(LANGS).map(([k,v])=>`<button class="btn ${k===lang?"":"ghost"}" data-lg="${k}" style="margin:3px">${v}</button>`).join("")}</div>
   </div>
@@ -1047,7 +1140,8 @@ function settings(){
   <div class="glass"><h4>${T("About")}</h4>${LK("privacy.html","Privacy policy")}${LK("terms.html","Terms and community rules")}</div>
   <div class="glass">${R("lo","out","Logout")}${R("del","trash","Delete account","","d")}</div></div>`;
   const tg=(b,p)=>{$(b).onclick=()=>$(p).classList.toggle("hidden")};
-  tg("sE","pE");tg("sP","pf");tg("sL","pL");
+  tg("sE","pE");tg("sP","pf");tg("sL","pL");tg("sT","pTh");
+  document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("tvs_theme",b.dataset.th)}catch{}applyTheme();settings()});
   $("sN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _)",me.username);if(n===null||n.trim()===me.username)return;try{await post("/api/me",{username:n});me.username=n.trim();settings()}catch(e){alert(e.message)}};
   $("eS").onclick=async()=>{const m=$("eM");m.style.color="";m.textContent="";try{const r=await post("/api/email",{email:$("eN").value,password:$("eP").value});me.email=r.email;settings()}catch(e){m.textContent=e.message}};
   $("pS").onclick=async()=>{const m=$("pM2");m.style.color="";m.textContent="";try{await post("/api/password",{current:$("pC").value,password:$("pN").value});m.style.color="#22c55e";m.textContent="OK";$("pC").value="";$("pN").value=""}catch(e){m.textContent=e.message}};
