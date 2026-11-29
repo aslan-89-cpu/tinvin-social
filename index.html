@@ -201,15 +201,17 @@ nav .orb{flex:0 0 60px;height:60px;margin-top:-26px;border-radius:50%;background
 .lvc{background:var(--card);border:1px solid var(--line)}
 .lvb.rm{background:var(--ac);color:#1a1405}
 .cl,.crop,.rmv{background:radial-gradient(600px 400px at 50% 0,var(--glow),transparent 70%),var(--bg);color:var(--fg)}
-.rmv.live{background:#000;color:#fff;--fg:#fff;--mut:#d8d2c0}
-.rmh{background:linear-gradient(var(--overlay),transparent)}
+.rmh{background:none;color:var(--fg)}
 .rmr.on{border-color:var(--ac);box-shadow:0 0 14px var(--glow)}
 .rmc{text-shadow:none}
-.rmv.live .rmc{text-shadow:0 1px 4px #000}
 .cb{background:var(--surf);border:1px solid var(--gline);color:var(--fg)}
 .cb.ok{background:#2e9e5b;border-color:#2e9e5b;color:#fff}
 .cb.no{background:#d64538;border-color:#d64538;color:#fff}
 .crop canvas{box-shadow:0 0 0 3px var(--ac),0 0 40px var(--glow)}
+.rmh{order:-2}
+.rmv .rv{position:relative;inset:auto;order:-1;width:calc(100% - 24px);height:auto;max-height:calc(100vh - 270px);aspect-ratio:3/4;margin:0 auto;align-self:center;object-fit:contain;border-radius:22px;background:var(--surf);border:1px solid var(--gline);z-index:1}
+.rmv .rmc{background:none;color:var(--fg)}
+.rmv .rmc b{color:var(--fg)}
 </style>
 </head>
 <body>
@@ -941,7 +943,7 @@ function rmPull(R,items){
 }
 function attachRoomMedia(uid){
   const R=rm,st=R&&R.streams[uid];if(!st)return;
-  if(R.kind==="live"){if(uid===R.host){const v=$("rmV");if(v){v.srcObject=st;v.muted=false;v.classList.remove("hidden");v.play().catch(()=>{})}}return}
+  if(R.kind==="live"){if(uid===R.host){const v=$("rmV");if(v){v.srcObject=st;v.muted=false;v.style.transform="none";v.classList.remove("hidden");v.play().catch(()=>{})}}return}
   let a=$("ra_"+uid);if(!a){a=document.createElement("audio");a.id="ra_"+uid;a.autoplay=true;a.setAttribute("playsinline","");document.body.appendChild(a)}
   a.srcObject=st;a.play().catch(()=>{});
 }
@@ -954,7 +956,7 @@ function onRoomTrack(e){
 }
 async function roomPublish(withVideo){
   const R=rm;
-  const st=await navigator.mediaDevices.getUserMedia({audio:true,video:withVideo?{facingMode:"user",width:{ideal:720},height:{ideal:1280}}:false});
+  const st=await navigator.mediaDevices.getUserMedia({audio:true,video:withVideo?{facingMode:"user",width:{ideal:960},height:{ideal:1280},aspectRatio:{ideal:0.75}}:false});
   R.local=st;
   R.pubSid=(await api("/api/sfu/session",{method:"POST"})).sessionId;
   const pc=R.pubPc=new RTCPeerConnection({iceServers:ICE_FB,bundlePolicy:"max-bundle"});
@@ -965,7 +967,7 @@ async function roomPublish(withVideo){
   if(!r.sessionDescription)throw new Error(r.errorDescription||"Could not start sharing.");
   await pc.setRemoteDescription(r.sessionDescription);
   await post("/api/room/"+R.id+"/pub",{session:R.pubSid,tracks:tracks.map(t=>t.trackName)});
-  if(withVideo){const v=$("rmV");if(v){v.srcObject=st;v.muted=true;v.classList.remove("hidden");v.play().catch(()=>{})}}
+  if(withVideo){const v=$("rmV");if(v){v.srcObject=st;v.muted=true;v.style.transform="scaleX(-1)";v.classList.remove("hidden");v.play().catch(()=>{})}}
 }
 function roomBuild(){
   const R=rm;let o=$("rmv");if(o)return o;
