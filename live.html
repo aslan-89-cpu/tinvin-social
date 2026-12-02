@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<title>Live - TinVin Social</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
+<style>
+:root,html[data-theme="dark"]{
+  --bg:#0b0b0d;--card:#131211;--line:rgba(212,175,55,.36);--fg:#f4efe3;--mut:#a39a86;
+  --ac:#d9ad34;--ac-hi:#f7e08f;--gline:rgba(212,175,55,.52);--glow:rgba(212,175,55,.26);
+  --surf:#171512;--navbg:rgba(16,15,12,.92);--input:rgba(18,16,12,.78);--sheetbg:#15130f;
+  --overlay:rgba(0,0,0,.74);--stripe:rgba(212,175,55,.15);--btn-fg:#1a1405
+}
+html[data-theme="light"]{
+  --bg:#fbf8f1;--card:#ffffff;--line:rgba(184,140,30,.42);--fg:#1c1810;--mut:#8b7f66;
+  --ac:#b8860b;--ac-hi:#d9ad34;--gline:rgba(184,140,30,.55);--glow:rgba(212,175,55,.30);
+  --surf:#fffdf7;--navbg:rgba(255,253,247,.94);--input:rgba(255,253,247,.88);--sheetbg:#fffdf7;
+  --overlay:rgba(20,16,6,.56);--stripe:rgba(184,140,30,.14);--btn-fg:#fffdf7
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:Arial,sans-serif}
+button,input{font:inherit}
+button{cursor:pointer}
+.hidden{display:none!important}
+.mut{color:var(--mut);font-size:12px}
+
+.live-stage{position:relative;width:100%;height:100dvh;overflow:hidden;background:#08080a}
+.cam-video{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;transform-origin:center center;
+  transition:transform .22s ease,filter .22s ease;
+}
+.cam-video.mirror{transform:scaleX(-1)}
+.cam-scrim{
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(8,8,10,.68) 0%,transparent 28%,transparent 52%,rgba(8,8,10,.86) 100%);
+}
+.cam-placeholder{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:8px;padding:24px;text-align:center;color:var(--fg);pointer-events:none;
+}
+
+.lv-top{
+  position:absolute;top:0;left:0;right:0;z-index:12;
+  display:flex;align-items:center;gap:8px;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 12px 10px;
+}
+.icon-btn{
+  width:38px;height:38px;border-radius:12px;border:1px solid var(--line);
+  background:var(--navbg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  color:var(--fg);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+}
+.live-pill{
+  background:#e11d48;color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;
+  padding:4px 8px;border-radius:7px;text-transform:uppercase;flex:0 0 auto;
+}
+.lv-meta{min-width:0;flex:1}
+.lv-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.coins-pill{
+  display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;
+  border:1px solid var(--gline);background:var(--navbg);color:var(--ac-hi);
+  font-size:12px;font-weight:700;flex:0 0 auto;
+}
+.coin-dot{width:13px;height:13px;border-radius:50%;background:linear-gradient(135deg,#f9e79a,#d9ad34,#9e7114)}
+
+.lv-overlay-row{
+  position:absolute;left:12px;right:12px;bottom:calc(124px + env(safe-area-inset-bottom,0px));
+  z-index:12;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;
+  pointer-events:none;
+}
+.chat-box{
+  flex:1;max-height:175px;overflow-y:auto;padding:8px 10px;
+  border-radius:16px;background:rgba(12,11,9,.46);backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);border:1px solid rgba(212,175,55,.22);
+  font-size:13px;pointer-events:auto;
+}
+.chat-line{margin:4px 0;line-height:1.38;overflow-wrap:anywhere;color:#f4efe3}
+.chat-line b{color:var(--ac-hi);margin-right:4px}
+
+.side-actions{display:flex;flex-direction:column;gap:10px;align-items:center;pointer-events:auto;flex:0 0 auto}
+.act-circle{
+  width:44px;height:44px;border-radius:50%;border:1px solid var(--gline);
+  background:var(--navbg);color:var(--fg);display:inline-flex;flex-direction:column;
+  align-items:center;justify-content:center;font-size:17px;box-shadow:0 6px 16px rgba(0,0,0,.35);
+}
+.act-circle.liked{border-color:#fb7185;color:#fb7185}
+.act-circle.gold-act{background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);color:#1a1405;border-color:transparent}
+.act-lbl{font-size:10px;font-weight:700;margin-top:2px;color:var(--fg);text-shadow:0 1px 6px rgba(0,0,0,.85)}
+
+.lv-bottom{
+  position:absolute;left:0;right:0;bottom:0;z-index:12;
+  padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));
+  display:flex;flex-direction:column;gap:8px;
+}
+.comment-row{display:flex;gap:8px;align-items:center}
+.comment-row input{
+  flex:1;padding:10px 14px;border-radius:14px;
+  background:var(--input);border:1px solid var(--line);color:var(--fg);outline:none;
+}
+.btn{
+  border:0;border-radius:14px;padding:10px 15px;font-weight:700;
+  background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);color:#1a1405;
+}
+.ctl-strip{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;align-items:center}
+.ctl-chip{
+  padding:8px 12px;border-radius:99px;border:1px solid var(--gline);
+  background:var(--navbg);color:var(--fg);font-weight:700;font-size:12px;
+  display:inline-flex;align-items:center;gap:4px;
+}
+.ctl-chip.on{background:#248a4d;border-color:#248a4d;color:#fff}
+.ctl-chip.end-live-btn{
+  background:linear-gradient(135deg,#3a1512,#7f1d1d);
+  border:1px solid rgba(251,113,133,.55);color:#ffe4e6;
+  padding:8px 14px;border-radius:99px;font-weight:800;font-size:12px;
+  box-shadow:0 6px 18px -6px rgba(225,29,72,.55);
+}
+
+.sheet{position:fixed;inset:0;z-index:60;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center}
+.sheet-panel{
+  width:100%;max-width:600px;max-height:80vh;overflow-y:auto;
+  background:var(--sheetbg);border:1px solid var(--line);
+  border-radius:24px 24px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));
+}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pick-card{
+  background:var(--surf);border:1px solid var(--line);border-radius:16px;
+  padding:11px 8px;text-align:center;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:4px;
+}
+.pick-card.picked{border-color:var(--ac);background:var(--stripe);box-shadow:0 0 16px var(--glow)}
+.send-gift-btn{
+  width:100%;margin-top:14px;padding:13px;border-radius:99px;border:0;
+  font-weight:800;font-size:14px;background:linear-gradient(135deg,#f8e498,#d9ad34 52%,#a87815);color:#1a1405;
+}
+.send-gift-btn:disabled{opacity:.45;cursor:not-allowed}
+.toast{
+  position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:90;
+  background:var(--sheetbg);color:var(--fg);border:1px solid var(--gline);
+  padding:9px 15px;border-radius:99px;font-size:12px;font-weight:700;max-width:88%;text-align:center;
+}
+</style>
+
+</head>
+<body>
+<main class="live-stage" id="liveStage">
+  <video id="lvVideo" class="cam-video mirror" autoplay playsinline></video>
+  <div class="cam-scrim"></div>
+  <div class="cam-placeholder" id="camPlaceholder">
+    <b id="phTitle">Starting Live camera...</b>
+    <span class="mut" id="phSub">Full-screen camera with filters, zoom &amp; gifts</span>
+  </div>
+
+  <header class="lv-top">
+    <button class="icon-btn" id="backBtn" aria-label="Back">
+      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+    </button>
+    <span class="live-pill">LIVE</span>
+    <div class="lv-meta">
+      <div class="lv-title" id="lvTitle">Live stream</div>
+      <div class="mut" id="lvCount">1 here</div>
+    </div>
+    <div class="coins-pill">
+      <span class="coin-dot"></span>
+      <span id="coinBalance">2,450</span>
+    </div>
+  </header>
+
+  <section class="lv-overlay-row">
+    <div class="chat-box" id="chatBox" aria-live="polite"></div>
+    <div class="side-actions">
+      <button class="act-circle" id="likeBtn" aria-label="Like">♥</button>
+      <span class="act-lbl" id="likeCount">0</span>
+      <button class="act-circle gold-act" id="giftBtn" aria-label="Gifts">🎁</button>
+      <span class="act-lbl">Gift</span>
+      <button class="act-circle" id="shareBtn" aria-label="Share">↗</button>
+      <span class="act-lbl">Share</span>
+    </div>
+  </section>
+
+  <section class="lv-bottom">
+    <div class="comment-row">
+      <input id="msgInput" maxlength="200" placeholder="Comment..." autocomplete="off">
+      <button class="btn" id="sendMsgBtn">Send</button>
+    </div>
+    <div class="ctl-strip" id="ctlStrip"></div>
+  </section>
+</main>
+
+<div id="giftSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Gifts">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <b style="font-size:15px">Send a Gift</b>
+      <button class="icon-btn" id="closeGiftBtn" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="grid-3" id="giftsGrid"></div>
+    <button class="send-gift-btn" id="confirmGiftBtn" disabled>SEND GIFT</button>
+  </div>
+</div>
+
+<div id="filterSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Filters">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <b style="font-size:15px">Beauty Filters</b>
+      <button class="icon-btn" id="closeFilterBtn" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="grid-3" id="filtersGrid"></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
+const ICE_FB=[{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
+const GIFTS=[
+  {id:"citadel",name:"Golden Citadel",cost:5000,icon:"🏰"},
+  {id:"crown",name:"Royal Crown",cost:1500,icon:"👑"},
+  {id:"eagle",name:"Golden Eagle",cost:1000,icon:"🦅"},
+  {id:"key",name:"Master Key",cost:2500,icon:"🗝️"},
+  {id:"dagger",name:"Golden Dagger",cost:100,icon:"🗡️"},
+  {id:"rain",name:"Gold Rain",cost:800,icon:"🪙"}
+];
+const FILTERS=[
+  {id:"none",name:"Natural",css:"none",icon:"✨"},
+  {id:"gold",name:"Golden Glow",css:"brightness(1.06) contrast(1.05) saturate(1.22) sepia(.16)",icon:"🌟"},
+  {id:"ivory",name:"Ivory Portrait",css:"brightness(1.08) contrast(.96) saturate(.88)",icon:"🤍"},
+  {id:"cinema",name:"Warm Cinema",css:"brightness(1.03) contrast(1.1) saturate(1.15) hue-rotate(-6deg)",icon:"🎬"},
+  {id:"crisp",name:"Crisp Noir",css:"grayscale(.85) contrast(1.18) brightness(1.02)",icon:"🖤"}
+];
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SEAL_D="M98.0 50.0L97.9 51.0L97.8 52.1L97.5 53.1L97.1 54.1L96.6 55.1L96.0 56.1L95.3 57.0L94.6 57.9L93.7 58.7L92.9 59.5L92.0 60.3L91.0 61.0L91.5 62.1L91.9 63.2L92.2 64.3L92.5 65.5L92.7 66.6L92.9 67.8L92.9 68.9L92.8 70.0L92.7 71.0L92.4 72.1L92.0 73.1L91.6 74.0L91.0 74.9L90.3 75.7L89.6 76.4L88.7 77.1L87.8 77.7L86.8 78.2L85.8 78.7L84.7 79.1L83.5 79.4L82.4 79.7L81.2 79.9L80.0 80.0L79.9 81.2L79.7 82.4L79.4 83.5L79.1 84.7L78.7 85.8L78.2 86.8L77.7 87.8L77.1 88.7L76.4 89.6L75.7 90.3L74.9 91.0L74.0 91.6L73.1 92.0L72.1 92.4L71.0 92.7L70.0 92.8L68.9 92.9L67.8 92.9L66.6 92.7L65.5 92.5L64.3 92.2L63.2 91.9L62.1 91.5L61.0 91.0L60.3 92.0L59.5 92.9L58.7 93.7L57.9 94.6L57.0 95.3L56.1 96.0L55.1 96.6L54.1 97.1L53.1 97.5L52.1 97.8L51.0 97.9L50.0 98.0L49.0 97.9L47.9 97.8L46.9 97.5L45.9 97.1L44.9 96.6L43.9 96.0L43.0 95.3L42.1 94.6L41.3 93.7L40.5 92.9L39.7 92.0L39.0 91.0L37.9 91.5L36.8 91.9L35.7 92.2L34.5 92.5L33.4 92.7L32.2 92.9L31.1 92.9L30.0 92.8L29.0 92.7L27.9 92.4L26.9 92.0L26.0 91.6L25.1 91.0L24.3 90.3L23.6 89.6L22.9 88.7L22.3 87.8L21.8 86.8L21.3 85.8L20.9 84.7L20.6 83.5L20.3 82.4L20.1 81.2L20.0 80.0L18.8 79.9L17.6 79.7L16.5 79.4L15.3 79.1L14.2 78.7L13.2 78.2L12.2 77.7L11.3 77.1L10.4 76.4L9.7 75.7L9.0 74.9L8.4 74.0L8.0 73.1L7.6 72.1L7.3 71.0L7.2 70.0L7.1 68.9L7.1 67.8L7.3 66.6L7.5 65.5L7.8 64.3L8.1 63.2L8.5 62.1L9.0 61.0L8.0 60.3L7.1 59.5L6.3 58.7L5.4 57.9L4.7 57.0L4.0 56.1L3.4 55.1L2.9 54.1L2.5 53.1L2.2 52.1L2.1 51.0L2.0 50.0L2.1 49.0L2.2 47.9L2.5 46.9L2.9 45.9L3.4 44.9L4.0 43.9L4.7 43.0L5.4 42.1L6.3 41.3L7.1 40.5L8.0 39.7L9.0 39.0L8.5 37.9L8.1 36.8L7.8 35.7L7.5 34.5L7.3 33.4L7.1 32.2L7.1 31.1L7.2 30.0L7.3 29.0L7.6 27.9L8.0 26.9L8.4 26.0L9.0 25.1L9.7 24.3L10.4 23.6L11.3 22.9L12.2 22.3L13.2 21.8L14.2 21.3L15.3 20.9L16.5 20.6L17.6 20.3L18.8 20.1L20.0 20.0L20.1 18.8L20.3 17.6L20.6 16.5L20.9 15.3L21.3 14.2L21.8 13.2L22.3 12.2L22.9 11.3L23.6 10.4L24.3 9.7L25.1 9.0L26.0 8.4L26.9 8.0L27.9 7.6L29.0 7.3L30.0 7.2L31.1 7.1L32.2 7.1L33.4 7.3L34.5 7.5L35.7 7.8L36.8 8.1L37.9 8.5L39.0 9.0L39.7 8.0L40.5 7.1L41.3 6.3L42.1 5.4L43.0 4.7L43.9 4.0L44.9 3.4L45.9 2.9L46.9 2.5L47.9 2.2L49.0 2.1L50.0 2.0L51.0 2.1L52.1 2.2L53.1 2.5L54.1 2.9L55.1 3.4L56.1 4.0L57.0 4.7L57.9 5.4L58.7 6.3L59.5 7.1L60.3 8.0L61.0 9.0L62.1 8.5L63.2 8.1L64.3 7.8L65.5 7.5L66.6 7.3L67.8 7.1L68.9 7.1L70.0 7.2L71.0 7.3L72.1 7.6L73.1 8.0L74.0 8.4L74.9 9.0L75.7 9.7L76.4 10.4L77.1 11.3L77.7 12.2L78.2 13.2L78.7 14.2L79.1 15.3L79.4 16.5L79.7 17.6L79.9 18.8L80.0 20.0L81.2 20.1L82.4 20.3L83.5 20.6L84.7 20.9L85.8 21.3L86.8 21.8L87.8 22.3L88.7 22.9L89.6 23.6L90.3 24.3L91.0 25.1L91.6 26.0L92.0 26.9L92.4 27.9L92.7 29.0L92.8 30.0L92.9 31.1L92.9 32.2L92.7 33.4L92.5 34.5L92.2 35.7L91.9 36.8L91.5 37.9L91.0 39.0L92.0 39.7L92.9 40.5L93.7 41.3L94.6 42.1L95.3 43.0L96.0 43.9L96.6 44.9L97.1 45.9L97.5 46.9L97.8 47.9L97.9 49.0Z";
+const BADGE={1:"#35a6e6",2:"#eeb003",3:"#ee5c9b"};
+const vb=v=>BADGE[v]?` <svg viewBox="0 0 100 100" width="14" height="14" style="vertical-align:middle"><path fill="${BADGE[v]}" d="${SEAL_D}"/><path d="M31.3 50.5L43.3 62.5L68.7 36.6" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
+const nm=(u,v)=>`<span class="${v==2?"gold":""}">@${esc(u)}</span>${vb(v)}`;
+
+function applyTheme(){
+  const p=localStorage.getItem("tvs_theme")||"auto";
+  const dark=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.dataset.theme=dark?"dark":"light";
+}
+applyTheme();
+
+function toast(msg){
+  const el=document.createElement("div");el.className="toast";el.textContent=msg;
+  document.body.appendChild(el);setTimeout(()=>el.remove(),2400);
+}
+
+const token=localStorage.getItem("tvs_token")||"";
+const roomId=new URLSearchParams(location.search).get("id")||"";
+let me=null,L=null,coins=2450,likes=0,liked=false,selectedGift=null,zoomVal=1,activeFilter=FILTERS[0],facing="user";
+
+async function api(path,opt={}){
+  const h={...(opt.headers||{})};
+  if(!opt.raw)h["Content-Type"]="application/json";
+  if(token)h.Authorization="Bearer "+token;
+  const res=await fetch(API+path,{...opt,headers:h});
+  const data=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(data.error||"Request failed.");
+  return data;
+}
+const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
+
+function addChatLine(author,badge,text,isGift=false){
+  const box=$("chatBox");if(!box)return;
+  const d=document.createElement("div");d.className="chat-line";
+  d.innerHTML=isGift?`<span style="color:var(--ac-hi);font-weight:700">${esc(text)}</span>`:`<b>${nm(author,badge)}</b>${esc(text)}`;
+  box.appendChild(d);while(box.children.length>70)box.removeChild(box.firstChild);box.scrollTop=box.scrollHeight;
+}
+
+function applyVideoTransform(){
+  const v=$("lvVideo");if(!v)return;
+  const flip=facing==="user"?" scaleX(-1)":"";
+  v.style.transform=`scale(${zoomVal.toFixed(2)})${flip}`;
+  v.style.filter=activeFilter.css;
+}
+async function setCameraZoom(next){
+  zoomVal=Math.max(1,Math.min(2.5,+next.toFixed(2)));
+  applyVideoTransform();
+  const vt=L&&L.local?L.local.getVideoTracks()[0]:null;
+  if(vt&&vt.getCapabilities){
+    const cap=vt.getCapabilities();
+    if(cap.zoom&&vt.applyConstraints){
+      const z=Math.max(cap.zoom.min||1,Math.min(cap.zoom.max||3,zoomVal));
+      vt.applyConstraints({advanced:[{zoom:z}]}).catch(()=>{});
+    }
+  }
+  renderControls();
+}
+
+async function startCamera(nextFacing){
+  facing=nextFacing||facing;
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
+  if(L&&L.local){L.local.getTracks().forEach(t=>t.stop())}
+  const st=await navigator.mediaDevices.getUserMedia({
+    audio:true,
+    video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}}
+  });
+  L.local=st;L.muted=false;
+  const v=$("lvVideo");
+  if(v){v.srcObject=st;v.muted=true;await v.play().catch(()=>{})}
+  $("camPlaceholder").classList.add("hidden");
+  applyVideoTransform();
+  renderControls();
+}
+
+function renderControls(){
+  if(!L)return;
+  const isHost=me&&L.host===me.id;
+  const micLbl=L.muted?"Unmute":"Mute";
+  $("ctlStrip").innerHTML=`
+    <button class="ctl-chip ${!L.muted?"on":""}" id="micBtn">${micLbl}</button>
+    <button class="ctl-chip" id="zoomOutBtn" title="Zoom out">Z-</button>
+    <button class="ctl-chip" id="zoomInBtn" title="Zoom in">Z+ ${zoomVal.toFixed(1)}x</button>
+    <button class="ctl-chip" id="fltBtn">✨ ${esc(activeFilter.name)}</button>
+    ${isHost?`<button class="ctl-chip" id="flipBtn">🔄 Flip</button>`:""}
+    ${isHost?`<button class="end-live-btn" id="endLiveBtn">End Live</button>`:`<button class="ctl-chip" id="repBtn">Report</button>`}
+  `;
+  $("micBtn").onclick=()=>{
+    if(!L.local)return;
+    L.muted=!L.muted;
+    L.local.getAudioTracks().forEach(t=>t.enabled=!L.muted);
+    renderControls();
+  };
+  $("zoomOutBtn").onclick=()=>setCameraZoom(zoomVal-0.2);
+  $("zoomInBtn").onclick=()=>setCameraZoom(zoomVal+0.2);
+  $("fltBtn").onclick=openFilterSheet;
+  const flipBtn=$("flipBtn");
+  if(flipBtn)flipBtn.onclick=async()=>{
+    try{await startCamera(facing==="user"?"environment":"user")}
+    catch(e){toast(e.message)}
+  };
+  const endBtn=$("endLiveBtn");
+  if(endBtn)endBtn.onclick=async()=>{
+    if(!confirm("End this live stream for everyone?"))return;
+    try{await post("/api/room/"+L.id+"/end")}catch{}
+    cleanupLive(false);
+    location.href="index.html";
+  };
+  const repBtn=$("repBtn");
+  if(repBtn)repBtn.onclick=async()=>{
+    try{await post("/api/room/"+L.id+"/report",{reason:"Live"});toast("Thanks. We will review this.")}
+    catch(e){toast(e.message)}
+  };
+}
+
+function openFilterSheet(){
+  $("filtersGrid").innerHTML=FILTERS.map(f=>`
+    <button type="button" class="pick-card ${activeFilter.id===f.id?"picked":""}" data-fid="${f.id}">
+      <span style="font-size:24px">${f.icon}</span>
+      <span style="font-size:12px;font-weight:700">${esc(f.name)}</span>
+    </button>
+  `).join("");
+  $("filtersGrid").querySelectorAll(".pick-card").forEach(btn=>{
+    btn.onclick=()=>{
+      activeFilter=FILTERS.find(x=>x.id===btn.dataset.fid)||FILTERS[0];
+      applyVideoTransform();
+      renderControls();
+      $("filterSheet").classList.add("hidden");
+      toast("Filter: "+activeFilter.name);
+    };
+  });
+  $("filterSheet").classList.remove("hidden");
+}
+$("closeFilterBtn").onclick=()=>$("filterSheet").classList.add("hidden");
+$("filterSheet").onclick=e=>{if(e.target===$("filterSheet"))$("filterSheet").classList.add("hidden")};
+
+function openGiftSheet(){
+  selectedGift=null;
+  $("confirmGiftBtn").disabled=true;
+  $("giftsGrid").innerHTML=GIFTS.map(g=>`
+    <button type="button" class="pick-card" data-gid="${g.id}">
+      <span style="font-size:26px">${g.icon}</span>
+      <span style="font-size:12px;font-weight:700">${esc(g.name)}</span>
+      <span style="font-size:12px;color:var(--ac-hi);font-weight:700">🪙 ${g.cost.toLocaleString()}</span>
+    </button>
+  `).join("");
+  $("giftsGrid").querySelectorAll(".pick-card").forEach(btn=>{
+    btn.onclick=()=>{
+      $("giftsGrid").querySelectorAll(".pick-card").forEach(x=>x.classList.remove("picked"));
+      btn.classList.add("picked");
+      selectedGift=GIFTS.find(g=>g.id===btn.dataset.gid)||null;
+      $("confirmGiftBtn").disabled=!selectedGift||coins<selectedGift.cost;
+      if(selectedGift&&coins<selectedGift.cost)toast("Not enough coins for "+selectedGift.name);
+    };
+  });
+  $("giftSheet").classList.remove("hidden");
+}
+$("giftBtn").onclick=openGiftSheet;
+$("closeGiftBtn").onclick=()=>$("giftSheet").classList.add("hidden");
+$("giftSheet").onclick=e=>{if(e.target===$("giftSheet"))$("giftSheet").classList.add("hidden")};
+$("confirmGiftBtn").onclick=async()=>{
+  if(!selectedGift||!L||coins<selectedGift.cost)return;
+  coins-=selectedGift.cost;
+  $("coinBalance").textContent=coins.toLocaleString();
+  const g=selectedGift;
+  $("giftSheet").classList.add("hidden");
+  try{await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost})}catch{}
+  addChatLine(me?.username||"you",me?.verified,`${g.icon} @${me?.username||"you"} sent ${g.name} (${g.cost.toLocaleString()} coins)`,true);
+  toast("Sent "+g.name+"!");
+};
+
+$("likeBtn").onclick=()=>{
+  liked=!liked;
+  likes+=liked?1:-1;
+  if(likes<0)likes=0;
+  $("likeBtn").classList.toggle("liked",liked);
+  $("likeCount").textContent=String(likes);
+};
+$("shareBtn").onclick=async()=>{
+  const url=location.href;
+  try{
+    if(navigator.share)await navigator.share({title:$("lvTitle").textContent||"TinVin Live",url});
+    else{await navigator.clipboard.writeText(url);toast("Live link copied.")}
+  }catch{}
+};
+
+async function liveTick(){
+  if(!L||L.busy)return;L.busy=true;
+  try{
+    const d=await api("/api/room/"+L.id+"?after="+L.after);
+    if(!L)return;
+    if(d.room&&d.room.ended){
+      toast("Live stream has ended.");cleanupLive(false);
+      setTimeout(()=>location.href="index.html",700);return;
+    }
+    if(d.room&&d.room.title)$("lvTitle").textContent=d.room.title;
+    const cnt=(d.members||[]).length||1;
+    $("lvCount").textContent=cnt+" here";
+    (d.msgs||[]).forEach(x=>{L.after=Math.max(L.after,x.id);addChatLine(x.username,x.verified,x.text,false)});
+  }catch{}
+  L.busy=false;
+}
+
+function cleanupLive(notify){
+  if(!L)return;const cur=L;L=null;clearInterval(cur.timer);
+  if(notify&&cur.id)post("/api/room/"+cur.id+"/leave").catch(()=>{});
+  if(cur.local)cur.local.getTracks().forEach(t=>t.stop());
+}
+
+async function sendComment(){
+  const inp=$("msgInput"),txt=inp.value.trim();
+  if(!txt||!L)return;inp.value="";
+  try{await post("/api/room/"+L.id+"/msg",{text:txt});await liveTick()}
+  catch(e){toast(e.message);inp.value=txt}
+}
+
+$("backBtn").onclick=()=>{
+  let same=false;
+  try{same=!!document.referrer&&new URL(document.referrer).origin===location.origin}catch{}
+  cleanupLive(true);
+  if(window.history.length>1&&same)window.history.back();
+  else location.href="index.html";
+};
+$("sendMsgBtn").onclick=sendComment;
+$("msgInput").onkeydown=e=>{if(e.key==="Enter")sendComment()};
+
+(async function init(){
+  if(!token){$("phTitle").textContent="Sign in required";$("phSub").textContent="Open TinVin Social first";return}
+  if(!roomId){$("phTitle").textContent="No live stream selected";$("phSub").textContent="Choose one from Rooms";return}
+  try{me=(await api("/api/me")).user}catch{toast("Session expired.");return}
+  try{
+    const j=await post("/api/room/"+encodeURIComponent(roomId)+"/join");
+    L={id:roomId,host:j.host,title:j.title||"Live stream",after:0,muted:false};
+    $("lvTitle").textContent=L.title;
+    renderControls();
+    if(me&&j.host===me.id&&window.isSecureContext){
+      await startCamera("user").catch(e=>{$("phTitle").textContent="Camera unavailable";$("phSub").textContent=e.message});
+    }else{
+      $("phTitle").textContent="Watching Live";
+      $("phSub").textContent="Waiting for host video feed";
+    }
+    await liveTick();
+    if(L)L.timer=setInterval(liveTick,3000);
+  }catch(e){
+    $("phTitle").textContent="Could not join live";$("phSub").textContent=e.message;toast(e.message);
+  }
+})();
+</script>
+</body>
+</html>
