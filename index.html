@@ -68,7 +68,6 @@ nav .orb{flex:0 0 54px;height:54px;margin-top:-20px;border-radius:50%;background
 .cbar{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:auto;display:flex;gap:8px;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));background:rgba(11,16,32,.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .cbar input{margin:0}
 .ava2{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;background:linear-gradient(135deg,#38bdf8,#a78bfa);color:#06101f;flex:0 0 auto}
-/* THEME v2 - deep space glass */
 :root{--bg:#070a1f;--card:#101733;--line:#26335f;--mut:#93a0c8;--ac:#56c6f0}
 html{background:#070a1f}
 body::before{background:radial-gradient(700px 460px at 12% -6%,rgba(120,80,255,.42),transparent 70%),radial-gradient(640px 460px at 105% 14%,rgba(34,211,238,.24),transparent 70%),radial-gradient(620px 420px at 55% 108%,rgba(176,110,255,.30),transparent 70%),#070a1f}
@@ -135,16 +134,6 @@ nav .orb{border:2px solid rgba(195,215,255,.55);background:radial-gradient(circl
 .lvc{flex:0 0 auto;width:150px;border-radius:16px;padding:10px;background:linear-gradient(145deg,rgba(80,110,255,.2),rgba(150,80,255,.12));border:1px solid rgba(140,180,255,.3);cursor:pointer;font-size:13px}
 .lvb{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;margin-bottom:6px;color:#fff;background:#e11d48}
 .lvb.rm{background:#7c3aed}
-.rmv{position:fixed;inset:0;z-index:85;background:radial-gradient(700px 460px at 12% -6%,rgba(120,80,255,.4),transparent 70%),radial-gradient(640px 460px at 105% 90%,rgba(34,211,238,.25),transparent 70%),#070a1f;display:flex;flex-direction:column}
-.rmv .rv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
-.rmh{position:relative;z-index:2;display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px;background:linear-gradient(#000a,transparent)}
-.rmp{position:relative;z-index:2;flex:1;display:flex;flex-wrap:wrap;gap:16px;align-content:flex-start;justify-content:center;padding:14px;overflow-y:auto}
-.rmu{width:92px;text-align:center;font-size:12px}
-.rmr{display:inline-block;border-radius:50%;padding:3px;border:3px solid transparent}
-.rmr.on{border-color:#22d3ee;box-shadow:0 0 14px rgba(34,211,238,.6)}
-.rmc{position:relative;z-index:2;max-height:32%;overflow-y:auto;padding:6px 14px;font-size:14px;text-shadow:0 1px 4px #000;margin-top:auto}
-.rmf{position:relative;z-index:2;padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px}
-/* THEME v3 - black & gold / ivory & gold */
 :root,html[data-theme="dark"]{--bg:#0b0b0d;--card:#131211;--line:rgba(212,175,55,.36);--fg:#f4efe3;--mut:#a39a86;--ac:#d9ad34;--gline:rgba(212,175,55,.5);--glow:rgba(212,175,55,.26);--surf:#171512;--navbg:rgba(16,15,12,.94);--input:#0f0e0c;--sheetbg:#15130f;--bub:#211f1a;--overlay:rgba(0,0,0,.72);--stripe:rgba(212,175,55,.14)}
 html[data-theme="light"]{--bg:#fbf8f1;--card:#ffffff;--line:rgba(184,140,30,.42);--fg:#1c1810;--mut:#8b7f66;--ac:#b8860b;--gline:rgba(184,140,30,.55);--glow:rgba(212,175,55,.32);--surf:#fffdf7;--navbg:rgba(255,253,247,.95);--input:#fbf7ea;--sheetbg:#fffdf7;--bub:#f3ecd9;--overlay:rgba(20,16,6,.55);--stripe:rgba(184,140,30,.14)}
 html{background:var(--bg)}
@@ -200,19 +189,13 @@ nav .orb{flex:0 0 60px;height:60px;margin-top:-26px;border-radius:50%;background
 .tsep,.seen{color:var(--mut)}
 .lvc{background:var(--card);border:1px solid var(--line)}
 .lvb.rm{background:var(--ac);color:#1a1405}
-.cl,.crop,.rmv{background:radial-gradient(600px 400px at 50% 0,var(--glow),transparent 70%),var(--bg);color:var(--fg)}
-.rmh{background:none;color:var(--fg)}
-.rmr.on{border-color:var(--ac);box-shadow:0 0 14px var(--glow)}
-.rmc{text-shadow:none}
+.cl,.crop{background:radial-gradient(600px 400px at 50% 0,var(--glow),transparent 70%),var(--bg);color:var(--fg)}
 .cb{background:var(--surf);border:1px solid var(--gline);color:var(--fg)}
 .cb.ok{background:#2e9e5b;border-color:#2e9e5b;color:#fff}
 .cb.no{background:#d64538;border-color:#d64538;color:#fff}
 .crop canvas{box-shadow:0 0 0 3px var(--ac),0 0 40px var(--glow)}
-.rmh{order:-2}
-.rmv .rv{position:relative;inset:auto;order:-1;width:calc(100% - 24px);height:auto;max-height:calc(100vh - 270px);aspect-ratio:3/4;margin:0 auto;align-self:center;object-fit:contain;border-radius:22px;background:var(--surf);border:1px solid var(--gline);z-index:1}
-.rmv .rmc{background:none;color:var(--fg)}
-.rmv .rmc b{color:var(--fg)}
 </style>
+
 </head>
 <body>
 <header class="hdr"><button class="ic hidden" id="gear" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="logo">TinVin</div><button class="ic hidden" id="srch" aria-label="Search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button></header>
@@ -389,7 +372,7 @@ function cropAvatar(file){
       try{
         const out=document.createElement("canvas");out.width=out.height=512;paint(out,512);
         const b=await new Promise(r=>out.toBlob(r,"image/jpeg",.9));
-        const key=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":"image/jpeg"},body:b})).key;
+        const key=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type},body:b})).key;
         await post("/api/me",{avatar:key});me.avatar_key=key;close();profile(me.username);
       }catch(e){alert(e.message);$("csv").disabled=false}
     };
@@ -426,7 +409,7 @@ function resetMode(t){resetTok=t;mode="reset";$("aT").textContent="Set new passw
 function logout(silent){
   if(!silent&&token)api("/api/logout",{method:"POST"}).catch(()=>{});
   token="";me=null;localStorage.removeItem("tvs_token");
-  $("auth").classList.remove("hidden");$("app").classList.add("hidden");$("nav").classList.add("hidden");$("gear").classList.add("hidden");$("srch").classList.add("hidden");clearInterval(unT);clearInterval(chatT);clearInterval(sigT);if(call)endCall(false);if(rm)leaveRoom(false);
+  $("auth").classList.remove("hidden");$("app").classList.add("hidden");$("nav").classList.add("hidden");$("gear").classList.add("hidden");$("srch").classList.add("hidden");clearInterval(unT);clearInterval(chatT);clearInterval(sigT);if(call)endCall(false);
 }
 async function start(){
   try{me=(await api("/api/me")).user}catch{return logout(true)}
@@ -615,7 +598,9 @@ function create(){
   s.querySelectorAll("button").forEach(b=>b.onclick=()=>{
     s.classList.add("hidden");
     if(b.dataset.c==="p")newPost();
-    else if(b.dataset.c==="s")newStory();else if(b.dataset.c==="r")newRoom("room");else if(b.dataset.c==="l")newRoom("live");
+    else if(b.dataset.c==="s")newStory();
+    else if(b.dataset.c==="r")newRoom("room");
+    else if(b.dataset.c==="l")newRoom("live");
   });
 }
 async function chats(){
@@ -646,7 +631,7 @@ async function chat(id,name,avk){
   const del=x=>{
     const s=$("sheet");s.classList.remove("hidden");
     const mine=x.from_id===me.id;
-    s.innerHTML=`<div>${mine?`<button class="d" data-m="all">Delete for everyone</button>`:""}<button class="d" data-m="me">Delete for me</button><button data-m="x">Cancel</button></div>`;
+    s.innerHTML=`<div>${mine?`<button class="d" data-m="all">Delete for everyone</button>`:""}<button class="d" data-m="me">Delete for me</button><button class="d" data-m="x">Cancel</button></div>`;
     s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
     s.querySelectorAll("button").forEach(b=>b.onclick=async()=>{
       s.classList.add("hidden");if(b.dataset.m==="x")return;
@@ -819,7 +804,7 @@ async function pickRoute(){
   }catch(e){alert(e.message)}
 }
 async function startCall(id,name,avk,video){
-  if(call||rm)return;
+  if(call)return;
   if(!window.isSecureContext||!navigator.mediaDevices||!window.RTCPeerConnection){alert("Calls need a secure (HTTPS) connection.");return}
   let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:"user"}:false})}catch{alert(video?"Camera or microphone permission denied.":"Microphone permission denied.");return}
   const c=call={peer:id,name,av:avk,video:!!video,stream:st,role:"caller",cid:rid(),pend:[],status:video?"Video calling...":"Calling..."};callUI();
@@ -862,7 +847,7 @@ async function onSignal(x){
   const d=m.d;
   if(x.kind==="offer"){
     if(x.age>40)return;
-    if(call||rm){sendSig(x.from_id,"end",null,m.c).catch(()=>{});return}
+    if(call){sendSig(x.from_id,"end",null,m.c).catch(()=>{});return}
     const c=call={peer:x.from_id,name:x.username,av:x.av,video:!!m.v,role:"callee",cid:m.c,pend:[],offer:d,ringing:true,status:m.v?"Incoming video call":"Incoming voice call"};
     callUI();
     c.to=setTimeout(()=>{if(call===c&&c.ringing)endCall(false)},50000);
@@ -888,8 +873,13 @@ async function pollSignals(){
   pollSignals.busy=false;
 }
 
-/* ROOMS (voice) AND LIVE (video) */
-let rm=null;
+/* ROOMS & LIVE MODULES */
+function openRoomTarget(r){
+  const id=typeof r==="string"?r:r.id;
+  const kind=typeof r==="string"?"room":(r.kind||"room");
+  const page=kind==="live"?"live.html":"room.html";
+  location.href=page+"?id="+encodeURIComponent(id);
+}
 async function loadRooms(){
   const box=$("lvs");if(!box)return;
   try{
@@ -900,7 +890,7 @@ async function loadRooms(){
     l.forEach(r=>{
       const c=document.createElement("div");c.className="lvc";
       c.innerHTML=`<span class="lvb ${r.kind==="live"?"":"rm"}">${r.kind==="live"?"LIVE":"ROOM"}</span><div style="font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title)}</div><div class="row" style="gap:6px;margin-top:6px">${av(r.username,r.av,22)}<span class="mut" style="font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">@${esc(r.username)}</span></div><div class="mut" style="font-size:11px;margin-top:4px">${r.n} here</div>`;
-      c.onclick=()=>openRoom(r.id);row.appendChild(c);
+      c.onclick=()=>openRoomTarget(r);row.appendChild(c);
     });
   }catch{}
 }
@@ -914,7 +904,7 @@ async function roomsPage(){
     l.forEach(r=>{
       const c=document.createElement("div");c.className="card row";c.style.cssText="padding:12px;margin-bottom:10px;cursor:pointer;gap:12px";
       c.innerHTML=`${av(r.username,r.av,46)}<div style="min-width:0;flex:1"><span class="lvb ${r.kind==="live"?"":"rm"}">${r.kind==="live"?"LIVE":"ROOM"}</span><div style="font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title)}</div><div class="mut" style="font-size:12px">${nm(r.username,r.verified)} &middot; ${r.n} here</div></div>`;
-      c.onclick=()=>openRoom(r.id);box.appendChild(c);
+      c.onclick=()=>openRoomTarget(r);box.appendChild(c);
     });
   }catch(e){$("rsl").textContent=e.message}
 }
@@ -925,135 +915,9 @@ function newRoom(kind){
   $("nrX").onclick=()=>s.classList.add("hidden");
   $("nrS").onclick=async()=>{
     $("nrS").disabled=true;
-    try{const r=await post("/api/room",{kind,title:$("nrT").value});s.classList.add("hidden");openRoom(r.id)}
+    try{const r=await post("/api/room",{kind,title:$("nrT").value});s.classList.add("hidden");openRoomTarget({id:r.id,kind})}
     catch(e){$("nrM").textContent=e.message;$("nrS").disabled=false}
   };
-}
-function rmEnq(R,fn){const p=(R.q.sub||Promise.resolve()).then(fn);R.q.sub=p.catch(()=>{});return p}
-function rmPull(R,items){
-  return rmEnq(R,async()=>{
-    const r=await api("/api/sfu/"+R.subSid+"/tracks",{method:"POST",body:JSON.stringify({tracks:items.map(i=>({location:"remote",sessionId:i.sessionId,trackName:i.trackName}))})});
-    (r.tracks||[]).forEach(t=>{const it=items.find(i=>i.sessionId===t.sessionId&&i.trackName===t.trackName);if(it&&t.mid!=null)R.midMap[String(t.mid)]=it});
-    if(r.requiresImmediateRenegotiation&&r.sessionDescription){
-      await R.subPc.setRemoteDescription(r.sessionDescription);
-      const ans=await R.subPc.createAnswer();await R.subPc.setLocalDescription(ans);
-      await api("/api/sfu/"+R.subSid+"/renegotiate",{method:"POST",body:JSON.stringify({sessionDescription:{type:"answer",sdp:ans.sdp}})});
-    }
-  });
-}
-function attachRoomMedia(uid){
-  const R=rm,st=R&&R.streams[uid];if(!st)return;
-  if(R.kind==="live"){if(uid===R.host){const v=$("rmV");if(v){v.srcObject=st;v.muted=false;v.style.transform="none";v.classList.remove("hidden");v.play().catch(()=>{})}}return}
-  let a=$("ra_"+uid);if(!a){a=document.createElement("audio");a.id="ra_"+uid;a.autoplay=true;a.setAttribute("playsinline","");document.body.appendChild(a)}
-  a.srcObject=st;a.play().catch(()=>{});
-}
-function onRoomTrack(e){
-  const R=rm;if(!R)return;
-  const it=R.midMap[String(e.transceiver.mid)];if(!it)return;
-  const st=R.streams[it.uid]=R.streams[it.uid]||new MediaStream();
-  st.getTracks().filter(x=>x.kind===e.track.kind).forEach(x=>st.removeTrack(x));
-  st.addTrack(e.track);attachRoomMedia(it.uid);
-}
-async function roomPublish(withVideo){
-  const R=rm;
-  const st=await navigator.mediaDevices.getUserMedia({audio:true,video:withVideo?{facingMode:"user",width:{ideal:960},height:{ideal:1280},aspectRatio:{ideal:0.75}}:false});
-  R.local=st;
-  R.pubSid=(await api("/api/sfu/session",{method:"POST"})).sessionId;
-  const pc=R.pubPc=new RTCPeerConnection({iceServers:ICE_FB,bundlePolicy:"max-bundle"});
-  const trs=st.getTracks().map(t=>pc.addTransceiver(t,{direction:"sendonly",streams:[st]}));
-  const offer=await pc.createOffer();await pc.setLocalDescription(offer);
-  const tracks=trs.map(x=>({location:"local",mid:x.mid,trackName:x.sender.track.kind}));
-  const r=await api("/api/sfu/"+R.pubSid+"/tracks",{method:"POST",body:JSON.stringify({sessionDescription:{type:"offer",sdp:offer.sdp},tracks})});
-  if(!r.sessionDescription)throw new Error(r.errorDescription||"Could not start sharing.");
-  await pc.setRemoteDescription(r.sessionDescription);
-  await post("/api/room/"+R.id+"/pub",{session:R.pubSid,tracks:tracks.map(t=>t.trackName)});
-  if(withVideo){const v=$("rmV");if(v){v.srcObject=st;v.muted=true;v.style.transform="scaleX(-1)";v.classList.remove("hidden");v.play().catch(()=>{})}}
-}
-function roomBuild(){
-  const R=rm;let o=$("rmv");if(o)return o;
-  o=document.createElement("div");o.id="rmv";o.className="rmv"+(R.kind==="live"?" live":"");
-  o.innerHTML=`<video id="rmV" class="rv hidden" autoplay playsinline></video>
-    <div class="rmh"><span class="lvb ${R.kind==="live"?"":"rm"}">${R.kind==="live"?"LIVE":"ROOM"}</span><b id="rmT" style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis"></b><span class="mut" id="rmN"></span><button class="ic" id="rmX" style="font-size:22px" aria-label="Leave">&#10005;</button></div>
-    <div id="rmP" class="rmp${R.kind==="live"?" hidden":""}"></div>
-    <div id="rmC" class="rmc"></div>
-    <div class="rmf"><div class="row" style="gap:8px"><input id="rmI" maxlength="200" placeholder="Comment..." autocomplete="off" style="margin:0;flex:1"><button class="btn sm" id="rmS">Send</button></div><div class="row" id="rmB" style="gap:12px;justify-content:center;flex-wrap:wrap"></div></div>`;
-  document.body.appendChild(o);
-  $("rmT").textContent=R.title;
-  $("rmX").onclick=()=>leaveRoom(true);
-  const send=async()=>{const i=$("rmI"),t=i.value.trim();if(!t)return;i.value="";try{await post("/api/room/"+R.id+"/msg",{text:t});roomTick()}catch(e){alert(e.message)}};
-  $("rmS").onclick=send;$("rmI").onkeydown=e=>{if(e.key==="Enter")send()};
-  return o;
-}
-function roomCtl(){
-  const R=rm,b=$("rmB");if(!R||!b)return;
-  const canSpeak=R.kind==="room"||R.host===me.id,lbl=!R.local?"Speak":R.muted?"Unmute":"Mute";
-  b.innerHTML=(canSpeak?`<button class="cb" id="rmM">${lbl}</button>`:"")+(R.host===me.id?`<button class="cb no" id="rmE">End</button>`:`<button class="cb" id="rmR">Report</button>`);
-  const m=$("rmM");if(m)m.onclick=async()=>{
-    if(!R.local){try{await roomPublish(false);R.muted=false}catch(e){alert(e.message);return}}
-    else{R.muted=!R.muted;R.local.getAudioTracks().forEach(t=>t.enabled=!R.muted)}
-    roomCtl();
-  };
-  const e=$("rmE");if(e)e.onclick=async()=>{if(!await sure(R.kind==="live"?"End the live for everyone?":"End the room for everyone?","End"))return;try{await post("/api/room/"+R.id+"/end")}catch{}leaveRoom(false)};
-  const rp=$("rmR");if(rp)rp.onclick=async()=>{try{await post("/api/room/"+R.id+"/report",{reason:R.kind==="live"?"Live":"Room"});alert("Thanks. We will review this.")}catch(x){alert(x.message)}};
-}
-function roomUI(){
-  const R=rm;if(!R)return;roomBuild();
-  $("rmN").textContent=R.members.length+" here";
-  if(R.kind==="room"){
-    $("rmP").innerHTML=R.members.map(m=>`<div class="rmu"><div class="rmr ${m.tracks&&m.sid?"on":""}">${av(m.username,m.av,64)}</div><div>${nm(m.username,m.verified)}</div><div class="mut" style="font-size:11px">${m.role==="host"?"host":m.tracks&&m.sid?"speaker":"listener"}</div></div>`).join("");
-  }
-  roomCtl();
-}
-function addRoomMsg(x){
-  const c=$("rmC");if(!c)return;
-  const d=document.createElement("div");d.innerHTML=`<b>${nm(x.username,x.verified)}</b> ${esc(x.text)}`;c.appendChild(d);
-  while(c.children.length>80)c.removeChild(c.firstChild);
-  c.scrollTop=c.scrollHeight;
-}
-async function roomTick(){
-  const R=rm;if(!R||R.busy)return;R.busy=true;
-  try{
-    const d=await api("/api/room/"+R.id+"?after="+R.after);
-    if(rm!==R)return;
-    if(d.room.ended){alert(R.kind==="live"?"The live has ended.":"The room has ended.");leaveRoom(false);return}
-    R.members=d.members;roomUI();
-    d.msgs.forEach(x=>{R.after=Math.max(R.after,x.id);addRoomMsg(x)});
-    const alive=new Set(d.members.map(m=>m.uid));
-    Object.keys(R.streams).forEach(u=>{if(!alive.has(+u)){delete R.streams[u];const a=$("ra_"+u);if(a)a.remove()}});
-    const need=[];
-    d.members.forEach(m=>{
-      if(m.uid===me.id||!m.sid||!m.tracks)return;
-      JSON.parse(m.tracks).forEach(t=>{const k=m.sid+":"+t;if(!R.pulled.has(k)){R.pulled.add(k);need.push({sessionId:m.sid,trackName:t,uid:m.uid})}});
-    });
-    if(need.length)rmPull(R,need).catch(()=>need.forEach(n=>R.pulled.delete(n.sessionId+":"+n.trackName)));
-  }catch{}
-  R.busy=false;
-}
-async function openRoom(id){
-  if(rm||call){alert("Finish your current call or room first.");return}
-  if(!window.isSecureContext||!navigator.mediaDevices||!window.RTCPeerConnection){alert("Rooms and Live need a secure (HTTPS) connection.");return}
-  let j;try{j=await post("/api/room/"+id+"/join")}catch(e){alert(e.message);return}
-  const R=rm={id,kind:j.kind,host:j.host,title:j.title,q:{},pulled:new Set(),midMap:{},streams:{},members:[],after:0,muted:false};
-  roomUI();
-  try{
-    R.subSid=(await api("/api/sfu/session",{method:"POST"})).sessionId;
-    R.subPc=new RTCPeerConnection({iceServers:ICE_FB,bundlePolicy:"max-bundle"});
-    R.subPc.ontrack=onRoomTrack;
-    if(j.host===me.id)await roomPublish(j.kind==="live");
-  }catch(e){alert(e.message);leaveRoom(true);return}
-  await roomTick();
-  if(rm===R)R.timer=setInterval(roomTick,3000);
-}
-function leaveRoom(notify){
-  const R=rm;if(!R)return;rm=null;
-  clearInterval(R.timer);
-  if(notify)post("/api/room/"+R.id+"/leave").catch(()=>{});
-  try{R.pubPc&&R.pubPc.close()}catch{}
-  try{R.subPc&&R.subPc.close()}catch{}
-  if(R.local)R.local.getTracks().forEach(t=>t.stop());
-  document.querySelectorAll('[id^="ra_"]').forEach(x=>x.remove());
-  const o=$("rmv");if(o)o.remove();
-  if($("lvs"))loadRooms();
 }
 
 /* PROFILE */
