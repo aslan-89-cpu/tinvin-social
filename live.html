@@ -27,19 +27,55 @@ button{cursor:pointer}
 .mut{color:var(--mut);font-size:12px}
 
 .live-stage{position:relative;width:100%;height:100dvh;overflow:hidden;background:#08080a}
+
+/* Multi-slot Video Grid */
+.video-grid{
+  position:absolute;inset:0;width:100%;height:100%;
+  display:grid;gap:3px;background:#050507;
+}
+.video-grid.slots-1{grid-template-columns:1fr;grid-template-rows:1fr}
+.video-grid.slots-2{grid-template-columns:repeat(2,1fr);grid-template-rows:1fr}
+.video-grid.slots-4{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}
+.video-grid.slots-6{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr)}
+@media (min-width:768px){
+  .video-grid.slots-6{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
+}
+
+.v-slot{
+  position:relative;width:100%;height:100%;overflow:hidden;
+  background:var(--card);border:1px solid rgba(212,175,55,.18);
+  display:flex;align-items:center;justify-content:center;
+}
+.v-slot.host-slot{border-color:rgba(212,175,55,.45)}
 .cam-video{
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;transform-origin:center center;
   transition:transform .22s ease,filter .22s ease;
 }
 .cam-video.mirror{transform:scaleX(-1)}
+.slot-empty{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:6px;padding:12px;text-align:center;color:var(--mut);z-index:2;
+}
+.slot-join-btn{
+  padding:6px 12px;border-radius:99px;border:1px solid var(--gline);
+  background:var(--navbg);color:var(--ac-hi);font-size:11px;font-weight:700;
+}
+.slot-badge{
+  position:absolute;top:calc(58px + env(safe-area-inset-top,0px));left:10px;z-index:4;
+  padding:3px 8px;border-radius:8px;background:rgba(12,11,9,.68);
+  border:1px solid rgba(212,175,55,.28);color:var(--ac-hi);font-size:11px;font-weight:700;
+}
+.v-slot:not(.host-slot) .slot-badge{top:10px}
+.video-grid.slots-1 .slot-badge{display:none}
+
 .cam-scrim{
-  position:absolute;inset:0;pointer-events:none;
+  position:absolute;inset:0;pointer-events:none;z-index:5;
   background:linear-gradient(180deg,rgba(8,8,10,.68) 0%,transparent 28%,transparent 52%,rgba(8,8,10,.86) 100%);
 }
 .cam-placeholder{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:8px;padding:24px;text-align:center;color:var(--fg);pointer-events:none;
+  gap:8px;padding:24px;text-align:center;color:var(--fg);pointer-events:none;z-index:6;
 }
 
 .lv-top{
@@ -56,8 +92,20 @@ button{cursor:pointer}
   background:#e11d48;color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;
   padding:4px 8px;border-radius:7px;text-transform:uppercase;flex:0 0 auto;
 }
+.live-timer{
+  padding:3px 8px;border-radius:7px;
+  background:rgba(12,11,9,.72);border:1px solid var(--gline);
+  color:var(--ac-hi);font-size:11px;font-weight:700;
+  font-variant-numeric:tabular-nums;flex:0 0 auto;
+}
 .lv-meta{min-width:0;flex:1}
 .lv-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+.lv-subrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.active-lives-tag{
+  color:var(--ac-hi);font-size:11px;font-weight:700;
+  background:rgba(212,175,55,.14);border:1px solid rgba(212,175,55,.32);
+  padding:1px 7px;border-radius:99px;
+}
 .coins-pill{
   display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;
   border:1px solid var(--gline);background:var(--navbg);color:var(--ac-hi);
@@ -110,6 +158,7 @@ button{cursor:pointer}
   display:inline-flex;align-items:center;gap:4px;
 }
 .ctl-chip.on{background:#248a4d;border-color:#248a4d;color:#fff}
+.ctl-chip.gold-on{background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);border-color:transparent;color:#1a1405}
 .ctl-chip.end-live-btn{
   background:linear-gradient(135deg,#3a1512,#7f1d1d);
   border:1px solid rgba(251,113,133,.55);color:#ffe4e6;
@@ -145,7 +194,12 @@ button{cursor:pointer}
 </head>
 <body>
 <main class="live-stage" id="liveStage">
-  <video id="lvVideo" class="cam-video mirror" autoplay playsinline></video>
+  <div class="video-grid slots-1" id="videoGrid">
+    <div class="v-slot host-slot" data-slot="1">
+      <video id="lvVideo" class="cam-video mirror" autoplay playsinline></video>
+      <span class="slot-badge">Host</span>
+    </div>
+  </div>
   <div class="cam-scrim"></div>
   <div class="cam-placeholder" id="camPlaceholder">
     <b id="phTitle">Starting Live camera...</b>
@@ -157,9 +211,13 @@ button{cursor:pointer}
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
     </button>
     <span class="live-pill">LIVE</span>
+    <span class="live-timer" id="lvTimer">00:00</span>
     <div class="lv-meta">
       <div class="lv-title" id="lvTitle">Live stream</div>
-      <div class="mut" id="lvCount">1 here</div>
+      <div class="lv-subrow">
+        <span class="mut" id="lvCount">1 here</span>
+        <span class="active-lives-tag" id="activeLivesCount">1 live open</span>
+      </div>
     </div>
     <div class="coins-pill">
       <span class="coin-dot"></span>
@@ -251,6 +309,33 @@ function toast(msg){
 const token=localStorage.getItem("tvs_token")||"";
 const roomId=new URLSearchParams(location.search).get("id")||"";
 let me=null,L=null,coins=2450,likes=0,liked=false,selectedGift=null,zoomVal=1,activeFilter=FILTERS[0],facing="user";
+let slotCount=1,guestStreams={};
+let liveStartedAt=null,liveTimerInterval=null;
+
+function formatDuration(ms){
+  const totalSec=Math.max(0,Math.floor(ms/1000));
+  const hrs=Math.floor(totalSec/3600);
+  const mins=Math.floor((totalSec%3600)/60);
+  const secs=totalSec%60;
+  const mm=String(mins).padStart(2,"0");
+  const ss=String(secs).padStart(2,"0");
+  return hrs>0?`${String(hrs).padStart(2,"0")}:${mm}:${ss}`:`${mm}:${ss}`;
+}
+
+function startLiveTimer(startTimeMs=Date.now()){
+  liveStartedAt=startTimeMs;
+  if(liveTimerInterval)clearInterval(liveTimerInterval);
+  const update=()=>{
+    const el=$("lvTimer");
+    if(el&&liveStartedAt)el.textContent=formatDuration(Date.now()-liveStartedAt);
+  };
+  update();
+  liveTimerInterval=setInterval(update,1000);
+}
+
+function stopLiveTimer(){
+  if(liveTimerInterval){clearInterval(liveTimerInterval);liveTimerInterval=null}
+}
 
 async function api(path,opt={}){
   const h={...(opt.headers||{})};
@@ -262,6 +347,49 @@ async function api(path,opt={}){
   return data;
 }
 const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
+
+function setSlotLayout(n){
+  slotCount=n;
+  const grid=$("videoGrid");
+  if(!grid)return;
+  grid.className="video-grid slots-"+n;
+  grid.querySelectorAll(".v-slot:not(.host-slot)").forEach(el=>el.remove());
+  for(let i=2;i<=n;i++){
+    const div=document.createElement("div");
+    div.className="v-slot";
+    div.dataset.slot=String(i);
+    const hasStream=!!guestStreams[i];
+    div.innerHTML=`
+      <video class="cam-video ${hasStream?"":"hidden"}" id="guestVid${i}" autoplay playsinline></video>
+      <div class="slot-empty ${hasStream?"hidden":""}" id="slotEmpty${i}">
+        <span>Guest ${i}</span>
+        <button type="button" class="slot-join-btn" onclick="joinGuestSlot(${i})">+ Join Slot</button>
+      </div>
+      <span class="slot-badge">Guest ${i}</span>
+    `;
+    grid.appendChild(div);
+    if(hasStream){
+      const gv=$("guestVid"+i);
+      if(gv){gv.srcObject=guestStreams[i];gv.play().catch(()=>{})}
+    }
+  }
+  renderControls();
+}
+
+window.joinGuestSlot=async function(slotIdx){
+  try{
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Camera unavailable");
+    const st=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:"user"}});
+    guestStreams[slotIdx]=st;
+    const gv=$("guestVid"+slotIdx);
+    const emp=$("slotEmpty"+slotIdx);
+    if(gv){gv.srcObject=st;gv.classList.remove("hidden");await gv.play().catch(()=>{})}
+    if(emp)emp.classList.add("hidden");
+    toast("Joined Slot "+slotIdx);
+  }catch(e){
+    toast(e.message||"Could not join slot");
+  }
+};
 
 function addChatLine(author,badge,text,isGift=false){
   const box=$("chatBox");if(!box)return;
@@ -315,8 +443,14 @@ function renderControls(){
     <button class="ctl-chip" id="zoomOutBtn" title="Zoom out">Z-</button>
     <button class="ctl-chip" id="zoomInBtn" title="Zoom in">Z+ ${zoomVal.toFixed(1)}x</button>
     <button class="ctl-chip" id="fltBtn">✨ ${esc(activeFilter.name)}</button>
-    ${isHost?`<button class="ctl-chip" id="flipBtn">🔄 Flip</button>`:""}
-    ${isHost?`<button class="end-live-btn" id="endLiveBtn">End Live</button>`:`<button class="ctl-chip" id="repBtn">Report</button>`}
+    ${isHost?`
+      <button class="ctl-chip ${slotCount===1?"gold-on":""}" data-sl="1">1</button>
+      <button class="ctl-chip ${slotCount===2?"gold-on":""}" data-sl="2">2</button>
+      <button class="ctl-chip ${slotCount===4?"gold-on":""}" data-sl="4">4</button>
+      <button class="ctl-chip ${slotCount===6?"gold-on":""}" data-sl="6">6</button>
+      <button class="ctl-chip" id="flipBtn">🔄 Flip</button>
+      <button class="end-live-btn" id="endLiveBtn">End Live</button>
+    `:`<button class="ctl-chip" id="repBtn">Report</button>`}
   `;
   $("micBtn").onclick=()=>{
     if(!L.local)return;
@@ -327,6 +461,9 @@ function renderControls(){
   $("zoomOutBtn").onclick=()=>setCameraZoom(zoomVal-0.2);
   $("zoomInBtn").onclick=()=>setCameraZoom(zoomVal+0.2);
   $("fltBtn").onclick=openFilterSheet;
+  $("ctlStrip").querySelectorAll("[data-sl]").forEach(btn=>{
+    btn.onclick=()=>setSlotLayout(Number(btn.dataset.sl));
+  });
   const flipBtn=$("flipBtn");
   if(flipBtn)flipBtn.onclick=async()=>{
     try{await startCamera(facing==="user"?"environment":"user")}
@@ -427,17 +564,26 @@ async function liveTick(){
       setTimeout(()=>location.href="index.html",700);return;
     }
     if(d.room&&d.room.title)$("lvTitle").textContent=d.room.title;
+    if(d.room&&d.room.startedAt&&!liveStartedAt){
+      startLiveTimer(new Date(d.room.startedAt).getTime());
+    }
     const cnt=(d.members||[]).length||1;
     $("lvCount").textContent=cnt+" here";
+    if(typeof d.activeLives==="number"){
+      $("activeLivesCount").textContent=d.activeLives+(d.activeLives===1?" live open":" lives open");
+    }
     (d.msgs||[]).forEach(x=>{L.after=Math.max(L.after,x.id);addChatLine(x.username,x.verified,x.text,false)});
   }catch{}
   L.busy=false;
 }
 
 function cleanupLive(notify){
+  stopLiveTimer();
   if(!L)return;const cur=L;L=null;clearInterval(cur.timer);
   if(notify&&cur.id)post("/api/room/"+cur.id+"/leave").catch(()=>{});
   if(cur.local)cur.local.getTracks().forEach(t=>t.stop());
+  Object.values(guestStreams).forEach(st=>{if(st)st.getTracks().forEach(t=>t.stop())});
+  guestStreams={};
 }
 
 async function sendComment(){
@@ -465,6 +611,7 @@ $("msgInput").onkeydown=e=>{if(e.key==="Enter")sendComment()};
     const j=await post("/api/room/"+encodeURIComponent(roomId)+"/join");
     L={id:roomId,host:j.host,title:j.title||"Live stream",after:0,muted:false};
     $("lvTitle").textContent=L.title;
+    startLiveTimer(j.startedAt?new Date(j.startedAt).getTime():Date.now());
     renderControls();
     if(me&&j.host===me.id&&window.isSecureContext){
       await startCamera("user").catch(e=>{$("phTitle").textContent="Camera unavailable";$("phSub").textContent=e.message});
