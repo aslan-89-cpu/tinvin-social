@@ -187,6 +187,39 @@ button{cursor:pointer}
 }
 .coin-dot{width:13px;height:13px;border-radius:50%;background:linear-gradient(135deg,#f9e79a,#d9ad34,#9e7114)}
 
+/* Viewers List Popover */
+.viewers-popover{
+  position:absolute;
+  top:calc(56px + env(safe-area-inset-top,0px));
+  right:12px;
+  z-index:20;
+  width:230px;
+  max-height:260px;
+  overflow-y:auto;
+  background:var(--sheetbg);
+  border:1px solid var(--gline);
+  border-radius:16px;
+  padding:10px;
+  box-shadow:0 12px 28px rgba(0,0,0,.55);
+}
+.viewers-head{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:12px;font-weight:800;color:var(--ac-hi);
+  padding-bottom:6px;margin-bottom:6px;
+  border-bottom:1px solid rgba(212,175,55,.2);
+}
+.viewer-row{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 4px;font-size:12px;
+  border-bottom:1px solid rgba(255,255,255,.05);
+}
+.viewer-row:last-child{border-bottom:0}
+.viewer-role{
+  font-size:10px;font-weight:700;
+  padding:2px 6px;border-radius:99px;
+  background:rgba(217,173,52,.16);color:var(--ac-hi);
+}
+
 .lv-overlay-row{
   position:absolute;left:12px;right:12px;bottom:calc(124px + env(safe-area-inset-bottom,0px));
   z-index:12;display:flex;align-items:flex-end;justify-content:space-between;gap:10px;
@@ -396,16 +429,24 @@ button{cursor:pointer}
     <span class="live-pill">LIVE</span>
     <span class="live-timer" id="lvTimer">00:00</span>
     <div class="lv-right-stats">
-      <span class="top-stat-pill" id="lvCount">
+      <button type="button" class="top-stat-pill" id="lvCount" title="Viewers list">
         <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
         <span id="lvCountNum">1</span>
-      </span>
+      </button>
       <span class="top-stat-pill likes-top" id="topLikesCount">
         <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
         <span id="topLikesNum">0</span>
       </span>
     </div>
   </header>
+
+  <div id="viewersPopover" class="viewers-popover hidden">
+    <div class="viewers-head">
+      <span>In Live (<span id="viewersPopoverNum">1</span>)</span>
+      <button type="button" id="closeViewersPopoverBtn" style="background:none;border:0;color:var(--fg);font-size:13px">&#10005;</button>
+    </div>
+    <div id="viewersListBody"></div>
+  </div>
 
   <!-- Left Rail under Back Button: Coins + Camera Flip -->
   <div class="left-top-stack">
@@ -560,8 +601,8 @@ function toast(msg){
 
 const token=localStorage.getItem("tvs_token")||"";
 const roomId=new URLSearchParams(location.search).get("id")||"";
-let me=null,L=null,coins=2450,likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[7],activeCat="foryou",facing="user";
-let guests=[],pendingInviteSlot=2,inviteMode="camera";
+let me=null,L=null,coins=650,likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[7],activeCat="foryou",facing="user";
+let guests=[],viewers=[],pendingInviteSlot=2,inviteMode="camera";
 let liveStartedAt=null,liveTimerInterval=null;
 let pinchStartDist=0,pinchStartZoom=1,lastScreenTapAt=0;
 let holdLikeTimer=null,heartSeed=0,fxRafId=null;
@@ -629,6 +670,33 @@ async function api(path,opt={}){
   return data;
 }
 const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
+
+function renderViewersList(){
+  const total=viewers.length||1;
+  $("lvCountNum").textContent=total.toLocaleString();
+  $("viewersPopoverNum").textContent=total.toLocaleString();
+  const list=viewers.length
+    ?viewers
+    :[{username:me?.username||"viewer",role:"Viewer"}];
+  $("viewersListBody").innerHTML=list.slice(0,50).map(v=>`
+    <div class="viewer-row">
+      <span>@${esc(v.username||"user")}</span>
+      <span class="viewer-role">${esc(v.role||"Viewer")}</span>
+    </div>
+  `).join("");
+}
+
+$("lvCount").onclick=e=>{
+  e.stopPropagation();
+  renderViewersList();
+  $("viewersPopover").classList.toggle("hidden");
+};
+$("closeViewersPopoverBtn").onclick=()=>$("viewersPopover").classList.add("hidden");
+document.addEventListener("click",e=>{
+  if(!$("viewersPopover").classList.contains("hidden")&&!e.target.closest("#viewersPopover, #lvCount")){
+    $("viewersPopover").classList.add("hidden");
+  }
+});
 
 function computeSlotCount(){
   const total=1+guests.length;
@@ -967,7 +1035,7 @@ stageEl.addEventListener("touchend",e=>{
 // Double-tap (Tap Tap) on live stage triggers like ONLY for viewers (not the live host)
 stageEl.addEventListener("click",e=>{
   if(isHostUser())return;
-  if(e.target.closest("button, input, .sheet, .snap-lens-dock, .chat-box"))return;
+  if(e.target.closest("button, input, .sheet, .snap-lens-dock, .chat-box, .viewers-popover"))return;
   const now=Date.now();
   if(now-lastScreenTapAt<320){
     lastScreenTapAt=0;
@@ -1110,6 +1178,7 @@ $("confirmGiftBtn").onclick=async()=>{
   const g=selectedGift;
   $("giftSheet").classList.add("hidden");
   try{await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost})}catch{}
+  // Gift messages appear in chat without adding likes
   addChatLine(me?.username||"you",me?.verified,`${g.icon} @${me?.username||"you"} sent ${g.name} (${g.cost.toLocaleString()} coins)`,true);
   toast("Sent "+g.name+"!");
 };
@@ -1216,12 +1285,17 @@ async function liveTick(){
     if(d.room&&d.room.startedAt&&!liveStartedAt){
       startLiveTimer(new Date(d.room.startedAt).getTime());
     }
-    const cnt=(d.members||[]).length||1;
-    $("lvCountNum").textContent=cnt.toLocaleString();
+    const members=Array.isArray(d.members)?d.members:[];
+    viewers=members.slice(0,50).map((m,idx)=>({
+      username:m.username||m.user||`viewer_${idx+1}`,
+      role:String(m.id||m.userId||"")===String(L.host)?"Host":"Viewer"
+    }));
+    renderViewersList();
     if(typeof d.room?.likes==="number"){
       likes=Math.max(likes,d.room.likes);
       renderLikeCounters();
     }
+    // Only chat messages increment chat; gifts are already appended as non-like chat notices
     (d.msgs||[]).forEach(x=>{L.after=Math.max(L.after,x.id);addChatLine(x.username,x.verified,x.text,false)});
   }catch{}
   L.busy=false;
@@ -1262,6 +1336,7 @@ $("msgInput").onkeydown=e=>{if(e.key==="Enter")sendComment()};
     const j=await post("/api/room/"+encodeURIComponent(roomId)+"/join");
     L={id:roomId,host:j.host,title:j.title||"Live stream",after:0,muted:false};
     renderLikeCounters();
+    renderViewersList();
     startLiveTimer(j.startedAt?new Date(j.startedAt).getTime():Date.now());
     renderControls();
     if(isHostUser()&&window.isSecureContext){
