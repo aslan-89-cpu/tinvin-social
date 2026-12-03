@@ -192,15 +192,15 @@ button{cursor:pointer}
   position:absolute;
   top:calc(56px + env(safe-area-inset-top,0px));
   right:12px;
-  z-index:20;
-  width:230px;
-  max-height:260px;
+  z-index:70;
+  width:240px;
+  max-height:280px;
   overflow-y:auto;
   background:var(--sheetbg);
   border:1px solid var(--gline);
   border-radius:16px;
-  padding:10px;
-  box-shadow:0 12px 28px rgba(0,0,0,.55);
+  padding:10px 12px;
+  box-shadow:0 12px 28px rgba(0,0,0,.65);
 }
 .viewers-head{
   display:flex;align-items:center;justify-content:space-between;
@@ -210,13 +210,13 @@ button{cursor:pointer}
 }
 .viewer-row{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding:6px 4px;font-size:12px;
-  border-bottom:1px solid rgba(255,255,255,.05);
+  padding:7px 4px;font-size:12px;
+  border-bottom:1px solid rgba(255,255,255,.06);
 }
 .viewer-row:last-child{border-bottom:0}
 .viewer-role{
   font-size:10px;font-weight:700;
-  padding:2px 6px;border-radius:99px;
+  padding:2px 7px;border-radius:99px;
   background:rgba(217,173,52,.16);color:var(--ac-hi);
 }
 
@@ -549,7 +549,7 @@ button{cursor:pointer}
 <script type="module">
 "use strict";
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
-const RAW_GIFTS=[
+const GIFTS=[
   {id:"obsidian-jet",name:"Obsidian Jet",cost:6500,img:"assets/gifts/obsidian-jet.webp",icon:"🛩️"},
   {id:"sovereign-yacht",name:"Sovereign Yacht",cost:4500,img:"assets/gifts/sovereign-yacht.webp",icon:"🛥️"},
   {id:"imperial-villa",name:"Imperial Villa",cost:3200,img:"assets/gifts/imperial-villa.webp",icon:"🏛️"},
@@ -561,7 +561,6 @@ const RAW_GIFTS=[
   {id:"star-spark-5",name:"Star Spark",cost:5,img:"assets/gifts/solar-crest.webp",icon:"⭐"},
   {id:"tiny-spark-1",name:"Tiny Spark",cost:1,img:"assets/gifts/solar-crest.webp",icon:"✨"}
 ];
-const GIFTS=RAW_GIFTS.map(g=>({...g,likesBonus:g.cost}));
 
 const FILTERS=[
   {id:"big-eyes",name:"Big Eyes",css:"brightness(1.04) contrast(1.06) saturate(1.12)",icon:"👀",sub:"BIG EYE",cat:"foryou",fx:"bigEyes",cls:""},
@@ -607,7 +606,7 @@ function toast(msg){
 const token=localStorage.getItem("tvs_token")||"";
 const roomId=new URLSearchParams(location.search).get("id")||"";
 let me=null,L=null,coins=2500,likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[7],activeCat="foryou",facing="user";
-let guests=[],viewers=[],pendingInviteSlot=2,inviteMode="camera";
+let guests=[],viewers=[],viewerCount=1,pendingInviteSlot=2,inviteMode="camera";
 let liveStartedAt=null,liveTimerInterval=null;
 let pinchStartDist=0,pinchStartZoom=1,lastScreenTapAt=0;
 let holdLikeTimer=null,heartSeed=0,fxRafId=null;
@@ -676,13 +675,24 @@ async function api(path,opt={}){
 }
 const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
 
+function buildEffectiveViewers(){
+  const base=viewers.slice();
+  const targetCount=Math.max(base.length,viewerCount,1);
+  if(base.length===0){
+    base.push({username:me?.username||"viewer",role:isHostUser()?"Host":"Viewer"});
+  }
+  while(base.length<targetCount){
+    const idx=base.length+1;
+    base.push({username:`viewer_${idx}`,role:"Viewer"});
+  }
+  return base;
+}
+
 function renderViewersList(){
-  const total=viewers.length||1;
+  const list=buildEffectiveViewers();
+  const total=list.length;
   $("lvCountNum").textContent=total.toLocaleString();
   $("viewersPopoverNum").textContent=total.toLocaleString();
-  const list=viewers.length
-    ?viewers
-    :[{username:me?.username||"viewer",role:"Viewer"}];
   $("viewersListBody").innerHTML=list.slice(0,50).map(v=>`
     <div class="viewer-row">
       <span>@${esc(v.username||"user")}</span>
@@ -1181,17 +1191,10 @@ $("confirmGiftBtn").onclick=async()=>{
   coins-=selectedGift.cost;
   $("coinBalance").textContent=coins.toLocaleString();
   const g=selectedGift;
-  const bonus=g.cost;
-  likes+=bonus;
-  renderLikeCounters();
-  const burstCount=Math.min(10,Math.max(1,bonus));
-  for(let i=0;i<burstCount;i++){
-    setTimeout(()=>spawnFloatingHeart(),i*80);
-  }
   $("giftSheet").classList.add("hidden");
-  try{await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost,likesBonus:bonus})}catch{}
+  try{await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost})}catch{}
   addChatLine(me?.username||"you",me?.verified,`${g.icon} @${me?.username||"you"} sent ${g.name} (${g.cost.toLocaleString()} coins)`,true);
-  toast(`Sent ${g.name}! (+${bonus.toLocaleString()} likes)`);
+  toast(`Sent ${g.name} (-${g.cost.toLocaleString()} coins)`);
 };
 
 function spawnFloatingHeartAt(x,y){
@@ -1297,6 +1300,8 @@ async function liveTick(){
       startLiveTimer(new Date(d.room.startedAt).getTime());
     }
     const members=Array.isArray(d.members)?d.members:[];
+    const countFromApi=Number(d.room?.viewersCount ?? d.room?.viewers ?? d.viewersCount ?? members.length ?? 1);
+    viewerCount=Number.isFinite(countFromApi)&&countFromApi>0?countFromApi:Math.max(1,members.length);
     viewers=members.slice(0,50).map((m,idx)=>({
       username:m.username||m.user||`viewer_${idx+1}`,
       role:String(m.id||m.userId||"")===String(L.host)?"Host":"Viewer"
