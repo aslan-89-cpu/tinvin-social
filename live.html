@@ -190,7 +190,6 @@ button{cursor:pointer}
   padding:9px 15px;border-radius:99px;font-size:12px;font-weight:700;max-width:88%;text-align:center;
 }
 </style>
-
 </head>
 <body>
 <main class="live-stage" id="liveStage">
@@ -272,12 +271,12 @@ button{cursor:pointer}
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
 const ICE_FB=[{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
 const GIFTS=[
-  {id:"citadel",name:"Golden Citadel",cost:5000,icon:"🏰"},
-  {id:"crown",name:"Royal Crown",cost:1500,icon:"👑"},
-  {id:"eagle",name:"Golden Eagle",cost:1000,icon:"🦅"},
-  {id:"key",name:"Master Key",cost:2500,icon:"🗝️"},
-  {id:"dagger",name:"Golden Dagger",cost:100,icon:"🗡️"},
-  {id:"rain",name:"Gold Rain",cost:800,icon:"🪙"}
+  {id:"private-jet",name:"Obsidian Jet",cost:6500,icon:"🛩️"},
+  {id:"sovereign-yacht",name:"Sovereign Yacht",cost:4500,icon:"🛥️"},
+  {id:"imperial-palace",name:"Imperial Villa",cost:3200,icon:"🏛️"},
+  {id:"phantom-gt",name:"Gold GT Coupe",cost:2200,icon:"🏎️"},
+  {id:"falcon-crest",name:"Falcon Crest",cost:1200,icon:"🦅"},
+  {id:"celestial-orb",name:"Solar Crest",cost:600,icon:"⚜️"}
 ];
 const FILTERS=[
   {id:"none",name:"Natural",css:"none",icon:"✨"},
@@ -433,6 +432,7 @@ async function startCamera(nextFacing){
   applyVideoTransform();
   renderControls();
 }
+window.startCamera=startCamera;
 
 function renderControls(){
   if(!L)return;
@@ -613,8 +613,14 @@ $("msgInput").onkeydown=e=>{if(e.key==="Enter")sendComment()};
     $("lvTitle").textContent=L.title;
     startLiveTimer(j.startedAt?new Date(j.startedAt).getTime():Date.now());
     renderControls();
-    if(me&&j.host===me.id&&window.isSecureContext){
-      await startCamera("user").catch(e=>{$("phTitle").textContent="Camera unavailable";$("phSub").textContent=e.message});
+    const isHost=!j.host||(me&&String(j.host)===String(me.id));
+    if(isHost){
+      await startCamera("user").catch(e=>{
+        $("phTitle").textContent="Tap to enable camera";
+        $("phSub").textContent=e.message||"Allow camera & mic permission";
+        $("camPlaceholder").style.pointerEvents="auto";
+        $("camPlaceholder").innerHTML+=`<button type="button" class="btn" style="margin-top:10px" onclick="startCamera('user')">Start Camera</button>`;
+      });
     }else{
       $("phTitle").textContent="Watching Live";
       $("phSub").textContent="Waiting for host video feed";
