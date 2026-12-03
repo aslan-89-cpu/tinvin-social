@@ -144,7 +144,7 @@ button{cursor:pointer}
   pointer-events:none;
 }
 .chat-box{
-  flex:1;max-width:74%;max-height:175px;overflow-y:auto;padding:8px 10px;
+  flex:1;max-width:76%;max-height:175px;overflow-y:auto;padding:8px 10px;
   border-radius:16px;background:rgba(12,11,9,.46);backdrop-filter:blur(8px);
   -webkit-backdrop-filter:blur(8px);border:1px solid rgba(212,175,55,.22);
   font-size:13px;pointer-events:auto;
@@ -152,15 +152,37 @@ button{cursor:pointer}
 .chat-line{margin:4px 0;line-height:1.38;overflow-wrap:anywhere;color:#f4efe3}
 .chat-line b{color:var(--ac-hi);margin-right:4px}
 
-.side-actions{display:flex;flex-direction:column;gap:10px;align-items:center;pointer-events:auto;flex:0 0 auto}
-.act-circle{
-  width:44px;height:44px;border-radius:50%;border:1px solid var(--gline);
-  background:var(--navbg);color:var(--fg);display:inline-flex;flex-direction:column;
-  align-items:center;justify-content:center;font-size:17px;box-shadow:0 6px 16px rgba(0,0,0,.35);
+/* Refined Cream-Gold Circular Action Buttons */
+.side-actions{
+  display:flex;flex-direction:column;gap:10px;align-items:center;
+  pointer-events:auto;flex:0 0 auto;
 }
-.act-circle.liked{border-color:#fb7185;color:#fb7185}
-.act-circle.gold-act{background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);color:#1a1405;border-color:transparent}
-.act-lbl{font-size:10px;font-weight:700;margin-top:2px;color:var(--fg);text-shadow:0 1px 6px rgba(0,0,0,.85)}
+.action-item{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.cream-circle{
+  width:46px;height:46px;border-radius:50%;
+  border:1px solid rgba(212,175,55,.45);
+  background:radial-gradient(circle at 35% 28%,#fffdf7,#f6eedb 72%,#eadcb9);
+  color:#8f7748;
+  display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 6px 18px rgba(0,0,0,.35),inset 0 1px 1px rgba(255,255,255,.9);
+  transition:transform .16s ease,box-shadow .16s ease,color .16s ease;
+}
+.cream-circle:active{transform:scale(.92)}
+.cream-circle.liked{
+  color:#d9385a;
+  border-color:rgba(217,56,90,.55);
+  box-shadow:0 6px 18px rgba(217,56,90,.28),inset 0 1px 1px rgba(255,255,255,.95);
+}
+.cream-circle.gift-ring{
+  color:#b68828;
+  border-color:rgba(212,175,55,.72);
+}
+.like-num{
+  font-size:11px;font-weight:800;color:#fff8e7;
+  text-shadow:0 1px 6px rgba(0,0,0,.9);min-height:13px;
+}
 
 .lv-bottom{
   position:absolute;left:0;right:0;bottom:0;z-index:12;
@@ -169,7 +191,7 @@ button{cursor:pointer}
 }
 .comment-row{width:100%;display:flex;gap:8px;align-items:center;justify-content:flex-start}
 .comment-row input{
-  flex:1;max-width:74%;padding:10px 14px;border-radius:14px;
+  flex:1;max-width:76%;padding:10px 14px;border-radius:14px;
   background:var(--input);border:1px solid var(--line);color:var(--fg);outline:none;
 }
 .btn{
@@ -321,12 +343,31 @@ button{cursor:pointer}
   <section class="lv-overlay-row">
     <div class="chat-box" id="chatBox" aria-live="polite"></div>
     <div class="side-actions">
-      <button class="act-circle" id="likeBtn" aria-label="Like">♥</button>
-      <span class="act-lbl" id="likeCount">0</span>
-      <button class="act-circle gold-act" id="giftBtn" aria-label="Gifts">🎁</button>
-      <span class="act-lbl">Gift</span>
-      <button class="act-circle" id="shareBtn" aria-label="Share">↗</button>
-      <span class="act-lbl">Share</span>
+      <div class="action-item">
+        <button type="button" class="cream-circle" id="likeBtn" aria-label="Like">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </button>
+        <span class="like-num" id="likeCount"></span>
+      </div>
+
+      <div class="action-item">
+        <button type="button" class="cream-circle" id="shareBtn" aria-label="Share">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M15 17l5-5-5-5"/>
+            <path d="M4 18v-2a4 4 0 0 1 4-4h12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="action-item">
+        <button type="button" class="cream-circle gift-ring" id="giftBtn" aria-label="Gift">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+            <path d="M20 7h-2.18A3 3 0 0 0 18 6a3 3 0 0 0-6 0c0 .35.06.69.18 1H11.8A3 3 0 0 0 12 6a3 3 0 0 0-6 0c0 .35.06.69.18 1H4a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7h1a1 1 0 0 0 1-1V9a2 2 0 0 0-2-2zm-5-2a1 1 0 0 1 0 2h-1V6a1 1 0 0 1 1-1zM9 5a1 1 0 0 1 1 1v1H9a1 1 0 0 1 0-2zM4 9h7v1H4V9zm2 10v-7h5v7H6zm12 0h-5v-7h5v7zm2-9h-7V9h7v1z"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </section>
 
@@ -775,12 +816,16 @@ $("confirmGiftBtn").onclick=async()=>{
   toast("Sent "+g.name+"!");
 };
 
+function updateLikeUI(){
+  $("likeBtn").classList.toggle("liked",liked);
+  $("likeCount").textContent=likes>0?String(likes):"";
+}
+
 $("likeBtn").onclick=()=>{
   liked=!liked;
   likes+=liked?1:-1;
   if(likes<0)likes=0;
-  $("likeBtn").classList.toggle("liked",liked);
-  $("likeCount").textContent=String(likes);
+  updateLikeUI();
 };
 $("shareBtn").onclick=async()=>{
   const url=location.href;
