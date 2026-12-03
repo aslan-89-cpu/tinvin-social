@@ -497,13 +497,13 @@ const GIFTS=[
 
 const FILTERS=[
   {id:"f01",name:"Natural",css:"none",icon:"🤍",sub:"CLEAN",cat:"fav",fx:"none"},
-  {id:"beauty-glow",name:"Beauty Glow",css:"brightness(1.09) contrast(.93) saturate(1.15)",icon:"✨",sub:"BEAUTY",cat:"fav",fx:"beautyGlow"},
-  {id:"f03",name:"Royal Gold",css:"brightness(1.04) contrast(1.12) saturate(1.35) sepia(.28)",icon:"👑",sub:"GOLD",cat:"fav",fx:"crown"},
-  {id:"f08",name:"Velvet Rose",css:"brightness(1.05) contrast(1.04) saturate(1.2) hue-rotate(-14deg)",icon:"🌹",sub:"ROSE",cat:"foryou",fx:"sparkles"},
-  {id:"big-eyes",name:"Big Eyes",css:"brightness(1.04) contrast(1.06) saturate(1.12)",icon:"👀",sub:"BIG EYE",cat:"foryou",fx:"bigEyes"},
-  {id:"tiny-eyes",name:"Tiny Eyes",css:"brightness(1.02) contrast(1.08) saturate(1.05)",icon:"😑",sub:"TINY EYE",cat:"games",fx:"tinyEyes"},
-  {id:"big-mouth",name:"Big Mouth",css:"brightness(1.03) contrast(1.08) saturate(1.14)",icon:"😮",sub:"BIG MOUTH",cat:"games",fx:"bigMouth"},
-  {id:"tiny-mouth",name:"Tiny Mouth",css:"brightness(1.04) contrast(1.05) saturate(1.06)",icon:"😗",sub:"TINY MOUTH",cat:"games",fx:"tinyMouth"}
+  {id:"beauty-glow",name:"Beauty Glow",css:"brightness(1.08) contrast(.95) saturate(1.12)",icon:"✨",sub:"BEAUTY",cat:"fav",fx:"beautyGlow"},
+  {id:"f03",name:"Royal Gold",css:"brightness(1.04) contrast(1.10) saturate(1.28) sepia(.22)",icon:"👑",sub:"GOLD",cat:"fav",fx:"crown"},
+  {id:"f08",name:"Velvet Rose",css:"brightness(1.04) contrast(1.04) saturate(1.16) hue-rotate(-12deg)",icon:"🌹",sub:"ROSE",cat:"foryou",fx:"sparkles"},
+  {id:"big-eyes",name:"Big Eyes",css:"brightness(1.03) contrast(1.04) saturate(1.08)",icon:"👀",sub:"BIG EYE",cat:"foryou",fx:"bigEyes"},
+  {id:"tiny-eyes",name:"Tiny Eyes",css:"brightness(1.02) contrast(1.05) saturate(1.04)",icon:"😑",sub:"TINY EYE",cat:"games",fx:"tinyEyes"},
+  {id:"big-mouth",name:"Big Mouth",css:"brightness(1.03) contrast(1.05) saturate(1.08)",icon:"😮",sub:"BIG MOUTH",cat:"games",fx:"bigMouth"},
+  {id:"tiny-mouth",name:"Tiny Mouth",css:"brightness(1.03) contrast(1.04) saturate(1.04)",icon:"😗",sub:"TINY MOUTH",cat:"games",fx:"tinyMouth"}
 ];
 
 const HEART_COLORS=[
@@ -557,6 +557,8 @@ saveAndRenderCoins(coins);
 
 const offCanvas=document.createElement("canvas");
 const offCtx=offCanvas.getContext("2d");
+const patchCanvas=document.createElement("canvas");
+const patchCtx=patchCanvas.getContext("2d");
 
 async function initFaceTracker(){
   try{
@@ -683,19 +685,34 @@ function mapLandmark(pt,w,h){
   return {x:nx*w,y:pt.y*h};
 }
 
-function drawWarpedPatch(ctx,srcCanvas,srcX,srcY,srcW,srcH,dstX,dstY,dstW,dstH){
-  if(srcW<2||srcH<2||dstW<2||dstH<2)return;
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(dstX+dstW/2,dstY+dstH/2,dstW/2,dstH/2,0,0,Math.PI*2);
-  ctx.clip();
-  ctx.drawImage(
+// Smooth feathered morph patch so no hard circle or oval border appears on the face
+function drawSoftMorphPatch(ctx,srcCanvas,cx,cy,srcRx,srcRy,dstRx,dstRy){
+  const pw=Math.max(48,Math.ceil(dstRx*2.4));
+  const ph=Math.max(48,Math.ceil(dstRy*2.4));
+  if(patchCanvas.width!==pw||patchCanvas.height!==ph){
+    patchCanvas.width=pw;
+    patchCanvas.height=ph;
+  }
+  patchCtx.clearRect(0,0,pw,ph);
+  patchCtx.save();
+  patchCtx.drawImage(
     srcCanvas,
-    Math.max(0,srcX),Math.max(0,srcY),
-    Math.min(srcCanvas.width-Math.max(0,srcX),srcW),
-    Math.min(srcCanvas.height-Math.max(0,srcY),srcH),
-    dstX,dstY,dstW,dstH
+    cx-srcRx*1.2,cy-srcRy*1.2,srcRx*2.4,srcRy*2.4,
+    pw/2-dstRx*1.2,ph/2-dstRy*1.2,dstRx*2.4,dstRy*2.4
   );
+  patchCtx.globalCompositeOperation="destination-in";
+  const rMax=Math.max(pw,ph)*0.5;
+  const grad=patchCtx.createRadialGradient(pw/2,ph/2,rMax*0.18,pw/2,ph/2,rMax);
+  grad.addColorStop(0,"rgba(0,0,0,1)");
+  grad.addColorStop(0.62,"rgba(0,0,0,0.68)");
+  grad.addColorStop(1,"rgba(0,0,0,0)");
+  patchCtx.fillStyle=grad;
+  patchCtx.fillRect(0,0,pw,ph);
+  patchCtx.restore();
+
+  ctx.save();
+  ctx.globalAlpha=0.82;
+  ctx.drawImage(patchCanvas,cx-pw/2,cy-ph/2);
   ctx.restore();
 }
 
@@ -708,16 +725,16 @@ function getFaceRegions(w,h){
     const nose=mapLandmark(lm[1]||lm[4],w,h);
     const faceSpan=Math.max(55,Math.hypot(rEye.x-lEye.x,rEye.y-lEye.y)*2.1);
     return {
-      leftEye:{x:lEye.x,y:lEye.y,r:faceSpan*0.16},
-      rightEye:{x:rEye.x,y:rEye.y,r:faceSpan*0.16},
-      mouth:{x:mouth.x,y:mouth.y,rx:faceSpan*0.24,ry:faceSpan*0.15},
-      center:{x:nose.x,y:nose.y,r:faceSpan*0.58}
+      leftEye:{x:lEye.x,y:lEye.y,r:faceSpan*0.13},
+      rightEye:{x:rEye.x,y:rEye.y,r:faceSpan*0.13},
+      mouth:{x:mouth.x,y:mouth.y,rx:faceSpan*0.2,ry:faceSpan*0.12},
+      center:{x:nose.x,y:nose.y,r:faceSpan*0.56}
     };
   }
   return {
-    leftEye:{x:w*0.38,y:h*0.38,r:w*0.075},
-    rightEye:{x:w*0.62,y:h*0.38,r:w*0.075},
-    mouth:{x:w*0.5,y:h*0.56,rx:w*0.11,ry:h*0.055},
+    leftEye:{x:w*0.38,y:h*0.38,r:w*0.06},
+    rightEye:{x:w*0.62,y:h*0.38,r:w*0.06},
+    mouth:{x:w*0.5,y:h*0.56,rx:w*0.095,ry:h*0.048},
     center:{x:w*0.5,y:h*0.46,r:w*0.24}
   };
 }
@@ -755,28 +772,24 @@ function drawLensOverlay(){
     offCtx.restore();
 
     if(fx==="bigEyes"){
-      const s=1.55;
+      const s=1.24;
       [reg.leftEye,reg.rightEye].forEach(e=>{
-        const sr=e.r,dr=sr*s;
-        drawWarpedPatch(ctx,offCanvas,e.x-sr,e.y-sr,sr*2,sr*2,e.x-dr,e.y-dr,dr*2,dr*2);
+        drawSoftMorphPatch(ctx,offCanvas,e.x,e.y,e.r,e.r*0.85,e.r*s,e.r*0.85*s);
       });
     }else if(fx==="tinyEyes"){
-      const s=0.58;
+      const s=0.76;
       [reg.leftEye,reg.rightEye].forEach(e=>{
-        const sr=e.r*1.15,dr=sr*s;
-        drawWarpedPatch(ctx,offCanvas,e.x-sr,e.y-sr,sr*2,sr*2,e.x-dr,e.y-dr,dr*2,dr*2);
+        drawSoftMorphPatch(ctx,offCanvas,e.x,e.y,e.r*1.1,e.r*0.9,e.r*1.1*s,e.r*0.9*s);
       });
     }else if(fx==="bigMouth"){
-      const sx=1.62,sy=1.52;
-      const dw=reg.mouth.rx*2*sx,dh=reg.mouth.ry*2*sy;
-      drawWarpedPatch(ctx,offCanvas,reg.mouth.x-reg.mouth.rx,reg.mouth.y-reg.mouth.ry,reg.mouth.rx*2,reg.mouth.ry*2,reg.mouth.x-dw/2,reg.mouth.y-dh/2,dw,dh);
+      const s=1.25;
+      drawSoftMorphPatch(ctx,offCanvas,reg.mouth.x,reg.mouth.y,reg.mouth.rx,reg.mouth.ry,reg.mouth.rx*s,reg.mouth.ry*s);
     }else if(fx==="tinyMouth"){
-      const sx=0.52,sy=0.56;
-      const dw=reg.mouth.rx*2*sx,dh=reg.mouth.ry*2*sy;
-      drawWarpedPatch(ctx,offCanvas,reg.mouth.x-reg.mouth.rx,reg.mouth.y-reg.mouth.ry,reg.mouth.rx*2,reg.mouth.ry*2,reg.mouth.x-dw/2,reg.mouth.y-dh/2,dw,dh);
+      const s=0.74;
+      drawSoftMorphPatch(ctx,offCanvas,reg.mouth.x,reg.mouth.y,reg.mouth.rx,reg.mouth.ry,reg.mouth.rx*s,reg.mouth.ry*s);
     }else if(fx==="beautyGlow"){
       const g=ctx.createRadialGradient(reg.center.x,reg.center.y,reg.center.r*0.2,reg.center.x,reg.center.y,reg.center.r*1.25);
-      g.addColorStop(0,"rgba(255,244,214,.18)");
+      g.addColorStop(0,"rgba(255,244,214,.14)");
       g.addColorStop(1,"rgba(255,244,214,0)");
       ctx.fillStyle=g;
       ctx.beginPath();
@@ -788,19 +801,19 @@ function drawLensOverlay(){
   if(fx==="crown"){
     const cx=reg.center.x,cy=reg.leftEye.y-reg.center.r*0.75+Math.sin(t)*4;
     ctx.save();
-    ctx.strokeStyle="rgba(250,204,21,.78)";
-    ctx.lineWidth=3;
+    ctx.strokeStyle="rgba(250,204,21,.72)";
+    ctx.lineWidth=2.5;
     ctx.beginPath();
-    ctx.ellipse(cx,cy,w*0.18,h*0.025,0,0,Math.PI*2);
+    ctx.ellipse(cx,cy,w*0.17,h*0.022,0,0,Math.PI*2);
     ctx.stroke();
     ctx.restore();
   }else if(fx==="sparkles"){
     ctx.save();
-    for(let i=0;i<10;i++){
+    for(let i=0;i<8;i++){
       const sx=((i*97+t*60)%w);
       const sy=((i*131+Math.sin(t+i)*35)%(h*0.72))+h*0.12;
-      const r=2.5+Math.sin(t*2+i)*1.5;
-      ctx.fillStyle="rgba(254,240,138,.78)";
+      const r=2.2+Math.sin(t*2+i)*1.2;
+      ctx.fillStyle="rgba(254,240,138,.68)";
       ctx.beginPath();
       ctx.arc(sx,sy,Math.max(1,r),0,Math.PI*2);
       ctx.fill();
