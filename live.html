@@ -75,6 +75,11 @@ button{cursor:pointer}
 }
 .v-slot:not(.host-slot) .slot-badge{top:10px}
 .video-grid.slots-1 .slot-badge{display:none}
+.guest-audio-card{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  padding:14px;border-radius:16px;background:rgba(18,16,12,.85);border:1px solid var(--gline);
+  color:var(--fg);z-index:3;text-align:center;
+}
 
 .cam-scrim{
   position:absolute;inset:0;pointer-events:none;z-index:5;
@@ -158,10 +163,10 @@ button{cursor:pointer}
   border:0;border-radius:14px;padding:10px 15px;font-weight:700;
   background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);color:#1a1405;
 }
-.ctl-strip{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
+.ctl-strip{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;align-items:center}
 .ctl-chip{
-  padding:7px 11px;border-radius:99px;border:1px solid var(--gline);
-  background:var(--navbg);color:var(--fg);font-weight:700;font-size:11px;
+  padding:7px 12px;border-radius:99px;border:1px solid var(--gline);
+  background:var(--navbg);color:var(--fg);font-weight:700;font-size:12px;
   display:inline-flex;align-items:center;gap:4px;
 }
 .ctl-chip.on{background:#248a4d;border-color:#248a4d;color:#fff}
@@ -169,7 +174,7 @@ button{cursor:pointer}
 .ctl-chip.end-live-btn{
   background:linear-gradient(135deg,#3a1512,#7f1d1d);
   border:1px solid rgba(251,113,133,.55);color:#ffe4e6;
-  padding:7px 13px;border-radius:99px;font-weight:800;font-size:11px;
+  padding:7px 14px;border-radius:99px;font-weight:800;font-size:12px;
   box-shadow:0 6px 18px -6px rgba(225,29,72,.55);
 }
 
@@ -199,6 +204,19 @@ button{cursor:pointer}
   position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:90;
   background:var(--sheetbg);color:var(--fg);border:1px solid var(--gline);
   padding:9px 15px;border-radius:99px;font-size:12px;font-weight:700;max-width:88%;text-align:center;
+}
+.inv-form{display:flex;flex-direction:column;gap:10px}
+.inv-input{
+  width:100%;padding:11px 13px;border-radius:14px;
+  background:var(--input);border:1px solid var(--line);color:var(--fg);outline:none;
+}
+.mode-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mode-btn{
+  padding:10px;border-radius:14px;border:1px solid var(--line);
+  background:var(--surf);color:var(--fg);font-weight:700;font-size:12px;
+}
+.mode-btn.active{
+  border-color:var(--ac);background:var(--stripe);color:var(--ac-hi);
 }
 </style>
 </head>
@@ -256,6 +274,23 @@ button{cursor:pointer}
   </section>
 </main>
 
+<div id="inviteSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Invite Guest">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <b style="font-size:15px">Invite to Live</b>
+      <button class="icon-btn" id="closeInviteBtn" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="inv-form">
+      <input id="inviteUserInput" class="inv-input" placeholder="Username (e.g. @username)" autocomplete="off">
+      <div class="mode-row">
+        <button type="button" class="mode-btn active" id="modeCamBtn" data-mode="camera">🎥 With Camera</button>
+        <button type="button" class="mode-btn" id="modeAudioBtn" data-mode="audio">🎙️ Audio Only</button>
+      </div>
+      <button type="button" class="send-gift-btn" id="submitInviteBtn">SEND INVITE</button>
+    </div>
+  </div>
+</div>
+
 <div id="giftSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Gifts">
   <div class="sheet-panel">
     <div class="sheet-head">
@@ -282,7 +317,6 @@ button{cursor:pointer}
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
 const ICE_FB=[{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
 
-/* Replace img src paths with your custom .webp / .png gift artwork */
 const GIFTS=[
   {id:"obsidian-jet",name:"Obsidian Jet",cost:6500,img:"assets/gifts/obsidian-jet.webp",icon:"🛩️"},
   {id:"sovereign-yacht",name:"Sovereign Yacht",cost:4500,img:"assets/gifts/sovereign-yacht.webp",icon:"🛥️"},
@@ -321,7 +355,7 @@ function toast(msg){
 const token=localStorage.getItem("tvs_token")||"";
 const roomId=new URLSearchParams(location.search).get("id")||"";
 let me=null,L=null,coins=2450,likes=0,liked=false,selectedGift=null,zoomVal=1,activeFilter=FILTERS[0],facing="user";
-let slotCount=1,invitedGuests={};
+let guests=[],pendingInviteSlot=2,inviteMode="camera";
 let liveStartedAt=null,liveTimerInterval=null;
 
 function isHostUser(){
@@ -364,54 +398,102 @@ async function api(path,opt={}){
 }
 const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
 
-function setSlotLayout(n){
-  slotCount=n;
+function computeSlotCount(){
+  const total=1+guests.length;
+  if(total<=1)return 1;
+  if(total===2)return 2;
+  if(total<=4)return 4;
+  return 6;
+}
+
+function rebuildGrid(){
+  const n=computeSlotCount();
   const grid=$("videoGrid");
   if(!grid)return;
   grid.className="video-grid slots-"+n;
   grid.querySelectorAll(".v-slot:not(.host-slot)").forEach(el=>el.remove());
 
   for(let i=2;i<=n;i++){
+    const g=guests[i-2];
     const div=document.createElement("div");
     div.className="v-slot";
     div.dataset.slot=String(i);
-    const inv=invitedGuests[i];
-    const hasJoined=!!(inv && inv.joined);
-    const isInvitedPending=!!(inv && inv.invited && !inv.joined);
 
-    div.innerHTML=`
-      ${hasJoined?`<button type="button" class="slot-leave-btn" onclick="removeGuestSlot(${i})">Remove</button>`:""}
-      <div class="slot-empty ${hasJoined?"hidden":""}" id="slotEmpty${i}">
-        <span>${hasJoined?esc(inv.username):isInvitedPending?`Invited @${esc(inv.username)} (waiting)`:`Guest ${i}`}</span>
-        <button type="button" class="slot-invite-btn" onclick="inviteGuestSlot(${i})">${isInvitedPending?"Re-invite":"Invite Guest"}</button>
-      </div>
-      <span class="slot-badge">${hasJoined?esc(inv.username):"Guest "+i}</span>
-    `;
+    if(g){
+      const hasCam=g.mode==="camera";
+      div.innerHTML=`
+        ${isHostUser()?`<button type="button" class="slot-leave-btn" onclick="removeGuestAt(${i-2})">Remove</button>`:""}
+        ${hasCam
+          ?`<video class="cam-video mirror" autoplay playsinline></video>`
+          :`<div class="guest-audio-card"><span>🎙️</span><b>@${esc(g.username)}</b><span class="mut">Audio Live</span></div>`}
+        <span class="slot-badge">@${esc(g.username)} ${hasCam?"🎥":"🎙️"}</span>
+      `;
+    }else{
+      div.innerHTML=`
+        <div class="slot-empty">
+          <span>Guest ${i}</span>
+          ${isHostUser()?`<button type="button" class="slot-invite-btn" onclick="openInviteSheet(${i})">Invite</button>`:`<span class="mut">Open slot</span>`}
+        </div>
+        <span class="slot-badge">Guest ${i}</span>
+      `;
+    }
     grid.appendChild(div);
   }
   renderControls();
 }
-window.setSlotLayout=setSlotLayout;
 
-window.inviteGuestSlot=async function(slotIdx){
+window.openInviteSheet=function(slotIdx=2){
   if(!isHostUser()){toast("Only host can invite guests");return}
-  const username=prompt(`Enter username to invite for Guest ${slotIdx}:`);
-  if(!username||!username.trim())return;
-  const cleanUser=username.trim().replace(/^@/,"");
-  invitedGuests[slotIdx]={username:cleanUser,invited:true,joined:false};
-  if(L){
-    try{await post("/api/room/"+L.id+"/invite",{username:cleanUser,slot:slotIdx})}catch{}
-    addChatLine(me?.username||"host",me?.verified,`📩 Invited @${cleanUser} to Guest ${slotIdx}`,true);
-  }
-  toast(`Invited @${cleanUser} to Slot ${slotIdx}`);
-  setSlotLayout(slotCount);
+  pendingInviteSlot=slotIdx;
+  inviteMode="camera";
+  $("inviteUserInput").value="";
+  $("modeCamBtn").classList.add("active");
+  $("modeAudioBtn").classList.remove("active");
+  $("inviteSheet").classList.remove("hidden");
+  setTimeout(()=>$("inviteUserInput").focus(),60);
+};
+$("closeInviteBtn").onclick=()=>$("inviteSheet").classList.add("hidden");
+$("inviteSheet").onclick=e=>{if(e.target===$("inviteSheet"))$("inviteSheet").classList.add("hidden")};
+
+$("modeCamBtn").onclick=()=>{
+  inviteMode="camera";
+  $("modeCamBtn").classList.add("active");
+  $("modeAudioBtn").classList.remove("active");
+};
+$("modeAudioBtn").onclick=()=>{
+  inviteMode="audio";
+  $("modeAudioBtn").classList.add("active");
+  $("modeCamBtn").classList.remove("active");
 };
 
-window.removeGuestSlot=function(slotIdx){
+$("submitInviteBtn").onclick=async()=>{
   if(!isHostUser())return;
-  delete invitedGuests[slotIdx];
-  toast(`Removed Slot ${slotIdx}`);
-  setSlotLayout(slotCount);
+  const raw=$("inviteUserInput").value.trim().replace(/^@/,"");
+  if(!raw){toast("Enter a username");return}
+  const mode=inviteMode;
+  $("inviteSheet").classList.add("hidden");
+
+  const existingIdx=guests.findIndex(x=>x.username.toLowerCase()===raw.toLowerCase());
+  if(existingIdx>=0){
+    guests[existingIdx].mode=mode;
+  }else{
+    guests.push({username:raw,mode});
+  }
+
+  if(L){
+    try{await post("/api/room/"+L.id+"/invite",{username:raw,mode,slot:pendingInviteSlot})}catch{}
+    addChatLine(me?.username||"host",me?.verified,`📩 Invited @${raw} (${mode==="camera"?"Camera + Audio":"Audio Only"})`,true);
+  }
+  toast(`Invited @${raw} (${mode==="camera"?"with camera":"audio only"})`);
+  rebuildGrid();
+};
+
+window.removeGuestAt=function(idx){
+  if(!isHostUser())return;
+  const removed=guests[idx];
+  guests.splice(idx,1);
+  if(removed)toast(`Removed @${removed.username}`);
+  rebuildGrid();
 };
 
 function addChatLine(author,badge,text,isGift=false){
@@ -468,10 +550,7 @@ function renderControls(){
     <button class="ctl-chip" id="zoomInBtn" title="Zoom in">Z+ ${zoomVal.toFixed(1)}x</button>
     <button class="ctl-chip" id="fltBtn">✨ ${esc(activeFilter.name)}</button>
     ${host?`
-      <button class="ctl-chip ${slotCount===1?"gold-on":""}" data-sl="1">1</button>
-      <button class="ctl-chip ${slotCount===2?"gold-on":""}" data-sl="2">2</button>
-      <button class="ctl-chip ${slotCount===4?"gold-on":""}" data-sl="4">4</button>
-      <button class="ctl-chip ${slotCount===6?"gold-on":""}" data-sl="6">6</button>
+      <button class="ctl-chip gold-on" id="inviteCtlBtn">+ Invite</button>
       <button class="ctl-chip" id="flipBtn">🔄 Flip</button>
       <button class="end-live-btn" id="endLiveBtn">End Live</button>
     `:`<button class="ctl-chip" id="repBtn">Report</button>`}
@@ -485,9 +564,10 @@ function renderControls(){
   $("zoomOutBtn").onclick=()=>setCameraZoom(zoomVal-0.2);
   $("zoomInBtn").onclick=()=>setCameraZoom(zoomVal+0.2);
   $("fltBtn").onclick=openFilterSheet;
-  $("ctlStrip").querySelectorAll("[data-sl]").forEach(btn=>{
-    btn.onclick=()=>setSlotLayout(Number(btn.dataset.sl));
-  });
+
+  const invBtn=$("inviteCtlBtn");
+  if(invBtn)invBtn.onclick=()=>openInviteSheet(guests.length+2);
+
   const flipBtn=$("flipBtn");
   if(flipBtn)flipBtn.onclick=async()=>{
     try{await startCamera(facing==="user"?"environment":"user")}
@@ -608,7 +688,7 @@ function cleanupLive(notify){
   if(!L)return;const cur=L;L=null;clearInterval(cur.timer);
   if(notify&&cur.id)post("/api/room/"+cur.id+"/leave").catch(()=>{});
   if(cur.local)cur.local.getTracks().forEach(t=>t.stop());
-  invitedGuests={};
+  guests=[];
 }
 
 async function sendComment(){
