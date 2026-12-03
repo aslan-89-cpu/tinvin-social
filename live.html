@@ -90,6 +90,19 @@ button{cursor:pointer}
   gap:8px;padding:24px;text-align:center;color:var(--fg);pointer-events:none;z-index:6;
 }
 
+/* Camera Flip Button on Left Bottom of Camera Area */
+.cam-flip-corner{
+  position:absolute;left:14px;bottom:calc(182px + env(safe-area-inset-bottom,0px));
+  z-index:13;width:44px;height:44px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.22);
+  background:rgba(28,28,32,.62);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  color:#ffffff;display:inline-flex;align-items:center;justify-content:center;
+  box-shadow:0 8px 20px rgba(0,0,0,.42);
+  transition:transform .25s ease,background .2s ease;
+}
+.cam-flip-corner:active{transform:scale(.92) rotate(90deg)}
+
 .lv-top{
   position:absolute;top:0;left:0;right:0;z-index:12;
   display:flex;align-items:center;gap:8px;
@@ -178,6 +191,48 @@ button{cursor:pointer}
   box-shadow:0 6px 18px -6px rgba(225,29,72,.55);
 }
 
+/* Bottom Circular Filter Carousel */
+.filter-dock{
+  position:fixed;left:0;right:0;bottom:0;z-index:65;
+  background:rgba(14,13,11,.94);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border-top:1px solid var(--gline);
+  border-radius:24px 24px 0 0;
+  padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));
+}
+.filter-dock-top{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px 10px;
+}
+.filter-circle-track{
+  display:flex;gap:12px;overflow-x:auto;padding:4px 16px 6px;
+  scrollbar-width:none;-ms-overflow-style:none;
+}
+.filter-circle-track::-webkit-scrollbar{display:none}
+.f-circle-item{
+  flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:5px;
+  background:none;border:0;padding:0;color:var(--fg);width:64px;
+}
+.f-circle-ring{
+  width:54px;height:54px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  border:2px solid rgba(212,175,55,.32);
+  background:radial-gradient(circle at 30% 30%,rgba(247,224,143,.22),rgba(20,18,14,.92));
+  box-shadow:0 4px 12px rgba(0,0,0,.35);
+  font-size:20px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.f-circle-item.picked .f-circle-ring{
+  border-color:var(--ac-hi);
+  transform:scale(1.08);
+  box-shadow:0 0 16px var(--glow);
+}
+.f-circle-lbl{
+  font-size:10px;font-weight:700;max-width:64px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:var(--mut);
+}
+.f-circle-item.picked .f-circle-lbl{color:var(--ac-hi)}
+
 .sheet{position:fixed;inset:0;z-index:60;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center}
 .sheet-panel{
   width:100%;max-width:600px;max-height:80vh;overflow-y:auto;
@@ -234,6 +289,16 @@ button{cursor:pointer}
     <span class="mut" id="phSub">Full-screen camera with filters, zoom &amp; gifts</span>
   </div>
 
+  <!-- Left Bottom Camera Flip Icon Only -->
+  <button type="button" class="cam-flip-corner" id="camFlipCornerBtn" aria-label="Switch Camera">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/>
+      <path d="M3 3v5h5"/>
+      <path d="M3 12a9 9 0 0 0 15.5 6.36L21 16"/>
+      <path d="M21 21v-5h-5"/>
+    </svg>
+  </button>
+
   <header class="lv-top">
     <button class="icon-btn" id="backBtn" aria-label="Back">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
@@ -274,6 +339,15 @@ button{cursor:pointer}
   </section>
 </main>
 
+<!-- Bottom Circular Filters Strip (42 Filters) -->
+<div id="filterDock" class="filter-dock hidden" role="region" aria-label="Live Filters">
+  <div class="filter-dock-top">
+    <b id="activeFilterLabel" style="font-size:13px;color:var(--ac-hi)">✨ Natural</b>
+    <button type="button" class="icon-btn" id="closeFilterDockBtn" aria-label="Close Filters" style="width:30px;height:30px;border-radius:9px">&#10005;</button>
+  </div>
+  <div class="filter-circle-track" id="filterCircleTrack"></div>
+</div>
+
 <div id="inviteSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Invite Guest">
   <div class="sheet-panel">
     <div class="sheet-head">
@@ -302,16 +376,6 @@ button{cursor:pointer}
   </div>
 </div>
 
-<div id="filterSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Filters">
-  <div class="sheet-panel">
-    <div class="sheet-head">
-      <b style="font-size:15px">Beauty Filters</b>
-      <button class="icon-btn" id="closeFilterBtn" aria-label="Close">&#10005;</button>
-    </div>
-    <div class="grid-3" id="filtersGrid"></div>
-  </div>
-</div>
-
 <script>
 "use strict";
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
@@ -325,12 +389,50 @@ const GIFTS=[
   {id:"falcon-crest",name:"Falcon Crest",cost:1200,img:"assets/gifts/falcon-crest.webp",icon:"🦅"},
   {id:"solar-crest",name:"Solar Crest",cost:600,img:"assets/gifts/solar-crest.webp",icon:"⚜️"}
 ];
+
 const FILTERS=[
-  {id:"none",name:"Natural",css:"none",icon:"✨"},
-  {id:"gold",name:"Golden Glow",css:"brightness(1.06) contrast(1.05) saturate(1.22) sepia(.16)",icon:"🌟"},
-  {id:"ivory",name:"Ivory Portrait",css:"brightness(1.08) contrast(.96) saturate(.88)",icon:"🤍"},
-  {id:"cinema",name:"Warm Cinema",css:"brightness(1.03) contrast(1.1) saturate(1.15) hue-rotate(-6deg)",icon:"🎬"},
-  {id:"crisp",name:"Crisp Noir",css:"grayscale(.85) contrast(1.18) brightness(1.02)",icon:"🖤"}
+  {id:"f01",name:"Natural",css:"none",icon:"✨"},
+  {id:"f02",name:"Golden Glow",css:"brightness(1.06) contrast(1.05) saturate(1.22) sepia(.16)",icon:"🌟"},
+  {id:"f03",name:"Royal Gold",css:"brightness(1.04) contrast(1.12) saturate(1.35) sepia(.28)",icon:"👑"},
+  {id:"f04",name:"Ivory Skin",css:"brightness(1.09) contrast(.95) saturate(.88)",icon:"🤍"},
+  {id:"f05",name:"Soft Beauty",css:"brightness(1.07) contrast(.92) saturate(1.06)",icon:"🌸"},
+  {id:"f06",name:"Warm Cinema",css:"brightness(1.03) contrast(1.1) saturate(1.15) hue-rotate(-6deg)",icon:"🎬"},
+  {id:"f07",name:"Amber Dusk",css:"brightness(.98) contrast(1.12) saturate(1.25) sepia(.24)",icon:"🌅"},
+  {id:"f08",name:"Velvet Rose",css:"brightness(1.05) contrast(1.04) saturate(1.2) hue-rotate(-14deg)",icon:"🌹"},
+  {id:"f09",name:"Honey Dew",css:"brightness(1.08) contrast(1.02) saturate(1.18) sepia(.14)",icon:"🍯"},
+  {id:"f10",name:"Crisp Studio",css:"brightness(1.05) contrast(1.16) saturate(1.05)",icon:"📸"},
+  {id:"f11",name:"Noir Classic",css:"grayscale(1) contrast(1.2) brightness(.98)",icon:"🖤"},
+  {id:"f12",name:"Silver Mist",css:"grayscale(.75) contrast(1.06) brightness(1.08)",icon:"🌫️"},
+  {id:"f13",name:"Bronze Sun",css:"brightness(1.02) contrast(1.14) saturate(1.28) sepia(.22)",icon:"🥉"},
+  {id:"f14",name:"Peach Glow",css:"brightness(1.07) contrast(.98) saturate(1.24) hue-rotate(-8deg)",icon:"🍑"},
+  {id:"f15",name:"Ocean Breeze",css:"brightness(1.04) contrast(1.06) saturate(1.16) hue-rotate(14deg)",icon:"🌊"},
+  {id:"f16",name:"Emerald Tint",css:"brightness(1.03) contrast(1.08) saturate(1.18) hue-rotate(24deg)",icon:"🌿"},
+  {id:"f17",name:"Violet Night",css:"brightness(.97) contrast(1.12) saturate(1.22) hue-rotate(265deg)",icon:"🔮"},
+  {id:"f18",name:"Sunset Gold",css:"brightness(1.05) contrast(1.15) saturate(1.32) sepia(.18)",icon:"☀️"},
+  {id:"f19",name:"Porcelain",css:"brightness(1.11) contrast(.93) saturate(.82)",icon:"🕊️"},
+  {id:"f20",name:"Espresso",css:"brightness(.94) contrast(1.18) saturate(1.1) sepia(.2)",icon:"☕"},
+  {id:"f21",name:"Coral Pop",css:"brightness(1.06) contrast(1.08) saturate(1.34) hue-rotate(-10deg)",icon:"🪸"},
+  {id:"f22",name:"Mint Fresh",css:"brightness(1.06) contrast(1.02) saturate(1.12) hue-rotate(18deg)",icon:"🍃"},
+  {id:"f23",name:"Champagne",css:"brightness(1.09) contrast(1.03) saturate(1.12) sepia(.12)",icon:"🥂"},
+  {id:"f24",name:"Ruby Luxe",css:"brightness(1.02) contrast(1.14) saturate(1.32) hue-rotate(-18deg)",icon:"💎"},
+  {id:"f25",name:"Nordic Cold",css:"brightness(1.04) contrast(1.08) saturate(.92) hue-rotate(12deg)",icon:"❄️"},
+  {id:"f26",name:"Mocha Cream",css:"brightness(1.02) contrast(1.06) saturate(1.08) sepia(.18)",icon:"🍫"},
+  {id:"f27",name:"Neon Bloom",css:"brightness(1.06) contrast(1.16) saturate(1.42)",icon:"🌈"},
+  {id:"f28",name:"Silk Matte",css:"brightness(1.05) contrast(.94) saturate(.95)",icon:"🎀"},
+  {id:"f29",name:"Desert Sand",css:"brightness(1.05) contrast(1.07) saturate(1.18) sepia(.25)",icon:"🏜️"},
+  {id:"f30",name:"Sapphire",css:"brightness(1.01) contrast(1.1) saturate(1.2) hue-rotate(16deg)",icon:"💠"},
+  {id:"f31",name:"Cinnamon",css:"brightness(1.01) contrast(1.12) saturate(1.22) sepia(.2)",icon:"🍂"},
+  {id:"f32",name:"Pearl Light",css:"brightness(1.12) contrast(.95) saturate(.86)",icon:"🫧"},
+  {id:"f33",name:"Graphite",css:"grayscale(.9) contrast(1.24) brightness(.96)",icon:"🪨"},
+  {id:"f34",name:"Apricot",css:"brightness(1.06) contrast(1.03) saturate(1.22) sepia(.15)",icon:"🧡"},
+  {id:"f35",name:"Indigo Haze",css:"brightness(.98) contrast(1.1) saturate(1.18) hue-rotate(245deg)",icon:"🌌"},
+  {id:"f36",name:"Rosewood",css:"brightness(1.0) contrast(1.12) saturate(1.18) sepia(.15)",icon:"🌺"},
+  {id:"f37",name:"Clear Daylight",css:"brightness(1.08) contrast(1.07) saturate(1.08)",icon:"🌤️"},
+  {id:"f38",name:"Onyx Shadow",css:"brightness(.93) contrast(1.22) saturate(1.04)",icon:"🕶️"},
+  {id:"f39",name:"Vanilla Glow",css:"brightness(1.1) contrast(.97) saturate(.94) sepia(.08)",icon:"🍦"},
+  {id:"f40",name:"Copper Shine",css:"brightness(1.04) contrast(1.13) saturate(1.26) sepia(.22)",icon:"🔥"},
+  {id:"f41",name:"Lilac Soft",css:"brightness(1.06) contrast(.99) saturate(1.14) hue-rotate(285deg)",icon:"🪻"},
+  {id:"f42",name:"Crown Ultra",css:"brightness(1.07) contrast(1.15) saturate(1.3) sepia(.16)",icon:"🏆"}
 ];
 
 const $=id=>document.getElementById(id);
@@ -482,7 +584,6 @@ $("submitInviteBtn").onclick=async()=>{
 
   if(L){
     try{await post("/api/room/"+L.id+"/invite",{username:raw,mode,slot:pendingInviteSlot})}catch{}
-    addChatLine(me?.username||"host",me?.verified,`📩 Invited @${raw} (${mode==="camera"?"Camera + Audio":"Audio Only"})`,true);
   }
   toast(`Invited @${raw} (${mode==="camera"?"with camera":"audio only"})`);
   rebuildGrid();
@@ -523,6 +624,16 @@ async function setCameraZoom(next){
   renderControls();
 }
 
+async function flipCameraNow(){
+  if(!isHostUser())return;
+  try{
+    await startCamera(facing==="user"?"environment":"user");
+  }catch(e){
+    toast(e.message||"Could not switch camera");
+  }
+}
+$("camFlipCornerBtn").onclick=flipCameraNow;
+
 async function startCamera(nextFacing){
   facing=nextFacing||facing;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return;
@@ -548,10 +659,9 @@ function renderControls(){
     <button class="ctl-chip ${!L.muted?"on":""}" id="micBtn">${micLbl}</button>
     <button class="ctl-chip" id="zoomOutBtn" title="Zoom out">Z-</button>
     <button class="ctl-chip" id="zoomInBtn" title="Zoom in">Z+ ${zoomVal.toFixed(1)}x</button>
-    <button class="ctl-chip" id="fltBtn">✨ ${esc(activeFilter.name)}</button>
+    <button class="ctl-chip" id="fltBtn">✨ Filters</button>
     ${host?`
       <button class="ctl-chip gold-on" id="inviteCtlBtn">+ Invite</button>
-      <button class="ctl-chip" id="flipBtn">🔄 Flip</button>
       <button class="end-live-btn" id="endLiveBtn">End Live</button>
     `:`<button class="ctl-chip" id="repBtn">Report</button>`}
   `;
@@ -563,16 +673,11 @@ function renderControls(){
   };
   $("zoomOutBtn").onclick=()=>setCameraZoom(zoomVal-0.2);
   $("zoomInBtn").onclick=()=>setCameraZoom(zoomVal+0.2);
-  $("fltBtn").onclick=openFilterSheet;
+  $("fltBtn").onclick=openFilterDock;
 
   const invBtn=$("inviteCtlBtn");
   if(invBtn)invBtn.onclick=()=>openInviteSheet(guests.length+2);
 
-  const flipBtn=$("flipBtn");
-  if(flipBtn)flipBtn.onclick=async()=>{
-    try{await startCamera(facing==="user"?"environment":"user")}
-    catch(e){toast(e.message)}
-  };
   const endBtn=$("endLiveBtn");
   if(endBtn)endBtn.onclick=async()=>{
     if(!isHostUser()){toast("Only host can end live");return}
@@ -588,26 +693,28 @@ function renderControls(){
   };
 }
 
-function openFilterSheet(){
-  $("filtersGrid").innerHTML=FILTERS.map(f=>`
-    <button type="button" class="pick-card ${activeFilter.id===f.id?"picked":""}" data-fid="${f.id}">
-      <span style="font-size:24px">${f.icon}</span>
-      <span style="font-size:12px;font-weight:700">${esc(f.name)}</span>
+function renderFilterCircles(){
+  $("activeFilterLabel").textContent=`${activeFilter.icon} ${activeFilter.name}`;
+  $("filterCircleTrack").innerHTML=FILTERS.map(f=>`
+    <button type="button" class="f-circle-item ${activeFilter.id===f.id?"picked":""}" data-fid="${f.id}" title="${esc(f.name)}">
+      <span class="f-circle-ring" style="filter:${f.css==="none"?"none":f.css}">${f.icon}</span>
+      <span class="f-circle-lbl">${esc(f.name)}</span>
     </button>
   `).join("");
-  $("filtersGrid").querySelectorAll(".pick-card").forEach(btn=>{
+  $("filterCircleTrack").querySelectorAll(".f-circle-item").forEach(btn=>{
     btn.onclick=()=>{
       activeFilter=FILTERS.find(x=>x.id===btn.dataset.fid)||FILTERS[0];
       applyVideoTransform();
-      renderControls();
-      $("filterSheet").classList.add("hidden");
-      toast("Filter: "+activeFilter.name);
+      renderFilterCircles();
     };
   });
-  $("filterSheet").classList.remove("hidden");
 }
-$("closeFilterBtn").onclick=()=>$("filterSheet").classList.add("hidden");
-$("filterSheet").onclick=e=>{if(e.target===$("filterSheet"))$("filterSheet").classList.add("hidden")};
+
+function openFilterDock(){
+  renderFilterCircles();
+  $("filterDock").classList.remove("hidden");
+}
+$("closeFilterDockBtn").onclick=()=>$("filterDock").classList.add("hidden");
 
 function openGiftSheet(){
   selectedGift=null;
