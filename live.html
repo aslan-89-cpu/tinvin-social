@@ -53,6 +53,10 @@ button{cursor:pointer}
   transition:transform .12s ease-out,filter .22s ease;
 }
 .cam-video.mirror{transform:scaleX(-1)}
+.fx-canvas{
+  position:absolute;inset:0;width:100%;height:100%;
+  pointer-events:none;z-index:4;
+}
 .slot-empty{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:8px;padding:12px;text-align:center;color:var(--mut);z-index:2;
@@ -184,7 +188,6 @@ button{cursor:pointer}
 .chat-line{margin:4px 0;line-height:1.38;overflow-wrap:anywhere;color:#f4efe3}
 .chat-line b{color:var(--ac-hi);margin-right:4px}
 
-/* Refined Cream-Gold Circular Action Buttons */
 .side-actions{
   margin-left:auto;
   display:flex;flex-direction:column;gap:10px;align-items:center;
@@ -247,47 +250,72 @@ button{cursor:pointer}
   box-shadow:0 6px 18px -6px rgba(225,29,72,.55);
 }
 
-/* Bottom Circular Filter Carousel */
-.filter-dock{
+/* Snap-style Lens Dock */
+.snap-lens-dock{
   position:fixed;left:0;right:0;bottom:0;z-index:65;
-  background:rgba(14,13,11,.94);
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
-  border-top:1px solid var(--gline);
-  border-radius:24px 24px 0 0;
-  padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(180deg,rgba(12,12,14,.15) 0%,rgba(10,10,12,.92) 26%,rgba(8,8,10,.98) 100%);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));
 }
-.filter-dock-top{
+.lens-top-bar{
   display:flex;align-items:center;justify-content:space-between;
-  padding:0 16px 10px;
+  padding:0 14px 6px;
 }
-.filter-circle-track{
-  display:flex;gap:12px;overflow-x:auto;padding:4px 16px 6px;
+.lens-active-badge{
+  font-size:12px;font-weight:800;color:#fff;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);
+  padding:4px 10px;border-radius:99px;
+}
+.lens-ring-row{
+  display:flex;align-items:center;gap:12px;
+  overflow-x:auto;padding:8px 18px 10px;
   scrollbar-width:none;-ms-overflow-style:none;
 }
-.filter-circle-track::-webkit-scrollbar{display:none}
-.f-circle-item{
-  flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:5px;
-  background:none;border:0;padding:0;color:var(--fg);width:64px;
+.lens-ring-row::-webkit-scrollbar{display:none}
+.lens-bubble{
+  flex:0 0 auto;width:54px;height:54px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.32);
+  background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.22),rgba(22,22,26,.92));
+  color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  position:relative;box-shadow:0 6px 16px rgba(0,0,0,.45);
+  transition:transform .16s ease,border-color .16s ease,box-shadow .16s ease;
 }
-.f-circle-ring{
-  width:54px;height:54px;border-radius:50%;
-  display:flex;align-items:center;justify-content:center;
-  border:2px solid rgba(212,175,55,.32);
-  background:radial-gradient(circle at 30% 30%,rgba(247,224,143,.22),rgba(20,18,14,.92));
-  box-shadow:0 4px 12px rgba(0,0,0,.35);
-  font-size:20px;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;
+.lens-bubble.selected{
+  width:64px;height:64px;
+  border:3.5px solid #ffffff;
+  box-shadow:0 0 0 3px rgba(217,173,52,.65),0 8px 20px rgba(0,0,0,.6);
 }
-.f-circle-item.picked .f-circle-ring{
-  border-color:var(--ac-hi);
-  transform:scale(1.08);
-  box-shadow:0 0 16px var(--glow);
+.lens-bubble-main{font-size:18px;line-height:1;font-weight:900}
+.lens-bubble-sub{font-size:8.5px;font-weight:800;letter-spacing:.02em;margin-top:2px;opacity:.92}
+.lens-bubble.ai-bubble{
+  background:linear-gradient(135deg,#2563eb,#9333ea,#ec4899);
+  border-color:rgba(255,255,255,.65);
 }
-.f-circle-lbl{
-  font-size:10px;font-weight:700;max-width:64px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  color:var(--mut);
+.lens-bubble.duo-bubble{
+  background:linear-gradient(135deg,#f97316,#ea580c);
+  border-color:#fde047;
 }
-.f-circle-item.picked .f-circle-lbl{color:var(--ac-hi)}
+
+.lens-cat-tabs{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:6px;padding:6px 14px 4px;
+}
+.lens-cat-btn{
+  flex:1;padding:7px 8px;border-radius:99px;border:0;
+  background:transparent;color:rgba(255,255,255,.72);
+  font-size:12px;font-weight:800;
+  transition:background .15s ease,color .15s ease;
+}
+.lens-cat-btn.active{
+  background:rgba(255,255,255,.92);
+  color:#111113;
+}
+.lens-close-mini{
+  width:32px;height:32px;border-radius:50%;
+  border:1px solid rgba(255,255,255,.25);
+  background:rgba(255,255,255,.12);color:#fff;
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+}
 
 .sheet{position:fixed;inset:0;z-index:60;background:var(--overlay);display:flex;align-items:flex-end;justify-content:center}
 .sheet-panel{
@@ -312,7 +340,7 @@ button{cursor:pointer}
 }
 .send-gift-btn:disabled{opacity:.45;cursor:not-allowed}
 .toast{
-  position:fixed;left:50%;bottom:88px;transform:translateX(-50%);z-index:90;
+  position:fixed;left:50%;bottom:135px;transform:translateX(-50%);z-index:90;
   background:var(--sheetbg);color:var(--fg);border:1px solid var(--gline);
   padding:9px 15px;border-radius:99px;font-size:12px;font-weight:700;max-width:88%;text-align:center;
 }
@@ -336,6 +364,7 @@ button{cursor:pointer}
   <div class="video-grid slots-1" id="videoGrid">
     <div class="v-slot host-slot" data-slot="1">
       <video id="lvVideo" class="cam-video mirror" autoplay playsinline></video>
+      <canvas id="fxCanvas" class="fx-canvas"></canvas>
       <span class="slot-badge">Host</span>
     </div>
   </div>
@@ -415,13 +444,18 @@ button{cursor:pointer}
   </section>
 </main>
 
-<!-- Bottom Circular Filters Strip (42 Filters) -->
-<div id="filterDock" class="filter-dock hidden" role="region" aria-label="Live Filters">
-  <div class="filter-dock-top">
-    <b id="activeFilterLabel" style="font-size:13px;color:var(--ac-hi)">✨ Natural</b>
-    <button type="button" class="icon-btn" id="closeFilterDockBtn" aria-label="Close Filters" style="width:30px;height:30px;border-radius:9px">&#10005;</button>
+<!-- Snap-style Bottom Lens Ring Dock -->
+<div id="filterDock" class="snap-lens-dock hidden" role="region" aria-label="Snap Lens Filters">
+  <div class="lens-top-bar">
+    <span class="lens-active-badge" id="activeFilterLabel">Natural</span>
+    <button type="button" class="lens-close-mini" id="closeFilterDockBtn" aria-label="Close Filters">&#10005;</button>
   </div>
-  <div class="filter-circle-track" id="filterCircleTrack"></div>
+  <div class="lens-ring-row" id="filterCircleTrack"></div>
+  <div class="lens-cat-tabs" id="lensCatTabs">
+    <button type="button" class="lens-cat-btn" data-cat="fav">Favorites</button>
+    <button type="button" class="lens-cat-btn active" data-cat="foryou">For You</button>
+    <button type="button" class="lens-cat-btn" data-cat="games">Games</button>
+  </div>
 </div>
 
 <div id="inviteSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Invite Guest">
@@ -452,11 +486,9 @@ button{cursor:pointer}
   </div>
 </div>
 
-<script>
+<script type="module">
 "use strict";
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
-const ICE_FB=[{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
-
 const GIFTS=[
   {id:"obsidian-jet",name:"Obsidian Jet",cost:6500,img:"assets/gifts/obsidian-jet.webp",icon:"🛩️"},
   {id:"sovereign-yacht",name:"Sovereign Yacht",cost:4500,img:"assets/gifts/sovereign-yacht.webp",icon:"🛥️"},
@@ -467,48 +499,18 @@ const GIFTS=[
 ];
 
 const FILTERS=[
-  {id:"f01",name:"Natural",css:"none",icon:"✨"},
-  {id:"f02",name:"Golden Glow",css:"brightness(1.06) contrast(1.05) saturate(1.22) sepia(.16)",icon:"🌟"},
-  {id:"f03",name:"Royal Gold",css:"brightness(1.04) contrast(1.12) saturate(1.35) sepia(.28)",icon:"👑"},
-  {id:"f04",name:"Ivory Skin",css:"brightness(1.09) contrast(.95) saturate(.88)",icon:"🤍"},
-  {id:"f05",name:"Soft Beauty",css:"brightness(1.07) contrast(.92) saturate(1.06)",icon:"🌸"},
-  {id:"f06",name:"Warm Cinema",css:"brightness(1.03) contrast(1.1) saturate(1.15) hue-rotate(-6deg)",icon:"🎬"},
-  {id:"f07",name:"Amber Dusk",css:"brightness(.98) contrast(1.12) saturate(1.25) sepia(.24)",icon:"🌅"},
-  {id:"f08",name:"Velvet Rose",css:"brightness(1.05) contrast(1.04) saturate(1.2) hue-rotate(-14deg)",icon:"🌹"},
-  {id:"f09",name:"Honey Dew",css:"brightness(1.08) contrast(1.02) saturate(1.18) sepia(.14)",icon:"🍯"},
-  {id:"f10",name:"Crisp Studio",css:"brightness(1.05) contrast(1.16) saturate(1.05)",icon:"📸"},
-  {id:"f11",name:"Noir Classic",css:"grayscale(1) contrast(1.2) brightness(.98)",icon:"🖤"},
-  {id:"f12",name:"Silver Mist",css:"grayscale(.75) contrast(1.06) brightness(1.08)",icon:"🌫️"},
-  {id:"f13",name:"Bronze Sun",css:"brightness(1.02) contrast(1.14) saturate(1.28) sepia(.22)",icon:"🥉"},
-  {id:"f14",name:"Peach Glow",css:"brightness(1.07) contrast(.98) saturate(1.24) hue-rotate(-8deg)",icon:"🍑"},
-  {id:"f15",name:"Ocean Breeze",css:"brightness(1.04) contrast(1.06) saturate(1.16) hue-rotate(14deg)",icon:"🌊"},
-  {id:"f16",name:"Emerald Tint",css:"brightness(1.03) contrast(1.08) saturate(1.18) hue-rotate(24deg)",icon:"🌿"},
-  {id:"f17",name:"Violet Night",css:"brightness(.97) contrast(1.12) saturate(1.22) hue-rotate(265deg)",icon:"🔮"},
-  {id:"f18",name:"Sunset Gold",css:"brightness(1.05) contrast(1.15) saturate(1.32) sepia(.18)",icon:"☀️"},
-  {id:"f19",name:"Porcelain",css:"brightness(1.11) contrast(.93) saturate(.82)",icon:"🕊️"},
-  {id:"f20",name:"Espresso",css:"brightness(.94) contrast(1.18) saturate(1.1) sepia(.2)",icon:"☕"},
-  {id:"f21",name:"Coral Pop",css:"brightness(1.06) contrast(1.08) saturate(1.34) hue-rotate(-10deg)",icon:"🪸"},
-  {id:"f22",name:"Mint Fresh",css:"brightness(1.06) contrast(1.02) saturate(1.12) hue-rotate(18deg)",icon:"🍃"},
-  {id:"f23",name:"Champagne",css:"brightness(1.09) contrast(1.03) saturate(1.12) sepia(.12)",icon:"🥂"},
-  {id:"f24",name:"Ruby Luxe",css:"brightness(1.02) contrast(1.14) saturate(1.32) hue-rotate(-18deg)",icon:"💎"},
-  {id:"f25",name:"Nordic Cold",css:"brightness(1.04) contrast(1.08) saturate(.92) hue-rotate(12deg)",icon:"❄️"},
-  {id:"f26",name:"Mocha Cream",css:"brightness(1.02) contrast(1.06) saturate(1.08) sepia(.18)",icon:"🍫"},
-  {id:"f27",name:"Neon Bloom",css:"brightness(1.06) contrast(1.16) saturate(1.42)",icon:"🌈"},
-  {id:"f28",name:"Silk Matte",css:"brightness(1.05) contrast(.94) saturate(.95)",icon:"🎀"},
-  {id:"f29",name:"Desert Sand",css:"brightness(1.05) contrast(1.07) saturate(1.18) sepia(.25)",icon:"🏜️"},
-  {id:"f30",name:"Sapphire",css:"brightness(1.01) contrast(1.1) saturate(1.2) hue-rotate(16deg)",icon:"💠"},
-  {id:"f31",name:"Cinnamon",css:"brightness(1.01) contrast(1.12) saturate(1.22) sepia(.2)",icon:"🍂"},
-  {id:"f32",name:"Pearl Light",css:"brightness(1.12) contrast(.95) saturate(.86)",icon:"🫧"},
-  {id:"f33",name:"Graphite",css:"grayscale(.9) contrast(1.24) brightness(.96)",icon:"🪨"},
-  {id:"f34",name:"Apricot",css:"brightness(1.06) contrast(1.03) saturate(1.22) sepia(.15)",icon:"🧡"},
-  {id:"f35",name:"Indigo Haze",css:"brightness(.98) contrast(1.1) saturate(1.18) hue-rotate(245deg)",icon:"🌌"},
-  {id:"f36",name:"Rosewood",css:"brightness(1.0) contrast(1.12) saturate(1.18) sepia(.15)",icon:"🌺"},
-  {id:"f37",name:"Clear Daylight",css:"brightness(1.08) contrast(1.07) saturate(1.08)",icon:"🌤️"},
-  {id:"f38",name:"Onyx Shadow",css:"brightness(.93) contrast(1.22) saturate(1.04)",icon:"🕶️"},
-  {id:"f39",name:"Vanilla Glow",css:"brightness(1.1) contrast(.97) saturate(.94) sepia(.08)",icon:"🍦"},
-  {id:"f40",name:"Copper Shine",css:"brightness(1.04) contrast(1.13) saturate(1.26) sepia(.22)",icon:"🔥"},
-  {id:"f41",name:"Lilac Soft",css:"brightness(1.06) contrast(.99) saturate(1.14) hue-rotate(285deg)",icon:"🪻"},
-  {id:"f42",name:"Crown Ultra",css:"brightness(1.07) contrast(1.15) saturate(1.3) sepia(.16)",icon:"🏆"}
+  {id:"big-eyes",name:"Big Eyes",css:"brightness(1.04) contrast(1.06) saturate(1.12)",icon:"👀",sub:"BIG EYE",cat:"foryou",fx:"bigEyes",cls:""},
+  {id:"tiny-eyes",name:"Tiny Eyes",css:"brightness(1.02) contrast(1.08) saturate(1.05)",icon:"😑",sub:"TINY EYE",cat:"games",fx:"tinyEyes",cls:""},
+  {id:"big-mouth",name:"Big Mouth",css:"brightness(1.03) contrast(1.08) saturate(1.14)",icon:"😮",sub:"BIG MOUTH",cat:"games",fx:"bigMouth",cls:""},
+  {id:"tiny-mouth",name:"Tiny Mouth",css:"brightness(1.04) contrast(1.05) saturate(1.06)",icon:"😗",sub:"TINY MOUTH",cat:"games",fx:"tinyMouth",cls:""},
+  {id:"beauty-glow",name:"Beauty Glow",css:"brightness(1.09) contrast(.93) saturate(1.15)",icon:"✨",sub:"BEAUTY",cat:"fav",fx:"beautyGlow",cls:""},
+  {id:"funny-warp",name:"Funny Warp",css:"brightness(1.02) contrast(1.2) saturate(1.32)",icon:"🤪",sub:"FUNNY",cat:"games",fx:"funnyWarp",cls:"duo-bubble"},
+  {id:"ai",name:"AI Aura",css:"brightness(1.06) contrast(1.12) saturate(1.3)",icon:"AI",sub:"LENS",cat:"foryou",fx:"aura",cls:"ai-bubble"},
+  {id:"f01",name:"Natural",css:"none",icon:"🤍",sub:"CLEAN",cat:"fav",fx:"none",cls:""},
+  {id:"hair-gold",name:"Royal Hair",css:"brightness(1.05) contrast(1.1) saturate(1.22) sepia(.12)",icon:"💇🏻‍♂️",sub:"STYLE",cat:"foryou",fx:"crown",cls:""},
+  {id:"p1p2",name:"P1 P2 Arena",css:"brightness(1.03) contrast(1.12) saturate(1.2)",icon:"P1",sub:"P2",cat:"games",fx:"arena",cls:"duo-bubble"},
+  {id:"f03",name:"Royal Gold",css:"brightness(1.04) contrast(1.12) saturate(1.35) sepia(.28)",icon:"👑",sub:"GOLD",cat:"fav",fx:"crown",cls:""},
+  {id:"f08",name:"Velvet Rose",css:"brightness(1.05) contrast(1.04) saturate(1.2) hue-rotate(-14deg)",icon:"🌹",sub:"ROSE",cat:"foryou",fx:"sparkles",cls:""}
 ];
 
 const HEART_COLORS=[
@@ -539,11 +541,35 @@ function toast(msg){
 
 const token=localStorage.getItem("tvs_token")||"";
 const roomId=new URLSearchParams(location.search).get("id")||"";
-let me=null,L=null,coins=2450,likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[0],facing="user";
+let me=null,L=null,coins=2450,likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[7],activeCat="foryou",facing="user";
 let guests=[],pendingInviteSlot=2,inviteMode="camera";
 let liveStartedAt=null,liveTimerInterval=null;
 let pinchStartDist=0,pinchStartZoom=1;
-let holdLikeTimer=null,heartSeed=0;
+let holdLikeTimer=null,heartSeed=0,fxRafId=null;
+let faceLandmarker=null,latestFace=null,lastVideoTime=-1;
+
+const offCanvas=document.createElement("canvas");
+const offCtx=offCanvas.getContext("2d");
+
+async function initFaceTracker(){
+  try{
+    const mp=await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14");
+    const vision=await mp.FilesetResolver.forVisionTasks(
+      "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+    );
+    faceLandmarker=await mp.FaceLandmarker.createFromOptions(vision,{
+      baseOptions:{
+        modelAssetPath:"https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+        delegate:"GPU"
+      },
+      runningMode:"VIDEO",
+      numFaces:1
+    });
+  }catch{
+    faceLandmarker=null;
+  }
+}
+initFaceTracker();
 
 function isHostUser(){
   return !!(me && L && String(L.host) === String(me.id));
@@ -696,6 +722,190 @@ function applyVideoTransform(){
   v.style.filter=activeFilter.css;
 }
 
+function resizeFxCanvas(){
+  const c=$("fxCanvas"),stage=$("liveStage");
+  if(!c||!stage)return;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  c.width=stage.clientWidth*dpr;
+  c.height=stage.clientHeight*dpr;
+}
+
+function mapLandmark(pt,w,h){
+  const nx=facing==="user"?(1-pt.x):pt.x;
+  return {x:nx*w,y:pt.y*h};
+}
+
+function drawWarpedPatch(ctx,srcCanvas,srcX,srcY,srcW,srcH,dstX,dstY,dstW,dstH){
+  if(srcW<2||srcH<2||dstW<2||dstH<2)return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(dstX+dstW/2,dstY+dstH/2,dstW/2,dstH/2,0,0,Math.PI*2);
+  ctx.clip();
+  ctx.drawImage(
+    srcCanvas,
+    Math.max(0,srcX),Math.max(0,srcY),
+    Math.min(srcCanvas.width-Math.max(0,srcX),srcW),
+    Math.min(srcCanvas.height-Math.max(0,srcY),srcH),
+    dstX,dstY,dstW,dstH
+  );
+  ctx.restore();
+}
+
+function getFaceRegions(w,h){
+  if(latestFace&&latestFace.length>400){
+    const lm=latestFace;
+    const lEye=mapLandmark(lm[468]||lm[33],w,h);
+    const rEye=mapLandmark(lm[473]||lm[263],w,h);
+    const mouth=mapLandmark(lm[13]||lm[0],w,h);
+    const nose=mapLandmark(lm[1]||lm[4],w,h);
+    const faceSpan=Math.max(55,Math.hypot(rEye.x-lEye.x,rEye.y-lEye.y)*2.1);
+    return {
+      leftEye:{x:lEye.x,y:lEye.y,r:faceSpan*0.16},
+      rightEye:{x:rEye.x,y:rEye.y,r:faceSpan*0.16},
+      mouth:{x:mouth.x,y:mouth.y,rx:faceSpan*0.24,ry:faceSpan*0.15},
+      center:{x:nose.x,y:nose.y,r:faceSpan*0.58}
+    };
+  }
+  return {
+    leftEye:{x:w*0.38,y:h*0.38,r:w*0.075},
+    rightEye:{x:w*0.62,y:h*0.38,r:w*0.075},
+    mouth:{x:w*0.5,y:h*0.56,rx:w*0.11,ry:h*0.055},
+    center:{x:w*0.5,y:h*0.46,r:w*0.24}
+  };
+}
+
+function drawLensOverlay(){
+  const c=$("fxCanvas");
+  const v=$("lvVideo");
+  if(!c){fxRafId=requestAnimationFrame(drawLensOverlay);return;}
+  const ctx=c.getContext("2d");
+  const w=c.width,h=c.height;
+  ctx.clearRect(0,0,w,h);
+
+  if(faceLandmarker&&v&&v.readyState>=2&&v.currentTime!==lastVideoTime){
+    lastVideoTime=v.currentTime;
+    try{
+      const res=faceLandmarker.detectForVideo(v,performance.now());
+      latestFace=(res.faceLandmarks&&res.faceLandmarks[0])||null;
+    }catch{}
+  }
+
+  const fx=activeFilter.fx;
+  const reg=getFaceRegions(w,h);
+  const t=performance.now()*0.002;
+
+  if(v&&v.readyState>=2&&["bigEyes","tinyEyes","bigMouth","tinyMouth","funnyWarp","beautyGlow"].includes(fx)){
+    offCanvas.width=w;
+    offCanvas.height=h;
+    offCtx.save();
+    offCtx.clearRect(0,0,w,h);
+    if(facing==="user"){
+      offCtx.translate(w,0);
+      offCtx.scale(-1,1);
+    }
+    offCtx.drawImage(v,0,0,w,h);
+    offCtx.restore();
+
+    if(fx==="bigEyes"){
+      const s=1.55;
+      [reg.leftEye,reg.rightEye].forEach(e=>{
+        const sr=e.r;
+        const dr=sr*s;
+        drawWarpedPatch(ctx,offCanvas,e.x-sr,e.y-sr,sr*2,sr*2,e.x-dr,e.y-dr,dr*2,dr*2);
+      });
+    }else if(fx==="tinyEyes"){
+      const s=0.58;
+      [reg.leftEye,reg.rightEye].forEach(e=>{
+        const sr=e.r*1.15;
+        const dr=sr*s;
+        drawWarpedPatch(ctx,offCanvas,e.x-sr,e.y-sr,sr*2,sr*2,e.x-dr,e.y-dr,dr*2,dr*2);
+      });
+    }else if(fx==="bigMouth"){
+      const sx=1.62,sy=1.52;
+      const dw=reg.mouth.rx*2*sx,dh=reg.mouth.ry*2*sy;
+      drawWarpedPatch(
+        ctx,offCanvas,
+        reg.mouth.x-reg.mouth.rx,reg.mouth.y-reg.mouth.ry,
+        reg.mouth.rx*2,reg.mouth.ry*2,
+        reg.mouth.x-dw/2,reg.mouth.y-dh/2,dw,dh
+      );
+    }else if(fx==="tinyMouth"){
+      const sx=0.52,sy=0.56;
+      const dw=reg.mouth.rx*2*sx,dh=reg.mouth.ry*2*sy;
+      drawWarpedPatch(
+        ctx,offCanvas,
+        reg.mouth.x-reg.mouth.rx,reg.mouth.y-reg.mouth.ry,
+        reg.mouth.rx*2,reg.mouth.ry*2,
+        reg.mouth.x-dw/2,reg.mouth.y-dh/2,dw,dh
+      );
+    }else if(fx==="funnyWarp"){
+      const pulse=1.45+Math.sin(t*3)*0.15;
+      [reg.leftEye,reg.rightEye].forEach(e=>{
+        const sr=e.r;
+        const dr=sr*pulse;
+        drawWarpedPatch(ctx,offCanvas,e.x-sr,e.y-sr,sr*2,sr*2,e.x-dr,e.y-dr,dr*2,dr*2);
+      });
+      const dw=reg.mouth.rx*2*0.65,dh=reg.mouth.ry*2*1.65;
+      drawWarpedPatch(
+        ctx,offCanvas,
+        reg.mouth.x-reg.mouth.rx,reg.mouth.y-reg.mouth.ry,
+        reg.mouth.rx*2,reg.mouth.ry*2,
+        reg.mouth.x-dw/2,reg.mouth.y-dh/2,dw,dh
+      );
+    }else if(fx==="beautyGlow"){
+      const g=ctx.createRadialGradient(reg.center.x,reg.center.y,reg.center.r*0.2,reg.center.x,reg.center.y,reg.center.r*1.25);
+      g.addColorStop(0,"rgba(255,244,214,.18)");
+      g.addColorStop(1,"rgba(255,244,214,0)");
+      ctx.fillStyle=g;
+      ctx.beginPath();
+      ctx.arc(reg.center.x,reg.center.y,reg.center.r*1.25,0,Math.PI*2);
+      ctx.fill();
+    }
+  }
+
+  if(fx==="crown"){
+    const cx=reg.center.x,cy=reg.leftEye.y-reg.center.r*0.75+Math.sin(t)*4;
+    ctx.save();
+    ctx.strokeStyle="rgba(250,204,21,.78)";
+    ctx.lineWidth=3;
+    ctx.beginPath();
+    ctx.ellipse(cx,cy,w*0.18,h*0.025,0,0,Math.PI*2);
+    ctx.stroke();
+    ctx.restore();
+  }else if(fx==="aura"){
+    const grad=ctx.createRadialGradient(reg.center.x,reg.center.y,w*0.06,reg.center.x,reg.center.y,w*0.62);
+    grad.addColorStop(0,"rgba(250,204,21,0)");
+    grad.addColorStop(0.7,"rgba(217,173,52,.14)");
+    grad.addColorStop(1,"rgba(147,51,234,.22)");
+    ctx.fillStyle=grad;
+    ctx.fillRect(0,0,w,h);
+  }else if(fx==="arena"){
+    ctx.save();
+    ctx.strokeStyle="rgba(251,146,60,.55)";
+    ctx.lineWidth=4;
+    ctx.strokeRect(18,h*0.14,w-36,h*0.64);
+    ctx.restore();
+  }else if(fx==="sparkles"){
+    ctx.save();
+    for(let i=0;i<10;i++){
+      const sx=((i*97+t*60)%w);
+      const sy=((i*131+Math.sin(t+i)*35)%(h*0.72))+h*0.12;
+      const r=2.5+Math.sin(t*2+i)*1.5;
+      ctx.fillStyle="rgba(254,240,138,.78)";
+      ctx.beginPath();
+      ctx.arc(sx,sy,Math.max(1,r),0,Math.PI*2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  fxRafId=requestAnimationFrame(drawLensOverlay);
+}
+
+window.addEventListener("resize",resizeFxCanvas);
+resizeFxCanvas();
+drawLensOverlay();
+
 function setCameraZoom(next){
   zoomVal=Math.max(1,Math.min(2.5,+next.toFixed(2)));
   applyVideoTransform();
@@ -757,6 +967,7 @@ async function startCamera(nextFacing){
   const v=$("lvVideo");
   if(v){v.srcObject=st;v.muted=true;await v.play().catch(()=>{})}
   $("camPlaceholder").classList.add("hidden");
+  resizeFxCanvas();
   applyVideoTransform();
   renderControls();
 }
@@ -801,21 +1012,30 @@ function renderControls(){
 }
 
 function renderFilterCircles(){
-  $("activeFilterLabel").textContent=`${activeFilter.icon} ${activeFilter.name}`;
-  $("filterCircleTrack").innerHTML=FILTERS.map(f=>`
-    <button type="button" class="f-circle-item ${activeFilter.id===f.id?"picked":""}" data-fid="${f.id}" title="${esc(f.name)}">
-      <span class="f-circle-ring" style="filter:${f.css==="none"?"none":f.css}">${f.icon}</span>
-      <span class="f-circle-lbl">${esc(f.name)}</span>
+  $("activeFilterLabel").textContent=`${activeFilter.name}`;
+  const list=FILTERS.filter(f=>activeCat==="foryou"||f.cat===activeCat);
+  $("filterCircleTrack").innerHTML=list.map(f=>`
+    <button type="button" class="lens-bubble ${f.cls||""} ${activeFilter.id===f.id?"selected":""}" data-fid="${f.id}" title="${esc(f.name)}">
+      <span class="lens-bubble-main">${esc(f.icon)}</span>
+      <span class="lens-bubble-sub">${esc(f.sub)}</span>
     </button>
   `).join("");
-  $("filterCircleTrack").querySelectorAll(".f-circle-item").forEach(btn=>{
+  $("filterCircleTrack").querySelectorAll(".lens-bubble").forEach(btn=>{
     btn.onclick=()=>{
-      activeFilter=FILTERS.find(x=>x.id===btn.dataset.fid)||FILTERS[0];
+      activeFilter=FILTERS.find(x=>x.id===btn.dataset.fid)||FILTERS[7];
       applyVideoTransform();
       renderFilterCircles();
     };
   });
 }
+
+$("lensCatTabs").querySelectorAll(".lens-cat-btn").forEach(btn=>{
+  btn.onclick=()=>{
+    activeCat=btn.dataset.cat;
+    $("lensCatTabs").querySelectorAll(".lens-cat-btn").forEach(b=>b.classList.toggle("active",b===btn));
+    renderFilterCircles();
+  };
+});
 
 function openFilterDock(){
   renderFilterCircles();
@@ -960,6 +1180,7 @@ async function liveTick(){
 }
 
 function cleanupLive(notify){
+  if(fxRafId)cancelAnimationFrame(fxRafId);
   stopHoldLike();
   stopLiveTimer();
   if(!L)return;const cur=L;L=null;clearInterval(cur.timer);
