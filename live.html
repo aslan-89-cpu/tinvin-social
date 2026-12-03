@@ -159,12 +159,16 @@ button{cursor:pointer}
   font-variant-numeric:tabular-nums;flex:0 0 auto;
 }
 .lv-meta{min-width:0;flex:1}
-.lv-title{font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px rgba(0,0,0,.7)}
-.lv-subrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.active-lives-tag{
-  color:var(--ac-hi);font-size:11px;font-weight:700;
-  background:rgba(212,175,55,.14);border:1px solid rgba(212,175,55,.32);
-  padding:1px 7px;border-radius:99px;
+.lv-title{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px rgba(0,0,0,.75)}
+.lv-subrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.top-stat-pill{
+  display:inline-flex;align-items:center;gap:4px;
+  font-size:11px;font-weight:700;color:#fff8e7;
+  background:rgba(12,11,9,.68);border:1px solid rgba(212,175,55,.34);
+  padding:2px 8px;border-radius:99px;
+}
+.top-stat-pill.likes-top{
+  color:#ffd6e0;border-color:rgba(244,63,94,.42);
 }
 .coins-pill{
   display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;
@@ -394,8 +398,9 @@ button{cursor:pointer}
     <div class="lv-meta">
       <div class="lv-title" id="lvTitle">Live stream</div>
       <div class="lv-subrow">
-        <span class="mut" id="lvCount">1 here</span>
-        <span class="active-lives-tag" id="activeLivesCount">1 live open</span>
+        <span class="top-stat-pill" id="lvCount">👁 1 in live</span>
+        <span class="top-stat-pill likes-top" id="topLikesCount">♥ 0</span>
+        <span class="top-stat-pill" id="activeLivesCount">1 live</span>
       </div>
     </div>
     <div class="coins-pill">
@@ -1120,10 +1125,16 @@ function spawnFloatingHeart(){
   setTimeout(()=>el.remove(),1800);
 }
 
+function renderLikeCounters(){
+  const formatted=likes.toLocaleString();
+  $("likeBtn").classList.toggle("liked",likes>0);
+  $("likeCount").textContent=likes>0?formatted:"";
+  $("topLikesCount").textContent="♥ "+formatted;
+}
+
 function triggerLikePulse(){
   likes+=1;
-  $("likeBtn").classList.add("liked");
-  $("likeCount").textContent=likes.toLocaleString();
+  renderLikeCounters();
   spawnFloatingHeart();
 }
 
@@ -1170,9 +1181,13 @@ async function liveTick(){
       startLiveTimer(new Date(d.room.startedAt).getTime());
     }
     const cnt=(d.members||[]).length||1;
-    $("lvCount").textContent=cnt+" here";
+    $("lvCount").textContent="👁 "+cnt+(cnt===1?" in live":" in live");
+    if(typeof d.room?.likes==="number"){
+      likes=Math.max(likes,d.room.likes);
+      renderLikeCounters();
+    }
     if(typeof d.activeLives==="number"){
-      $("activeLivesCount").textContent=d.activeLives+(d.activeLives===1?" live open":" lives open");
+      $("activeLivesCount").textContent=d.activeLives+(d.activeLives===1?" live":" lives");
     }
     (d.msgs||[]).forEach(x=>{L.after=Math.max(L.after,x.id);addChatLine(x.username,x.verified,x.text,false)});
   }catch{}
@@ -1214,6 +1229,7 @@ $("msgInput").onkeydown=e=>{if(e.key==="Enter")sendComment()};
     const j=await post("/api/room/"+encodeURIComponent(roomId)+"/join");
     L={id:roomId,host:j.host,title:j.title||"Live stream",after:0,muted:false};
     $("lvTitle").textContent=L.title;
+    renderLikeCounters();
     startLiveTimer(j.startedAt?new Date(j.startedAt).getTime():Date.now());
     renderControls();
     if(isHostUser()&&window.isSecureContext){
