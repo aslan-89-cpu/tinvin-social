@@ -27,7 +27,7 @@ button{cursor:pointer}
 .hidden{display:none!important}
 .mut{color:var(--mut);font-size:12px}
 
-/* Top non-camera header zone (above red line) */
+/* Top non-camera header zone */
 .top-header-zone{
   position:relative;
   z-index:20;
@@ -394,7 +394,7 @@ html[data-theme="light"] .pack-amt-row{color:#8c6004}
 </head>
 <body>
 <main class="live-stage" id="liveStage">
-  <!-- Top Non-Camera Bar (White & Gold in Light Mode, Black in Dark Mode) -->
+  <!-- Top Non-Camera Bar -->
   <header class="top-header-zone" id="topHeaderZone">
     <div class="lv-top">
       <button class="icon-btn" id="backBtn" aria-label="Back">
@@ -402,9 +402,9 @@ html[data-theme="light"] .pack-amt-row{color:#8c6004}
       </button>
       <span class="live-pill">LIVE</span>
       <span class="live-timer" id="lvTimer">00:00</span>
-      <button type="button" class="coins-pill" id="coinTopBtn" title="Buy Coins">
+      <button type="button" class="coins-pill" id="coinTopBtn" title="Coins">
         <span class="tv-coin-badge sm" aria-hidden="true">TV</span>
-        <span id="coinBalance">2,500</span>
+        <span id="coinBalance">0</span>
       </button>
       <div class="lv-right-stats">
         <button type="button" class="top-stat-pill" id="lvCount" title="Viewers list">
@@ -473,7 +473,7 @@ html[data-theme="light"] .pack-amt-row{color:#8c6004}
         </button>
       </div>
 
-      <div class="action-item">
+      <div class="action-item" id="giftActionItem">
         <button type="button" class="cream-circle gift-ring" id="giftBtn" aria-label="Gift">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
             <path d="M20 7h-2.18A3 3 0 0 0 18 6a3 3 0 0 0-6 0c0 .35.06.69.18 1H11.8A3 3 0 0 0 12 6a3 3 0 0 0-6 0c0 .35.06.69.18 1H4a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7h1a1 1 0 0 0 1-1V9a2 2 0 0 0-2-2zm-5-2a1 1 0 0 1 0 2h-1V6a1 1 0 0 1 1-1zM9 5a1 1 0 0 1 1 1v1H9a1 1 0 0 1 0-2zM4 9h7v1H4V9zm2 10v-7h5v7H6zm12 0h-5v-7h5v7zm2-9h-7V9h7v1z"/>
@@ -506,21 +506,7 @@ html[data-theme="light"] .pack-amt-row{color:#8c6004}
   </div>
 </div>
 
-<!-- Coin Top-Up Sheet ($0.20 = 50 coins up to $50) -->
-<div id="coinShopSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Buy Coins">
-  <div class="sheet-panel">
-    <div class="sheet-head">
-      <div>
-        <b style="font-size:15px">Get Coins</b>
-        <div class="mut">Balanced packs from $0.20 (50 coins) up to $50</div>
-      </div>
-      <button class="icon-btn" id="closeCoinShopBtn" aria-label="Close">&#10005;</button>
-    </div>
-    <div class="grid-3" id="coinPacksGrid"></div>
-    <button class="send-gift-btn" id="confirmBuyCoinsBtn" disabled>BUY COINS</button>
-  </div>
-</div>
-
+<!-- Gift Sheet (Viewers only; Host cannot send gifts to themselves) -->
 <div id="giftSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Gifts">
   <div class="sheet-panel">
     <div class="sheet-head">
@@ -536,19 +522,6 @@ html[data-theme="light"] .pack-amt-row{color:#8c6004}
 "use strict";
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
 const COIN_STORAGE_KEY="tvs_coins_balance";
-
-// Balanced coin packs: $0.20 = 50 coins, scaling cleanly up to $50
-const COIN_PACKS=[
-  {id:"p-020",priceUsd:0.20,coins:50,tag:"Starter"},
-  {id:"p-050",priceUsd:0.50,coins:130,tag:"Value"},
-  {id:"p-100",priceUsd:1.00,coins:260,tag:"Popular"},
-  {id:"p-200",priceUsd:2.00,coins:540,tag:"Smart"},
-  {id:"p-500",priceUsd:5.00,coins:1400,tag:"Bundle"},
-  {id:"p-1000",priceUsd:10.00,coins:2900,tag:"Pro"},
-  {id:"p-2000",priceUsd:20.00,coins:6000,tag:"Mega"},
-  {id:"p-3500",priceUsd:35.00,coins:10800,tag:"VIP"},
-  {id:"p-5000",priceUsd:50.00,coins:16000,tag:"Max"}
-];
 
 const GIFTS=[
   {id:"obsidian-jet",name:"Obsidian Jet",cost:6500,img:"assets/gifts/obsidian-jet.webp",icon:"🛩️"},
@@ -598,12 +571,12 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)
 
 function toast(msg){
   const el=document.createElement("div");el.className="toast";el.textContent=msg;
-  document.body.appendChild(el);setTimeout(()=>el.remove(),2400);
+  document.body.appendChild(el);setTimeout(()=>el.remove(),2600);
 }
 
 function loadSavedCoins(){
   const saved=Number(localStorage.getItem(COIN_STORAGE_KEY));
-  return Number.isFinite(saved)&&saved>=0?saved:2500;
+  return Number.isFinite(saved)&&saved>=0?saved:0;
 }
 
 function saveAndRenderCoins(nextVal){
@@ -614,7 +587,7 @@ function saveAndRenderCoins(nextVal){
 
 const token=localStorage.getItem("tvs_token")||"";
 const roomId=new URLSearchParams(location.search).get("id")||"";
-let me=null,L=null,coins=loadSavedCoins(),likes=0,selectedGift=null,selectedPack=null,zoomVal=1,activeFilter=FILTERS[0],activeCat="foryou",facing="user";
+let me=null,L=null,coins=loadSavedCoins(),likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[0],activeCat="foryou",facing="user";
 let viewers=[],viewerCount=1;
 let liveStartedAt=null,liveTimerInterval=null;
 let pinchStartDist=0,pinchStartZoom=1,lastScreenTapAt=0;
@@ -650,6 +623,13 @@ initFaceTracker();
 
 function isHostUser(){
   return !!(me && L && String(L.host) === String(me.id));
+}
+
+function syncRoleActionVisibility(){
+  const host=isHostUser();
+  const giftItem=$("giftActionItem");
+  if(giftItem)giftItem.classList.toggle("hidden",host);
+  if(host)$("giftSheet").classList.add("hidden");
 }
 
 function formatDuration(ms){
@@ -726,53 +706,9 @@ document.addEventListener("click",e=>{
   }
 });
 
-// Coin Shop Sheet ($0.20 = 50 coins up to $50)
-function formatUsd(val){
-  return val<1?`$${val.toFixed(2)}`:`$${Number.isInteger(val)?val:val.toFixed(2)}`;
-}
-
-function openCoinShopSheet(){
-  selectedPack=COIN_PACKS[0];
-  $("confirmBuyCoinsBtn").disabled=false;
-  $("confirmBuyCoinsBtn").textContent=`BUY ${selectedPack.coins.toLocaleString()} TV COINS (${formatUsd(selectedPack.priceUsd)})`;
-  $("coinPacksGrid").innerHTML=COIN_PACKS.map(p=>`
-    <button type="button" class="pick-card ${selectedPack.id===p.id?"picked":""}" data-pid="${p.id}">
-      <span style="font-size:10px;font-weight:800;color:var(--ac);text-transform:uppercase">${esc(p.tag)}</span>
-      <span class="pack-amt-row">
-        <span class="tv-coin-badge md" aria-hidden="true">TV</span>
-        <span>${p.coins.toLocaleString()}</span>
-      </span>
-      <span style="font-size:13px;font-weight:800">${formatUsd(p.priceUsd)}</span>
-    </button>
-  `).join("");
-  $("coinPacksGrid").querySelectorAll(".pick-card").forEach(btn=>{
-    btn.onclick=()=>{
-      $("coinPacksGrid").querySelectorAll(".pick-card").forEach(x=>x.classList.remove("picked"));
-      btn.classList.add("picked");
-      selectedPack=COIN_PACKS.find(x=>x.id===btn.dataset.pid)||null;
-      $("confirmBuyCoinsBtn").disabled=!selectedPack;
-      if(selectedPack){
-        $("confirmBuyCoinsBtn").textContent=`BUY ${selectedPack.coins.toLocaleString()} TV COINS (${formatUsd(selectedPack.priceUsd)})`;
-      }
-    };
-  });
-  $("coinShopSheet").classList.remove("hidden");
-}
-
-$("coinTopBtn").onclick=openCoinShopSheet;
-$("closeCoinShopBtn").onclick=()=>$("coinShopSheet").classList.add("hidden");
-$("coinShopSheet").onclick=e=>{if(e.target===$("coinShopSheet"))$("coinShopSheet").classList.add("hidden")};
-$("confirmBuyCoinsBtn").onclick=async()=>{
-  if(!selectedPack)return;
-  const pack=selectedPack;
-  const nextCoins=coins+pack.coins;
-  saveAndRenderCoins(nextCoins);
-  $("coinShopSheet").classList.add("hidden");
-  toast(`+${pack.coins.toLocaleString()} TV coins added (${formatUsd(pack.priceUsd)})`);
-  try{
-    const res=await post("/api/coins/topup",{packId:pack.id,priceUsd:pack.priceUsd,coinsAdded:pack.coins,coins:nextCoins});
-    if(typeof res?.coins==="number")saveAndRenderCoins(res.coins);
-  }catch{}
+// Coin top-up is locked until real payment processing is connected
+$("coinTopBtn").onclick=()=>{
+  toast("Coin top-up requires payment integration first.");
 };
 
 function addChatLine(author,badge,text,isGift=false){
@@ -1024,6 +960,7 @@ window.startCamera=startCamera;
 
 function renderControls(){
   if(!L)return;
+  syncRoleActionVisibility();
   const host=isHostUser();
   const micLbl=L.muted?"Unmute":"Mute";
   $("ctlStrip").innerHTML=`
@@ -1089,6 +1026,10 @@ function openFilterDock(){
 $("closeFilterDockBtn").onclick=()=>$("filterDock").classList.add("hidden");
 
 function openGiftSheet(){
+  if(isHostUser()){
+    toast("Host cannot send coins or gifts to themselves.");
+    return;
+  }
   selectedGift=null;
   $("confirmGiftBtn").disabled=true;
   $("giftsGrid").innerHTML=GIFTS.map(g=>`
@@ -1117,17 +1058,23 @@ $("giftBtn").onclick=openGiftSheet;
 $("closeGiftBtn").onclick=()=>$("giftSheet").classList.add("hidden");
 $("giftSheet").onclick=e=>{if(e.target===$("giftSheet"))$("giftSheet").classList.add("hidden")};
 $("confirmGiftBtn").onclick=async()=>{
+  if(isHostUser()){
+    toast("Host cannot send gifts to themselves.");
+    $("giftSheet").classList.add("hidden");
+    return;
+  }
   if(!selectedGift||!L||coins<selectedGift.cost)return;
   const g=selectedGift;
-  const nextCoins=coins-g.cost;
-  saveAndRenderCoins(nextCoins);
-  $("giftSheet").classList.add("hidden");
-  addChatLine(me?.username||"you",me?.verified,`${g.icon} @${me?.username||"you"} sent ${g.name} (${g.cost.toLocaleString()} TV coins)`,true);
-  toast(`Sent ${g.name} (-${g.cost.toLocaleString()} TV coins)`);
   try{
-    const res=await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost,coins:nextCoins});
-    if(typeof res?.coins==="number")saveAndRenderCoins(res.coins);
-  }catch{}
+    const res=await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost});
+    const nextCoins=typeof res?.coins==="number"?res.coins:Math.max(0,coins-g.cost);
+    saveAndRenderCoins(nextCoins);
+    $("giftSheet").classList.add("hidden");
+    addChatLine(me?.username||"you",me?.verified,`${g.icon} @${me?.username||"you"} sent ${g.name} (${g.cost.toLocaleString()} TV coins)`,true);
+    toast(`Sent ${g.name} (-${g.cost.toLocaleString()} TV coins)`);
+  }catch(e){
+    toast(e.message||"Could not send gift.");
+  }
 };
 
 function spawnFloatingHeartAt(x,y){
@@ -1283,6 +1230,7 @@ $("msgInput").onkeydown=e=>{if(e.key==="Enter")sendComment()};
   try{
     const j=await post("/api/room/"+encodeURIComponent(roomId)+"/join");
     L={id:roomId,host:j.host,title:j.title||"Live stream",after:0,muted:false};
+    syncRoleActionVisibility();
     if(typeof j?.coins==="number")saveAndRenderCoins(j.coins);
     renderLikeCounters();
     renderViewersList();
