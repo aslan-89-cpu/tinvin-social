@@ -167,14 +167,15 @@ button{cursor:pointer}
   color:var(--ac-hi);font-size:11px;font-weight:700;
   font-variant-numeric:tabular-nums;flex:0 0 auto;
 }
-.lv-meta{min-width:0;flex:1}
-.lv-title{font-weight:700;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px rgba(0,0,0,.75)}
-.lv-subrow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}
+.lv-right-stats{
+  margin-left:auto;
+  display:flex;align-items:center;gap:6px;flex:0 0 auto;
+}
 .top-stat-pill{
   display:inline-flex;align-items:center;gap:5px;
   font-size:11px;font-weight:800;color:#fff8e7;
-  background:rgba(12,11,9,.68);border:1px solid rgba(212,175,55,.34);
-  padding:2px 8px;border-radius:99px;
+  background:rgba(12,11,9,.72);border:1px solid rgba(212,175,55,.34);
+  padding:4px 9px;border-radius:99px;
 }
 .top-stat-pill.likes-top{
   color:#ffd6e0;border-color:rgba(244,63,94,.42);
@@ -394,18 +395,15 @@ button{cursor:pointer}
     </button>
     <span class="live-pill">LIVE</span>
     <span class="live-timer" id="lvTimer">00:00</span>
-    <div class="lv-meta">
-      <div class="lv-title" id="lvTitle">Live stream</div>
-      <div class="lv-subrow">
-        <span class="top-stat-pill" id="lvCount">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          <span id="lvCountNum">1</span>
-        </span>
-        <span class="top-stat-pill likes-top" id="topLikesCount">
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-          <span id="topLikesNum">0</span>
-        </span>
-      </div>
+    <div class="lv-right-stats">
+      <span class="top-stat-pill" id="lvCount">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span id="lvCountNum">1</span>
+      </span>
+      <span class="top-stat-pill likes-top" id="topLikesCount">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        <span id="topLikesNum">0</span>
+      </span>
     </div>
   </header>
 
@@ -565,7 +563,7 @@ const roomId=new URLSearchParams(location.search).get("id")||"";
 let me=null,L=null,coins=2450,likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[7],activeCat="foryou",facing="user";
 let guests=[],pendingInviteSlot=2,inviteMode="camera";
 let liveStartedAt=null,liveTimerInterval=null;
-let pinchStartDist=0,pinchStartZoom=1;
+let pinchStartDist=0,pinchStartZoom=1,lastScreenTapAt=0;
 let holdLikeTimer=null,heartSeed=0,fxRafId=null;
 let faceLandmarker=null,latestFace=null,lastVideoTime=-1;
 
@@ -966,6 +964,22 @@ stageEl.addEventListener("touchend",e=>{
   if(e.touches.length<2)pinchStartDist=0;
 },{passive:true});
 
+// Double-tap (Tap Tap) on live stage triggers like ONLY for viewers (not the live host)
+stageEl.addEventListener("click",e=>{
+  if(isHostUser())return;
+  if(e.target.closest("button, input, .sheet, .snap-lens-dock, .chat-box"))return;
+  const now=Date.now();
+  if(now-lastScreenTapAt<320){
+    lastScreenTapAt=0;
+    const sRect=stageEl.getBoundingClientRect();
+    spawnFloatingHeartAt(e.clientX-sRect.left,e.clientY-sRect.top);
+    likes+=1;
+    renderLikeCounters();
+  }else{
+    lastScreenTapAt=now;
+  }
+});
+
 async function flipCameraNow(){
   if(!isHostUser())return;
   try{
@@ -1100,16 +1114,9 @@ $("confirmGiftBtn").onclick=async()=>{
   toast("Sent "+g.name+"!");
 };
 
-function spawnFloatingHeart(){
+function spawnFloatingHeartAt(x,y){
   const layer=$("heartsLayer");
-  const btn=$("likeBtn");
-  const stage=$("liveStage");
-  if(!layer||!btn||!stage)return;
-
-  const sRect=stage.getBoundingClientRect();
-  const bRect=btn.getBoundingClientRect();
-  const baseX=(bRect.left+bRect.width/2)-sRect.left;
-  const baseY=(bRect.top+6)-sRect.top;
+  if(!layer)return;
 
   const [c1,c2]=HEART_COLORS[heartSeed%HEART_COLORS.length];
   const jitterX=(Math.random()-0.5)*26;
@@ -1119,8 +1126,8 @@ function spawnFloatingHeart(){
 
   const el=document.createElement("div");
   el.className="floating-heart";
-  el.style.left=(baseX+jitterX)+"px";
-  el.style.top=baseY+"px";
+  el.style.left=(x+jitterX)+"px";
+  el.style.top=y+"px";
   el.style.width=size+"px";
   el.style.height=size+"px";
   el.style.setProperty("--sway",sway+"px");
@@ -1141,6 +1148,18 @@ function spawnFloatingHeart(){
   setTimeout(()=>el.remove(),1800);
 }
 
+function spawnFloatingHeart(){
+  const btn=$("likeBtn");
+  const stage=$("liveStage");
+  if(!btn||!stage)return;
+
+  const sRect=stage.getBoundingClientRect();
+  const bRect=btn.getBoundingClientRect();
+  const baseX=(bRect.left+bRect.width/2)-sRect.left;
+  const baseY=(bRect.top+6)-sRect.top;
+  spawnFloatingHeartAt(baseX,baseY);
+}
+
 function renderLikeCounters(){
   const formatted=likes.toLocaleString();
   $("likeBtn").classList.toggle("liked",likes>0);
@@ -1149,6 +1168,7 @@ function renderLikeCounters(){
 }
 
 function triggerLikePulse(){
+  if(isHostUser())return;
   likes+=1;
   renderLikeCounters();
   spawnFloatingHeart();
@@ -1163,6 +1183,7 @@ function stopHoldLike(){
 
 const likeBtnEl=$("likeBtn");
 likeBtnEl.addEventListener("pointerdown",e=>{
+  if(isHostUser())return;
   e.preventDefault();
   stopHoldLike();
   triggerLikePulse();
@@ -1178,7 +1199,7 @@ window.addEventListener("pointerup",stopHoldLike);
 $("shareBtn").onclick=async()=>{
   const url=location.href;
   try{
-    if(navigator.share)await navigator.share({title:$("lvTitle").textContent||"TinVin Live",url});
+    if(navigator.share)await navigator.share({title:document.title||"TinVin Live",url});
     else{await navigator.clipboard.writeText(url);toast("Live link copied.")}
   }catch{}
 };
@@ -1192,7 +1213,6 @@ async function liveTick(){
       toast("Live stream has ended.");cleanupLive(false);
       setTimeout(()=>location.href="index.html",700);return;
     }
-    if(d.room&&d.room.title)$("lvTitle").textContent=d.room.title;
     if(d.room&&d.room.startedAt&&!liveStartedAt){
       startLiveTimer(new Date(d.room.startedAt).getTime());
     }
@@ -1241,7 +1261,6 @@ $("msgInput").onkeydown=e=>{if(e.key==="Enter")sendComment()};
   try{
     const j=await post("/api/room/"+encodeURIComponent(roomId)+"/join");
     L={id:roomId,host:j.host,title:j.title||"Live stream",after:0,muted:false};
-    $("lvTitle").textContent=L.title;
     renderLikeCounters();
     startLiveTimer(j.startedAt?new Date(j.startedAt).getTime():Date.now());
     renderControls();
