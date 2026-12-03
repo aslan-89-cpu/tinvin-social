@@ -5,19 +5,18 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0d">
 <title>Live - TinVin Social</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Playfair+Display:ital,wght@1,700&display=swap" rel="stylesheet">
 <style>
 :root,html[data-theme="dark"]{
   --bg:#0b0b0d;--card:#131211;--line:rgba(212,175,55,.36);--fg:#f4efe3;--mut:#a39a86;
   --ac:#d9ad34;--ac-hi:#f7e08f;--gline:rgba(212,175,55,.52);--glow:rgba(212,175,55,.26);
   --surf:#171512;--navbg:rgba(16,15,12,.92);--input:rgba(18,16,12,.78);--sheetbg:#15130f;
-  --overlay:rgba(0,0,0,.74);--stripe:rgba(212,175,55,.15);--btn-fg:#1a1405
+  --overlay:rgba(0,0,0,.74);--stripe:rgba(212,175,55,.15)
 }
 html[data-theme="light"]{
   --bg:#fbf8f1;--card:#ffffff;--line:rgba(184,140,30,.42);--fg:#1c1810;--mut:#8b7f66;
   --ac:#b8860b;--ac-hi:#d9ad34;--gline:rgba(184,140,30,.55);--glow:rgba(212,175,55,.30);
   --surf:#fffdf7;--navbg:rgba(255,253,247,.94);--input:rgba(255,253,247,.88);--sheetbg:#fffdf7;
-  --overlay:rgba(20,16,6,.56);--stripe:rgba(184,140,30,.14);--btn-fg:#fffdf7
+  --overlay:rgba(20,16,6,.56);--stripe:rgba(184,140,30,.14)
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:Arial,sans-serif}
@@ -27,26 +26,6 @@ button{cursor:pointer}
 .mut{color:var(--mut);font-size:12px}
 
 .live-stage{position:relative;width:100%;height:100dvh;overflow:hidden;background:#08080a;touch-action:none}
-
-/* Multi-slot Video Grid */
-.video-grid{
-  position:absolute;inset:0;width:100%;height:100%;
-  display:grid;gap:2px;background:#09090c;
-}
-.video-grid.slots-1{grid-template-columns:1fr;grid-template-rows:1fr}
-.video-grid.slots-2{grid-template-columns:repeat(2,1fr);grid-template-rows:1fr}
-.video-grid.slots-4{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr)}
-.video-grid.slots-6{grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(3,1fr)}
-@media (min-width:768px){
-  .video-grid.slots-6{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr)}
-}
-
-.v-slot{
-  position:relative;width:100%;height:100%;overflow:hidden;
-  background:var(--card);border:1px solid rgba(212,175,55,.22);
-  display:flex;align-items:center;justify-content:center;
-}
-.v-slot.host-slot{border-color:rgba(212,175,55,.48)}
 .cam-video{
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;transform-origin:center center;
@@ -57,34 +36,6 @@ button{cursor:pointer}
   position:absolute;inset:0;width:100%;height:100%;
   pointer-events:none;z-index:4;
 }
-.slot-empty{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:8px;padding:12px;text-align:center;color:var(--mut);z-index:2;
-}
-.slot-invite-btn{
-  padding:7px 14px;border-radius:99px;border:1px solid var(--gline);
-  background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);
-  color:#1a1405;font-size:11px;font-weight:800;
-  box-shadow:0 4px 12px rgba(0,0,0,.35);
-}
-.slot-leave-btn{
-  position:absolute;top:10px;right:10px;z-index:4;
-  padding:3px 8px;border-radius:99px;border:1px solid rgba(251,113,133,.45);
-  background:rgba(35,12,12,.78);color:#fecdd3;font-size:10px;font-weight:700;
-}
-.slot-badge{
-  position:absolute;top:calc(58px + env(safe-area-inset-top,0px));left:10px;z-index:4;
-  padding:3px 9px;border-radius:8px;background:rgba(12,11,9,.74);
-  border:1px solid rgba(212,175,55,.32);color:var(--ac-hi);font-size:11px;font-weight:700;
-}
-.v-slot:not(.host-slot) .slot-badge{top:10px}
-.video-grid.slots-1 .slot-badge{display:none}
-.guest-audio-card{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
-  padding:14px;border-radius:16px;background:rgba(18,16,12,.85);border:1px solid var(--gline);
-  color:var(--fg);z-index:3;text-align:center;
-}
-
 .cam-scrim{
   position:absolute;inset:0;pointer-events:none;z-index:5;
   background:linear-gradient(180deg,rgba(8,8,10,.68) 0%,transparent 28%,transparent 52%,rgba(8,8,10,.86) 100%);
@@ -107,22 +58,10 @@ button{cursor:pointer}
   animation:heartRise 1.75s cubic-bezier(.22,.78,.36,1) forwards;
 }
 @keyframes heartRise{
-  0%{
-    opacity:0;
-    transform:translate(-50%,0) translateX(0) scale(.55) rotate(-8deg);
-  }
-  18%{
-    opacity:.98;
-    transform:translate(-50%,-38px) translateX(calc(var(--sway,12px) * .45)) scale(1.06) rotate(6deg);
-  }
-  55%{
-    opacity:.92;
-    transform:translate(-50%,-135px) translateX(calc(var(--sway,12px) * -1)) scale(1) rotate(-5deg);
-  }
-  100%{
-    opacity:0;
-    transform:translate(-50%,-250px) translateX(calc(var(--sway,12px) * .6)) scale(.78) rotate(8deg);
-  }
+  0%{opacity:0;transform:translate(-50%,0) translateX(0) scale(.55) rotate(-8deg)}
+  18%{opacity:.98;transform:translate(-50%,-38px) translateX(calc(var(--sway,12px) * .45)) scale(1.06) rotate(6deg)}
+  55%{opacity:.92;transform:translate(-50%,-135px) translateX(calc(var(--sway,12px) * -1)) scale(1) rotate(-5deg)}
+  100%{opacity:0;transform:translate(-50%,-250px) translateX(calc(var(--sway,12px) * .6)) scale(.78) rotate(8deg)}
 }
 
 /* Left Rail under Back Button: Coins + Camera Flip */
@@ -177,9 +116,7 @@ button{cursor:pointer}
   background:rgba(12,11,9,.72);border:1px solid rgba(212,175,55,.34);
   padding:4px 9px;border-radius:99px;
 }
-.top-stat-pill.likes-top{
-  color:#ffd6e0;border-color:rgba(244,63,94,.42);
-}
+.top-stat-pill.likes-top{color:#ffd6e0;border-color:rgba(244,63,94,.42)}
 .coins-pill{
   display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;
   border:1px solid var(--gline);background:var(--navbg);color:var(--ac-hi);
@@ -240,9 +177,7 @@ button{cursor:pointer}
   display:flex;flex-direction:column;gap:10px;align-items:center;
   pointer-events:auto;flex:0 0 auto;
 }
-.action-item{
-  display:flex;flex-direction:column;align-items:center;gap:3px;
-}
+.action-item{display:flex;flex-direction:column;align-items:center;gap:3px}
 .cream-circle{
   width:46px;height:46px;border-radius:50%;
   border:1px solid rgba(212,175,55,.45);
@@ -259,10 +194,7 @@ button{cursor:pointer}
   border-color:rgba(217,56,90,.55);
   box-shadow:0 6px 18px rgba(217,56,90,.28),inset 0 1px 1px rgba(255,255,255,.95);
 }
-.cream-circle.gift-ring{
-  color:#b68828;
-  border-color:rgba(212,175,55,.72);
-}
+.cream-circle.gift-ring{color:#b68828;border-color:rgba(212,175,55,.72)}
 .like-num{
   font-size:11px;font-weight:800;color:#fff8e7;
   text-shadow:0 1px 6px rgba(0,0,0,.9);min-height:13px;
@@ -289,7 +221,6 @@ button{cursor:pointer}
   display:inline-flex;align-items:center;gap:4px;
 }
 .ctl-chip.on{background:#248a4d;border-color:#248a4d;color:#fff}
-.ctl-chip.gold-on{background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);border-color:transparent;color:#1a1405}
 .ctl-chip.end-live-btn{
   background:linear-gradient(135deg,#3a1512,#7f1d1d);
   border:1px solid rgba(251,113,133,.55);color:#ffe4e6;
@@ -304,10 +235,7 @@ button{cursor:pointer}
   backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
   padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px));
 }
-.lens-top-bar{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:0 14px 6px;
-}
+.lens-top-bar{display:flex;align-items:center;justify-content:space-between;padding:0 14px 6px}
 .lens-active-badge{
   font-size:12px;font-weight:800;color:#fff;
   background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.22);
@@ -334,29 +262,13 @@ button{cursor:pointer}
 }
 .lens-bubble-main{font-size:18px;line-height:1;font-weight:900}
 .lens-bubble-sub{font-size:8.5px;font-weight:800;letter-spacing:.02em;margin-top:2px;opacity:.92}
-.lens-bubble.ai-bubble{
-  background:linear-gradient(135deg,#2563eb,#9333ea,#ec4899);
-  border-color:rgba(255,255,255,.65);
-}
-.lens-bubble.duo-bubble{
-  background:linear-gradient(135deg,#f97316,#ea580c);
-  border-color:#fde047;
-}
-
-.lens-cat-tabs{
-  display:flex;align-items:center;justify-content:space-between;
-  gap:6px;padding:6px 14px 4px;
-}
+.lens-cat-tabs{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 14px 4px}
 .lens-cat-btn{
   flex:1;padding:7px 8px;border-radius:99px;border:0;
   background:transparent;color:rgba(255,255,255,.72);
   font-size:12px;font-weight:800;
-  transition:background .15s ease,color .15s ease;
 }
-.lens-cat-btn.active{
-  background:rgba(255,255,255,.92);
-  color:#111113;
-}
+.lens-cat-btn.active{background:rgba(255,255,255,.92);color:#111113}
 .lens-close-mini{
   width:32px;height:32px;border-radius:50%;
   border:1px solid rgba(255,255,255,.25);
@@ -391,30 +303,12 @@ button{cursor:pointer}
   background:var(--sheetbg);color:var(--fg);border:1px solid var(--gline);
   padding:9px 15px;border-radius:99px;font-size:12px;font-weight:700;max-width:88%;text-align:center;
 }
-.inv-form{display:flex;flex-direction:column;gap:10px}
-.inv-input{
-  width:100%;padding:11px 13px;border-radius:14px;
-  background:var(--input);border:1px solid var(--line);color:var(--fg);outline:none;
-}
-.mode-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.mode-btn{
-  padding:10px;border-radius:14px;border:1px solid var(--line);
-  background:var(--surf);color:var(--fg);font-weight:700;font-size:12px;
-}
-.mode-btn.active{
-  border-color:var(--ac);background:var(--stripe);color:var(--ac-hi);
-}
 </style>
 </head>
 <body>
 <main class="live-stage" id="liveStage">
-  <div class="video-grid slots-1" id="videoGrid">
-    <div class="v-slot host-slot" data-slot="1">
-      <video id="lvVideo" class="cam-video mirror" autoplay playsinline></video>
-      <canvas id="fxCanvas" class="fx-canvas"></canvas>
-      <span class="slot-badge">Host</span>
-    </div>
-  </div>
+  <video id="lvVideo" class="cam-video mirror" autoplay playsinline></video>
+  <canvas id="fxCanvas" class="fx-canvas"></canvas>
   <div class="cam-scrim"></div>
   <div class="hearts-layer" id="heartsLayer" aria-hidden="true"></div>
   <div class="cam-placeholder" id="camPlaceholder">
@@ -504,8 +398,8 @@ button{cursor:pointer}
   </section>
 </main>
 
-<!-- Snap-style Bottom Lens Ring Dock -->
-<div id="filterDock" class="snap-lens-dock hidden" role="region" aria-label="Snap Lens Filters">
+<!-- Bottom Lens Dock -->
+<div id="filterDock" class="snap-lens-dock hidden" role="region" aria-label="Lens Filters">
   <div class="lens-top-bar">
     <span class="lens-active-badge" id="activeFilterLabel">Natural</span>
     <button type="button" class="lens-close-mini" id="closeFilterDockBtn" aria-label="Close Filters">&#10005;</button>
@@ -514,24 +408,7 @@ button{cursor:pointer}
   <div class="lens-cat-tabs" id="lensCatTabs">
     <button type="button" class="lens-cat-btn" data-cat="fav">Favorites</button>
     <button type="button" class="lens-cat-btn active" data-cat="foryou">For You</button>
-    <button type="button" class="lens-cat-btn" data-cat="games">Games</button>
-  </div>
-</div>
-
-<div id="inviteSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Invite Guest">
-  <div class="sheet-panel">
-    <div class="sheet-head">
-      <b style="font-size:15px">Invite to Live</b>
-      <button class="icon-btn" id="closeInviteBtn" aria-label="Close">&#10005;</button>
-    </div>
-    <div class="inv-form">
-      <input id="inviteUserInput" class="inv-input" placeholder="Username (e.g. @username)" autocomplete="off">
-      <div class="mode-row">
-        <button type="button" class="mode-btn active" id="modeCamBtn" data-mode="camera">🎥 With Camera</button>
-        <button type="button" class="mode-btn" id="modeAudioBtn" data-mode="audio">🎙️ Audio Only</button>
-      </div>
-      <button type="button" class="send-gift-btn" id="submitInviteBtn">SEND INVITE</button>
-    </div>
+    <button type="button" class="lens-cat-btn" data-cat="games">Fun</button>
   </div>
 </div>
 
@@ -549,6 +426,8 @@ button{cursor:pointer}
 <script type="module">
 "use strict";
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
+const COIN_STORAGE_KEY="tvs_coins_balance";
+
 const GIFTS=[
   {id:"obsidian-jet",name:"Obsidian Jet",cost:6500,img:"assets/gifts/obsidian-jet.webp",icon:"🛩️"},
   {id:"sovereign-yacht",name:"Sovereign Yacht",cost:4500,img:"assets/gifts/sovereign-yacht.webp",icon:"🛥️"},
@@ -563,18 +442,14 @@ const GIFTS=[
 ];
 
 const FILTERS=[
-  {id:"big-eyes",name:"Big Eyes",css:"brightness(1.04) contrast(1.06) saturate(1.12)",icon:"👀",sub:"BIG EYE",cat:"foryou",fx:"bigEyes",cls:""},
-  {id:"tiny-eyes",name:"Tiny Eyes",css:"brightness(1.02) contrast(1.08) saturate(1.05)",icon:"😑",sub:"TINY EYE",cat:"games",fx:"tinyEyes",cls:""},
-  {id:"big-mouth",name:"Big Mouth",css:"brightness(1.03) contrast(1.08) saturate(1.14)",icon:"😮",sub:"BIG MOUTH",cat:"games",fx:"bigMouth",cls:""},
-  {id:"tiny-mouth",name:"Tiny Mouth",css:"brightness(1.04) contrast(1.05) saturate(1.06)",icon:"😗",sub:"TINY MOUTH",cat:"games",fx:"tinyMouth",cls:""},
-  {id:"beauty-glow",name:"Beauty Glow",css:"brightness(1.09) contrast(.93) saturate(1.15)",icon:"✨",sub:"BEAUTY",cat:"fav",fx:"beautyGlow",cls:""},
-  {id:"funny-warp",name:"Funny Warp",css:"brightness(1.02) contrast(1.2) saturate(1.32)",icon:"🤪",sub:"FUNNY",cat:"games",fx:"funnyWarp",cls:"duo-bubble"},
-  {id:"ai",name:"AI Aura",css:"brightness(1.06) contrast(1.12) saturate(1.3)",icon:"AI",sub:"LENS",cat:"foryou",fx:"aura",cls:"ai-bubble"},
-  {id:"f01",name:"Natural",css:"none",icon:"🤍",sub:"CLEAN",cat:"fav",fx:"none",cls:""},
-  {id:"hair-gold",name:"Royal Hair",css:"brightness(1.05) contrast(1.1) saturate(1.22) sepia(.12)",icon:"💇🏻‍♂️",sub:"STYLE",cat:"foryou",fx:"crown",cls:""},
-  {id:"p1p2",name:"P1 P2 Arena",css:"brightness(1.03) contrast(1.12) saturate(1.2)",icon:"P1",sub:"P2",cat:"games",fx:"arena",cls:"duo-bubble"},
-  {id:"f03",name:"Royal Gold",css:"brightness(1.04) contrast(1.12) saturate(1.35) sepia(.28)",icon:"👑",sub:"GOLD",cat:"fav",fx:"crown",cls:""},
-  {id:"f08",name:"Velvet Rose",css:"brightness(1.05) contrast(1.04) saturate(1.2) hue-rotate(-14deg)",icon:"🌹",sub:"ROSE",cat:"foryou",fx:"sparkles",cls:""}
+  {id:"f01",name:"Natural",css:"none",icon:"🤍",sub:"CLEAN",cat:"fav",fx:"none"},
+  {id:"beauty-glow",name:"Beauty Glow",css:"brightness(1.09) contrast(.93) saturate(1.15)",icon:"✨",sub:"BEAUTY",cat:"fav",fx:"beautyGlow"},
+  {id:"f03",name:"Royal Gold",css:"brightness(1.04) contrast(1.12) saturate(1.35) sepia(.28)",icon:"👑",sub:"GOLD",cat:"fav",fx:"crown"},
+  {id:"f08",name:"Velvet Rose",css:"brightness(1.05) contrast(1.04) saturate(1.2) hue-rotate(-14deg)",icon:"🌹",sub:"ROSE",cat:"foryou",fx:"sparkles"},
+  {id:"big-eyes",name:"Big Eyes",css:"brightness(1.04) contrast(1.06) saturate(1.12)",icon:"👀",sub:"BIG EYE",cat:"foryou",fx:"bigEyes"},
+  {id:"tiny-eyes",name:"Tiny Eyes",css:"brightness(1.02) contrast(1.08) saturate(1.05)",icon:"😑",sub:"TINY EYE",cat:"games",fx:"tinyEyes"},
+  {id:"big-mouth",name:"Big Mouth",css:"brightness(1.03) contrast(1.08) saturate(1.14)",icon:"😮",sub:"BIG MOUTH",cat:"games",fx:"bigMouth"},
+  {id:"tiny-mouth",name:"Tiny Mouth",css:"brightness(1.04) contrast(1.05) saturate(1.06)",icon:"😗",sub:"TINY MOUTH",cat:"games",fx:"tinyMouth"}
 ];
 
 const HEART_COLORS=[
@@ -603,14 +478,27 @@ function toast(msg){
   document.body.appendChild(el);setTimeout(()=>el.remove(),2400);
 }
 
+function loadSavedCoins(){
+  const saved=Number(localStorage.getItem(COIN_STORAGE_KEY));
+  return Number.isFinite(saved)&&saved>=0?saved:2500;
+}
+
+function saveAndRenderCoins(nextVal){
+  coins=Math.max(0,Math.floor(Number(nextVal)||0));
+  localStorage.setItem(COIN_STORAGE_KEY,String(coins));
+  $("coinBalance").textContent=coins.toLocaleString();
+}
+
 const token=localStorage.getItem("tvs_token")||"";
 const roomId=new URLSearchParams(location.search).get("id")||"";
-let me=null,L=null,coins=2500,likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[7],activeCat="foryou",facing="user";
-let guests=[],viewers=[],viewerCount=1,pendingInviteSlot=2,inviteMode="camera";
+let me=null,L=null,coins=loadSavedCoins(),likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[0],activeCat="foryou",facing="user";
+let viewers=[],viewerCount=1;
 let liveStartedAt=null,liveTimerInterval=null;
 let pinchStartDist=0,pinchStartZoom=1,lastScreenTapAt=0;
 let holdLikeTimer=null,heartSeed=0,fxRafId=null;
 let faceLandmarker=null,latestFace=null,lastVideoTime=-1;
+
+saveAndRenderCoins(coins);
 
 const offCanvas=document.createElement("canvas");
 const offCtx=offCanvas.getContext("2d");
@@ -713,103 +601,6 @@ document.addEventListener("click",e=>{
   }
 });
 
-function computeSlotCount(){
-  const total=1+guests.length;
-  if(total<=1)return 1;
-  if(total===2)return 2;
-  if(total<=4)return 4;
-  return 6;
-}
-
-function rebuildGrid(){
-  const n=computeSlotCount();
-  const grid=$("videoGrid");
-  if(!grid)return;
-  grid.className="video-grid slots-"+n;
-  grid.querySelectorAll(".v-slot:not(.host-slot)").forEach(el=>el.remove());
-
-  for(let i=2;i<=n;i++){
-    const g=guests[i-2];
-    const div=document.createElement("div");
-    div.className="v-slot";
-    div.dataset.slot=String(i);
-
-    if(g){
-      const hasCam=g.mode==="camera";
-      div.innerHTML=`
-        ${isHostUser()?`<button type="button" class="slot-leave-btn" onclick="removeGuestAt(${i-2})">Remove</button>`:""}
-        ${hasCam
-          ?`<video class="cam-video mirror" autoplay playsinline></video>`
-          :`<div class="guest-audio-card"><span>🎙️</span><b>@${esc(g.username)}</b><span class="mut">Audio Live</span></div>`}
-        <span class="slot-badge">@${esc(g.username)} ${hasCam?"🎥":"🎙️"}</span>
-      `;
-    }else{
-      div.innerHTML=`
-        <div class="slot-empty">
-          <span>Guest ${i}</span>
-          ${isHostUser()?`<button type="button" class="slot-invite-btn" onclick="openInviteSheet(${i})">Invite</button>`:`<span class="mut">Open slot</span>`}
-        </div>
-        <span class="slot-badge">Guest ${i}</span>
-      `;
-    }
-    grid.appendChild(div);
-  }
-  renderControls();
-}
-
-window.openInviteSheet=function(slotIdx=2){
-  if(!isHostUser()){toast("Only host can invite guests");return}
-  pendingInviteSlot=slotIdx;
-  inviteMode="camera";
-  $("inviteUserInput").value="";
-  $("modeCamBtn").classList.add("active");
-  $("modeAudioBtn").classList.remove("active");
-  $("inviteSheet").classList.remove("hidden");
-  setTimeout(()=>$("inviteUserInput").focus(),60);
-};
-$("closeInviteBtn").onclick=()=>$("inviteSheet").classList.add("hidden");
-$("inviteSheet").onclick=e=>{if(e.target===$("inviteSheet"))$("inviteSheet").classList.add("hidden")};
-
-$("modeCamBtn").onclick=()=>{
-  inviteMode="camera";
-  $("modeCamBtn").classList.add("active");
-  $("modeAudioBtn").classList.remove("active");
-};
-$("modeAudioBtn").onclick=()=>{
-  inviteMode="audio";
-  $("modeAudioBtn").classList.add("active");
-  $("modeCamBtn").classList.remove("active");
-};
-
-$("submitInviteBtn").onclick=async()=>{
-  if(!isHostUser())return;
-  const raw=$("inviteUserInput").value.trim().replace(/^@/,"");
-  if(!raw){toast("Enter a username");return}
-  const mode=inviteMode;
-  $("inviteSheet").classList.add("hidden");
-
-  const existingIdx=guests.findIndex(x=>x.username.toLowerCase()===raw.toLowerCase());
-  if(existingIdx>=0){
-    guests[existingIdx].mode=mode;
-  }else{
-    guests.push({username:raw,mode});
-  }
-
-  if(L){
-    try{await post("/api/room/"+L.id+"/invite",{username:raw,mode,slot:pendingInviteSlot})}catch{}
-  }
-  toast(`Invited @${raw} (${mode==="camera"?"with camera":"audio only"})`);
-  rebuildGrid();
-};
-
-window.removeGuestAt=function(idx){
-  if(!isHostUser())return;
-  const removed=guests[idx];
-  guests.splice(idx,1);
-  if(removed)toast(`Removed @${removed.username}`);
-  rebuildGrid();
-};
-
 function addChatLine(author,badge,text,isGift=false){
   const box=$("chatBox");if(!box)return;
   const d=document.createElement("div");d.className="chat-line";
@@ -896,7 +687,7 @@ function drawLensOverlay(){
   const reg=getFaceRegions(w,h);
   const t=performance.now()*0.002;
 
-  if(v&&v.readyState>=2&&["bigEyes","tinyEyes","bigMouth","tinyMouth","funnyWarp","beautyGlow"].includes(fx)){
+  if(v&&v.readyState>=2&&["bigEyes","tinyEyes","bigMouth","tinyMouth","beautyGlow"].includes(fx)){
     offCanvas.width=w;
     offCanvas.height=h;
     offCtx.save();
@@ -911,49 +702,23 @@ function drawLensOverlay(){
     if(fx==="bigEyes"){
       const s=1.55;
       [reg.leftEye,reg.rightEye].forEach(e=>{
-        const sr=e.r;
-        const dr=sr*s;
+        const sr=e.r,dr=sr*s;
         drawWarpedPatch(ctx,offCanvas,e.x-sr,e.y-sr,sr*2,sr*2,e.x-dr,e.y-dr,dr*2,dr*2);
       });
     }else if(fx==="tinyEyes"){
       const s=0.58;
       [reg.leftEye,reg.rightEye].forEach(e=>{
-        const sr=e.r*1.15;
-        const dr=sr*s;
+        const sr=e.r*1.15,dr=sr*s;
         drawWarpedPatch(ctx,offCanvas,e.x-sr,e.y-sr,sr*2,sr*2,e.x-dr,e.y-dr,dr*2,dr*2);
       });
     }else if(fx==="bigMouth"){
       const sx=1.62,sy=1.52;
       const dw=reg.mouth.rx*2*sx,dh=reg.mouth.ry*2*sy;
-      drawWarpedPatch(
-        ctx,offCanvas,
-        reg.mouth.x-reg.mouth.rx,reg.mouth.y-reg.mouth.ry,
-        reg.mouth.rx*2,reg.mouth.ry*2,
-        reg.mouth.x-dw/2,reg.mouth.y-dh/2,dw,dh
-      );
+      drawWarpedPatch(ctx,offCanvas,reg.mouth.x-reg.mouth.rx,reg.mouth.y-reg.mouth.ry,reg.mouth.rx*2,reg.mouth.ry*2,reg.mouth.x-dw/2,reg.mouth.y-dh/2,dw,dh);
     }else if(fx==="tinyMouth"){
       const sx=0.52,sy=0.56;
       const dw=reg.mouth.rx*2*sx,dh=reg.mouth.ry*2*sy;
-      drawWarpedPatch(
-        ctx,offCanvas,
-        reg.mouth.x-reg.mouth.rx,reg.mouth.y-reg.mouth.ry,
-        reg.mouth.rx*2,reg.mouth.ry*2,
-        reg.mouth.x-dw/2,reg.mouth.y-dh/2,dw,dh
-      );
-    }else if(fx==="funnyWarp"){
-      const pulse=1.45+Math.sin(t*3)*0.15;
-      [reg.leftEye,reg.rightEye].forEach(e=>{
-        const sr=e.r;
-        const dr=sr*pulse;
-        drawWarpedPatch(ctx,offCanvas,e.x-sr,e.y-sr,sr*2,sr*2,e.x-dr,e.y-dr,dr*2,dr*2);
-      });
-      const dw=reg.mouth.rx*2*0.65,dh=reg.mouth.ry*2*1.65;
-      drawWarpedPatch(
-        ctx,offCanvas,
-        reg.mouth.x-reg.mouth.rx,reg.mouth.y-reg.mouth.ry,
-        reg.mouth.rx*2,reg.mouth.ry*2,
-        reg.mouth.x-dw/2,reg.mouth.y-dh/2,dw,dh
-      );
+      drawWarpedPatch(ctx,offCanvas,reg.mouth.x-reg.mouth.rx,reg.mouth.y-reg.mouth.ry,reg.mouth.rx*2,reg.mouth.ry*2,reg.mouth.x-dw/2,reg.mouth.y-dh/2,dw,dh);
     }else if(fx==="beautyGlow"){
       const g=ctx.createRadialGradient(reg.center.x,reg.center.y,reg.center.r*0.2,reg.center.x,reg.center.y,reg.center.r*1.25);
       g.addColorStop(0,"rgba(255,244,214,.18)");
@@ -973,19 +738,6 @@ function drawLensOverlay(){
     ctx.beginPath();
     ctx.ellipse(cx,cy,w*0.18,h*0.025,0,0,Math.PI*2);
     ctx.stroke();
-    ctx.restore();
-  }else if(fx==="aura"){
-    const grad=ctx.createRadialGradient(reg.center.x,reg.center.y,w*0.06,reg.center.x,reg.center.y,w*0.62);
-    grad.addColorStop(0,"rgba(250,204,21,0)");
-    grad.addColorStop(0.7,"rgba(217,173,52,.14)");
-    grad.addColorStop(1,"rgba(147,51,234,.22)");
-    ctx.fillStyle=grad;
-    ctx.fillRect(0,0,w,h);
-  }else if(fx==="arena"){
-    ctx.save();
-    ctx.strokeStyle="rgba(251,146,60,.55)";
-    ctx.lineWidth=4;
-    ctx.strokeRect(18,h*0.14,w-36,h*0.64);
     ctx.restore();
   }else if(fx==="sparkles"){
     ctx.save();
@@ -1022,9 +774,7 @@ function setCameraZoom(next){
 }
 
 function touchDist(t1,t2){
-  const dx=t1.clientX-t2.clientX;
-  const dy=t1.clientY-t2.clientY;
-  return Math.hypot(dx,dy);
+  return Math.hypot(t1.clientX-t2.clientX,t1.clientY-t2.clientY);
 }
 
 const stageEl=$("liveStage");
@@ -1037,9 +787,7 @@ stageEl.addEventListener("touchstart",e=>{
 
 stageEl.addEventListener("touchmove",e=>{
   if(e.touches.length===2&&pinchStartDist>0){
-    const curDist=touchDist(e.touches[0],e.touches[1]);
-    const ratio=curDist/pinchStartDist;
-    setCameraZoom(pinchStartZoom*ratio);
+    setCameraZoom(pinchStartZoom*(touchDist(e.touches[0],e.touches[1])/pinchStartDist));
   }
 },{passive:true});
 
@@ -1047,7 +795,6 @@ stageEl.addEventListener("touchend",e=>{
   if(e.touches.length<2)pinchStartDist=0;
 },{passive:true});
 
-// Double-tap (Tap Tap) on live stage triggers like ONLY for viewers (not the live host)
 stageEl.addEventListener("click",e=>{
   if(isHostUser())return;
   if(e.target.closest("button, input, .sheet, .snap-lens-dock, .chat-box, .viewers-popover"))return;
@@ -1098,10 +845,9 @@ function renderControls(){
   $("ctlStrip").innerHTML=`
     <button class="ctl-chip ${!L.muted?"on":""}" id="micBtn">${micLbl}</button>
     <button class="ctl-chip" id="fltBtn">✨ Filters</button>
-    ${host?`
-      <button class="ctl-chip gold-on" id="inviteCtlBtn">+ Invite</button>
-      <button class="end-live-btn" id="endLiveBtn">End Live</button>
-    `:`<button class="ctl-chip" id="repBtn">Report</button>`}
+    ${host
+      ?`<button class="end-live-btn" id="endLiveBtn">End Live</button>`
+      :`<button class="ctl-chip" id="repBtn">Report</button>`}
   `;
   $("micBtn").onclick=()=>{
     if(!L.local)return;
@@ -1110,9 +856,6 @@ function renderControls(){
     renderControls();
   };
   $("fltBtn").onclick=openFilterDock;
-
-  const invBtn=$("inviteCtlBtn");
-  if(invBtn)invBtn.onclick=()=>openInviteSheet(guests.length+2);
 
   const endBtn=$("endLiveBtn");
   if(endBtn)endBtn.onclick=async()=>{
@@ -1133,14 +876,14 @@ function renderFilterCircles(){
   $("activeFilterLabel").textContent=`${activeFilter.name}`;
   const list=FILTERS.filter(f=>activeCat==="foryou"||f.cat===activeCat);
   $("filterCircleTrack").innerHTML=list.map(f=>`
-    <button type="button" class="lens-bubble ${f.cls||""} ${activeFilter.id===f.id?"selected":""}" data-fid="${f.id}" title="${esc(f.name)}">
+    <button type="button" class="lens-bubble ${activeFilter.id===f.id?"selected":""}" data-fid="${f.id}" title="${esc(f.name)}">
       <span class="lens-bubble-main">${esc(f.icon)}</span>
       <span class="lens-bubble-sub">${esc(f.sub)}</span>
     </button>
   `).join("");
   $("filterCircleTrack").querySelectorAll(".lens-bubble").forEach(btn=>{
     btn.onclick=()=>{
-      activeFilter=FILTERS.find(x=>x.id===btn.dataset.fid)||FILTERS[7];
+      activeFilter=FILTERS.find(x=>x.id===btn.dataset.fid)||FILTERS[0];
       applyVideoTransform();
       renderFilterCircles();
     };
@@ -1188,19 +931,21 @@ $("closeGiftBtn").onclick=()=>$("giftSheet").classList.add("hidden");
 $("giftSheet").onclick=e=>{if(e.target===$("giftSheet"))$("giftSheet").classList.add("hidden")};
 $("confirmGiftBtn").onclick=async()=>{
   if(!selectedGift||!L||coins<selectedGift.cost)return;
-  coins-=selectedGift.cost;
-  $("coinBalance").textContent=coins.toLocaleString();
   const g=selectedGift;
+  const nextCoins=coins-g.cost;
+  saveAndRenderCoins(nextCoins);
   $("giftSheet").classList.add("hidden");
-  try{await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost})}catch{}
   addChatLine(me?.username||"you",me?.verified,`${g.icon} @${me?.username||"you"} sent ${g.name} (${g.cost.toLocaleString()} coins)`,true);
   toast(`Sent ${g.name} (-${g.cost.toLocaleString()} coins)`);
+  try{
+    const res=await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost,coins:nextCoins});
+    if(typeof res?.coins==="number")saveAndRenderCoins(res.coins);
+  }catch{}
 };
 
 function spawnFloatingHeartAt(x,y){
   const layer=$("heartsLayer");
   if(!layer)return;
-
   const [c1,c2]=HEART_COLORS[heartSeed%HEART_COLORS.length];
   const jitterX=(Math.random()-0.5)*26;
   const sway=(Math.random()>0.5?1:-1)*(10+Math.random()*14);
@@ -1214,7 +959,6 @@ function spawnFloatingHeartAt(x,y){
   el.style.width=size+"px";
   el.style.height=size+"px";
   el.style.setProperty("--sway",sway+"px");
-
   el.innerHTML=`
     <svg viewBox="0 0 24 24" width="100%" height="100%">
       <defs>
@@ -1226,7 +970,6 @@ function spawnFloatingHeartAt(x,y){
       <path fill="url(#${gid})" d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
     </svg>
   `;
-
   layer.appendChild(el);
   setTimeout(()=>el.remove(),1800);
 }
@@ -1235,12 +978,9 @@ function spawnFloatingHeart(){
   const btn=$("likeBtn");
   const stage=$("liveStage");
   if(!btn||!stage)return;
-
   const sRect=stage.getBoundingClientRect();
   const bRect=btn.getBoundingClientRect();
-  const baseX=(bRect.left+bRect.width/2)-sRect.left;
-  const baseY=(bRect.top+6)-sRect.top;
-  spawnFloatingHeartAt(baseX,baseY);
+  spawnFloatingHeartAt((bRect.left+bRect.width/2)-sRect.left,(bRect.top+6)-sRect.top);
 }
 
 function renderLikeCounters(){
@@ -1258,10 +998,7 @@ function triggerLikePulse(){
 }
 
 function stopHoldLike(){
-  if(holdLikeTimer){
-    clearInterval(holdLikeTimer);
-    holdLikeTimer=null;
-  }
+  if(holdLikeTimer){clearInterval(holdLikeTimer);holdLikeTimer=null}
 }
 
 const likeBtnEl=$("likeBtn");
@@ -1270,9 +1007,7 @@ likeBtnEl.addEventListener("pointerdown",e=>{
   e.preventDefault();
   stopHoldLike();
   triggerLikePulse();
-  holdLikeTimer=setInterval(()=>{
-    triggerLikePulse();
-  },140);
+  holdLikeTimer=setInterval(triggerLikePulse,140);
 });
 ["pointerup","pointercancel","pointerleave"].forEach(ev=>{
   likeBtnEl.addEventListener(ev,stopHoldLike);
@@ -1298,6 +1033,9 @@ async function liveTick(){
     }
     if(d.room&&d.room.startedAt&&!liveStartedAt){
       startLiveTimer(new Date(d.room.startedAt).getTime());
+    }
+    if(typeof d.coins==="number"){
+      saveAndRenderCoins(d.coins);
     }
     const members=Array.isArray(d.members)?d.members:[];
     const countFromApi=Number(d.room?.viewersCount ?? d.room?.viewers ?? d.viewersCount ?? members.length ?? 1);
@@ -1326,7 +1064,6 @@ function cleanupLive(notify){
   if(!L)return;const cur=L;L=null;clearInterval(cur.timer);
   if(notify&&cur.id)post("/api/room/"+cur.id+"/leave").catch(()=>{});
   if(cur.local)cur.local.getTracks().forEach(t=>t.stop());
-  guests=[];
 }
 
 async function sendComment(){
@@ -1349,10 +1086,17 @@ $("msgInput").onkeydown=e=>{if(e.key==="Enter")sendComment()};
 (async function init(){
   if(!token){$("phTitle").textContent="Sign in required";$("phSub").textContent="Open TinVin Social first";return}
   if(!roomId){$("phTitle").textContent="No live stream selected";$("phSub").textContent="Choose one from Rooms";return}
-  try{me=(await api("/api/me")).user}catch{toast("Session expired.");return}
+  try{
+    const meData=await api("/api/me");
+    me=meData.user;
+    if(typeof me?.coins==="number")saveAndRenderCoins(me.coins);
+    else if(typeof meData?.coins==="number")saveAndRenderCoins(meData.coins);
+  }catch{toast("Session expired.");return}
+
   try{
     const j=await post("/api/room/"+encodeURIComponent(roomId)+"/join");
     L={id:roomId,host:j.host,title:j.title||"Live stream",after:0,muted:false};
+    if(typeof j?.coins==="number")saveAndRenderCoins(j.coins);
     renderLikeCounters();
     renderViewersList();
     startLiveTimer(j.startedAt?new Date(j.startedAt).getTime():Date.now());
