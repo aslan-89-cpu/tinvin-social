@@ -159,10 +159,12 @@ html[data-theme="light"] .top-stat-pill.likes-top{
   background:#fff5f7;color:#be123c;border-color:rgba(225,29,72,.45);
 }
 .coins-pill{
-  display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;
   border:1px solid var(--gline);background:var(--surf);color:var(--ac-hi);
   font-size:11px;font-weight:800;flex:0 0 auto;
+  transition:transform .14s ease,box-shadow .16s ease;
 }
+.coins-pill:active{transform:scale(.95)}
 html[data-theme="light"] .coins-pill{
   background:#fff8e1;color:#9c6e06;border-color:rgba(184,140,30,.65);
 }
@@ -267,12 +269,26 @@ html[data-theme="dark"] .coins-pill{
   background:var(--navbg);color:var(--fg);font-weight:700;font-size:12px;
   display:inline-flex;align-items:center;gap:4px;
 }
-.ctl-chip.on{background:#248a4d;border-color:#248a4d;color:#fff}
+
+/* Gold Mute & Gold End Live buttons */
+.ctl-chip.gold-mute-btn{
+  background:linear-gradient(135deg,#f8e498,#d9ad34 55%,#b3821a);
+  border:1px solid rgba(250,224,143,.85);
+  color:#1a1405;
+  font-weight:800;
+  box-shadow:0 4px 14px rgba(217,173,52,.32);
+}
+.ctl-chip.gold-mute-btn.muted-state{
+  background:linear-gradient(135deg,#d9ad34,#9e7114 70%,#785309);
+  border:1px solid rgba(247,224,143,.7);
+  color:#fff9e6;
+}
 .ctl-chip.end-live-btn{
-  background:linear-gradient(135deg,#3a1512,#7f1d1d);
-  border:1px solid rgba(251,113,133,.55);color:#ffe4e6;
+  background:linear-gradient(135deg,#f8e498,#d9ad34 55%,#b3821a);
+  border:1px solid rgba(250,224,143,.85);
+  color:#1a1405;
   padding:7px 14px;border-radius:99px;font-weight:800;font-size:12px;
-  box-shadow:0 6px 18px -6px rgba(225,29,72,.55);
+  box-shadow:0 6px 18px -4px rgba(217,173,52,.45);
 }
 
 /* Bottom Lens Dock */
@@ -362,10 +378,10 @@ html[data-theme="dark"] .coins-pill{
       </button>
       <span class="live-pill">LIVE</span>
       <span class="live-timer" id="lvTimer">00:00</span>
-      <div class="coins-pill" title="Coins">
+      <button type="button" class="coins-pill" id="coinTopBtn" title="Buy Coins">
         <span class="coin-dot"></span>
         <span id="coinBalance">2,500</span>
-      </div>
+      </button>
       <div class="lv-right-stats">
         <button type="button" class="top-stat-pill" id="lvCount" title="Viewers list">
           <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
@@ -466,6 +482,21 @@ html[data-theme="dark"] .coins-pill{
   </div>
 </div>
 
+<!-- Coin Top-Up Sheet ($0.20 to $50 with affordable coin rates) -->
+<div id="coinShopSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Buy Coins">
+  <div class="sheet-panel">
+    <div class="sheet-head">
+      <div>
+        <b style="font-size:15px">Get Coins</b>
+        <div class="mut">Affordable packs from $0.20 up to $50</div>
+      </div>
+      <button class="icon-btn" id="closeCoinShopBtn" aria-label="Close">&#10005;</button>
+    </div>
+    <div class="grid-3" id="coinPacksGrid"></div>
+    <button class="send-gift-btn" id="confirmBuyCoinsBtn" disabled>BUY COINS</button>
+  </div>
+</div>
+
 <div id="giftSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Gifts">
   <div class="sheet-panel">
     <div class="sheet-head">
@@ -481,6 +512,19 @@ html[data-theme="dark"] .coins-pill{
 "use strict";
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
 const COIN_STORAGE_KEY="tvs_coins_balance";
+
+// Affordable coin packs from $0.20 to $50
+const COIN_PACKS=[
+  {id:"p-020",priceUsd:0.20,coins:250,tag:"Starter"},
+  {id:"p-050",priceUsd:0.50,coins:700,tag:"Value"},
+  {id:"p-100",priceUsd:1.00,coins:1500,tag:"Popular"},
+  {id:"p-200",priceUsd:2.00,coins:3200,tag:"Cheap"},
+  {id:"p-500",priceUsd:5.00,coins:8500,tag:"Bundle"},
+  {id:"p-1000",priceUsd:10.00,coins:18000,tag:"Pro"},
+  {id:"p-2000",priceUsd:20.00,coins:38000,tag:"Mega"},
+  {id:"p-3500",priceUsd:35.00,coins:70000,tag:"VIP"},
+  {id:"p-5000",priceUsd:50.00,coins:105000,tag:"Max"}
+];
 
 const GIFTS=[
   {id:"obsidian-jet",name:"Obsidian Jet",cost:6500,img:"assets/gifts/obsidian-jet.webp",icon:"🛩️"},
@@ -546,7 +590,7 @@ function saveAndRenderCoins(nextVal){
 
 const token=localStorage.getItem("tvs_token")||"";
 const roomId=new URLSearchParams(location.search).get("id")||"";
-let me=null,L=null,coins=loadSavedCoins(),likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[0],activeCat="foryou",facing="user";
+let me=null,L=null,coins=loadSavedCoins(),likes=0,selectedGift=null,selectedPack=null,zoomVal=1,activeFilter=FILTERS[0],activeCat="foryou",facing="user";
 let viewers=[],viewerCount=1;
 let liveStartedAt=null,liveTimerInterval=null;
 let pinchStartDist=0,pinchStartZoom=1,lastScreenTapAt=0;
@@ -658,6 +702,52 @@ document.addEventListener("click",e=>{
   }
 });
 
+// Coin Shop Sheet ($0.20 to $50)
+function formatUsd(val){
+  return val<1?`$${val.toFixed(2)}`:`$${Number.isInteger(val)?val:val.toFixed(2)}`;
+}
+
+function openCoinShopSheet(){
+  selectedPack=COIN_PACKS[0];
+  $("confirmBuyCoinsBtn").disabled=false;
+  $("confirmBuyCoinsBtn").textContent=`BUY ${selectedPack.coins.toLocaleString()} COINS (${formatUsd(selectedPack.priceUsd)})`;
+  $("coinPacksGrid").innerHTML=COIN_PACKS.map(p=>`
+    <button type="button" class="pick-card ${selectedPack.id===p.id?"picked":""}" data-pid="${p.id}">
+      <span style="font-size:10px;font-weight:800;color:var(--ac);text-transform:uppercase">${esc(p.tag)}</span>
+      <span style="font-size:14px;font-weight:800;color:var(--ac-hi)">🪙 ${p.coins.toLocaleString()}</span>
+      <span style="font-size:13px;font-weight:800">${formatUsd(p.priceUsd)}</span>
+    </button>
+  `).join("");
+  $("coinPacksGrid").querySelectorAll(".pick-card").forEach(btn=>{
+    btn.onclick=()=>{
+      $("coinPacksGrid").querySelectorAll(".pick-card").forEach(x=>x.classList.remove("picked"));
+      btn.classList.add("picked");
+      selectedPack=COIN_PACKS.find(x=>x.id===btn.dataset.pid)||null;
+      $("confirmBuyCoinsBtn").disabled=!selectedPack;
+      if(selectedPack){
+        $("confirmBuyCoinsBtn").textContent=`BUY ${selectedPack.coins.toLocaleString()} COINS (${formatUsd(selectedPack.priceUsd)})`;
+      }
+    };
+  });
+  $("coinShopSheet").classList.remove("hidden");
+}
+
+$("coinTopBtn").onclick=openCoinShopSheet;
+$("closeCoinShopBtn").onclick=()=>$("coinShopSheet").classList.add("hidden");
+$("coinShopSheet").onclick=e=>{if(e.target===$("coinShopSheet"))$("coinShopSheet").classList.add("hidden")};
+$("confirmBuyCoinsBtn").onclick=async()=>{
+  if(!selectedPack)return;
+  const pack=selectedPack;
+  const nextCoins=coins+pack.coins;
+  saveAndRenderCoins(nextCoins);
+  $("coinShopSheet").classList.add("hidden");
+  toast(`+${pack.coins.toLocaleString()} coins added (${formatUsd(pack.priceUsd)})`);
+  try{
+    const res=await post("/api/coins/topup",{packId:pack.id,priceUsd:pack.priceUsd,coinsAdded:pack.coins,coins:nextCoins});
+    if(typeof res?.coins==="number")saveAndRenderCoins(res.coins);
+  }catch{}
+};
+
 function addChatLine(author,badge,text,isGift=false){
   const box=$("chatBox");if(!box)return;
   const d=document.createElement("div");d.className="chat-line";
@@ -685,7 +775,6 @@ function mapLandmark(pt,w,h){
   return {x:nx*w,y:pt.y*h};
 }
 
-// Smooth feathered morph patch so no hard circle or oval border appears on the face
 function drawSoftMorphPatch(ctx,srcCanvas,cx,cy,srcRx,srcRy,dstRx,dstRy){
   const pw=Math.max(48,Math.ceil(dstRx*2.4));
   const ph=Math.max(48,Math.ceil(dstRy*2.4));
@@ -911,7 +1000,7 @@ function renderControls(){
   const host=isHostUser();
   const micLbl=L.muted?"Unmute":"Mute";
   $("ctlStrip").innerHTML=`
-    <button class="ctl-chip ${!L.muted?"on":""}" id="micBtn">${micLbl}</button>
+    <button class="ctl-chip gold-mute-btn ${L.muted?"muted-state":""}" id="micBtn">${micLbl}</button>
     <button class="ctl-chip" id="fltBtn">✨ Filters</button>
     ${host
       ?`<button class="end-live-btn" id="endLiveBtn">End Live</button>`
