@@ -10,13 +10,15 @@
   --bg:#0b0b0d;--card:#131211;--line:rgba(212,175,55,.36);--fg:#f4efe3;--mut:#a39a86;
   --ac:#d9ad34;--ac-hi:#f7e08f;--gline:rgba(212,175,55,.52);--glow:rgba(212,175,55,.26);
   --surf:#171512;--navbg:rgba(16,15,12,.92);--input:rgba(18,16,12,.78);--sheetbg:#15130f;
-  --overlay:rgba(0,0,0,.74);--stripe:rgba(212,175,55,.15)
+  --overlay:rgba(0,0,0,.74);--stripe:rgba(212,175,55,.15);
+  --top-band-bg:#08080a;--top-band-fg:#f4efe3;--top-band-border:rgba(212,175,55,.35)
 }
 html[data-theme="light"]{
   --bg:#fbf8f1;--card:#ffffff;--line:rgba(184,140,30,.42);--fg:#1c1810;--mut:#8b7f66;
   --ac:#b8860b;--ac-hi:#d9ad34;--gline:rgba(184,140,30,.55);--glow:rgba(212,175,55,.30);
   --surf:#fffdf7;--navbg:rgba(255,253,247,.94);--input:rgba(255,253,247,.88);--sheetbg:#fffdf7;
-  --overlay:rgba(20,16,6,.56);--stripe:rgba(184,140,30,.14)
+  --overlay:rgba(20,16,6,.56);--stripe:rgba(184,140,30,.14);
+  --top-band-bg:#fffdf7;--top-band-fg:#1c1810;--top-band-border:rgba(184,140,30,.55)
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;width:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:Arial,sans-serif}
@@ -25,7 +27,33 @@ button{cursor:pointer}
 .hidden{display:none!important}
 .mut{color:var(--mut);font-size:12px}
 
-.live-stage{position:relative;width:100%;height:100dvh;overflow:hidden;background:#08080a;touch-action:none}
+/* Top non-camera header zone (above red line) */
+.top-header-zone{
+  position:relative;
+  z-index:20;
+  width:100%;
+  background:var(--top-band-bg);
+  color:var(--top-band-fg);
+  border-bottom:1.5px solid var(--top-band-border);
+  padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;
+}
+
+/* Full-viewport live stage, with camera & canvas clipped cleanly below the top header bar */
+.live-stage{
+  position:relative;
+  width:100%;
+  height:100dvh;
+  overflow:hidden;
+  background:#08080a;
+  touch-action:none;
+}
+.cam-layer{
+  position:absolute;
+  top:calc(58px + env(safe-area-inset-top,0px));
+  left:0;right:0;bottom:0;
+  overflow:hidden;
+  background:#08080a;
+}
 .cam-video{
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;transform-origin:center center;
@@ -38,7 +66,7 @@ button{cursor:pointer}
 }
 .cam-scrim{
   position:absolute;inset:0;pointer-events:none;z-index:5;
-  background:linear-gradient(180deg,rgba(8,8,10,.68) 0%,transparent 28%,transparent 52%,rgba(8,8,10,.86) 100%);
+  background:linear-gradient(180deg,rgba(8,8,10,.32) 0%,transparent 22%,transparent 52%,rgba(8,8,10,.86) 100%);
 }
 .cam-placeholder{
   position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
@@ -64,11 +92,11 @@ button{cursor:pointer}
   100%{opacity:0;transform:translate(-50%,-250px) translateX(calc(var(--sway,12px) * .6)) scale(.78) rotate(8deg)}
 }
 
-/* Left Rail under Back Button: Coins + Camera Flip */
+/* Camera Flip button inside camera stage under top line */
 .left-top-stack{
   position:absolute;
   left:12px;
-  top:calc(60px + env(safe-area-inset-top,0px));
+  top:calc(70px + env(safe-area-inset-top,0px));
   z-index:13;
   display:flex;
   flex-direction:column;
@@ -87,14 +115,16 @@ button{cursor:pointer}
 .cam-flip-corner:active{transform:scale(.92) rotate(90deg)}
 
 .lv-top{
-  position:absolute;top:0;left:0;right:0;z-index:12;
   display:flex;align-items:center;gap:8px;
-  padding:calc(12px + env(safe-area-inset-top,0px)) 12px 10px;
+  width:100%;
 }
 .icon-btn{
-  width:38px;height:38px;border-radius:12px;border:1px solid var(--line);
-  background:var(--navbg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  color:var(--fg);display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+  width:36px;height:36px;border-radius:11px;border:1px solid var(--line);
+  background:var(--surf);color:var(--top-band-fg);
+  display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+}
+html[data-theme="light"] .icon-btn{
+  background:#ffffff;border-color:rgba(184,140,30,.55);color:#1c1810;
 }
 .live-pill{
   background:#e11d48;color:#fff;font-size:10px;font-weight:800;letter-spacing:.06em;
@@ -102,9 +132,12 @@ button{cursor:pointer}
 }
 .live-timer{
   padding:3px 8px;border-radius:7px;
-  background:rgba(12,11,9,.72);border:1px solid var(--gline);
-  color:var(--ac-hi);font-size:11px;font-weight:700;
+  background:var(--surf);border:1px solid var(--gline);
+  color:var(--ac);font-size:11px;font-weight:700;
   font-variant-numeric:tabular-nums;flex:0 0 auto;
+}
+html[data-theme="light"] .live-timer{
+  background:#fff9e6;color:#9c6e06;border-color:rgba(184,140,30,.55);
 }
 .lv-right-stats{
   margin-left:auto;
@@ -112,22 +145,36 @@ button{cursor:pointer}
 }
 .top-stat-pill{
   display:inline-flex;align-items:center;gap:5px;
-  font-size:11px;font-weight:800;color:#fff8e7;
-  background:rgba(12,11,9,.72);border:1px solid rgba(212,175,55,.34);
+  font-size:11px;font-weight:800;color:var(--top-band-fg);
+  background:var(--surf);border:1px solid var(--gline);
   padding:4px 9px;border-radius:99px;
 }
-.top-stat-pill.likes-top{color:#ffd6e0;border-color:rgba(244,63,94,.42)}
-.coins-pill{
-  display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;
-  border:1px solid var(--gline);background:var(--navbg);color:var(--ac-hi);
-  font-size:12px;font-weight:700;flex:0 0 auto;
+html[data-theme="light"] .top-stat-pill{
+  background:#ffffff;color:#1c1810;border-color:rgba(184,140,30,.55);
 }
-.coin-dot{width:13px;height:13px;border-radius:50%;background:linear-gradient(135deg,#f9e79a,#d9ad34,#9e7114)}
+.top-stat-pill.likes-top{
+  color:#e11d48;border-color:rgba(225,29,72,.45);
+}
+html[data-theme="light"] .top-stat-pill.likes-top{
+  background:#fff5f7;color:#be123c;border-color:rgba(225,29,72,.45);
+}
+.coins-pill{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:99px;
+  border:1px solid var(--gline);background:var(--surf);color:var(--ac-hi);
+  font-size:11px;font-weight:800;flex:0 0 auto;
+}
+html[data-theme="light"] .coins-pill{
+  background:#fff8e1;color:#9c6e06;border-color:rgba(184,140,30,.65);
+}
+html[data-theme="dark"] .coins-pill{
+  background:#08080a;color:#f7e08f;border-color:rgba(212,175,55,.5);
+}
+.coin-dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#f9e79a,#d9ad34,#9e7114)}
 
 /* Viewers List Popover */
 .viewers-popover{
-  position:absolute;
-  top:calc(56px + env(safe-area-inset-top,0px));
+  position:fixed;
+  top:calc(62px + env(safe-area-inset-top,0px));
   right:12px;
   z-index:70;
   width:240px;
@@ -228,7 +275,7 @@ button{cursor:pointer}
   box-shadow:0 6px 18px -6px rgba(225,29,72,.55);
 }
 
-/* Snap-style Lens Dock */
+/* Bottom Lens Dock */
 .snap-lens-dock{
   position:fixed;left:0;right:0;bottom:0;z-index:65;
   background:linear-gradient(180deg,rgba(12,12,14,.15) 0%,rgba(10,10,12,.92) 26%,rgba(8,8,10,.98) 100%);
@@ -307,32 +354,43 @@ button{cursor:pointer}
 </head>
 <body>
 <main class="live-stage" id="liveStage">
-  <video id="lvVideo" class="cam-video mirror" autoplay playsinline></video>
-  <canvas id="fxCanvas" class="fx-canvas"></canvas>
-  <div class="cam-scrim"></div>
-  <div class="hearts-layer" id="heartsLayer" aria-hidden="true"></div>
-  <div class="cam-placeholder" id="camPlaceholder">
-    <b id="phTitle">Starting Live camera...</b>
-    <span class="mut" id="phSub">Full-screen camera with filters, zoom &amp; gifts</span>
-  </div>
-
-  <header class="lv-top">
-    <button class="icon-btn" id="backBtn" aria-label="Back">
-      <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
-    </button>
-    <span class="live-pill">LIVE</span>
-    <span class="live-timer" id="lvTimer">00:00</span>
-    <div class="lv-right-stats">
-      <button type="button" class="top-stat-pill" id="lvCount" title="Viewers list">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        <span id="lvCountNum">1</span>
+  <!-- Top Non-Camera Bar (White & Gold in Light Mode, Black in Dark Mode) -->
+  <header class="top-header-zone" id="topHeaderZone">
+    <div class="lv-top">
+      <button class="icon-btn" id="backBtn" aria-label="Back">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
       </button>
-      <span class="top-stat-pill likes-top" id="topLikesCount">
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-        <span id="topLikesNum">0</span>
-      </span>
+      <span class="live-pill">LIVE</span>
+      <span class="live-timer" id="lvTimer">00:00</span>
+      <div class="coins-pill" title="Coins">
+        <span class="coin-dot"></span>
+        <span id="coinBalance">2,500</span>
+      </div>
+      <div class="lv-right-stats">
+        <button type="button" class="top-stat-pill" id="lvCount" title="Viewers list">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span id="lvCountNum">1</span>
+        </button>
+        <span class="top-stat-pill likes-top" id="topLikesCount">
+          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+          <span id="topLikesNum">0</span>
+        </span>
+      </div>
     </div>
   </header>
+
+  <!-- Camera Feed & Effects (strictly below the top header line) -->
+  <div class="cam-layer" id="camLayer">
+    <video id="lvVideo" class="cam-video mirror" autoplay playsinline></video>
+    <canvas id="fxCanvas" class="fx-canvas"></canvas>
+    <div class="cam-placeholder" id="camPlaceholder">
+      <b id="phTitle">Starting Live camera...</b>
+      <span class="mut" id="phSub">Full-screen camera with filters, zoom &amp; gifts</span>
+    </div>
+  </div>
+
+  <div class="cam-scrim"></div>
+  <div class="hearts-layer" id="heartsLayer" aria-hidden="true"></div>
 
   <div id="viewersPopover" class="viewers-popover hidden">
     <div class="viewers-head">
@@ -342,12 +400,8 @@ button{cursor:pointer}
     <div id="viewersListBody"></div>
   </div>
 
-  <!-- Left Rail under Back Button: Coins + Camera Flip -->
+  <!-- Camera Flip button on left under top line -->
   <div class="left-top-stack">
-    <div class="coins-pill">
-      <span class="coin-dot"></span>
-      <span id="coinBalance">2,500</span>
-    </div>
     <button type="button" class="cam-flip-corner" id="camFlipCornerBtn" aria-label="Switch Camera">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
         <path d="M21 12a9 9 0 0 0-15.5-6.36L3 8"/>
@@ -472,6 +526,7 @@ function applyTheme(){
   document.documentElement.dataset.theme=dark?"dark":"light";
 }
 applyTheme();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme);
 
 function toast(msg){
   const el=document.createElement("div");el.className="toast";el.textContent=msg;
@@ -616,11 +671,11 @@ function applyVideoTransform(){
 }
 
 function resizeFxCanvas(){
-  const c=$("fxCanvas"),stage=$("liveStage");
-  if(!c||!stage)return;
+  const c=$("fxCanvas"),layer=$("camLayer");
+  if(!c||!layer)return;
   const dpr=Math.min(window.devicePixelRatio||1,2);
-  c.width=stage.clientWidth*dpr;
-  c.height=stage.clientHeight*dpr;
+  c.width=layer.clientWidth*dpr;
+  c.height=layer.clientHeight*dpr;
 }
 
 function mapLandmark(pt,w,h){
@@ -797,7 +852,7 @@ stageEl.addEventListener("touchend",e=>{
 
 stageEl.addEventListener("click",e=>{
   if(isHostUser())return;
-  if(e.target.closest("button, input, .sheet, .snap-lens-dock, .chat-box, .viewers-popover"))return;
+  if(e.target.closest("button, input, .sheet, .snap-lens-dock, .chat-box, .viewers-popover, .top-header-zone"))return;
   const now=Date.now();
   if(now-lastScreenTapAt<320){
     lastScreenTapAt=0;
