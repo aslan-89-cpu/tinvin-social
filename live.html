@@ -171,7 +171,26 @@ html[data-theme="light"] .coins-pill{
 html[data-theme="dark"] .coins-pill{
   background:#08080a;color:#f7e08f;border-color:rgba(212,175,55,.5);
 }
-.coin-dot{width:12px;height:12px;border-radius:50%;background:linear-gradient(135deg,#f9e79a,#d9ad34,#9e7114)}
+
+/* Gold TV Coin emblem */
+.tv-coin-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  border-radius:50%;
+  background:linear-gradient(145deg,#fff0a8,#e5b832 52%,#9c6c0b);
+  border:1.5px solid #fff3b8;
+  color:#241700;
+  font-weight:900;
+  letter-spacing:-0.04em;
+  line-height:1;
+  box-shadow:0 2px 8px rgba(217,173,52,.45),inset 0 1px 1px rgba(255,255,255,.85);
+  flex:0 0 auto;
+}
+.tv-coin-badge.sm{
+  width:18px;height:18px;font-size:8px;
+}
+.tv-coin-badge.md{
+  width:24px;height:24px;font-size:10px;
+}
 
 /* Viewers List Popover */
 .viewers-popover{
@@ -352,6 +371,11 @@ html[data-theme="dark"] .coins-pill{
   padding:10px 8px;text-align:center;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:5px;
 }
 .pick-card.picked{border-color:var(--ac);background:var(--stripe);box-shadow:0 0 16px var(--glow)}
+.pack-amt-row{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font-size:14px;font-weight:800;color:var(--ac-hi);
+}
+html[data-theme="light"] .pack-amt-row{color:#8c6004}
 .gift-art{
   width:56px;height:42px;object-fit:contain;border-radius:10px;
   background:rgba(10,10,14,.85);padding:3px;border:1px solid rgba(212,175,55,.22);
@@ -379,7 +403,7 @@ html[data-theme="dark"] .coins-pill{
       <span class="live-pill">LIVE</span>
       <span class="live-timer" id="lvTimer">00:00</span>
       <button type="button" class="coins-pill" id="coinTopBtn" title="Buy Coins">
-        <span class="coin-dot"></span>
+        <span class="tv-coin-badge sm" aria-hidden="true">TV</span>
         <span id="coinBalance">2,500</span>
       </button>
       <div class="lv-right-stats">
@@ -482,13 +506,13 @@ html[data-theme="dark"] .coins-pill{
   </div>
 </div>
 
-<!-- Coin Top-Up Sheet ($0.20 to $50 with affordable coin rates) -->
+<!-- Coin Top-Up Sheet ($0.20 = 50 coins up to $50) -->
 <div id="coinShopSheet" class="sheet hidden" role="dialog" aria-modal="true" aria-label="Buy Coins">
   <div class="sheet-panel">
     <div class="sheet-head">
       <div>
         <b style="font-size:15px">Get Coins</b>
-        <div class="mut">Affordable packs from $0.20 up to $50</div>
+        <div class="mut">Balanced packs from $0.20 (50 coins) up to $50</div>
       </div>
       <button class="icon-btn" id="closeCoinShopBtn" aria-label="Close">&#10005;</button>
     </div>
@@ -513,17 +537,17 @@ html[data-theme="dark"] .coins-pill{
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
 const COIN_STORAGE_KEY="tvs_coins_balance";
 
-// Affordable coin packs from $0.20 to $50
+// Balanced coin packs: $0.20 = 50 coins, scaling cleanly up to $50
 const COIN_PACKS=[
-  {id:"p-020",priceUsd:0.20,coins:250,tag:"Starter"},
-  {id:"p-050",priceUsd:0.50,coins:700,tag:"Value"},
-  {id:"p-100",priceUsd:1.00,coins:1500,tag:"Popular"},
-  {id:"p-200",priceUsd:2.00,coins:3200,tag:"Cheap"},
-  {id:"p-500",priceUsd:5.00,coins:8500,tag:"Bundle"},
-  {id:"p-1000",priceUsd:10.00,coins:18000,tag:"Pro"},
-  {id:"p-2000",priceUsd:20.00,coins:38000,tag:"Mega"},
-  {id:"p-3500",priceUsd:35.00,coins:70000,tag:"VIP"},
-  {id:"p-5000",priceUsd:50.00,coins:105000,tag:"Max"}
+  {id:"p-020",priceUsd:0.20,coins:50,tag:"Starter"},
+  {id:"p-050",priceUsd:0.50,coins:130,tag:"Value"},
+  {id:"p-100",priceUsd:1.00,coins:260,tag:"Popular"},
+  {id:"p-200",priceUsd:2.00,coins:540,tag:"Smart"},
+  {id:"p-500",priceUsd:5.00,coins:1400,tag:"Bundle"},
+  {id:"p-1000",priceUsd:10.00,coins:2900,tag:"Pro"},
+  {id:"p-2000",priceUsd:20.00,coins:6000,tag:"Mega"},
+  {id:"p-3500",priceUsd:35.00,coins:10800,tag:"VIP"},
+  {id:"p-5000",priceUsd:50.00,coins:16000,tag:"Max"}
 ];
 
 const GIFTS=[
@@ -702,7 +726,7 @@ document.addEventListener("click",e=>{
   }
 });
 
-// Coin Shop Sheet ($0.20 to $50)
+// Coin Shop Sheet ($0.20 = 50 coins up to $50)
 function formatUsd(val){
   return val<1?`$${val.toFixed(2)}`:`$${Number.isInteger(val)?val:val.toFixed(2)}`;
 }
@@ -710,11 +734,14 @@ function formatUsd(val){
 function openCoinShopSheet(){
   selectedPack=COIN_PACKS[0];
   $("confirmBuyCoinsBtn").disabled=false;
-  $("confirmBuyCoinsBtn").textContent=`BUY ${selectedPack.coins.toLocaleString()} COINS (${formatUsd(selectedPack.priceUsd)})`;
+  $("confirmBuyCoinsBtn").textContent=`BUY ${selectedPack.coins.toLocaleString()} TV COINS (${formatUsd(selectedPack.priceUsd)})`;
   $("coinPacksGrid").innerHTML=COIN_PACKS.map(p=>`
     <button type="button" class="pick-card ${selectedPack.id===p.id?"picked":""}" data-pid="${p.id}">
       <span style="font-size:10px;font-weight:800;color:var(--ac);text-transform:uppercase">${esc(p.tag)}</span>
-      <span style="font-size:14px;font-weight:800;color:var(--ac-hi)">🪙 ${p.coins.toLocaleString()}</span>
+      <span class="pack-amt-row">
+        <span class="tv-coin-badge md" aria-hidden="true">TV</span>
+        <span>${p.coins.toLocaleString()}</span>
+      </span>
       <span style="font-size:13px;font-weight:800">${formatUsd(p.priceUsd)}</span>
     </button>
   `).join("");
@@ -725,7 +752,7 @@ function openCoinShopSheet(){
       selectedPack=COIN_PACKS.find(x=>x.id===btn.dataset.pid)||null;
       $("confirmBuyCoinsBtn").disabled=!selectedPack;
       if(selectedPack){
-        $("confirmBuyCoinsBtn").textContent=`BUY ${selectedPack.coins.toLocaleString()} COINS (${formatUsd(selectedPack.priceUsd)})`;
+        $("confirmBuyCoinsBtn").textContent=`BUY ${selectedPack.coins.toLocaleString()} TV COINS (${formatUsd(selectedPack.priceUsd)})`;
       }
     };
   });
@@ -741,7 +768,7 @@ $("confirmBuyCoinsBtn").onclick=async()=>{
   const nextCoins=coins+pack.coins;
   saveAndRenderCoins(nextCoins);
   $("coinShopSheet").classList.add("hidden");
-  toast(`+${pack.coins.toLocaleString()} coins added (${formatUsd(pack.priceUsd)})`);
+  toast(`+${pack.coins.toLocaleString()} TV coins added (${formatUsd(pack.priceUsd)})`);
   try{
     const res=await post("/api/coins/topup",{packId:pack.id,priceUsd:pack.priceUsd,coinsAdded:pack.coins,coins:nextCoins});
     if(typeof res?.coins==="number")saveAndRenderCoins(res.coins);
@@ -1069,7 +1096,10 @@ function openGiftSheet(){
       <img class="gift-art" src="${esc(g.img)}" alt="${esc(g.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
       <span style="font-size:24px;display:none">${g.icon}</span>
       <span style="font-size:12px;font-weight:700">${esc(g.name)}</span>
-      <span style="font-size:12px;color:var(--ac-hi);font-weight:700">🪙 ${g.cost.toLocaleString()}</span>
+      <span class="pack-amt-row">
+        <span class="tv-coin-badge sm" aria-hidden="true">TV</span>
+        <span>${g.cost.toLocaleString()}</span>
+      </span>
     </button>
   `).join("");
   $("giftsGrid").querySelectorAll(".pick-card").forEach(btn=>{
@@ -1092,8 +1122,8 @@ $("confirmGiftBtn").onclick=async()=>{
   const nextCoins=coins-g.cost;
   saveAndRenderCoins(nextCoins);
   $("giftSheet").classList.add("hidden");
-  addChatLine(me?.username||"you",me?.verified,`${g.icon} @${me?.username||"you"} sent ${g.name} (${g.cost.toLocaleString()} coins)`,true);
-  toast(`Sent ${g.name} (-${g.cost.toLocaleString()} coins)`);
+  addChatLine(me?.username||"you",me?.verified,`${g.icon} @${me?.username||"you"} sent ${g.name} (${g.cost.toLocaleString()} TV coins)`,true);
+  toast(`Sent ${g.name} (-${g.cost.toLocaleString()} TV coins)`);
   try{
     const res=await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost,coins:nextCoins});
     if(typeof res?.coins==="number")saveAndRenderCoins(res.coins);
