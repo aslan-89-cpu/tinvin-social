@@ -452,7 +452,7 @@ button{cursor:pointer}
   <div class="left-top-stack">
     <div class="coins-pill">
       <span class="coin-dot"></span>
-      <span id="coinBalance">2,450</span>
+      <span id="coinBalance">2,500</span>
     </div>
     <button type="button" class="cam-flip-corner" id="camFlipCornerBtn" aria-label="Switch Camera">
       <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
@@ -549,14 +549,19 @@ button{cursor:pointer}
 <script type="module">
 "use strict";
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
-const GIFTS=[
+const RAW_GIFTS=[
   {id:"obsidian-jet",name:"Obsidian Jet",cost:6500,img:"assets/gifts/obsidian-jet.webp",icon:"🛩️"},
   {id:"sovereign-yacht",name:"Sovereign Yacht",cost:4500,img:"assets/gifts/sovereign-yacht.webp",icon:"🛥️"},
   {id:"imperial-villa",name:"Imperial Villa",cost:3200,img:"assets/gifts/imperial-villa.webp",icon:"🏛️"},
   {id:"gold-gt-coupe",name:"Gold GT Coupe",cost:2200,img:"assets/gifts/gold-gt-coupe.webp",icon:"🏎️"},
   {id:"falcon-crest",name:"Falcon Crest",cost:1200,img:"assets/gifts/falcon-crest.webp",icon:"🦅"},
-  {id:"solar-crest",name:"Solar Crest",cost:600,img:"assets/gifts/solar-crest.webp",icon:"⚜️"}
+  {id:"royal-crown-1000",name:"Royal Crown",cost:1000,img:"assets/gifts/solar-crest.webp",icon:"👑"},
+  {id:"solar-crest",name:"Solar Crest",cost:600,img:"assets/gifts/solar-crest.webp",icon:"⚜️"},
+  {id:"golden-gem-100",name:"Golden Gem",cost:100,img:"assets/gifts/solar-crest.webp",icon:"💎"},
+  {id:"star-spark-5",name:"Star Spark",cost:5,img:"assets/gifts/solar-crest.webp",icon:"⭐"},
+  {id:"tiny-spark-1",name:"Tiny Spark",cost:1,img:"assets/gifts/solar-crest.webp",icon:"✨"}
 ];
+const GIFTS=RAW_GIFTS.map(g=>({...g,likesBonus:g.cost}));
 
 const FILTERS=[
   {id:"big-eyes",name:"Big Eyes",css:"brightness(1.04) contrast(1.06) saturate(1.12)",icon:"👀",sub:"BIG EYE",cat:"foryou",fx:"bigEyes",cls:""},
@@ -601,7 +606,7 @@ function toast(msg){
 
 const token=localStorage.getItem("tvs_token")||"";
 const roomId=new URLSearchParams(location.search).get("id")||"";
-let me=null,L=null,coins=650,likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[7],activeCat="foryou",facing="user";
+let me=null,L=null,coins=2500,likes=0,selectedGift=null,zoomVal=1,activeFilter=FILTERS[7],activeCat="foryou",facing="user";
 let guests=[],viewers=[],pendingInviteSlot=2,inviteMode="camera";
 let liveStartedAt=null,liveTimerInterval=null;
 let pinchStartDist=0,pinchStartZoom=1,lastScreenTapAt=0;
@@ -1176,11 +1181,17 @@ $("confirmGiftBtn").onclick=async()=>{
   coins-=selectedGift.cost;
   $("coinBalance").textContent=coins.toLocaleString();
   const g=selectedGift;
+  const bonus=g.cost;
+  likes+=bonus;
+  renderLikeCounters();
+  const burstCount=Math.min(10,Math.max(1,bonus));
+  for(let i=0;i<burstCount;i++){
+    setTimeout(()=>spawnFloatingHeart(),i*80);
+  }
   $("giftSheet").classList.add("hidden");
-  try{await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost})}catch{}
-  // Gift messages appear in chat without adding likes
+  try{await post("/api/room/"+L.id+"/gift",{giftId:g.id,cost:g.cost,likesBonus:bonus})}catch{}
   addChatLine(me?.username||"you",me?.verified,`${g.icon} @${me?.username||"you"} sent ${g.name} (${g.cost.toLocaleString()} coins)`,true);
-  toast("Sent "+g.name+"!");
+  toast(`Sent ${g.name}! (+${bonus.toLocaleString()} likes)`);
 };
 
 function spawnFloatingHeartAt(x,y){
@@ -1295,8 +1306,10 @@ async function liveTick(){
       likes=Math.max(likes,d.room.likes);
       renderLikeCounters();
     }
-    // Only chat messages increment chat; gifts are already appended as non-like chat notices
-    (d.msgs||[]).forEach(x=>{L.after=Math.max(L.after,x.id);addChatLine(x.username,x.verified,x.text,false)});
+    (d.msgs||[]).forEach(x=>{
+      L.after=Math.max(L.after,x.id);
+      addChatLine(x.username,x.verified,x.text,false);
+    });
   }catch{}
   L.busy=false;
 }
