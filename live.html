@@ -31,7 +31,7 @@ button{cursor:pointer}
 /* Multi-slot Video Grid */
 .video-grid{
   position:absolute;inset:0;width:100%;height:100%;
-  display:grid;gap:3px;background:#050507;
+  display:grid;gap:2px;background:#09090c;
 }
 .video-grid.slots-1{grid-template-columns:1fr;grid-template-rows:1fr}
 .video-grid.slots-2{grid-template-columns:repeat(2,1fr);grid-template-rows:1fr}
@@ -43,10 +43,10 @@ button{cursor:pointer}
 
 .v-slot{
   position:relative;width:100%;height:100%;overflow:hidden;
-  background:var(--card);border:1px solid rgba(212,175,55,.18);
+  background:var(--card);border:1px solid rgba(212,175,55,.22);
   display:flex;align-items:center;justify-content:center;
 }
-.v-slot.host-slot{border-color:rgba(212,175,55,.45)}
+.v-slot.host-slot{border-color:rgba(212,175,55,.48)}
 .cam-video{
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;transform-origin:center center;
@@ -55,16 +55,23 @@ button{cursor:pointer}
 .cam-video.mirror{transform:scaleX(-1)}
 .slot-empty{
   display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:6px;padding:12px;text-align:center;color:var(--mut);z-index:2;
+  gap:8px;padding:12px;text-align:center;color:var(--mut);z-index:2;
 }
-.slot-join-btn{
-  padding:6px 12px;border-radius:99px;border:1px solid var(--gline);
-  background:var(--navbg);color:var(--ac-hi);font-size:11px;font-weight:700;
+.slot-invite-btn{
+  padding:7px 14px;border-radius:99px;border:1px solid var(--gline);
+  background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);
+  color:#1a1405;font-size:11px;font-weight:800;
+  box-shadow:0 4px 12px rgba(0,0,0,.35);
+}
+.slot-leave-btn{
+  position:absolute;top:10px;right:10px;z-index:4;
+  padding:3px 8px;border-radius:99px;border:1px solid rgba(251,113,133,.45);
+  background:rgba(35,12,12,.78);color:#fecdd3;font-size:10px;font-weight:700;
 }
 .slot-badge{
   position:absolute;top:calc(58px + env(safe-area-inset-top,0px));left:10px;z-index:4;
-  padding:3px 8px;border-radius:8px;background:rgba(12,11,9,.68);
-  border:1px solid rgba(212,175,55,.28);color:var(--ac-hi);font-size:11px;font-weight:700;
+  padding:3px 9px;border-radius:8px;background:rgba(12,11,9,.74);
+  border:1px solid rgba(212,175,55,.32);color:var(--ac-hi);font-size:11px;font-weight:700;
 }
 .v-slot:not(.host-slot) .slot-badge{top:10px}
 .video-grid.slots-1 .slot-badge{display:none}
@@ -151,10 +158,10 @@ button{cursor:pointer}
   border:0;border-radius:14px;padding:10px 15px;font-weight:700;
   background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);color:#1a1405;
 }
-.ctl-strip{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;align-items:center}
+.ctl-strip{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center}
 .ctl-chip{
-  padding:8px 12px;border-radius:99px;border:1px solid var(--gline);
-  background:var(--navbg);color:var(--fg);font-weight:700;font-size:12px;
+  padding:7px 11px;border-radius:99px;border:1px solid var(--gline);
+  background:var(--navbg);color:var(--fg);font-weight:700;font-size:11px;
   display:inline-flex;align-items:center;gap:4px;
 }
 .ctl-chip.on{background:#248a4d;border-color:#248a4d;color:#fff}
@@ -162,7 +169,7 @@ button{cursor:pointer}
 .ctl-chip.end-live-btn{
   background:linear-gradient(135deg,#3a1512,#7f1d1d);
   border:1px solid rgba(251,113,133,.55);color:#ffe4e6;
-  padding:8px 14px;border-radius:99px;font-weight:800;font-size:12px;
+  padding:7px 13px;border-radius:99px;font-weight:800;font-size:11px;
   box-shadow:0 6px 18px -6px rgba(225,29,72,.55);
 }
 
@@ -176,9 +183,13 @@ button{cursor:pointer}
 .grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .pick-card{
   background:var(--surf);border:1px solid var(--line);border-radius:16px;
-  padding:11px 8px;text-align:center;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:4px;
+  padding:10px 8px;text-align:center;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:5px;
 }
 .pick-card.picked{border-color:var(--ac);background:var(--stripe);box-shadow:0 0 16px var(--glow)}
+.gift-art{
+  width:56px;height:42px;object-fit:contain;border-radius:10px;
+  background:rgba(10,10,14,.85);padding:3px;border:1px solid rgba(212,175,55,.22);
+}
 .send-gift-btn{
   width:100%;margin-top:14px;padding:13px;border-radius:99px;border:0;
   font-weight:800;font-size:14px;background:linear-gradient(135deg,#f8e498,#d9ad34 52%,#a87815);color:#1a1405;
@@ -270,13 +281,15 @@ button{cursor:pointer}
 "use strict";
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
 const ICE_FB=[{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
+
+/* Replace img src paths with your custom .webp / .png gift artwork */
 const GIFTS=[
-  {id:"private-jet",name:"Obsidian Jet",cost:6500,icon:"🛩️"},
-  {id:"sovereign-yacht",name:"Sovereign Yacht",cost:4500,icon:"🛥️"},
-  {id:"imperial-palace",name:"Imperial Villa",cost:3200,icon:"🏛️"},
-  {id:"phantom-gt",name:"Gold GT Coupe",cost:2200,icon:"🏎️"},
-  {id:"falcon-crest",name:"Falcon Crest",cost:1200,icon:"🦅"},
-  {id:"celestial-orb",name:"Solar Crest",cost:600,icon:"⚜️"}
+  {id:"obsidian-jet",name:"Obsidian Jet",cost:6500,img:"assets/gifts/obsidian-jet.webp",icon:"🛩️"},
+  {id:"sovereign-yacht",name:"Sovereign Yacht",cost:4500,img:"assets/gifts/sovereign-yacht.webp",icon:"🛥️"},
+  {id:"imperial-villa",name:"Imperial Villa",cost:3200,img:"assets/gifts/imperial-villa.webp",icon:"🏛️"},
+  {id:"gold-gt-coupe",name:"Gold GT Coupe",cost:2200,img:"assets/gifts/gold-gt-coupe.webp",icon:"🏎️"},
+  {id:"falcon-crest",name:"Falcon Crest",cost:1200,img:"assets/gifts/falcon-crest.webp",icon:"🦅"},
+  {id:"solar-crest",name:"Solar Crest",cost:600,img:"assets/gifts/solar-crest.webp",icon:"⚜️"}
 ];
 const FILTERS=[
   {id:"none",name:"Natural",css:"none",icon:"✨"},
@@ -308,8 +321,12 @@ function toast(msg){
 const token=localStorage.getItem("tvs_token")||"";
 const roomId=new URLSearchParams(location.search).get("id")||"";
 let me=null,L=null,coins=2450,likes=0,liked=false,selectedGift=null,zoomVal=1,activeFilter=FILTERS[0],facing="user";
-let slotCount=1,guestStreams={};
+let slotCount=1,invitedGuests={};
 let liveStartedAt=null,liveTimerInterval=null;
+
+function isHostUser(){
+  return !!(me && L && String(L.host) === String(me.id));
+}
 
 function formatDuration(ms){
   const totalSec=Math.max(0,Math.floor(ms/1000));
@@ -353,41 +370,48 @@ function setSlotLayout(n){
   if(!grid)return;
   grid.className="video-grid slots-"+n;
   grid.querySelectorAll(".v-slot:not(.host-slot)").forEach(el=>el.remove());
+
   for(let i=2;i<=n;i++){
     const div=document.createElement("div");
     div.className="v-slot";
     div.dataset.slot=String(i);
-    const hasStream=!!guestStreams[i];
+    const inv=invitedGuests[i];
+    const hasJoined=!!(inv && inv.joined);
+    const isInvitedPending=!!(inv && inv.invited && !inv.joined);
+
     div.innerHTML=`
-      <video class="cam-video ${hasStream?"":"hidden"}" id="guestVid${i}" autoplay playsinline></video>
-      <div class="slot-empty ${hasStream?"hidden":""}" id="slotEmpty${i}">
-        <span>Guest ${i}</span>
-        <button type="button" class="slot-join-btn" onclick="joinGuestSlot(${i})">+ Join Slot</button>
+      ${hasJoined?`<button type="button" class="slot-leave-btn" onclick="removeGuestSlot(${i})">Remove</button>`:""}
+      <div class="slot-empty ${hasJoined?"hidden":""}" id="slotEmpty${i}">
+        <span>${hasJoined?esc(inv.username):isInvitedPending?`Invited @${esc(inv.username)} (waiting)`:`Guest ${i}`}</span>
+        <button type="button" class="slot-invite-btn" onclick="inviteGuestSlot(${i})">${isInvitedPending?"Re-invite":"Invite Guest"}</button>
       </div>
-      <span class="slot-badge">Guest ${i}</span>
+      <span class="slot-badge">${hasJoined?esc(inv.username):"Guest "+i}</span>
     `;
     grid.appendChild(div);
-    if(hasStream){
-      const gv=$("guestVid"+i);
-      if(gv){gv.srcObject=guestStreams[i];gv.play().catch(()=>{})}
-    }
   }
   renderControls();
 }
+window.setSlotLayout=setSlotLayout;
 
-window.joinGuestSlot=async function(slotIdx){
-  try{
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error("Camera unavailable");
-    const st=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:"user"}});
-    guestStreams[slotIdx]=st;
-    const gv=$("guestVid"+slotIdx);
-    const emp=$("slotEmpty"+slotIdx);
-    if(gv){gv.srcObject=st;gv.classList.remove("hidden");await gv.play().catch(()=>{})}
-    if(emp)emp.classList.add("hidden");
-    toast("Joined Slot "+slotIdx);
-  }catch(e){
-    toast(e.message||"Could not join slot");
+window.inviteGuestSlot=async function(slotIdx){
+  if(!isHostUser()){toast("Only host can invite guests");return}
+  const username=prompt(`Enter username to invite for Guest ${slotIdx}:`);
+  if(!username||!username.trim())return;
+  const cleanUser=username.trim().replace(/^@/,"");
+  invitedGuests[slotIdx]={username:cleanUser,invited:true,joined:false};
+  if(L){
+    try{await post("/api/room/"+L.id+"/invite",{username:cleanUser,slot:slotIdx})}catch{}
+    addChatLine(me?.username||"host",me?.verified,`📩 Invited @${cleanUser} to Guest ${slotIdx}`,true);
   }
+  toast(`Invited @${cleanUser} to Slot ${slotIdx}`);
+  setSlotLayout(slotCount);
+};
+
+window.removeGuestSlot=function(slotIdx){
+  if(!isHostUser())return;
+  delete invitedGuests[slotIdx];
+  toast(`Removed Slot ${slotIdx}`);
+  setSlotLayout(slotCount);
 };
 
 function addChatLine(author,badge,text,isGift=false){
@@ -436,14 +460,14 @@ window.startCamera=startCamera;
 
 function renderControls(){
   if(!L)return;
-  const isHost=me&&L.host===me.id;
+  const host=isHostUser();
   const micLbl=L.muted?"Unmute":"Mute";
   $("ctlStrip").innerHTML=`
     <button class="ctl-chip ${!L.muted?"on":""}" id="micBtn">${micLbl}</button>
     <button class="ctl-chip" id="zoomOutBtn" title="Zoom out">Z-</button>
     <button class="ctl-chip" id="zoomInBtn" title="Zoom in">Z+ ${zoomVal.toFixed(1)}x</button>
     <button class="ctl-chip" id="fltBtn">✨ ${esc(activeFilter.name)}</button>
-    ${isHost?`
+    ${host?`
       <button class="ctl-chip ${slotCount===1?"gold-on":""}" data-sl="1">1</button>
       <button class="ctl-chip ${slotCount===2?"gold-on":""}" data-sl="2">2</button>
       <button class="ctl-chip ${slotCount===4?"gold-on":""}" data-sl="4">4</button>
@@ -471,6 +495,7 @@ function renderControls(){
   };
   const endBtn=$("endLiveBtn");
   if(endBtn)endBtn.onclick=async()=>{
+    if(!isHostUser()){toast("Only host can end live");return}
     if(!confirm("End this live stream for everyone?"))return;
     try{await post("/api/room/"+L.id+"/end")}catch{}
     cleanupLive(false);
@@ -509,7 +534,8 @@ function openGiftSheet(){
   $("confirmGiftBtn").disabled=true;
   $("giftsGrid").innerHTML=GIFTS.map(g=>`
     <button type="button" class="pick-card" data-gid="${g.id}">
-      <span style="font-size:26px">${g.icon}</span>
+      <img class="gift-art" src="${esc(g.img)}" alt="${esc(g.name)}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+      <span style="font-size:24px;display:none">${g.icon}</span>
       <span style="font-size:12px;font-weight:700">${esc(g.name)}</span>
       <span style="font-size:12px;color:var(--ac-hi);font-weight:700">🪙 ${g.cost.toLocaleString()}</span>
     </button>
@@ -582,8 +608,7 @@ function cleanupLive(notify){
   if(!L)return;const cur=L;L=null;clearInterval(cur.timer);
   if(notify&&cur.id)post("/api/room/"+cur.id+"/leave").catch(()=>{});
   if(cur.local)cur.local.getTracks().forEach(t=>t.stop());
-  Object.values(guestStreams).forEach(st=>{if(st)st.getTracks().forEach(t=>t.stop())});
-  guestStreams={};
+  invitedGuests={};
 }
 
 async function sendComment(){
@@ -613,8 +638,7 @@ $("msgInput").onkeydown=e=>{if(e.key==="Enter")sendComment()};
     $("lvTitle").textContent=L.title;
     startLiveTimer(j.startedAt?new Date(j.startedAt).getTime():Date.now());
     renderControls();
-    const isHost=!j.host||(me&&String(j.host)===String(me.id));
-    if(isHost){
+    if(isHostUser()&&window.isSecureContext){
       await startCamera("user").catch(e=>{
         $("phTitle").textContent="Tap to enable camera";
         $("phSub").textContent=e.message||"Allow camera & mic permission";
