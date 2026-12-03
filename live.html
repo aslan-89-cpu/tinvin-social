@@ -26,7 +26,7 @@ button{cursor:pointer}
 .hidden{display:none!important}
 .mut{color:var(--mut);font-size:12px}
 
-.live-stage{position:relative;width:100%;height:100dvh;overflow:hidden;background:#08080a}
+.live-stage{position:relative;width:100%;height:100dvh;overflow:hidden;background:#08080a;touch-action:none}
 
 /* Multi-slot Video Grid */
 .video-grid{
@@ -50,7 +50,7 @@ button{cursor:pointer}
 .cam-video{
   position:absolute;inset:0;width:100%;height:100%;
   object-fit:cover;transform-origin:center center;
-  transition:transform .22s ease,filter .22s ease;
+  transition:transform .12s ease-out,filter .22s ease;
 }
 .cam-video.mirror{transform:scaleX(-1)}
 .slot-empty{
@@ -144,7 +144,7 @@ button{cursor:pointer}
   pointer-events:none;
 }
 .chat-box{
-  flex:1;max-height:175px;overflow-y:auto;padding:8px 10px;
+  flex:1;max-width:74%;max-height:175px;overflow-y:auto;padding:8px 10px;
   border-radius:16px;background:rgba(12,11,9,.46);backdrop-filter:blur(8px);
   -webkit-backdrop-filter:blur(8px);border:1px solid rgba(212,175,55,.22);
   font-size:13px;pointer-events:auto;
@@ -165,18 +165,18 @@ button{cursor:pointer}
 .lv-bottom{
   position:absolute;left:0;right:0;bottom:0;z-index:12;
   padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));
-  display:flex;flex-direction:column;gap:8px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
 }
-.comment-row{display:flex;gap:8px;align-items:center}
+.comment-row{width:100%;display:flex;gap:8px;align-items:center;justify-content:flex-start}
 .comment-row input{
-  flex:1;padding:10px 14px;border-radius:14px;
+  flex:1;max-width:74%;padding:10px 14px;border-radius:14px;
   background:var(--input);border:1px solid var(--line);color:var(--fg);outline:none;
 }
 .btn{
   border:0;border-radius:14px;padding:10px 15px;font-weight:700;
   background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);color:#1a1405;
 }
-.ctl-strip{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;align-items:center}
+.ctl-strip{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-start;align-items:center}
 .ctl-chip{
   padding:7px 12px;border-radius:99px;border:1px solid var(--gline);
   background:var(--navbg);color:var(--fg);font-weight:700;font-size:12px;
@@ -459,6 +459,7 @@ const roomId=new URLSearchParams(location.search).get("id")||"";
 let me=null,L=null,coins=2450,likes=0,liked=false,selectedGift=null,zoomVal=1,activeFilter=FILTERS[0],facing="user";
 let guests=[],pendingInviteSlot=2,inviteMode="camera";
 let liveStartedAt=null,liveTimerInterval=null;
+let pinchStartDist=0,pinchStartZoom=1;
 
 function isHostUser(){
   return !!(me && L && String(L.host) === String(me.id));
@@ -610,7 +611,8 @@ function applyVideoTransform(){
   v.style.transform=`scale(${zoomVal.toFixed(2)})${flip}`;
   v.style.filter=activeFilter.css;
 }
-async function setCameraZoom(next){
+
+function setCameraZoom(next){
   zoomVal=Math.max(1,Math.min(2.5,+next.toFixed(2)));
   applyVideoTransform();
   const vt=L&&L.local?L.local.getVideoTracks()[0]:null;
@@ -621,8 +623,33 @@ async function setCameraZoom(next){
       vt.applyConstraints({advanced:[{zoom:z}]}).catch(()=>{});
     }
   }
-  renderControls();
 }
+
+function touchDist(t1,t2){
+  const dx=t1.clientX-t2.clientX;
+  const dy=t1.clientY-t2.clientY;
+  return Math.hypot(dx,dy);
+}
+
+const stageEl=$("liveStage");
+stageEl.addEventListener("touchstart",e=>{
+  if(e.touches.length===2){
+    pinchStartDist=touchDist(e.touches[0],e.touches[1]);
+    pinchStartZoom=zoomVal;
+  }
+},{passive:true});
+
+stageEl.addEventListener("touchmove",e=>{
+  if(e.touches.length===2&&pinchStartDist>0){
+    const curDist=touchDist(e.touches[0],e.touches[1]);
+    const ratio=curDist/pinchStartDist;
+    setCameraZoom(pinchStartZoom*ratio);
+  }
+},{passive:true});
+
+stageEl.addEventListener("touchend",e=>{
+  if(e.touches.length<2)pinchStartDist=0;
+},{passive:true});
 
 async function flipCameraNow(){
   if(!isHostUser())return;
@@ -657,8 +684,6 @@ function renderControls(){
   const micLbl=L.muted?"Unmute":"Mute";
   $("ctlStrip").innerHTML=`
     <button class="ctl-chip ${!L.muted?"on":""}" id="micBtn">${micLbl}</button>
-    <button class="ctl-chip" id="zoomOutBtn" title="Zoom out">Z-</button>
-    <button class="ctl-chip" id="zoomInBtn" title="Zoom in">Z+ ${zoomVal.toFixed(1)}x</button>
     <button class="ctl-chip" id="fltBtn">✨ Filters</button>
     ${host?`
       <button class="ctl-chip gold-on" id="inviteCtlBtn">+ Invite</button>
@@ -671,8 +696,6 @@ function renderControls(){
     L.local.getAudioTracks().forEach(t=>t.enabled=!L.muted);
     renderControls();
   };
-  $("zoomOutBtn").onclick=()=>setCameraZoom(zoomVal-0.2);
-  $("zoomInBtn").onclick=()=>setCameraZoom(zoomVal+0.2);
   $("fltBtn").onclick=openFilterDock;
 
   const invBtn=$("inviteCtlBtn");
