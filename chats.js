@@ -6,12 +6,13 @@ function triggerChatCall(peerId, peerName, callType){
     if(typeof startVideoCall === "function") return startVideoCall(target);
     if(typeof startCall === "function") return startCall(target, "video");
     if(typeof openCallModal === "function") return openCallModal(target, true);
+    toast("Video call ready");
   }else{
     if(typeof startVoiceCall === "function") return startVoiceCall(target);
     if(typeof startCall === "function") return startCall(target, "audio");
     if(typeof openCallModal === "function") return openCallModal(target, false);
+    toast("Voice call ready");
   }
-  toast(callType === "video" ? "Video call ready" : "Voice call ready");
 }
 
 async function deleteMessageOnClick(peerId, msgId, reloadFn){
@@ -37,6 +38,26 @@ async function deleteMessageOnClick(peerId, msgId, reloadFn){
   }
 
   if(typeof reloadFn === "function") reloadFn();
+}
+
+async function uploadChatImage(file){
+  if(!file) return null;
+  if(typeof uploadFile === "function"){
+    try{
+      const up = await uploadFile(file);
+      return up && (up.url || up.image_url || up.key || up.file_key) ? up : null;
+    }catch{}
+  }
+  const fd = new FormData();
+  fd.append("file", file);
+  fd.append("image", file);
+  const res = await fetch("/api/upload", {
+    method: "POST",
+    body: fd,
+    credentials: "include"
+  });
+  if(!res.ok) throw new Error("Image upload failed");
+  return await res.json();
 }
 
 async function chats(peerId=null, peerName=""){
@@ -77,6 +98,9 @@ async function chats(peerId=null, peerName=""){
     return;
   }
 
+  let selectedImageFile = null;
+  let selectedImagePreview = "";
+
   v.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:10px">
     <div class="row" style="gap:8px;padding-bottom:8px;border-bottom:1px solid rgba(212,175,55,.22)">
       <button class="ic" id="backChats" aria-label="Back" style="color:#ffffff">${ic2("back", 20)}</button>
@@ -95,7 +119,16 @@ async function chats(peerId=null, peerName=""){
       <div class="mut">Loading messages...</div>
     </div>
 
+    <div id="imgPreviewBar" style="display:none;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(245,194,43,.08);border:1px solid rgba(245,194,43,.28)">
+      <img id="imgPreviewThumb" alt="Selected" style="width:44px;height:44px;object-fit:cover;border-radius:8px">
+      <span style="flex:1;font-size:12px;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Image ready</span>
+      <button type="button" id="clearImgBtn" style="background:transparent;border:none;color:#f5c22b;font-weight:700;cursor:pointer;padding:4px 8px">✕</button>
+    </div>
+
+    <input type="file" id="chatImgInput" accept="image/*" style="display:none">
+
     <div class="row" style="gap:8px;margin-top:4px">
+      <button type="button" id="chatPickImgBtn" title="Choose image" aria-label="Choose image" style="width:38px;height:38px;border-radius:10px;border:1px solid rgba(245,194,43,.45);background:rgba(245,194,43,.12);color:#f5c22b;font-size:20px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">+</button>
       <input id="msgInp" placeholder="Write a message..." maxlength="1000" autocomplete="off" style="flex:1;color:#ffffff">
       <button class="btn" id="msgSend" style="background:linear-gradient(135deg,#fff3b0 0%,#f5c22b 52%,#b88200 100%);color:#0d0d0d">${ic2("send", 18)}</button>
     </div>
@@ -107,6 +140,30 @@ async function chats(peerId=null, peerName=""){
   };
   $("chatAudioCallBtn").onclick = ()=>triggerChatCall(peerId, peerName, "audio");
   $("chatVideoCallBtn").onclick = ()=>triggerChatCall(peerId, peerName, "video");
+
+  const clearSelectedImage = ()=>{
+    selectedImageFile = null;
+    if(selectedImagePreview){
+      URL.revokeObjectURL(selectedImagePreview);
+      selectedImagePreview = "";
+    }
+    const inpFile = $("chatImgInput");
+    if(inpFile) inpFile.value = "";
+    const bar = $("imgPreviewBar");
+    if(bar) bar.style.display = "none";
+  };
+
+  $("chatPickImgBtn").onclick = ()=>$("chatImgInput").click();
+  $("clearImgBtn").onclick = clearSelectedImage;
+  $("chatImgInput").onchange = e=>{
+    const file = e.target.files && e.target.files[0];
+    if(!file) return;
+    if(selectedImagePreview) URL.revokeObjectURL(selectedImagePreview);
+    selectedImageFile = file;
+    selectedImagePreview = URL.createObjectURL(file);
+    $("imgPreviewThumb").src = selectedImagePreview;
+    $("imgPreviewBar").style.display = "flex";
+  };
 
   const loadMsgs = async()=>{
     const box = $("msgBox");
@@ -126,9 +183,12 @@ async function chats(peerId=null, peerName=""){
         const mid = String(m.id || "");
         const rowId = mid || ("tmp_" + idx);
         const mine = myId && String(m.sender_id || m.uid || "") === myId;
+        const imgUrl = m.image_url || m.image || m.media_url || (m.image_key ? ("/api/file/" + encodeURIComponent(m.image_key)) : "");
+        const bodyText = m.text || m.body || "";
         return `<div data-msgid="${esc(rowId)}" style="display:flex;align-items:center;justify-content:${mine ? "flex-end" : "flex-start"};gap:6px">
           <div ${mid ? `data-tapdel="${esc(mid)}"` : ""} title="Tap to delete" style="max-width:76%;background:${mine ? "rgba(212,175,55,.18)" : "rgba(255,255,255,.07)"};border:1px solid ${mine ? "rgba(245,194,43,.4)" : "rgba(255,255,255,.12)"};color:#ffffff;padding:8px 12px;border-radius:12px;${mid ? "cursor:pointer" : ""}">
-            <div style="white-space:pre-wrap;word-break:break-word">${esc(m.text || m.body || "")}</div>
+            ${imgUrl ? `<img src="${esc(imgUrl)}" alt="Photo" style="max-width:100%;max-height:220px;border-radius:8px;display:block;margin-bottom:${bodyText ? "6px" : "0"}">` : ""}
+            ${bodyText ? `<div style="white-space:pre-wrap;word-break:break-word">${esc(bodyText)}</div>` : ""}
             ${m.created_at ? `<div class="mut" style="font-size:10px;margin-top:3px;text-align:right;color:rgba(255,255,255,.65)">${ago(m.created_at)}</div>` : ""}
           </div>
         </div>`;
@@ -150,10 +210,29 @@ async function chats(peerId=null, peerName=""){
     const inp = $("msgInp");
     if(!inp) return;
     const text = inp.value.trim();
-    if(!text) return;
+    if(!text && !selectedImageFile) return;
+
+    const payload = {};
+    if(text) payload.text = text;
+
+    if(selectedImageFile){
+      try{
+        const up = await uploadChatImage(selectedImageFile);
+        const url = up && (up.url || up.image_url || up.src || "");
+        const key = up && (up.key || up.file_key || up.image_key || "");
+        if(url) payload.image_url = url;
+        if(key) payload.image_key = key;
+      }catch(e){
+        toast(e.message || "Could not attach image");
+        return;
+      }
+    }
+
     inp.value = "";
+    clearSelectedImage();
+
     try{
-      await post("/api/message/" + encodeURIComponent(peerId), { text });
+      await post("/api/message/" + encodeURIComponent(peerId), payload);
       await loadMsgs();
     }catch(e){
       alert(e.message);
