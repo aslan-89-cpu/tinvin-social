@@ -71,6 +71,22 @@ window.addEventListener("unhandledrejection", function(e) {
 <script src="settings.js?v=20"></script>
 <script>
 "use strict";
+window.openCreateRoomSheet = function() {
+  location.href = "room.html";
+};
+window.openCreateLiveSheet = async function(title) {
+  try {
+    const r = await post("/api/room", { kind: "live", title: title || "Live stream" });
+    const id = r && (r.id || r.roomId || (r.room && r.room.id));
+    if (id) {
+      location.href = "live.html?id=" + encodeURIComponent(id);
+    } else {
+      location.href = "live.html";
+    }
+  } catch (e) {
+    toast(e && e.message ? e.message : "Could not start live.");
+  }
+};
 try {
   initAuth();
 } catch (e) {
