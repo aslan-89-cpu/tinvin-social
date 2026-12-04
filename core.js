@@ -344,7 +344,8 @@ function openRoomTarget(r){
   location.href=(kind==="live"?"live.html":"room.html")+"?id="+encodeURIComponent(id);
 }
 function go(v,arg){
-  clearInterval(chatT);if(rec){rec.send=false;try{rec.mr.stop()}catch{}}
+  clearInterval(chatT);
+  if(rec&&rec.mr&&typeof rec.mr.stop==="function"){rec.send=false;try{rec.mr.stop()}catch{}}
   const nav=$("nav");if(nav)nav.classList.remove("hidden");
   if(v==="create")return create();
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
@@ -427,6 +428,20 @@ function logout(silent){
   showAuthScreen();
   clearInterval(unT);clearInterval(chatT);clearInterval(sigT);
   if(typeof endCall==="function"&&call)endCall(false);
+}
+
+async function pollUnread(){
+  if(!token||!me)return;
+  try{
+    const d=await api("/api/chats");
+    const list=Array.isArray(d.chats)?d.chats:[];
+    const total=list.reduce((sum,c)=>sum+(Number(c.unread)||0),0);
+    const cb=$("cb");
+    if(cb){
+      cb.textContent=String(total);
+      cb.classList.toggle("hidden",total<=0);
+    }
+  }catch{}
 }
 
 async function start(){
@@ -512,7 +527,6 @@ function ensureTopBarActions(){
     rightBox.appendChild(ab);
   }
 }
-
 
 async function fetchActivityItems(){
   const items=[];
