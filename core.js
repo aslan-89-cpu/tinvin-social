@@ -370,13 +370,13 @@ function openMainMenu(){
   if(old)old.remove();
   const pop=document.createElement("div");
   pop.id="mainMenuPop";
-  pop.className="m-pop";
-  pop.innerHTML=`<div class="m-box">
-    <button type="button" class="m-item" data-act="settings"><span>&#9881;</span><span>${T("Settings")}</span></button>
-    <button type="button" class="m-item" data-act="search"><span>&#128269;</span><span>${T("Search")}</span></button>
-    <button type="button" class="m-item" data-act="create"><span>&#43;</span><span>New</span></button>
-    <div class="m-sep"></div>
-    <button type="button" class="m-item" data-act="logout" style="color:#d64538"><span>&#8594;</span><span>${T("Logout")}</span></button>
+  pop.style.cssText="position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:flex-end;padding:58px 12px 12px";
+  pop.innerHTML=`<div style="width:230px;max-width:85vw;background:#16161a;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:2px">
+    <button type="button" data-act="settings" style="display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#fff;padding:12px 14px;border-radius:11px;text-align:start;font-size:14px;font-weight:600"><span>&#9881;</span><span>${T("Settings")}</span></button>
+    <button type="button" data-act="search" style="display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#fff;padding:12px 14px;border-radius:11px;text-align:start;font-size:14px;font-weight:600"><span>&#128269;</span><span>${T("Search")}</span></button>
+    <button type="button" data-act="create" style="display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#fff;padding:12px 14px;border-radius:11px;text-align:start;font-size:14px;font-weight:600"><span>&#43;</span><span>New</span></button>
+    <div style="height:1px;background:rgba(255,255,255,.1);margin:4px 8px"></div>
+    <button type="button" data-act="logout" style="display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#f87171;padding:12px 14px;border-radius:11px;text-align:start;font-size:14px;font-weight:600"><span>&#8594;</span><span>${T("Logout")}</span></button>
   </div>`;
   pop.onclick=e=>{if(e.target===pop)pop.remove()};
   pop.querySelectorAll("[data-act]").forEach(btn=>{
