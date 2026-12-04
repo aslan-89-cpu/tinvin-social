@@ -436,6 +436,7 @@ async function start(){
   if(p)p.classList.remove("hidden");
   if(n)n.classList.remove("hidden");
   if(mb)mb.classList.remove("hidden");
+  ensureTopBarActions();
   const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];
   dl?go("user",dl):go("home");
   if(typeof pollUnread==="function"){pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000)}
