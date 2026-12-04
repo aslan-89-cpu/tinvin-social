@@ -513,10 +513,6 @@ function ensureTopBarActions(){
   }
 }
 
-  mb.style.width="36px";
-  mb.style.height="36px";
-  mb.style.flexShrink="0";
-}
 
 async function fetchActivityItems(){
   const items=[];
