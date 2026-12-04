@@ -129,47 +129,54 @@ async function chats(peerId=null, peerName=""){
   let sendingNow = false;
 
   v.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:10px">
-    <div class="row" style="gap:8px;padding-bottom:8px;border-bottom:1px solid rgba(212,175,55,.22)">
+    <div class="row" style="gap:10px;padding-bottom:8px">
       <button class="ic" id="backChats" aria-label="Back" style="color:#ffffff">${ic2("back", 20)}</button>
-      <b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#ffffff">${peerName ? esc("@" + peerName) : "Chat"}</b>
-      <div style="display:flex;align-items:center;gap:8px;flex-shrink:0">
-        <button type="button" id="chatAudioCallBtn" title="Call" aria-label="Call" style="width:36px;height:36px;border-radius:10px;border:1px solid rgba(245,194,43,.45);background:rgba(245,194,43,.12);color:#f5c22b;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.24 1.01l-2.2 2.2z"/></svg>
+      ${av(peerName || "user", null, 38)}
+      <b style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#ffffff">${peerName ? esc(peerName) : "Chat"}</b>
+      <div style="display:flex;align-items:center;gap:12px;flex-shrink:0">
+        <button type="button" id="chatAudioCallBtn" title="Call" aria-label="Call" style="background:transparent;border:none;color:#d6d3cd;padding:4px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
         </button>
-        <button type="button" id="chatVideoCallBtn" title="Video Call" aria-label="Video Call" style="width:36px;height:36px;border-radius:10px;border:1px solid rgba(245,194,43,.6);background:linear-gradient(135deg,#fff3b0 0%,#f5c22b 52%,#b88200 100%);color:#0d0d0d;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;box-shadow:0 2px 8px rgba(245,194,43,.24)">
-          <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M17 10.5V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3.5l4 4v-11l-4 4z"/></svg>
+        <button type="button" id="chatVideoCallBtn" title="Video Call" aria-label="Video Call" style="background:transparent;border:none;color:#d6d3cd;padding:4px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer">
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
         </button>
       </div>
     </div>
 
-    <div id="msgBox" style="display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto;padding:4px 0">
+    <div class="mut" style="text-align:center;font-size:12px;margin-top:-2px">Tap a message to delete it</div>
+
+    <div id="msgBox" style="display:flex;flex-direction:column;gap:10px;max-height:56vh;overflow-y:auto;padding:4px 2px">
       <div class="mut">Loading messages...</div>
     </div>
 
-    <div id="attachBar" style="display:none;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(245,194,43,.08);border:1px solid rgba(245,194,43,.28)">
-      <img id="imgPreviewThumb" alt="Selected" style="display:none;width:44px;height:44px;object-fit:cover;border-radius:8px">
+    <div id="attachBar" style="display:none;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(218,165,32,.1);border:1px solid rgba(218,165,32,.3)">
+      <img id="imgPreviewThumb" alt="Selected" style="display:none;width:40px;height:40px;object-fit:cover;border-radius:8px">
       <span id="attachLabel" style="flex:1;font-size:12px;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Attachment ready</span>
-      <button type="button" id="clearAttachBtn" style="background:transparent;border:none;color:#f5c22b;font-weight:700;cursor:pointer;padding:4px 8px">✕</button>
+      <button type="button" id="clearAttachBtn" style="background:transparent;border:none;color:#e5b832;font-weight:700;cursor:pointer;padding:2px 6px">✕</button>
     </div>
 
     <input type="file" id="chatImgInput" accept="image/*" style="display:none">
 
-    <div class="row" style="gap:8px;margin-top:4px">
-      <button type="button" id="chatPickImgBtn" title="Choose image" aria-label="Choose image" style="width:38px;height:38px;border-radius:10px;border:1px solid rgba(245,194,43,.45);background:rgba(245,194,43,.12);color:#f5c22b;font-size:20px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">+</button>
-      <input id="msgInp" placeholder="Write a message..." maxlength="1000" autocomplete="off" style="flex:1;min-width:0;color:#ffffff">
-      <button type="button" id="chatActionBtn" title="Voice message" aria-label="Voice message" style="width:42px;height:38px;border-radius:10px;border:1px solid rgba(245,194,43,.55);background:linear-gradient(135deg,#fff3b0 0%,#f5c22b 52%,#b88200 100%);color:#0d0d0d;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;box-shadow:0 2px 8px rgba(245,194,43,.22)"></button>
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:16px;background:#0e0e0b;border:1px solid rgba(255,255,255,.1)">
+      <input id="msgInp" placeholder="Message..." maxlength="1000" autocomplete="off" style="flex:1;min-width:0;background:transparent;border:none;outline:none;color:#ffffff;font-size:14px;padding:4px 2px">
+      <button type="button" id="chatVoiceBtn" title="Voice message" aria-label="Voice message" style="background:transparent;border:none;color:#c9c5bc;padding:4px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      </button>
+      <button type="button" id="chatPickImgBtn" title="Choose image" aria-label="Choose image" style="background:transparent;border:none;color:#c9c5bc;padding:4px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      </button>
+      <button type="button" id="msgSend" title="Send" aria-label="Send" style="display:none;background:linear-gradient(135deg,#f0c84b 0%,#d49b1a 100%);border:none;color:#11110e;border-radius:10px;padding:6px 10px;font-weight:700;cursor:pointer;flex-shrink:0">${ic2("send", 16)}</button>
     </div>
   </div>`;
-
-  const micHtml = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>`;
-  const stopHtml = `<span style="width:12px;height:12px;border-radius:3px;background:#0d0d0d;display:inline-block"></span>`;
-  const sendHtml = ic2("send", 18);
 
   const syncAttachBar = ()=>{
     const bar = $("attachBar");
     const thumb = $("imgPreviewThumb");
     const lbl = $("attachLabel");
+    const sendBtn = $("msgSend");
+    const inp = $("msgInp");
     if(!bar || !thumb || !lbl) return;
+
     if(selectedImageFile && recordedAudioFile){
       thumb.src = selectedImagePreview;
       thumb.style.display = "block";
@@ -188,30 +195,12 @@ async function chats(peerId=null, peerName=""){
       thumb.style.display = "none";
       bar.style.display = "none";
     }
-  };
 
-  const syncActionBtn = ()=>{
-    const btn = $("chatActionBtn");
-    const inp = $("msgInp");
-    if(!btn) return;
-    const hasText = !!(inp && inp.value.trim());
-    const hasMedia = !!(selectedImageFile || recordedAudioFile);
-    if(isRecording){
-      btn.style.background = "#ffffff";
-      btn.style.color = "#0d0d0d";
-      btn.innerHTML = stopHtml;
-    }else if(hasText || hasMedia){
-      btn.style.background = "linear-gradient(135deg,#fff3b0 0%,#f5c22b 52%,#b88200 100%)";
-      btn.style.color = "#0d0d0d";
-      btn.innerHTML = sendHtml;
-    }else{
-      btn.style.background = "linear-gradient(135deg,#fff3b0 0%,#f5c22b 52%,#b88200 100%)";
-      btn.style.color = "#0d0d0d";
-      btn.innerHTML = micHtml;
+    if(sendBtn){
+      const hasAny = !!((inp && inp.value.trim()) || selectedImageFile || recordedAudioFile);
+      sendBtn.style.display = hasAny ? "inline-flex" : "none";
     }
   };
-
-  syncActionBtn();
 
   const stopRecDiscard = ()=>{
     if(mediaRecorder && isRecording){
@@ -222,7 +211,8 @@ async function chats(peerId=null, peerName=""){
     mediaRecorder = null;
     audioChunks = [];
     isRecording = false;
-    syncActionBtn();
+    const vBtn = $("chatVoiceBtn");
+    if(vBtn) vBtn.style.color = "#c9c5bc";
   };
 
   $("backChats").onclick = ()=>{
@@ -243,7 +233,6 @@ async function chats(peerId=null, peerName=""){
     const f = $("chatImgInput");
     if(f) f.value = "";
     syncAttachBar();
-    syncActionBtn();
   };
 
   $("chatPickImgBtn").onclick = ()=>$("chatImgInput").click();
@@ -255,9 +244,8 @@ async function chats(peerId=null, peerName=""){
     selectedImageFile = file;
     selectedImagePreview = URL.createObjectURL(file);
     syncAttachBar();
-    syncActionBtn();
   };
-  $("msgInp").oninput = syncActionBtn;
+  $("msgInp").oninput = syncAttachBar;
 
   const loadMsgs = async()=>{
     const box = $("msgBox");
@@ -277,13 +265,15 @@ async function chats(peerId=null, peerName=""){
         const imgUrl = m.image_key ? ("/img/" + encodeURIComponent(m.image_key)) : (m.image_url || m.image || "");
         const audUrl = m.audio_key ? ("/img/" + encodeURIComponent(m.audio_key)) : (m.audio_url || m.audio || "");
         const bodyText = m.text || m.body || "";
-        return `<div data-msgid="${esc(rowId)}" style="display:flex;align-items:center;justify-content:${mine ? "flex-end" : "flex-start"};gap:6px">
-          <div ${mid ? `data-tapdel="${esc(mid)}"` : ""} title="Tap to delete" style="max-width:76%;background:${mine ? "rgba(212,175,55,.18)" : "rgba(255,255,255,.07)"};border:1px solid ${mine ? "rgba(245,194,43,.4)" : "rgba(255,255,255,.12)"};color:#ffffff;padding:8px 12px;border-radius:12px;${mid ? "cursor:pointer" : ""}">
-            ${imgUrl ? `<img src="${esc(imgUrl)}" alt="Photo" style="max-width:100%;max-height:220px;border-radius:8px;display:block;margin-bottom:${(bodyText || audUrl) ? "6px" : "0"}">` : ""}
-            ${audUrl ? `<audio controls src="${esc(audUrl)}" onclick="event.stopPropagation()" style="max-width:210px;height:34px;display:block;margin-bottom:${bodyText ? "6px" : "0"}"></audio>` : ""}
-            ${bodyText ? `<div style="white-space:pre-wrap;word-break:break-word">${esc(bodyText)}</div>` : ""}
-            ${m.created_at ? `<div class="mut" style="font-size:10px;margin-top:3px;text-align:right;color:rgba(255,255,255,.65)">${ago(m.created_at)}</div>` : ""}
+        const isGoldBubble = mine || !!audUrl;
+
+        return `<div data-msgid="${esc(rowId)}" style="display:flex;flex-direction:column;align-items:${mine ? "flex-end" : "flex-start"}">
+          <div ${mid ? `data-tapdel="${esc(mid)}"` : ""} style="max-width:78%;background:${isGoldBubble ? "linear-gradient(135deg,#e8bd3a 0%,#cfa018 100%)" : "#24221d"};color:${isGoldBubble ? "#12100b" : "#f2efe9"};padding:9px 14px;border-radius:16px;${mid ? "cursor:pointer" : ""}">
+            ${imgUrl ? `<img src="${esc(imgUrl)}" alt="Photo" style="max-width:100%;max-height:220px;border-radius:10px;display:block;margin-bottom:${(bodyText || audUrl) ? "6px" : "0"}">` : ""}
+            ${audUrl ? `<audio controls src="${esc(audUrl)}" onclick="event.stopPropagation()" style="max-width:220px;height:34px;display:block;margin-bottom:${bodyText ? "6px" : "0"}"></audio>` : ""}
+            ${bodyText ? `<div style="white-space:pre-wrap;word-break:break-word;font-weight:${isGoldBubble ? "600" : "400"}">${esc(bodyText)}</div>` : ""}
           </div>
+          ${(mine && m.seen) ? `<div class="mut" style="font-size:11px;margin-top:3px;padding-right:4px">Seen</div>` : ""}
         </div>`;
       }).join("");
 
@@ -321,7 +311,7 @@ async function chats(peerId=null, peerName=""){
 
     if(!payload.text && !payload.image && !payload.audio){
       sendingNow = false;
-      syncActionBtn();
+      syncAttachBar();
       return;
     }
 
@@ -335,21 +325,14 @@ async function chats(peerId=null, peerName=""){
       alert(e.message);
     }finally{
       sendingNow = false;
-      syncActionBtn();
+      syncAttachBar();
     }
   };
 
-  $("chatActionBtn").onclick = async()=>{
-    const inp = $("msgInp");
-    const hasText = !!(inp && inp.value.trim());
-    const hasMedia = !!(selectedImageFile || recordedAudioFile);
-
+  $("chatVoiceBtn").onclick = async()=>{
+    const vBtn = $("chatVoiceBtn");
     if(isRecording && mediaRecorder){
       try{ mediaRecorder.stop(); }catch{}
-      return;
-    }
-    if(hasText || hasMedia){
-      await sendMsg();
       return;
     }
     if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
@@ -363,7 +346,7 @@ async function chats(peerId=null, peerName=""){
       mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
       audioChunks = [];
       isRecording = true;
-      syncActionBtn();
+      if(vBtn) vBtn.style.color = "#e5b832";
       toast("Recording voice...");
       mediaRecorder.ondataavailable = ev=>{
         if(ev.data && ev.data.size > 0) audioChunks.push(ev.data);
@@ -375,21 +358,22 @@ async function chats(peerId=null, peerName=""){
         mediaRecorder = null;
         audioChunks = [];
         isRecording = false;
+        if(vBtn) vBtn.style.color = "#c9c5bc";
         if(blob.size > 0){
           const ext = type.includes("mp4") ? "voice.m4a" : "voice.webm";
           recordedAudioFile = new File([blob], ext, { type });
         }
         syncAttachBar();
-        syncActionBtn();
       };
       mediaRecorder.start();
     }catch{
       isRecording = false;
-      syncActionBtn();
+      if(vBtn) vBtn.style.color = "#c9c5bc";
       toast("Microphone permission denied");
     }
   };
 
+  $("msgSend").onclick = sendMsg;
   $("msgInp").onkeydown = e=>{ if(e.key === "Enter") sendMsg(); };
 
   await loadMsgs();
