@@ -441,3 +441,139 @@ async function start(){
   if(typeof pollUnread==="function"){pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000)}
   if(typeof pollSignals==="function"){sigLast=0;clearInterval(sigT);sigT=setInterval(pollSignals,2000)}
 }
+function ensureTopBarActions(){
+  const mb=$("menuBtn");
+  if(!mb||!mb.parentElement)return;
+  const bar=mb.parentElement;
+
+  if(!$("topAlertBtn")){
+    const ab=document.createElement("button");
+    ab.id="topAlertBtn";
+    ab.type="button";
+    ab.className="ic";
+    ab.title="Activity";
+    ab.setAttribute("aria-label","Activity");
+    ab.style.cssText="position:relative;margin-right:6px";
+    ab.innerHTML=`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="alertDot" class="hidden" style="position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:999px;background:#eeb003"></span>`;
+    ab.onclick=openActivitySheet;
+    bar.insertBefore(ab,mb);
+  }
+
+  if(!$("topSearchBtn")){
+    const sb=document.createElement("button");
+    sb.id="topSearchBtn";
+    sb.type="button";
+    sb.className="ic";
+    sb.title="Search";
+    sb.setAttribute("aria-label","Search");
+    sb.style.cssText="margin-right:4px";
+    sb.innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>`;
+    sb.onclick=()=>go("search");
+    bar.insertBefore(sb,mb);
+  }
+}
+
+async function fetchActivityItems(){
+  const items=[];
+  const endpoints=["/api/notifications","/api/activity","/api/alerts"];
+  for(const ep of endpoints){
+    try{
+      const d=await api(ep);
+      const list=Array.isArray(d.notifications)?d.notifications:
+                 Array.isArray(d.activity)?d.activity:
+                 Array.isArray(d.items)?d.items:[];
+      if(list.length){
+        return list.map(x=>({
+          type:x.type||x.kind||"activity",
+          actor:x.username||x.actor||x.from_username||"someone",
+          avatar_key:x.avatar_key||x.av||null,
+          verified:x.verified||0,
+          text:x.text||x.message||"",
+          created_at:x.created_at||Math.floor(Date.now()/1000)
+        }));
+      }
+    }catch{}
+  }
+  if(me&&me.id){
+    try{
+      const f=await api("/api/followers/"+encodeURIComponent(me.id));
+      (f.users||[]).forEach(u=>items.push({
+        type:"follow",
+        actor:u.username,
+        avatar_key:u.avatar_key||null,
+        verified:u.verified||0,
+        text:"followed you",
+        created_at:u.created_at||Math.floor(Date.now()/1000)
+      }));
+    }catch{}
+    try{
+      const p=await api("/api/posts?user="+encodeURIComponent(me.username));
+      (p.posts||[]).forEach(postItem=>{
+        if((postItem.likes||0)>0){
+          items.push({
+            type:"like",
+            actor:me.username,
+            avatar_key:me.avatar_key||null,
+            verified:me.verified||0,
+            text:`Your post has ${postItem.likes} like(s)`,
+            created_at:postItem.created_at||Math.floor(Date.now()/1000)
+          });
+        }
+        if((postItem.comments||0)>0){
+          items.push({
+            type:"comment",
+            actor:me.username,
+            avatar_key:me.avatar_key||null,
+            verified:me.verified||0,
+            text:`Your post has ${postItem.comments} comment(s)`,
+            created_at:postItem.created_at||Math.floor(Date.now()/1000)
+          });
+        }
+      });
+    }catch{}
+  }
+  return items;
+}
+
+async function openActivitySheet(){
+  const s=$("sheet");
+  if(!s)return;
+  s.classList.remove("hidden");
+  s.innerHTML=`<div>
+    <b style="font-size:16px">Follows, Likes & Comments</b>
+    <div id="actList" class="mut" style="max-height:55vh;overflow-y:auto;margin:8px 0">Loading...</div>
+    <button id="actClose">Close</button>
+  </div>`;
+  s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
+  $("actClose").onclick=()=>s.classList.add("hidden");
+
+  const dot=$("alertDot");
+  if(dot)dot.classList.add("hidden");
+
+  const list=await fetchActivityItems();
+  const box=$("actList");
+  if(!box)return;
+  if(!list.length){
+    box.innerHTML=`<p class="mut">No recent follows, likes, or comments yet.</p>`;
+    return;
+  }
+  const labelOf=it=>{
+    if(it.type==="follow")return `@${it.actor} followed you`;
+    if(it.type==="like")return it.text||`@${it.actor} liked your post`;
+    if(it.type==="comment")return it.text||`@${it.actor} commented on your post`;
+    return it.text||`@${it.actor} interacted with you`;
+  };
+  box.innerHTML=list.map(it=>`<div class="row" data-actu="${esc(it.actor)}" style="padding:9px 4px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer">
+    ${av(it.actor,it.avatar_key,36)}
+    <div style="min-width:0;flex:1">
+      <div style="font-size:13px">${esc(labelOf(it))}</div>
+      <div class="mut" style="font-size:11px">${ago(it.created_at)}</div>
+    </div>
+  </div>`).join("");
+  box.querySelectorAll("[data-actu]").forEach(el=>{
+    el.onclick=()=>{
+      s.classList.add("hidden");
+      if(el.dataset.actu&&me&&el.dataset.actu!==me.username)go("user",el.dataset.actu);
+    };
+  });
+}
