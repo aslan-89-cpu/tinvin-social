@@ -273,7 +273,13 @@ function card(p,refresh){
   <div class="row" style="gap:10px"><button class="act" data-l aria-label="Like">${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes||0}</button><button class="act" data-c aria-label="Comments">${ic2("chat",20)}${p.comments||0}</button><button class="act" data-s aria-label="Share">${ic2("share",20)}</button></div>
   <div class="cm hidden"></div>`;
   d.querySelectorAll(".u").forEach(x=>x.onclick=()=>go("user",p.username));
-  d.querySelector("[data-l]").onclick=async()=>{try{await post("/api/like/"+p.id)}catch{}p.liked=!p.liked;p.likes=(p.likes||0)+(p.liked?1:-1);refresh()};
+  d.querySelector("[data-l]").onclick=async()=>{
+    p.liked=!p.liked;
+    p.likes=Math.max(0,(p.likes||0)+(p.liked?1:-1));
+    const btn=d.querySelector("[data-l]");
+    if(btn)btn.innerHTML=`${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes}`;
+    try{await post("/api/like/"+p.id)}catch{}
+  };
   d.querySelector("[data-s]").onclick=()=>sharePostToUserSheet(p);
   const cm=d.querySelector(".cm");
   d.querySelector("[data-c]").onclick=()=>{cm.classList.toggle("hidden");if(!cm.classList.contains("hidden"))comments(p.id,cm,refresh)};
