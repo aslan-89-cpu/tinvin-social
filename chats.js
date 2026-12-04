@@ -7,12 +7,25 @@ function chatMediaUrl(key){
 }
 
 function getAuthHeader(){
-  const t = (typeof tok === "function" ? tok() : "") || window.token || (typeof safeGet === "function" ? safeGet("tvs_tok") : "") || localStorage.getItem("tvs_tok") || localStorage.getItem("token") || "";
+  const keys = ["tvs_tok", "token", "auth_token", "jwt", "session_token"];
+  let t = (typeof tok === "function" ? tok() : "") || window.token || "";
+  if(!t && typeof safeGet === "function"){
+    for(const k of keys){
+      const val = safeGet(k);
+      if(val){ t = val; break; }
+    }
+  }
+  if(!t){
+    for(const k of keys){
+      const val = localStorage.getItem(k);
+      if(val){ t = val; break; }
+    }
+  }
   return t ? { Authorization: "Bearer " + t } : {};
 }
 
 async function chatRequest(path, opts={}){
-  if(typeof api === "function"){
+  if(typeof api === "function" && !opts._raw){
     return await api(path, opts);
   }
   const headers = {
@@ -78,11 +91,58 @@ async function deleteMessageOnClick(peerId, msgId, reloadFn){
   if(typeof reloadFn === "function") reloadFn();
 }
 
-async function uploadWorkerMedia(file){
-  if(!file) return null;
+async function convertImageToJpegIfNeeded(file){
   const rawType = (file.type || "").split(";")[0].toLowerCase();
-  const contentType = rawType || (file.name && /\.(mp4|m4a|aac|ogg|webm|mp3)$/i.test(file.name) ? "audio/mp4" : "image/jpeg");
-  const buf = await file.arrayBuffer();
+  if(/^image\/(jpeg|png|webp|gif)$/.test(rawType)){
+    return { blob: file, mime: rawType };
+  }
+  if(typeof createImageBitmap === "function"){
+    try{
+      const bmp = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      const maxDim = 1600;
+      let w = bmp.width, h = bmp.height;
+      if(w > maxDim || h > maxDim){
+        const ratio = Math.min(maxDim / w, maxDim / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bmp, 0, 0, w, h);
+      const jpegBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
+      if(jpegBlob && jpegBlob.size > 0){
+        return { blob: jpegBlob, mime: "image/jpeg" };
+      }
+    }catch{}
+  }
+  return { blob: file, mime: rawType || "image/jpeg" };
+}
+
+async function uploadWorkerMedia(file, kind){
+  if(!file) throw new Error("No file selected");
+  let payloadBlob = file;
+  let contentType = (file.type || "").split(";")[0].toLowerCase();
+
+  if(kind === "image"){
+    const conv = await convertImageToJpegIfNeeded(file);
+    payloadBlob = conv.blob;
+    contentType = conv.mime;
+  }else if(kind === "audio"){
+    if(!contentType || contentType === "application/octet-stream"){
+      contentType = "audio/webm";
+    }
+  }
+
+  const buf = await payloadBlob.arrayBuffer();
+  if(!buf || buf.byteLength === 0){
+    throw new Error("File is empty");
+  }
+  if(buf.byteLength > 3 * 1024 * 1024){
+    throw new Error("File is too big (max 3MB)");
+  }
+
   const res = await fetch("/api/upload", {
     method: "POST",
     headers: {
@@ -92,7 +152,9 @@ async function uploadWorkerMedia(file){
     body: buf
   });
   const data = await res.json().catch(()=>({}));
-  if(!res.ok || !data.key) throw new Error(data.error || "Upload failed");
+  if(!res.ok || !data.key){
+    throw new Error(data.error || ("Upload failed (" + res.status + ")"));
+  }
   return data.key;
 }
 
@@ -138,6 +200,7 @@ async function chats(peerId=null, peerName=""){
   let selectedImagePreview = "";
   let mediaRecorder = null;
   let audioChunks = [];
+  let recordedAudioFile = null;
   let isRecording = false;
   let sendingNow = false;
 
@@ -159,13 +222,13 @@ async function chats(peerId=null, peerName=""){
       <div class="mut">Loading messages...</div>
     </div>
 
-    <div id="imgPreviewBar" style="display:none;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(245,194,43,.08);border:1px solid rgba(245,194,43,.28)">
-      <img id="imgPreviewThumb" alt="Selected" style="width:44px;height:44px;object-fit:cover;border-radius:8px">
-      <span style="flex:1;font-size:12px;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Image ready</span>
-      <button type="button" id="clearImgBtn" style="background:transparent;border:none;color:#f5c22b;font-weight:700;cursor:pointer;padding:4px 8px">✕</button>
+    <div id="attachBar" style="display:none;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(245,194,43,.08);border:1px solid rgba(245,194,43,.28)">
+      <img id="imgPreviewThumb" alt="Selected" style="display:none;width:44px;height:44px;object-fit:cover;border-radius:8px">
+      <span id="attachLabel" style="flex:1;font-size:12px;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Attachment ready</span>
+      <button type="button" id="clearAttachBtn" style="background:transparent;border:none;color:#f5c22b;font-weight:700;cursor:pointer;padding:4px 8px">✕</button>
     </div>
 
-    <input type="file" id="chatImgInput" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none">
+    <input type="file" id="chatImgInput" accept="image/*" style="display:none">
 
     <div class="row" style="gap:8px;margin-top:4px">
       <button type="button" id="chatPickImgBtn" title="Choose image" aria-label="Choose image" style="width:38px;height:38px;border-radius:10px;border:1px solid rgba(245,194,43,.45);background:rgba(245,194,43,.12);color:#f5c22b;font-size:20px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">+</button>
@@ -180,20 +243,45 @@ async function chats(peerId=null, peerName=""){
     ? ic2("send", 18)
     : `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>`;
 
+  const syncAttachBar = ()=>{
+    const bar = $("attachBar");
+    const thumb = $("imgPreviewThumb");
+    const lbl = $("attachLabel");
+    if(!bar || !thumb || !lbl) return;
+    if(selectedImageFile && recordedAudioFile){
+      thumb.src = selectedImagePreview;
+      thumb.style.display = "block";
+      lbl.textContent = "Photo + Voice ready";
+      bar.style.display = "flex";
+    }else if(selectedImageFile){
+      thumb.src = selectedImagePreview;
+      thumb.style.display = "block";
+      lbl.textContent = "Image ready";
+      bar.style.display = "flex";
+    }else if(recordedAudioFile){
+      thumb.style.display = "none";
+      lbl.textContent = "Voice message ready";
+      bar.style.display = "flex";
+    }else{
+      thumb.style.display = "none";
+      bar.style.display = "none";
+    }
+  };
+
   const syncActionButton = ()=>{
     const btn = $("chatActionBtn");
     const inp = $("msgInp");
     if(!btn) return;
     const hasText = !!(inp && inp.value.trim());
-    const hasImg = !!selectedImageFile;
+    const hasMedia = !!(selectedImageFile || recordedAudioFile);
 
     if(isRecording){
-      btn.title = "Stop and send voice";
-      btn.setAttribute("aria-label", "Stop and send voice");
+      btn.title = "Stop recording";
+      btn.setAttribute("aria-label", "Stop recording");
       btn.style.background = "#ffffff";
       btn.style.color = "#0d0d0d";
       btn.innerHTML = stopIconHtml;
-    }else if(hasText || hasImg){
+    }else if(hasText || hasMedia){
       btn.title = "Send";
       btn.setAttribute("aria-label", "Send");
       btn.style.background = "linear-gradient(135deg,#fff3b0 0%,#f5c22b 52%,#b88200 100%)";
@@ -230,29 +318,28 @@ async function chats(peerId=null, peerName=""){
   $("chatAudioCallBtn").onclick = ()=>triggerChatCall(peerId, peerName, "audio");
   $("chatVideoCallBtn").onclick = ()=>triggerChatCall(peerId, peerName, "video");
 
-  const clearSelectedImage = ()=>{
+  const clearAttachments = ()=>{
     selectedImageFile = null;
+    recordedAudioFile = null;
     if(selectedImagePreview){
       URL.revokeObjectURL(selectedImagePreview);
       selectedImagePreview = "";
     }
     const inpFile = $("chatImgInput");
     if(inpFile) inpFile.value = "";
-    const bar = $("imgPreviewBar");
-    if(bar) bar.style.display = "none";
+    syncAttachBar();
     syncActionButton();
   };
 
   $("chatPickImgBtn").onclick = ()=>$("chatImgInput").click();
-  $("clearImgBtn").onclick = clearSelectedImage;
+  $("clearAttachBtn").onclick = clearAttachments;
   $("chatImgInput").onchange = e=>{
     const file = e.target.files && e.target.files[0];
     if(!file) return;
     if(selectedImagePreview) URL.revokeObjectURL(selectedImagePreview);
     selectedImageFile = file;
     selectedImagePreview = URL.createObjectURL(file);
-    $("imgPreviewThumb").src = selectedImagePreview;
-    $("imgPreviewBar").style.display = "flex";
+    syncAttachBar();
     syncActionButton();
   };
 
@@ -302,12 +389,12 @@ async function chats(peerId=null, peerName=""){
     }
   };
 
-  const sendTextOrImage = async()=>{
+  const sendCombinedMessage = async()=>{
     if(sendingNow) return;
     const inp = $("msgInp");
     if(!inp) return;
     const text = inp.value.trim();
-    if(!text && !selectedImageFile) return;
+    if(!text && !selectedImageFile && !recordedAudioFile) return;
 
     sendingNow = true;
     const payload = {};
@@ -315,11 +402,14 @@ async function chats(peerId=null, peerName=""){
 
     try{
       if(selectedImageFile){
-        payload.image = await uploadWorkerMedia(selectedImageFile);
+        payload.image = await uploadWorkerMedia(selectedImageFile, "image");
+      }
+      if(recordedAudioFile){
+        payload.audio = await uploadWorkerMedia(recordedAudioFile, "audio");
       }
       await chatSendPost("/api/message/" + encodeURIComponent(peerId), payload);
       inp.value = "";
-      clearSelectedImage();
+      clearAttachments();
       await loadMsgs();
     }catch(e){
       if(typeof toast === "function") toast(e.message || "Send failed");
@@ -330,36 +420,18 @@ async function chats(peerId=null, peerName=""){
     }
   };
 
-  const sendVoiceBlob = async(blob, mimeType)=>{
-    if(!blob || blob.size === 0 || sendingNow) return;
-    sendingNow = true;
-    try{
-      const ext = mimeType.includes("mp4") ? "voice.m4a" : "voice.webm";
-      const file = new File([blob], ext, { type: mimeType });
-      const audioKey = await uploadWorkerMedia(file);
-      await chatSendPost("/api/message/" + encodeURIComponent(peerId), { audio: audioKey });
-      await loadMsgs();
-    }catch(e){
-      if(typeof toast === "function") toast(e.message || "Voice send failed");
-      else alert(e.message || "Voice send failed");
-    }finally{
-      sendingNow = false;
-      syncActionButton();
-    }
-  };
-
   $("chatActionBtn").onclick = async()=>{
     const inp = $("msgInp");
     const hasText = !!(inp && inp.value.trim());
-    const hasImg = !!selectedImageFile;
+    const hasMedia = !!(selectedImageFile || recordedAudioFile);
 
     if(isRecording && mediaRecorder){
       try{ mediaRecorder.stop(); }catch{}
       return;
     }
 
-    if(hasText || hasImg){
-      await sendTextOrImage();
+    if(hasText || hasMedia){
+      await sendCombinedMessage();
       return;
     }
 
@@ -370,25 +442,30 @@ async function chats(peerId=null, peerName=""){
 
     try{
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
-      mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      const supported = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"]
+        .find(m => typeof MediaRecorder.isTypeSupported === "function" && MediaRecorder.isTypeSupported(m)) || "";
+      mediaRecorder = supported ? new MediaRecorder(stream, { mimeType: supported }) : new MediaRecorder(stream);
       audioChunks = [];
       isRecording = true;
       syncActionButton();
-      if(typeof toast === "function") toast("Recording voice... tap again to send");
+      if(typeof toast === "function") toast("Recording voice... tap stop when done");
 
       mediaRecorder.ondataavailable = ev=>{
         if(ev.data && ev.data.size > 0) audioChunks.push(ev.data);
       };
-      mediaRecorder.onstop = async()=>{
+      mediaRecorder.onstop = ()=>{
         stream.getTracks().forEach(t=>t.stop());
-        const type = (mediaRecorder && mediaRecorder.mimeType) || mime || "audio/webm";
+        const type = (mediaRecorder && mediaRecorder.mimeType) || supported || "audio/webm";
         const blob = new Blob(audioChunks, { type });
         mediaRecorder = null;
         audioChunks = [];
         isRecording = false;
+        if(blob.size > 0){
+          const ext = type.includes("mp4") ? "voice.m4a" : "voice.webm";
+          recordedAudioFile = new File([blob], ext, { type });
+        }
+        syncAttachBar();
         syncActionButton();
-        await sendVoiceBlob(blob, type);
       };
       mediaRecorder.start();
     }catch{
@@ -401,7 +478,7 @@ async function chats(peerId=null, peerName=""){
   $("msgInp").onkeydown = e=>{
     if(e.key === "Enter"){
       e.preventDefault();
-      sendTextOrImage();
+      sendCombinedMessage();
     }
   };
 
