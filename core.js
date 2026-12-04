@@ -1,14 +1,23 @@
 "use strict";
-function themePref(){try{return localStorage.getItem("tvs_theme")||"auto"}catch{return "auto"}}
+function safeGet(k){try{return localStorage.getItem(k)}catch{return null}}
+function safeSet(k,v){try{localStorage.setItem(k,v)}catch{}}
+function safeDel(k){try{localStorage.removeItem(k)}catch{}}
+
+function themePref(){return safeGet("tvs_theme")||"auto"}
 function applyTheme(){
-  const p=themePref(),dark=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme=dark?"dark":"light";
-  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?"#0b0b0d":"#f7f8fa";
+  try{
+    const p=themePref();
+    const dark=p==="dark"||(p==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme=dark?"dark":"light";
+    const m=document.querySelector('meta[name="theme-color"]');
+    if(m)m.content=dark?"#0b0b0d":"#f7f8fa";
+  }catch{}
 }
 applyTheme();
-try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch{}
+try{if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch{}
+
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
-let token=localStorage.getItem("tvs_token")||"",me=null,mode="login";
+let token=safeGet("tvs_token")||"",me=null,mode="login";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SEAL_D="M98.0 50.0L97.9 51.0L97.8 52.1L97.5 53.1L97.1 54.1L96.6 55.1L96.0 56.1L95.3 57.0L94.6 57.9L93.7 58.7L92.9 59.5L92.0 60.3L91.0 61.0L91.5 62.1L91.9 63.2L92.2 64.3L92.5 65.5L92.7 66.6L92.9 67.8L92.9 68.9L92.8 70.0L92.7 71.0L92.4 72.1L92.0 73.1L91.6 74.0L91.0 74.9L90.3 75.7L89.6 76.4L88.7 77.1L87.8 77.7L86.8 78.2L85.8 78.7L84.7 79.1L83.5 79.4L82.4 79.7L81.2 79.9L80.0 80.0L79.9 81.2L79.7 82.4L79.4 83.5L79.1 84.7L78.7 85.8L78.2 86.8L77.7 87.8L77.1 88.7L76.4 89.6L75.7 90.3L74.9 91.0L74.0 91.6L73.1 92.0L72.1 92.4L71.0 92.7L70.0 92.8L68.9 92.9L67.8 92.9L66.6 92.7L65.5 92.5L64.3 92.2L63.2 91.9L62.1 91.5L61.0 91.0L60.3 92.0L59.5 92.9L58.7 93.7L57.9 94.6L57.0 95.3L56.1 96.0L55.1 96.6L54.1 97.1L53.1 97.5L52.1 97.8L51.0 97.9L50.0 98.0L49.0 97.9L47.9 97.8L46.9 97.5L45.9 97.1L44.9 96.6L43.9 96.0L43.0 95.3L42.1 94.6L41.3 93.7L40.5 92.9L39.7 92.0L39.0 91.0L37.9 91.5L36.8 91.9L35.7 92.2L34.5 92.5L33.4 92.7L32.2 92.9L31.1 92.9L30.0 92.8L29.0 92.7L27.9 92.4L26.9 92.0L26.0 91.6L25.1 91.0L24.3 90.3L23.6 89.6L22.9 88.7L22.3 87.8L21.8 86.8L21.3 85.8L20.9 84.7L20.6 83.5L20.3 82.4L20.1 81.2L20.0 80.0L18.8 79.9L17.6 79.7L16.5 79.4L15.3 79.1L14.2 78.7L13.2 78.2L12.2 77.7L11.3 77.1L10.4 76.4L9.7 75.7L9.0 74.9L8.4 74.0L8.0 73.1L7.6 72.1L7.3 71.0L7.2 70.0L7.1 68.9L7.1 67.8L7.3 66.6L7.5 65.5L7.8 64.3L8.1 63.2L8.5 62.1L9.0 61.0L8.0 60.3L7.1 59.5L6.3 58.7L5.4 57.9L4.7 57.0L4.0 56.1L3.4 55.1L2.9 54.1L2.5 53.1L2.2 52.1L2.1 51.0L2.0 50.0L2.1 49.0L2.2 47.9L2.5 46.9L2.9 45.9L3.4 44.9L4.0 43.9L4.7 43.0L5.4 42.1L6.3 41.3L7.1 40.5L8.0 39.7L9.0 39.0L8.5 37.9L8.1 36.8L7.8 35.7L7.5 34.5L7.3 33.4L7.1 32.2L7.1 31.1L7.2 30.0L7.3 29.0L7.6 27.9L8.0 26.9L8.4 26.0L9.0 25.1L9.7 24.3L10.4 23.6L11.3 22.9L12.2 22.3L13.2 21.8L14.2 21.3L15.3 20.9L16.5 20.6L17.6 20.3L18.8 20.1L20.0 20.0L20.1 18.8L20.3 17.6L20.6 16.5L20.9 15.3L21.3 14.2L21.8 13.2L22.3 12.2L22.9 11.3L23.6 10.4L24.3 9.7L25.1 9.0L26.0 8.4L26.9 8.0L27.9 7.6L29.0 7.3L30.0 7.2L31.1 7.1L32.2 7.1L33.4 7.3L34.5 7.5L35.7 7.8L36.8 8.1L37.9 8.5L39.0 9.0L39.7 8.0L40.5 7.1L41.3 6.3L42.1 5.4L43.0 4.7L43.9 4.0L44.9 3.4L45.9 2.9L46.9 2.5L47.9 2.2L49.0 2.1L50.0 2.0L51.0 2.1L52.1 2.2L53.1 2.5L54.1 2.9L55.1 3.4L56.1 4.0L57.0 4.7L57.9 5.4L58.7 6.3L59.5 7.1L60.3 8.0L61.0 9.0L62.1 8.5L63.2 8.1L64.3 7.8L65.5 7.5L66.6 7.3L67.8 7.1L68.9 7.1L70.0 7.2L71.0 7.3L72.1 7.6L73.1 8.0L74.0 8.4L74.9 9.0L75.7 9.7L76.4 10.4L77.1 11.3L77.7 12.2L78.2 13.2L78.7 14.2L79.1 15.3L79.4 16.5L79.7 17.6L79.9 18.8L80.0 20.0L81.2 20.1L82.4 20.3L83.5 20.6L84.7 20.9L85.8 21.3L86.8 21.8L87.8 22.3L88.7 22.9L89.6 23.6L90.3 24.3L91.0 25.1L91.6 26.0L92.0 26.9L92.4 27.9L92.7 29.0L92.8 30.0L92.9 31.1L92.9 32.2L92.7 33.4L92.5 34.5L92.2 35.7L91.9 36.8L91.5 37.9L91.0 39.0L92.0 39.7L92.9 40.5L93.7 41.3L94.6 42.1L95.3 43.0L96.0 43.9L96.6 44.9L97.1 45.9L97.5 46.9L97.8 47.9L97.9 49.0Z";
@@ -31,7 +40,7 @@ const LANGS={
   ms:"Malay",tl:"Filipino",sw:"Swahili",am:"Amharic",so:"Somali",ha:"Hausa"
 };
 const RTL=["ckb","ar","fa","ps","he","ur"];
-let lang=localStorage.getItem("tvs_lang")||"en";
+let lang=safeGet("tvs_lang")||"en";
 const I={
   ckb:{Chats:"Chats",Home:"Home",World:"World",Search:"Search",Profile:"Profile",Settings:"Settings",Account:"Account",Security:"Security",About:"About","Change name":"Change name","Change email":"Change email","Change password":"Change password",Language:"Language","Two-factor authentication":"Two-factor authentication","Log out of all devices":"Log out of all devices","Blocked accounts":"Blocked accounts","Privacy policy":"Privacy policy","Terms and community rules":"Terms and community rules",Logout:"Logout","Delete account":"Delete account",Save:"Save",Soon:"Soon","Current password":"Current password","New password (8+ characters)":"New password (8+ characters)","New email":"New email",Password:"Password",Unblock:"Unblock","No blocked accounts.":"No blocked accounts.",Notifications:"Notifications",Motivation:"Motivation",Ads:"Ads",Messages:"Messages",Theme:"Theme","Verification Badges":"Verification Badges","Profile Privacy":"Profile Privacy"},
   ar:{Chats:"Chats",Home:"Home",World:"World",Search:"Search",Profile:"Profile",Settings:"Settings",Account:"Account",Security:"Security",About:"About","Change name":"Change name","Change email":"Change email","Change password":"Change password",Language:"Language","Two-factor authentication":"Two-factor authentication","Log out of all devices":"Log out of all devices","Blocked accounts":"Blocked accounts","Privacy policy":"Privacy policy","Terms and community rules":"Terms and community rules",Logout:"Logout","Delete account":"Delete account",Save:"Save",Soon:"Soon","Current password":"Current password","New password (8+ characters)":"New password (8+ characters)","New email":"New email",Password:"Password",Unblock:"Unblock","No blocked accounts.":"No blocked accounts.",Notifications:"Notifications",Motivation:"Motivation",Ads:"Ads",Messages:"Messages",Theme:"Theme","Verification Badges":"Verification Badges","Profile Privacy":"Profile Privacy"}
@@ -43,41 +52,41 @@ function applyLang(){
 }
 
 function getNotifPrefs(){
-  try{return{message:true,like:true,comment:true,...JSON.parse(localStorage.getItem("tvs_notif")||"{}")}}
+  try{return{message:true,like:true,comment:true,...JSON.parse(safeGet("tvs_notif")||"{}")}}
   catch{return{message:true,like:true,comment:true}}
 }
 function setNotifPref(k,val){
   const p=getNotifPrefs();p[k]=!!val;
-  try{localStorage.setItem("tvs_notif",JSON.stringify(p))}catch{}
+  safeSet("tvs_notif",JSON.stringify(p));
   post("/api/notifications/prefs",p).catch(()=>{});
 }
 
 function getProfilePrivacy(userId){
   try{
-    const map=JSON.parse(localStorage.getItem("tvs_priv")||"{}");
+    const map=JSON.parse(safeGet("tvs_priv")||"{}");
     if(userId&&map[String(userId)])return map[String(userId)];
-    return localStorage.getItem("tvs_profile_privacy")||"public";
+    return safeGet("tvs_profile_privacy")||"public";
   }catch{return "public"}
 }
 async function setProfilePrivacy(val){
   const v=val==="private"?"private":"public";
   try{
-    localStorage.setItem("tvs_profile_privacy",v);
+    safeSet("tvs_profile_privacy",v);
     if(me&&me.id){
-      const map=JSON.parse(localStorage.getItem("tvs_priv")||"{}");
+      const map=JSON.parse(safeGet("tvs_priv")||"{}");
       map[String(me.id)]=v;
-      localStorage.setItem("tvs_priv",JSON.stringify(map));
+      safeSet("tvs_priv",JSON.stringify(map));
     }
   }catch{}
   try{await post("/api/me",{private:v==="private"?1:0,is_private:v==="private"?1:0})}catch{}
   toast(v==="private"?"Profile is now Private":"Profile is now Public");
 }
 
-function getSharedPosts(){try{return JSON.parse(localStorage.getItem("tvs_wposts")||"[]")}catch{return[]}}
+function getSharedPosts(){try{return JSON.parse(safeGet("tvs_wposts")||"[]")}catch{return[]}}
 function saveSharedPost(item){
   const l=getSharedPosts().filter(x=>x.id!==item.id);
   l.unshift(item);
-  try{localStorage.setItem("tvs_wposts",JSON.stringify(l.slice(0,50)))}catch{}
+  safeSet("tvs_wposts",JSON.stringify(l.slice(0,50)));
 }
 function mergeWorldPosts(apiPosts){
   const local=getSharedPosts();
@@ -329,29 +338,30 @@ function openRoomTarget(r){
   location.href=(kind==="live"?"live.html":"room.html")+"?id="+encodeURIComponent(id);
 }
 function go(v,arg){
-  clearInterval(chatT);if(rec){rec.send=false;rec.mr.stop()}$("nav").classList.remove("hidden");
+  clearInterval(chatT);if(rec){rec.send=false;try{rec.mr.stop()}catch{}}
+  const nav=$("nav");if(nav)nav.classList.remove("hidden");
   if(v==="create")return create();
   document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  if(v==="chats")return chats();
-  if(v==="rooms")return worldPage();
-  if(v==="home")return home();
-  if(v==="search")return search();
-  if(v==="me")return profile(me.username);
-  if(v==="user")return profile(arg);
-  if(v==="settings")return settings();
-  if(v==="motivation")return motivationPage();
-  if(v==="ads")return adsPage();
+  if(v==="chats"&&typeof chats==="function")return chats();
+  if(v==="rooms"&&typeof worldPage==="function")return worldPage();
+  if(v==="home"&&typeof home==="function")return home();
+  if(v==="search"&&typeof search==="function")return search();
+  if(v==="me"&&typeof profile==="function"&&me)return profile(me.username);
+  if(v==="user"&&typeof profile==="function")return profile(arg);
+  if(v==="settings"&&typeof settings==="function")return settings();
+  if(v==="motivation"&&typeof motivationPage==="function")return motivationPage();
+  if(v==="ads"&&typeof adsPage==="function")return adsPage();
 }
 function create(){
-  const s=$("sheet");s.classList.remove("hidden");
+  const s=$("sheet");if(!s)return;s.classList.remove("hidden");
   s.innerHTML=`<div><button data-c="p">New post</button><button data-c="s">New story (24 hours)</button><button data-c="r">Start a voice room</button><button data-c="l">Go live (video)</button><button data-c="x">Cancel</button></div>`;
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   s.querySelectorAll("button").forEach(b=>b.onclick=()=>{
     s.classList.add("hidden");
-    if(b.dataset.c==="p")newPost();
-    else if(b.dataset.c==="s")newStory();
-    else if(b.dataset.c==="r")newRoom("room");
-    else if(b.dataset.c==="l")newRoom("live");
+    if(b.dataset.c==="p"&&typeof newPost==="function")newPost();
+    else if(b.dataset.c==="s"&&typeof newStory==="function")newStory();
+    else if(b.dataset.c==="r"&&typeof newRoom==="function")newRoom("room");
+    else if(b.dataset.c==="l"&&typeof newRoom==="function")newRoom("live");
   });
 }
 
@@ -384,47 +394,65 @@ function openMainMenu(){
 
 let resetTok="";
 const EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+
+function showAuthScreen(){
+  const a=$("auth"),p=$("app"),n=$("nav"),mb=$("menuBtn");
+  if(a)a.classList.remove("hidden");
+  if(p)p.classList.add("hidden");
+  if(n)n.classList.add("hidden");
+  if(mb)mb.classList.add("hidden");
+}
+
 function initAuth(){
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   const mb=$("menuBtn");if(mb)mb.onclick=openMainMenu;
-  $("aS").onclick=()=>{mode=mode==="login"?"signup":"login";
+  if($("aS"))$("aS").onclick=()=>{mode=mode==="login"?"signup":"login";
     $("aT").textContent=mode==="login"?"Welcome back":"Create account";
     $("aB").textContent=mode==="login"?"Login":"Sign up";
     $("aS").textContent=mode==="login"?"Create account":"I have an account";
     $("aU").classList.toggle("hidden",mode==="login");$("aF").classList.toggle("hidden",mode!=="login");$("aM").textContent=""};
-  $("aB").onclick=async()=>{
+  if($("aB"))$("aB").onclick=async()=>{
     $("aM").textContent="";$("aM").style.color="";
     if(mode==="reset"){try{await post("/api/reset",{token:resetTok,password:$("aP").value});alert("Password changed. Please log in.");history.replaceState(null,"",location.pathname);setTimeout(()=>location.reload(),1300)}catch(e){$("aM").textContent=e.message}return}
     try{
       const d=await post("/api/"+mode,{email:$("aE").value,username:$("aU").value,password:$("aP").value});
-      token=d.token;localStorage.setItem("tvs_token",token);start();
+      token=d.token;safeSet("tvs_token",token);start();
     }catch(e){$("aM").textContent=e.message}
   };
-  $("aEye").onclick=()=>{const p=$("aP"),show=p.type==="password";p.type=show?"text":"password";$("aEye").innerHTML=show?EYE:EYEOFF};
-  $("aF").onclick=async()=>{
+  if($("aEye"))$("aEye").onclick=()=>{const p=$("aP"),show=p.type==="password";p.type=show?"text":"password";$("aEye").innerHTML=show?EYE:EYEOFF};
+  if($("aF"))$("aF").onclick=async()=>{
     const em=$("aE").value.trim();
     if(!em){$("aM").textContent="Enter your email first.";return}
     try{await post("/api/forgot",{email:em});$("aM").style.color="#22c55e";$("aM").textContent="If this email exists, we sent a reset link."}catch(e){$("aM").textContent=e.message}
   };
   applyLang();
+  showAuthScreen();
   const rt=(location.hash.match(/^#reset=(r_[a-f0-9]+)/)||[])[1];
-  if(rt){logout(true);resetMode(rt)}else token?start():logout(true);
+  if(rt){logout(true);resetMode(rt)}else if(token){start()}else{logout(true)}
 }
-function resetMode(t){resetTok=t;mode="reset";$("aT").textContent="Set new password";
-  ["aE","aU","aF","aS"].forEach(i=>$(i).classList.add("hidden"));
-  $("aP").placeholder="New password (8+ characters)";$("aP").autocomplete="new-password";$("aB").textContent="Save password"}
+
+function resetMode(t){resetTok=t;mode="reset";if($("aT"))$("aT").textContent="Set new password";
+  ["aE","aU","aF","aS"].forEach(i=>{const el=$(i);if(el)el.classList.add("hidden")});
+  if($("aP")){$("aP").placeholder="New password (8+ characters)";$("aP").autocomplete="new-password"}
+  if($("aB"))$("aB").textContent="Save password"}
+
 function logout(silent){
   if(!silent&&token)api("/api/logout",{method:"POST"}).catch(()=>{});
-  token="";me=null;localStorage.removeItem("tvs_token");
-  $("auth").classList.remove("hidden");$("app").classList.add("hidden");$("nav").classList.add("hidden");
-  const mb=$("menuBtn");if(mb)mb.classList.add("hidden");
-  clearInterval(unT);clearInterval(chatT);clearInterval(sigT);if(typeof endCall==="function"&&call)endCall(false);
+  token="";me=null;safeDel("tvs_token");
+  showAuthScreen();
+  clearInterval(unT);clearInterval(chatT);clearInterval(sigT);
+  if(typeof endCall==="function"&&call)endCall(false);
 }
+
 async function start(){
   try{me=(await api("/api/me")).user}catch{return logout(true)}
-  $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("nav").classList.remove("hidden");
-  const mb=$("menuBtn");if(mb)mb.classList.remove("hidden");
-  {const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];dl?go("user",dl):go("home")}
+  const a=$("auth"),p=$("app"),n=$("nav"),mb=$("menuBtn");
+  if(a)a.classList.add("hidden");
+  if(p)p.classList.remove("hidden");
+  if(n)n.classList.remove("hidden");
+  if(mb)mb.classList.remove("hidden");
+  const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];
+  dl?go("user",dl):go("home");
   if(typeof pollUnread==="function"){pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000)}
   if(typeof pollSignals==="function"){sigLast=0;clearInterval(sigT);sigT=setInterval(pollSignals,2000)}
 }
