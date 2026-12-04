@@ -2,6 +2,7 @@
 
 async function home(){
   const v=$("view");
+  if(!v)return;
   v.innerHTML=`<div class="card"><b>Home Feed</b><div id="feed" class="mut" style="margin-top:8px">Loading...</div></div>`;
   try{
     const d=await api("/api/feed");
@@ -21,6 +22,7 @@ async function home(){
 
 async function search(){
   const v=$("view");
+  if(!v)return;
   v.innerHTML=`<div class="card">
     <b>Search People & Posts</b>
     <div class="row" style="margin-top:8px;gap:8px">
