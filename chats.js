@@ -76,5 +76,6 @@ async function chat(id,name,avk){
   };
   $("cCall").onclick=()=>startCall(id,name,avk,false);
   $("cVid").onclick=()=>startCall(id,name,avk,true);
-  await draw();chatT=setInterval(draw,3500);pollUnread();
+  await draw();chatT=setInterval(draw,3500);
+  if(typeof window.pollUnread==="function")window.pollUnread();
 }
