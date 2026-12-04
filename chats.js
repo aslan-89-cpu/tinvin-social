@@ -21,9 +21,23 @@ async function chat(id,name,avk){
     <button class="ic" id="cVid" aria-label="Video call">${ic2("video")}</button></div>
     <div class="mut" style="font-size:11px;text-align:center;margin:0 0 6px">Tap a message to delete it</div>
     <div class="msgs" id="msgs"></div>
+    <div id="imgPrevBar" class="hidden" style="padding:8px 12px;margin:0 10px 6px;border-radius:14px;background:rgba(20,20,24,.92);border:1px solid rgba(245,194,43,.35);display:none;align-items:center;gap:10px">
+      <img id="imgPrevThumb" src="" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px">
+      <div style="flex:1;min-width:0;font-size:12px" class="mut">Ready to send photo</div>
+      <button type="button" class="btn" id="imgSendBtn" style="padding:7px 14px">Send</button>
+      <button type="button" class="ic" id="imgCancelBtn" aria-label="Cancel photo">&#10005;</button>
+    </div>
     <div class="cbar"><div class="cpill"><input id="mI" maxlength="1000" placeholder="Message..." autocomplete="off"><button class="ic" id="mR" aria-label="Voice message">${ic2("mic")}</button><button class="ic" id="mP" aria-label="Photo">${ic2("img")}</button><button class="ic cs hidden" id="mS" aria-label="Send">${ic2("send")}</button></div></div>
     <input type="file" id="mF" accept="image/*" hidden>`;
-  let sig="";
+  let sig="", pendingPhotoFile=null, pendingPhotoUrl="";
+  const clearPhotoPreview=()=>{
+    pendingPhotoFile=null;
+    if(pendingPhotoUrl){try{URL.revokeObjectURL(pendingPhotoUrl)}catch{}pendingPhotoUrl=""}
+    const bar=$("imgPrevBar"),th=$("imgPrevThumb");
+    if(th)th.src="";
+    if(bar){bar.classList.add("hidden");bar.style.display="none"}
+    if($("mF"))$("mF").value="";
+  };
   const del=x=>{
     const s=$("sheet");s.classList.remove("hidden");
     const mine=x.from_id===me.id;
@@ -31,7 +45,10 @@ async function chat(id,name,avk){
     s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
     s.querySelectorAll("button").forEach(b=>b.onclick=async()=>{
       s.classList.add("hidden");if(b.dataset.m==="x")return;
-      try{await api("/api/message/"+x.id+"?mode="+b.dataset.m,{method:"DELETE"});sig="";draw()}catch(e){alert(e.message)}
+      try{
+        await api("/api/message/"+x.id+"?mode="+b.dataset.m,{method:"DELETE"});
+        sig="";await draw();
+      }catch(e){alert(e.message)}
     });
   };
   const draw=async()=>{
@@ -47,12 +64,13 @@ async function chat(id,name,avk){
         const mine=x.from_id===me.id,w=document.createElement("div");w.className="mrow "+(mine?"me":"th");
         const d=document.createElement("div");d.className="bub "+(mine?"me":"th");
         if(x.audio_key){
-          if(typeof window.voiceEl==="function")d.appendChild(window.voiceEl(x.audio_key));
+          if(typeof voiceEl==="function")d.appendChild(voiceEl(x.audio_key));
+          else if(typeof window.voiceEl==="function")d.appendChild(window.voiceEl(x.audio_key));
           else{const a=document.createElement("audio");a.controls=true;a.src=API+"/img/"+x.audio_key;d.appendChild(a)}
         }
-        else if(x.image_key){const im=document.createElement("img");im.src=API+"/img/"+x.image_key;im.className="mimg";im.onclick=e=>{e.stopPropagation();if(typeof window.viewImage==="function")window.viewImage(im.src)};d.classList.add("pic");d.appendChild(im)}
+        else if(x.image_key){const im=document.createElement("img");im.src=API+"/img/"+x.image_key;im.className="mimg";im.onclick=e=>{e.stopPropagation();if(typeof viewImage==="function")viewImage(im.src)};d.classList.add("pic");d.appendChild(im)}
         else d.textContent=x.text;
-        d.onclick=e=>{if(!["AUDIO","IMG"].includes(e.target.tagName))del(x)};
+        d.onclick=e=>{if(e.target.tagName==="IMG")return;del(x)};
         if(!mine)w.innerHTML=av(name,avk,26);
         w.appendChild(d);box.appendChild(w);
         if(i===lastMine&&x.seen){const sn=document.createElement("div");sn.className="seen";sn.textContent="Seen";box.appendChild(sn)}
@@ -62,28 +80,44 @@ async function chat(id,name,avk){
   };
   const send=async()=>{const i=$("mI"),t=i.value.trim();if(!t)return;i.value="";i.oninput();try{await post("/api/message/"+id,{text:t});draw()}catch(e){alert(e.message);i.value=t;i.oninput()}};
   $("mI").oninput=()=>{const has=!!$("mI").value.trim();$("mS").classList.toggle("hidden",!has);$("mR").classList.toggle("hidden",has);$("mP").classList.toggle("hidden",has)};
-  $("cBk").onclick=()=>go("chats");
-  $("cWho").onclick=()=>go("user",name);
+  $("cBk").onclick=()=>{clearPhotoPreview();go("chats")};
+  $("cWho").onclick=()=>{clearPhotoPreview();go("user",name)};
   $("mS").onclick=send;$("mI").onkeydown=e=>{if(e.key==="Enter")send()};
   $("mR").onclick=()=>{
-    if(typeof window.toggleRec==="function")window.toggleRec(id,()=>{sig="";draw()});
-    else alert("Voice recorder is not loaded.");
+    const fn=(typeof toggleRec==="function")?toggleRec:((typeof window.toggleRec==="function")?window.toggleRec:null);
+    if(fn)fn(id,()=>{sig="";draw()});
+    else alert("Voice recorder is not available.");
   };
   $("mP").onclick=()=>$("mF").click();
-  $("mF").onchange=async()=>{
+  $("mF").onchange=()=>{
     const f=$("mF").files[0];if(!f)return;
+    clearPhotoPreview();
+    pendingPhotoFile=f;
+    pendingPhotoUrl=URL.createObjectURL(f);
+    const bar=$("imgPrevBar"),th=$("imgPrevThumb");
+    if(th)th.src=pendingPhotoUrl;
+    if(bar){bar.classList.remove("hidden");bar.style.display="flex"}
+  };
+  $("imgCancelBtn").onclick=clearPhotoPreview;
+  $("imgSendBtn").onclick=async()=>{
+    if(!pendingPhotoFile)return;
+    const f=pendingPhotoFile;
+    const sb=$("imgSendBtn");if(sb)sb.disabled=true;
     try{
-      alert("Sending photo...");
-      const b=(f.type!=="image/gif"&&typeof window.shrink==="function")?await window.shrink(f,1280):f;
+      toast("Sending photo...");
+      const shrinkFn=(typeof shrink==="function")?shrink:((typeof window.shrink==="function")?window.shrink:null);
+      const b=(f.type!=="image/gif"&&shrinkFn)?await shrinkFn(f,1280):f;
       const key=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type||"image/jpeg"},body:b})).key;
-      await post("/api/message/"+id,{image:key});sig="";draw();
+      await post("/api/message/"+id,{image:key});
+      clearPhotoPreview();
+      sig="";draw();
     }catch(e){alert(e.message)}
-    $("mF").value="";
+    finally{if(sb)sb.disabled=false}
   };
   $("cCall").onclick=()=>startCall(id,name,avk,false);
   $("cVid").onclick=()=>startCall(id,name,avk,true);
   await draw();chatT=setInterval(draw,3500);
-  if(typeof window.pollUnread==="function")window.pollUnread();
+  if(typeof pollUnread==="function")pollUnread();
 }
 
 /* CALLS (VOICE & VIDEO) */
