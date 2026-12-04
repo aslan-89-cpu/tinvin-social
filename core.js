@@ -442,22 +442,41 @@ async function start(){
   if(typeof pollUnread==="function"){pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000)}
   if(typeof pollSignals==="function"){sigLast=0;clearInterval(sigT);sigT=setInterval(pollSignals,2000)}
 }
+
 function ensureTopBarActions(){
   const mb=$("menuBtn");
   if(!mb||!mb.parentElement)return;
   const bar=mb.parentElement;
 
-  if(!$("topAlertBtn")){
-    const ab=document.createElement("button");
-    ab.id="topAlertBtn";
-    ab.type="button";
-    ab.className="ic";
-    ab.title="Activity";
-    ab.setAttribute("aria-label","Activity");
-    ab.style.cssText="position:relative;margin-right:6px";
-    ab.innerHTML=`<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="alertDot" class="hidden" style="position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:999px;background:#eeb003"></span>`;
-    ab.onclick=openActivitySheet;
-    bar.insertBefore(ab,mb);
+  bar.style.display="flex";
+  bar.style.alignItems="center";
+  bar.style.justifyContent="space-between";
+  bar.style.gap="8px";
+
+  let leftBox=$("topLeftActions");
+  if(!leftBox){
+    leftBox=document.createElement("div");
+    leftBox.id="topLeftActions";
+    leftBox.style.cssText="display:flex;align-items:center;gap:8px;min-width:0;flex:1";
+    bar.insertBefore(leftBox,mb);
+    leftBox.appendChild(mb);
+
+    const titleEl=bar.querySelector("h1,h2,b,a,span");
+    if(titleEl){
+      titleEl.style.whiteSpace="nowrap";
+      titleEl.style.fontSize="clamp(15px,4.5vw,21px)";
+      titleEl.style.overflow="hidden";
+      titleEl.style.textOverflow="ellipsis";
+      leftBox.appendChild(titleEl);
+    }
+  }
+
+  let rightBox=$("topRightActions");
+  if(!rightBox){
+    rightBox=document.createElement("div");
+    rightBox.id="topRightActions";
+    rightBox.style.cssText="display:flex;align-items:center;gap:6px;flex-shrink:0";
+    bar.appendChild(rightBox);
   }
 
   if(!$("topSearchBtn")){
@@ -467,11 +486,28 @@ function ensureTopBarActions(){
     sb.className="ic";
     sb.title="Search";
     sb.setAttribute("aria-label","Search");
-    sb.style.cssText="margin-right:4px";
-    sb.innerHTML=`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>`;
+    sb.style.cssText="display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0";
+    sb.innerHTML=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/></svg>`;
     sb.onclick=()=>go("search");
-    bar.insertBefore(sb,mb);
+    rightBox.appendChild(sb);
   }
+
+  if(!$("topAlertBtn")){
+    const ab=document.createElement("button");
+    ab.id="topAlertBtn";
+    ab.type="button";
+    ab.className="ic";
+    ab.title="Activity";
+    ab.setAttribute("aria-label","Activity");
+    ab.style.cssText="position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0";
+    ab.innerHTML=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="alertDot" class="hidden" style="position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:999px;background:#eeb003"></span>`;
+    ab.onclick=openActivitySheet;
+    rightBox.appendChild(ab);
+  }
+
+  mb.style.width="36px";
+  mb.style.height="36px";
+  mb.style.flexShrink="0";
 }
 
 async function fetchActivityItems(){
