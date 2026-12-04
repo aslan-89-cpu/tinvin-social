@@ -475,11 +475,13 @@ function ensureTopBarActions(){
   mb.style.marginLeft="0";
   mb.style.marginRight="0";
 
-  const titleEl=bar.querySelector("h1,h2,b,a,span");
+    const titleEl=bar.querySelector("h1,h2,b,a,span");
   if(titleEl){
     titleEl.textContent="TinVin";
-    titleEl.style.order="0";
-    titleEl.style.margin="0 auto";
+    titleEl.style.position="absolute";
+    titleEl.style.left="50%";
+    titleEl.style.transform="translateX(-50%)";
+    titleEl.style.margin="0";
     titleEl.style.whiteSpace="nowrap";
     titleEl.style.fontStyle="italic";
     titleEl.style.fontWeight="800";
@@ -490,7 +492,7 @@ function ensureTopBarActions(){
     titleEl.style.backgroundClip="text";
     titleEl.style.color="transparent";
     titleEl.style.filter="drop-shadow(0 1px 6px rgba(245,194,43,0.28))";
-    titleEl.style.flexShrink="0";
+    titleEl.style.pointerEvents="none";
   }
 
   let rightBox=$("topRightActions");
