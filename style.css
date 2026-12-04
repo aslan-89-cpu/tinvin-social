@@ -204,3 +204,9 @@ nav .orb{flex:0 0 60px;height:60px;margin-top:-26px;border-radius:50%;background
 .pwho span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .binfo{padding:10px 2px;border-bottom:1px solid var(--line)}
 .binfo:last-child{border-bottom:0}
+.m-pop{position:fixed;inset:0;z-index:75;background:var(--overlay);display:flex;align-items:flex-start;justify-content:flex-end;padding:58px 12px 12px}
+.m-box{width:240px;max-width:85vw;background:var(--sheetbg);border:1px solid var(--gline);border-radius:18px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.5)}
+.m-item{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:var(--fg);padding:12px;border-radius:12px;text-align:start;font-size:14px;font-weight:600}
+.m-item:hover,.m-item:active{background:var(--stripe);color:var(--ac)}
+.m-sep{height:1px;background:var(--line);margin:4px 6px}
+.bub,.mimg,.sv img,.post img{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
