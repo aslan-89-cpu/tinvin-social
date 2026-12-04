@@ -355,11 +355,38 @@ function create(){
   });
 }
 
+function openMainMenu(){
+  const old=document.getElementById("mainMenuPop");
+  if(old)old.remove();
+  const pop=document.createElement("div");
+  pop.id="mainMenuPop";
+  pop.className="m-pop";
+  pop.innerHTML=`<div class="m-box">
+    <button type="button" class="m-item" data-act="settings"><span>&#9881;</span><span>${T("Settings")}</span></button>
+    <button type="button" class="m-item" data-act="search"><span>&#128269;</span><span>${T("Search")}</span></button>
+    <button type="button" class="m-item" data-act="create"><span>&#43;</span><span>New</span></button>
+    <div class="m-sep"></div>
+    <button type="button" class="m-item" data-act="logout" style="color:#d64538"><span>&#8594;</span><span>${T("Logout")}</span></button>
+  </div>`;
+  pop.onclick=e=>{if(e.target===pop)pop.remove()};
+  pop.querySelectorAll("[data-act]").forEach(btn=>{
+    btn.onclick=()=>{
+      const act=btn.dataset.act;
+      pop.remove();
+      if(act==="settings")go("settings");
+      else if(act==="search")go("search");
+      else if(act==="create")create();
+      else if(act==="logout")logout();
+    };
+  });
+  document.body.appendChild(pop);
+}
+
 let resetTok="";
 const EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 function initAuth(){
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
-  $("gear").onclick=()=>go("settings");$("srch").onclick=()=>go("search");
+  const mb=$("menuBtn");if(mb)mb.onclick=openMainMenu;
   $("aS").onclick=()=>{mode=mode==="login"?"signup":"login";
     $("aT").textContent=mode==="login"?"Welcome back":"Create account";
     $("aB").textContent=mode==="login"?"Login":"Sign up";
@@ -389,11 +416,14 @@ function resetMode(t){resetTok=t;mode="reset";$("aT").textContent="Set new passw
 function logout(silent){
   if(!silent&&token)api("/api/logout",{method:"POST"}).catch(()=>{});
   token="";me=null;localStorage.removeItem("tvs_token");
-  $("auth").classList.remove("hidden");$("app").classList.add("hidden");$("nav").classList.add("hidden");$("gear").classList.add("hidden");$("srch").classList.add("hidden");clearInterval(unT);clearInterval(chatT);clearInterval(sigT);if(typeof endCall==="function"&&call)endCall(false);
+  $("auth").classList.remove("hidden");$("app").classList.add("hidden");$("nav").classList.add("hidden");
+  const mb=$("menuBtn");if(mb)mb.classList.add("hidden");
+  clearInterval(unT);clearInterval(chatT);clearInterval(sigT);if(typeof endCall==="function"&&call)endCall(false);
 }
 async function start(){
   try{me=(await api("/api/me")).user}catch{return logout(true)}
-  $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("nav").classList.remove("hidden");$("gear").classList.remove("hidden");$("srch").classList.remove("hidden");
+  $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("nav").classList.remove("hidden");
+  const mb=$("menuBtn");if(mb)mb.classList.remove("hidden");
   {const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];dl?go("user",dl):go("home")}
   if(typeof pollUnread==="function"){pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000)}
   if(typeof pollSignals==="function"){sigLast=0;clearInterval(sigT);sigT=setInterval(pollSignals,2000)}
