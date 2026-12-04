@@ -41,10 +41,16 @@ async function chat(id,name,avk){
   const del=x=>{
     const s=$("sheet");s.classList.remove("hidden");
     const mine=x.from_id===me.id;
-    s.innerHTML=`<div>${mine?`<button class="d" data-m="all">Delete for everyone</button>`:""}<button class="d" data-m="me">Delete for me</button><button data-m="x">Cancel</button></div>`;
+    const viewBtn=x.image_key?`<button data-m="view">View photo</button>`:"";
+    s.innerHTML=`<div>${viewBtn}${mine?`<button class="d" data-m="all">Delete for everyone</button>`:""}<button class="d" data-m="me">Delete for me</button><button data-m="x">Cancel</button></div>`;
     s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
     s.querySelectorAll("button").forEach(b=>b.onclick=async()=>{
-      s.classList.add("hidden");if(b.dataset.m==="x")return;
+      s.classList.add("hidden");
+      if(b.dataset.m==="x")return;
+      if(b.dataset.m==="view"){
+        if(typeof viewImage==="function")viewImage(API+"/img/"+x.image_key);
+        return;
+      }
       try{
         await api("/api/message/"+x.id+"?mode="+b.dataset.m,{method:"DELETE"});
         sig="";await draw();
@@ -68,9 +74,15 @@ async function chat(id,name,avk){
           else if(typeof window.voiceEl==="function")d.appendChild(window.voiceEl(x.audio_key));
           else{const a=document.createElement("audio");a.controls=true;a.src=API+"/img/"+x.audio_key;d.appendChild(a)}
         }
-        else if(x.image_key){const im=document.createElement("img");im.src=API+"/img/"+x.image_key;im.className="mimg";im.onclick=e=>{e.stopPropagation();if(typeof viewImage==="function")viewImage(im.src)};d.classList.add("pic");d.appendChild(im)}
+        else if(x.image_key){
+          const im=document.createElement("img");
+          im.src=API+"/img/"+x.image_key;
+          im.className="mimg";
+          d.classList.add("pic");
+          d.appendChild(im);
+        }
         else d.textContent=x.text;
-        d.onclick=e=>{if(e.target.tagName==="IMG")return;del(x)};
+        d.onclick=()=>del(x);
         if(!mine)w.innerHTML=av(name,avk,26);
         w.appendChild(d);box.appendChild(w);
         if(i===lastMine&&x.seen){const sn=document.createElement("div");sn.className="seen";sn.textContent="Seen";box.appendChild(sn)}
