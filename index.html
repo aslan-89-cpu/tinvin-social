@@ -110,7 +110,7 @@ nav .orb{border:2px solid rgba(195,215,255,.55);background:radial-gradient(circl
 .mimg{display:block;max-width:230px;max-height:300px;border-radius:14px}
 .bub.pic{padding:3px;background:transparent!important}
 .bub.me{background:linear-gradient(135deg,#8b5cf6,#4f8cff);color:#fff}
-.cpill{display:flex;align-items:center;gap:4px;flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(140,180,255,.28);border-radius:99px;padding:3px 8px 3px 16px}
+.cpill{display:flex;align-items:center;gap:4px;flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(140,170,255,.28);border-radius:99px;padding:3px 8px 3px 16px}
 .cpill input{background:transparent!important;border:0!important;box-shadow:none!important;margin:0;padding:10px 4px}
 .cpill .ic{color:var(--fg);display:flex;padding:6px}
 .cs{color:#7aa7ff!important}
@@ -322,7 +322,7 @@ function ask(msg,val=""){
   });
 }
 
-/* SHARE */
+/* SHARE (IN-APP USER PICKER) */
 const SITE_URL=()=>location.origin.replace(/^http:/,"https:")+location.pathname;
 async function copyText(t){
   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch{}
@@ -345,6 +345,111 @@ async function shareIt(text,url){
   catch(e){if(e&&e.name==="AbortError")return}
   if(await copyText(url)){alert("Link copied");return}
   showLink(url);
+}
+async function fetchShareTargets(){
+  const map=new Map();
+  const addList=arr=>{
+    if(!Array.isArray(arr))return;
+    arr.forEach(u=>{
+      const id=u.id||u.uid||u.user_id;
+      const username=u.username;
+      if(!id||!username||String(id)===String(me&&me.id))return;
+      if(!map.has(String(id)))map.set(String(id),{id,username,avatar_key:u.avatar_key||u.av||null,verified:u.verified||0});
+    });
+  };
+  try{
+    const c=await api("/api/chats");
+    addList(c.chats||c.users||[]);
+  }catch{}
+  if(me&&me.id){
+    try{
+      const f=await api("/api/following/"+encodeURIComponent(me.id));
+      addList(f.users||[]);
+    }catch{}
+  }
+  if(map.size<5){
+    try{
+      const s=await api("/api/search?q=a");
+      addList(s.users||[]);
+    }catch{}
+  }
+  return [...map.values()];
+}
+async function sharePostToUserSheet(p){
+  const s=$("sheet");s.classList.remove("hidden");
+  const previewText=p.text?p.text.slice(0,90):"Post by @"+p.username;
+  s.innerHTML=`<div>
+    <b style="font-size:16px">Share post to someone in TinVin</b>
+    <div class="mut" style="margin:4px 0 8px">@${esc(p.username)}: ${esc(previewText)}</div>
+    <input id="shSearch" placeholder="Type a username to send..." autocomplete="off">
+    <div id="shList" class="mut" style="max-height:220px;overflow-y:auto;margin:6px 0">Loading people...</div>
+    <div class="err" id="shErr"></div>
+    <button id="shClose">Cancel</button>
+  </div>`;
+  s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
+  $("shClose").onclick=()=>s.classList.add("hidden");
+
+  let targets=[];
+  try{targets=await fetchShareTargets()}catch{}
+
+  const sendTo=async(targetUser)=>{
+    $("shErr").textContent="";
+    const btns=s.querySelectorAll("[data-send-u]");
+    btns.forEach(b=>b.disabled=true);
+    const note=`Shared post from @${p.username}: ${p.text?p.text:"[Media post]"}`;
+    try{
+      await post("/api/message/"+encodeURIComponent(targetUser.id),{text:note});
+      s.classList.add("hidden");
+      toast("Sent to @"+targetUser.username);
+    }catch(e){
+      $("shErr").textContent=e.message||"Could not send.";
+      btns.forEach(b=>b.disabled=false);
+    }
+  };
+
+  const renderList=(q="")=>{
+    const box=$("shList");if(!box)return;
+    const clean=q.trim().toLowerCase().replace(/^@/,"");
+    const list=clean?targets.filter(u=>(u.username||"").toLowerCase().includes(clean)):targets;
+    if(!list.length){
+      box.innerHTML=clean
+        ?`<p class="mut">No matching user found. Try another name.</p>`
+        :`<p class="mut">Type a username above to find someone.</p>`;
+      return;
+    }
+    box.innerHTML=list.map(u=>`<button type="button" data-send-u="${esc(u.id)}" class="row" style="padding:10px 4px;gap:10px">${av(u.username,u.avatar_key,36)}<span class="sl"><b>${nm(u.username,u.verified)}</b></span><span class="pill">Send</span></button>`).join("");
+    box.querySelectorAll("[data-send-u]").forEach(btn=>{
+      const found=list.find(x=>String(x.id)===String(btn.dataset.sendU));
+      if(found)btn.onclick=()=>sendTo(found);
+    });
+  };
+
+  renderList("");
+  const inp=$("shSearch");
+  let timer=null;
+  inp.oninput=()=>{
+    clearTimeout(timer);
+    timer=setTimeout(async()=>{
+      const q=inp.value.trim().replace(/^@/,"");
+      if(q.length>=2){
+        try{
+          const res=await api("/api/search?q="+encodeURIComponent(q));
+          if(Array.isArray(res.users)&&res.users.length){
+            const seen=new Set(targets.map(x=>String(x.id)));
+            res.users.forEach(u=>{
+              const uid=u.id||u.uid;
+              if(uid&&String(uid)!==String(me&&me.id)&&!seen.has(String(uid))){
+                seen.add(String(uid));
+                targets.push({id:uid,username:u.username,avatar_key:u.avatar_key||null,verified:u.verified||0});
+              }
+            });
+          }
+        }catch{}
+      }
+      renderList(inp.value);
+    },250);
+  };
+  setTimeout(()=>inp.focus(),60);
 }
 
 /* AVATARS, ICONS, IMAGES */
@@ -487,7 +592,7 @@ function card(p,refresh){
   <div class="cm hidden"></div>`;
   d.querySelectorAll(".u").forEach(x=>x.onclick=()=>go("user",p.username));
   d.querySelector("[data-l]").onclick=async()=>{try{await post("/api/like/"+p.id)}catch{}p.liked=!p.liked;p.likes=(p.likes||0)+(p.liked?1:-1);refresh()};
-  d.querySelector("[data-s]").onclick=()=>shareIt(p.text||"Post by @"+p.username,SITE_URL()+"#user="+encodeURIComponent(p.username));
+  d.querySelector("[data-s]").onclick=()=>sharePostToUserSheet(p);
   const cm=d.querySelector(".cm");
   d.querySelector("[data-c]").onclick=()=>{cm.classList.toggle("hidden");if(!cm.classList.contains("hidden"))comments(p.id,cm,refresh)};
   d.querySelector("[data-m]").onclick=()=>menu(p,refresh);
@@ -1192,7 +1297,7 @@ function applyLang(){
 const BADGE_META={
   1:{name:"Blue Badge",desc:"Assigned exclusively via server for verified creators, active community members, and public accounts."},
   2:{name:"Gold Badge",desc:"Assigned exclusively via server for official VIP accounts, verified sponsors, partners, and featured creators."},
-  3:{name:"Pink Badge",desc:"Assigned exclusively via server for community ambassadors, live & room hosts, and special supporters."}
+  3:{name:"Pink Badge",desc:"For women, and for respect and honor"}
 };
 function openBadgeDetail(tier){
   const m=BADGE_META[tier];if(!m)return;
@@ -1231,7 +1336,7 @@ function settings(){
       </button>
       <button type="button" class="srow binfo" data-bd="3" style="width:100%;display:block">
         <div class="row">${badgeIcon(3,20)}<b>Pink Badge</b><span class="sp"></span><span class="ch">&rsaquo;</span></div>
-        <div class="mut" style="margin-top:4px">Assigned by server to community ambassadors, live &amp; room hosts, and special supporters.</div>
+        <div class="mut" style="margin-top:4px">For women, and for respect and honor</div>
       </button>
     </div>
     ${R("sMot","spark","Motivation")}
