@@ -33,6 +33,7 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
 .card{background:linear-gradient(180deg,rgba(229,182,56,.07),transparent 45%),var(--card);border:1px solid var(--line);border-radius:22px;padding:15px;margin-bottom:12px;box-shadow:0 12px 30px -14px var(--glow)}
 .rmitem{display:flex;align-items:center;gap:12px;padding:13px 14px;margin-bottom:10px;cursor:pointer;transition:.18s}
 .rmitem:hover,.rmitem:active{border-color:var(--ac);box-shadow:0 0 20px -6px var(--glow);transform:translateY(-1px)}
+.rmpeek{margin-top:8px;padding-top:8px;border-top:1px solid rgba(229,182,56,.16);display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--mut)}
 .rmv{position:fixed;inset:0;display:flex;flex-direction:column;max-width:640px;margin:auto;background:var(--bg)}
 .rmh{display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:1px solid var(--line);background:var(--navbg)}
 .rmp{flex:1;display:flex;flex-wrap:wrap;gap:18px;align-content:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
@@ -66,7 +67,6 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
 .gfly .gtxt{font-weight:800;font-size:16px;color:#fde68a;text-shadow:0 2px 12px #000}
 @keyframes gpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}80%{opacity:1;transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.9)}}
 </style>
-
 </head>
 <body>
 <header class="hdr">
@@ -80,7 +80,7 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
     <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
       <div>
         <h3 style="margin:0 0 2px">Voice Rooms</h3>
-        <div class="mut">Active rooms, new room creation, and luxury store</div>
+        <div class="mut">Browse rooms and inside activity before joining, or start a new room</div>
       </div>
       <div class="row" style="gap:8px">
         <button class="btn ghost sm" id="lbGifts">Luxury Store</button>
@@ -192,7 +192,7 @@ const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
 
 function goHub(){
   clearInterval(listTimer);
-  cleanupActiveRoom(false);
+  cleanupActiveRoom(true);
   location.href="index.html";
 }
 function cleanupActiveRoom(sendLeave){
@@ -296,6 +296,19 @@ function openCreateRoomSheet(){
   setTimeout(()=>{const i=$("crTitle");if(i)i.focus()},60);
 }
 
+function renderRoomPeek(r){
+  const members=Array.isArray(r.members)?r.members:[];
+  const msgs=Array.isArray(r.msgs)?r.msgs:[];
+  const names=members.slice(0,4).map(m=>"@"+(m.username||"user")).join(", ");
+  const lastMsg=msgs.length?msgs[msgs.length-1]:null;
+  if(!names&&!lastMsg&&!r.topic&&!r.desc)return "";
+  return `<div class="rmpeek">
+    ${(r.topic||r.desc)?`<div>Inside: ${esc(r.topic||r.desc)}</div>`:""}
+    ${names?`<div>Members: ${esc(names)}${members.length>4?" +"+(members.length-4):""}</div>`:""}
+    ${lastMsg?`<div>Chat: <b>@${esc(lastMsg.username||"user")}</b> ${esc(lastMsg.text||"")}</div>`:""}
+  </div>`;
+}
+
 async function loadRoomList(){
   const box=$("rmList");if(!box)return;
   try{
@@ -305,13 +318,21 @@ async function loadRoomList(){
       const eb=$("emptyCreate");if(eb)eb.onclick=openCreateRoomSheet;
       return;
     }
+    const enriched=await Promise.all(rooms.map(async r=>{
+      try{
+        const detail=await api("/api/room/"+encodeURIComponent(r.id)+"?after=0");
+        return {...r,members:detail.members||r.members,msgs:detail.msgs||r.msgs};
+      }catch{return r}
+    }));
     box.innerHTML="";
-    rooms.forEach(r=>{
+    enriched.forEach(r=>{
+      const count=(Array.isArray(r.members)&&r.members.length)?r.members.length:(r.n||1);
       const item=document.createElement("div");item.className="card rmitem";
       item.innerHTML=`${av(r.username,r.av,48)}
         <div style="min-width:0;flex:1">
           <div class="row" style="gap:6px;margin-bottom:3px"><span class="lvb">ROOM</span><b style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title||"Voice Room")}</b></div>
-          <div class="mut">${nm(r.username,r.verified)} &middot; ${r.n||1} here</div>
+          <div class="mut">${nm(r.username,r.verified)} &middot; ${count} here</div>
+          ${renderRoomPeek(r)}
         </div>
         <button type="button" class="btn sm">Join</button>`;
       item.onclick=()=>enterRoom(r.id);
@@ -331,16 +352,19 @@ async function showLobby(){
 }
 
 function rmEnq(fn){
+  if(!R||!R.q)return Promise.resolve();
   const p=(R.q.sub||Promise.resolve()).then(fn);
   R.q.sub=p.catch(()=>{});
   return p;
 }
 function rmPull(items){
   return rmEnq(async()=>{
+    if(!R||!R.subSid||!R.subPc)return;
     const r=await api("/api/sfu/"+R.subSid+"/tracks",{
       method:"POST",
       body:JSON.stringify({tracks:items.map(i=>({location:"remote",sessionId:i.sessionId,trackName:i.trackName}))})
     });
+    if(!R)return;
     (r.tracks||[]).forEach(t=>{
       const it=items.find(i=>i.sessionId===t.sessionId&&i.trackName===t.trackName);
       if(it&&t.mid!=null)R.midMap[String(t.mid)]=it;
@@ -376,6 +400,7 @@ function onRoomTrack(e){
 async function startSpeaking(){
   if(!R)return;
   const st=await navigator.mediaDevices.getUserMedia({audio:true});
+  if(!R){st.getTracks().forEach(t=>t.stop());return}
   R.local=st;R.muted=false;
   R.pubSid=(await api("/api/sfu/session",{method:"POST"})).sessionId;
   const pc=R.pubPc=new RTCPeerConnection({iceServers:ICE_FB,bundlePolicy:"max-bundle"});
@@ -455,7 +480,7 @@ async function tick(){
   R.busy=true;
   try{
     const curId=R.id;
-    const d=await api("/api/room/"+curId+"?after="+R.after);
+    const d=await api("/api/room/"+encodeURIComponent(curId)+"?after="+R.after);
     if(!R||R.id!==curId)return;
     if(d.room&&d.room.ended){alert("The room has ended.");cleanupActiveRoom(false);showLobby();return}
     R.host=d.room&&d.room.host!=null?d.room.host:R.host;
@@ -475,7 +500,7 @@ async function tick(){
         if(!R.pulled.has(k)){R.pulled.add(k);need.push({sessionId:m.sid,trackName:t,uid:m.uid})}
       });
     });
-    if(need.length)rmPull(need).catch(()=>need.forEach(n=>R.pulled.delete(n.sessionId+":"+n.trackName)));
+    if(need.length)rmPull(need).catch(()=>need.forEach(n=>R&&R.pulled&&R.pulled.delete(n.sessionId+":"+n.trackName)));
   }catch{}
   if(R)R.busy=false;
 }
@@ -527,7 +552,7 @@ const sendComment=async()=>{
   const i=$("rmI"),t=i.value.trim();
   if(!t||!R)return;
   i.value="";
-  try{await post("/api/room/"+R.id+"/msg",{text:t});tick()}catch(e){alert(e.message)}
+  try{await post("/api/room/"+encodeURIComponent(R.id)+"/msg",{text:t});tick()}catch(e){alert(e.message)}
 };
 $("rmS").onclick=sendComment;
 $("rmI").onkeydown=e=>{if(e.key==="Enter")sendComment()};
