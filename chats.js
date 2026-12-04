@@ -80,20 +80,13 @@ async function chat(id,name,avk){
     }catch(e){alert(e.message)}
     $("mF").value="";
   };
-  $("cCall").onclick=()=>{
-    if(typeof window.startCall==="function")window.startCall(id,name,avk,false);
-    else alert("Call feature is not loaded.");
-  };
-  $("cVid").onclick=()=>{
-    if(typeof window.startCall==="function")window.startCall(id,name,avk,true);
-    else alert("Video call feature is not loaded.");
-  };
+  $("cCall").onclick=()=>startCall(id,name,avk,false);
+  $("cVid").onclick=()=>startCall(id,name,avk,true);
   await draw();chatT=setInterval(draw,3500);
   if(typeof window.pollUnread==="function")window.pollUnread();
 }
 
-/* CALLS (VOICE & VIDEO) IN CHATS.JS */
-let call=null,sigLast=0,sigT=null;
+/* CALLS (VOICE & VIDEO) */
 const ICE_FB=[{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
 const rid=()=>Math.random().toString(36).slice(2,10);
 const sendSig=(to,kind,data,cid,v)=>post("/api/signal/"+to,{kind,data:JSON.stringify({c:cid,d:data==null?null:data,v:v?1:0})});
