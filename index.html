@@ -707,7 +707,6 @@ async function loadFeed(){
     posts.forEach(p=>box.appendChild(card(p,loadFeed)));
   }catch(e){$("feed").textContent=e.message}
 }
-
 async function worldPage(){
   $("view").innerHTML=`<div class="card" style="padding:12px"><div class="row" style="margin-bottom:8px"><b style="font-size:17px">${T("World")}</b><span class="sp"></span><button class="btn sm" id="rsV">Voice room</button><button class="btn ghost sm" id="rsL">Go live</button></div><div id="rsl" class="mut" style="font-size:13px"></div></div><div id="wfeed" class="pgrid">Loading...</div>`;
   $("rsV").onclick=()=>newRoom("room");$("rsL").onclick=()=>newRoom("live");
