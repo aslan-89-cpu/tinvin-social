@@ -132,7 +132,7 @@ html[data-theme="light"] .gold{background:linear-gradient(90deg,#9a6b00,#b8860b 
 .lvs{margin-bottom:6px}
 .lvh{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);margin:0 4px 6px}
 .lvl{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px}
-.lvc{flex:0 0 auto;width:150px;border-radius:16px;padding:10px;background:linear-gradient(145deg,rgba(80,110,255,.2),rgba(150,80,255,.12));border:1px solid rgba(140,180,255,.3);cursor:pointer;font-size:13px}
+.lvc{flex:0 0 auto;width:150px;border-radius:16px;padding:10px;background:linear-gradient(145deg,rgba(80,110,255,.2),rgba(150,80,255,.12));border:1px solid rgba(140,170,255,.3);cursor:pointer;font-size:13px}
 .lvb{display:inline-block;font-size:10px;font-weight:800;border-radius:6px;padding:2px 6px;margin-bottom:6px;color:#fff;background:#e11d48}
 .lvb.rm{background:#7c3aed}
 :root,html[data-theme="dark"]{--bg:#0b0b0d;--card:#131211;--line:rgba(212,175,55,.36);--fg:#f4efe3;--mut:#a39a86;--ac:#d9ad34;--gline:rgba(212,175,55,.5);--glow:rgba(212,175,55,.26);--surf:#171512;--navbg:rgba(16,15,12,.94);--input:#0f0e0c;--sheetbg:#15130f;--bub:#211f1a;--overlay:rgba(0,0,0,.72);--stripe:rgba(212,175,55,.14)}
@@ -263,7 +263,6 @@ const vb=v=>badgeIcon(v,17);
 const nm=(u,v)=>`<span class="${v==2?"gold":""}">@${esc(u)}</span>${vb(v)}`;
 const ago=t=>{const s=Math.floor(Date.now()/1000)-t;return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":Math.floor(s/86400)+"d"};
 
-/* NOTIFICATION PREFERENCES */
 function getNotifPrefs(){
   try{return{message:true,like:true,comment:true,...JSON.parse(localStorage.getItem("tvs_notif")||"{}")}}
   catch{return{message:true,like:true,comment:true}}
@@ -274,7 +273,6 @@ function setNotifPref(k,val){
   post("/api/notifications/prefs",p).catch(()=>{});
 }
 
-/* WORLD-SHARED POSTS CACHE */
 function getSharedPosts(){try{return JSON.parse(localStorage.getItem("tvs_wposts")||"[]")}catch{return[]}}
 function saveSharedPost(item){
   const l=getSharedPosts().filter(x=>x.id!==item.id);
@@ -299,7 +297,6 @@ async function api(path,opt={}){
 }
 const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
 
-/* DIALOGS */
 function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
 window.alert=m=>toast(m);
 function sure(msg,ok="Yes"){
@@ -322,7 +319,6 @@ function ask(msg,val=""){
   });
 }
 
-/* SHARE (IN-APP USER PICKER) */
 const SITE_URL=()=>location.origin.replace(/^http:/,"https:")+location.pathname;
 async function copyText(t){
   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch{}
@@ -452,7 +448,6 @@ async function sharePostToUserSheet(p){
   setTimeout(()=>inp.focus(),60);
 }
 
-/* AVATARS, ICONS, IMAGES */
 const av=(name,key,sz=40,extra="")=>`<span class="avw" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${key}" alt="" loading="lazy">`:esc((name||"?")[0].toUpperCase())}</span>`;
 const IC2={phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',video:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',back:'<path d="M15 5l-7 7 7 7"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',share:'<path d="M14 4l7 7-7 7M21 11H9a5 5 0 0 0-5 5v3"/>'};
 const ic2=(n,sz=22,f="none")=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="${f}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC2[n]}</svg>`;
@@ -530,7 +525,6 @@ function cropAvatar(file){
   im.src=url;
 }
 
-/* AUTH */
 $("aS").onclick=()=>{mode=mode==="login"?"signup":"login";
   $("aT").textContent=mode==="login"?"Welcome back":"Create account";
   $("aB").textContent=mode==="login"?"Login":"Sign up";
@@ -566,7 +560,6 @@ async function start(){
   {const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];dl?go("user",dl):go("home")}pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000);sigLast=0;clearInterval(sigT);sigT=setInterval(pollSignals,2000);
 }
 
-/* NAV */
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 function go(v,arg){
   clearInterval(chatT);if(rec){rec.send=false;rec.mr.stop()}$("nav").classList.remove("hidden");
@@ -583,7 +576,6 @@ function go(v,arg){
   if(v==="ads")return adsPage();
 }
 
-/* POST CARD & GRID TILE */
 function card(p,refresh){
   const d=document.createElement("div");d.className="card post";
   d.innerHTML=`<div class="row"><span class="u">${av(p.username,p.av,46)}</span><div style="min-width:0"><b class="u">${nm(p.username,p.verified)}</b><div class="mut" style="font-size:12px">${ago(p.created_at)}</div></div><span class="sp"></span>${p.sponsored?`<span class="adtag">Sponsored</span>`:""}<button class="ic" data-m aria-label="More">&#8943;</button></div>
@@ -650,7 +642,6 @@ function menu(p,refresh){
   });
 }
 
-/* HOME (FRIENDS / FOLLOWING ONLY) */
 async function home(){
   $("view").innerHTML=`<div class="str" id="str"></div><div class="lvs" id="lvs"></div><div id="feed">Loading...</div>`;
   loadStories();loadRooms();loadFeed();
@@ -696,7 +687,6 @@ async function loadFeed(){
   }catch(e){$("feed").textContent=e.message}
 }
 
-/* WORLD (GLOBAL 3-COL GRID + ROOMS & LIVE) */
 async function worldPage(){
   $("view").innerHTML=`<div class="card" style="padding:12px"><div class="row" style="margin-bottom:8px"><b style="font-size:17px">${T("World")}</b><span class="sp"></span><button class="btn sm" id="rsV">Voice room</button><button class="btn ghost sm" id="rsL">Go live</button></div><div id="rsl" class="mut" style="font-size:13px"></div></div><div id="wfeed" class="pgrid">Loading...</div>`;
   $("rsV").onclick=()=>newRoom("room");$("rsL").onclick=()=>newRoom("live");
@@ -733,7 +723,6 @@ async function loadWorldFeed(){
   }
 }
 
-/* SEARCH */
 let sq="";
 function search(){
   $("view").innerHTML=`<div class="card"><input id="sI" placeholder="Search people or posts" maxlength="50" value="${esc(sq)}"></div><div id="sR"></div>`;
@@ -759,7 +748,6 @@ function search(){
   if(sq)run();else $("sR").innerHTML=hint;
 }
 
-/* STORIES / CHATS */
 let chatT=null,unT=null;
 $("gear").onclick=()=>go("settings");$("srch").onclick=()=>go("search");
 async function pollUnread(){
@@ -852,10 +840,43 @@ async function chat(id,name,avk){
     <div class="row u" id="cWho" style="gap:10px;flex:1;min-width:0">${av(name,avk,40)}<b>${esc(name)}</b></div>
     <button class="ic" id="cCall" aria-label="Voice call">${ic2("phone")}</button>
     <button class="ic" id="cVid" aria-label="Video call">${ic2("video")}</button></div>
+    <div class="row" style="justify-content:center;gap:8px;margin:0 0 6px;flex-wrap:wrap">
+      <select id="cMode" style="width:auto;padding:5px 10px;margin:0;font-size:12px">
+        <option value="private">Private</option>
+        <option value="public">Public</option>
+      </select>
+      <select id="mTtl" style="width:auto;padding:5px 10px;margin:0;font-size:12px">
+        <option value="forever">Forever</option>
+        <option value="view">After view</option>
+        <option value="24h">After 24 hours</option>
+      </select>
+    </div>
     <div class="mut" style="font-size:11px;text-align:center;margin:0 0 6px">Tap a message to delete it</div>
     <div class="msgs" id="msgs"></div>
     <div class="cbar"><div class="cpill"><input id="mI" maxlength="1000" placeholder="Message..." autocomplete="off"><button class="ic" id="mR" aria-label="Voice message">${ic2("mic")}</button><button class="ic" id="mP" aria-label="Photo">${ic2("img")}</button><button class="ic cs hidden" id="mS" aria-label="Send">${ic2("send")}</button></div></div>
     <input type="file" id="mF" accept="image/*" hidden>`;
+
+  const modeKey="tvs_chat_mode_"+id;
+  const ttlKey="tvs_chat_ttl_"+id;
+  const seenKey="tvs_chat_seen_"+id;
+  const modeSel=$("cMode");
+  const ttlSel=$("mTtl");
+
+  modeSel.value=localStorage.getItem(modeKey)||"private";
+  ttlSel.value=localStorage.getItem(ttlKey)||"forever";
+
+  const getSeen=()=>{try{return JSON.parse(localStorage.getItem(seenKey)||"{}")}catch{return{}}};
+  const setSeen=obj=>{try{localStorage.setItem(seenKey,JSON.stringify(obj))}catch{}};
+
+  modeSel.onchange=()=>{
+    localStorage.setItem(modeKey,modeSel.value);
+    toast(modeSel.value==="public"?"Chat mode: Public":"Chat mode: Private");
+  };
+  ttlSel.onchange=()=>{
+    localStorage.setItem(ttlKey,ttlSel.value);
+    sig="";draw();
+  };
+
   let sig="";
   const del=x=>{
     const s=$("sheet");s.classList.remove("hidden");
@@ -870,7 +891,29 @@ async function chat(id,name,avk){
   const draw=async()=>{
     const box=$("msgs");if(!box)return clearInterval(chatT);
     try{
-      const m=(await api("/api/messages/"+id+"?after=0")).messages,g=m.map(x=>x.id+(x.seen?"s":"")).join();
+      const raw=(await api("/api/messages/"+id+"?after=0")).messages;
+      const ttl=localStorage.getItem(ttlKey)||"forever";
+      const now=Math.floor(Date.now()/1000);
+      const seenMap=getSeen();
+      let dirty=false;
+
+      const m=raw.filter(x=>{
+        if(ttl==="24h"&&x.created_at&&(now-x.created_at)>=86400){
+          if(x.from_id===me.id)api("/api/message/"+x.id+"?mode=all",{method:"DELETE"}).catch(()=>{});
+          return false;
+        }
+        if(ttl==="view"&&x.seen){
+          if(!seenMap[x.id]){seenMap[x.id]=now+5;dirty=true}
+          if(now>=seenMap[x.id]){
+            if(x.from_id===me.id)api("/api/message/"+x.id+"?mode=all",{method:"DELETE"}).catch(()=>{});
+            return false;
+          }
+        }
+        return true;
+      });
+      if(dirty)setSeen(seenMap);
+
+      const g=m.map(x=>x.id+(x.seen?"s":"")).join();
       if(g===sig)return;
       sig=g;box.innerHTML="";
       let prev=0,lastMine=-1;m.forEach((x,i)=>{if(x.from_id===me.id)lastMine=i});
@@ -929,7 +972,6 @@ async function usersPage(title,kind,id,back){
   }catch(e){$("ul").textContent=e.message}
 }
 
-/* VOICE MESSAGES + CALLS */
 let rec=null,call=null,sigLast=0,sigT=null;
 const VC=new Map();
 function voiceEl(key){
@@ -1102,7 +1144,6 @@ async function pollSignals(){
   pollSignals.busy=false;
 }
 
-/* ROOMS & LIVE MODULES */
 function openRoomTarget(r){
   const id=typeof r==="string"?r:r.id;
   const kind=typeof r==="string"?"room":(r.kind||"room");
@@ -1135,7 +1176,6 @@ function newRoom(kind){
   };
 }
 
-/* MOTIVATION PAGE (ENGLISH ONLY) */
 const QUOTES=[
   {q:"Every great step begins with a single honest decision to keep going.",a:"TinVin Daily"},
   {q:"Consistency turns small daily habits into extraordinary results.",a:"TinVin Motivation"},
@@ -1175,7 +1215,6 @@ function motivationPage(){
   document.querySelectorAll("[data-qi]").forEach(el=>el.onclick=()=>{qIdx=+el.dataset.qi;motivationPage()});
 }
 
-/* ADS & SPONSOR MANAGER */
 const AD_TYPES=[
   {id:"feed_post",title:"Sponsored Post",desc:"Appears directly inside Home & World feeds",price:"$15 / day"},
   {id:"story_ad",title:"Story Spotlight",desc:"Full-screen 24h story placement at top",price:"$25 / day"},
@@ -1237,7 +1276,6 @@ function adsPage(){
   };
 }
 
-/* PROFILE (3-COL GRID FOR ANY USER) */
 async function profile(name){
   $("view").innerHTML="Loading...";
   try{
@@ -1268,7 +1306,6 @@ async function profile(name){
   }catch(e){$("view").textContent=e.message}
 }
 
-/* 56 LANGUAGES */
 const LANGS={
   en:"English",ckb:"Kurdish Sorani",kmr:"Kurdish Kurmanji",ar:"Arabic",fa:"Persian",tr:"Turkish",
   de:"German",fr:"French",es:"Spanish",it:"Italian",pt:"Portuguese",nl:"Dutch",
@@ -1293,7 +1330,6 @@ function applyLang(){
   document.querySelectorAll("nav button").forEach(b=>{const sp=b.querySelector("span");if(sp)sp.textContent=T(n[b.dataset.v])});
 }
 
-/* VERIFICATION BADGES INFO */
 const BADGE_META={
   1:{name:"Blue Badge",desc:"Assigned exclusively via server for verified creators, active community members, and public accounts."},
   2:{name:"Gold Badge",desc:"Assigned exclusively via server for official VIP accounts, verified sponsors, partners, and featured creators."},
@@ -1312,7 +1348,6 @@ function openBadgeDetail(tier){
   $("bdOk").onclick=()=>s.classList.add("hidden");
 }
 
-/* SETTINGS & MENU */
 const IC={user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',devices:'<rect x="3" y="4" width="14" height="10" rx="2"/><path d="M8 18h4M7 21h6"/>',block:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',spark:'<path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>',ad:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15l3-6 3 6M8 13h4M15 9v6h1.5a2.5 2.5 0 0 0 0-5z"/>'};
 const ico=n=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 const R=(id,ic,label,extra="",cls="")=>`<button class="srow ${cls}" id="${id}"><span class="si">${ico(ic)}</span><span class="sl">${T(label)}</span>${extra}<span class="ch">&rsaquo;</span></button>`;
