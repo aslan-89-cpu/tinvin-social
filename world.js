@@ -1,25 +1,8 @@
 "use strict";
 
 async function worldPage(){
-  $("view").innerHTML=`<div class="card" style="padding:12px"><div class="row" style="margin-bottom:8px"><b style="font-size:17px">${T("World")}</b><span class="sp"></span><button class="btn sm" id="rsV">Voice room</button><button class="btn ghost sm" id="rsL">Go live</button></div><div id="rsl" class="mut" style="font-size:13px"></div></div><div id="wfeed" class="pgrid">Loading...</div>`;
-  $("rsV").onclick=()=>newRoom("room");$("rsL").onclick=()=>newRoom("live");
-  loadWorldRooms();
+  $("view").innerHTML=`<div class="card" style="padding:12px"><div class="row"><b style="font-size:17px">${T("World")}</b></div></div><div id="wfeed" class="pgrid">Loading...</div>`;
   loadWorldFeed();
-}
-
-async function loadWorldRooms(){
-  const box=$("rsl");if(!box)return;
-  try{
-    const l=(await api("/api/rooms")).rooms;
-    if(!l.length){box.textContent="No live rooms right now.";return}
-    box.innerHTML=`<div class="lvl"></div>`;
-    const row=box.querySelector(".lvl");
-    l.forEach(r=>{
-      const c=document.createElement("div");c.className="lvc";
-      c.innerHTML=`<span class="lvb ${r.kind==="live"?"":"rm"}">${r.kind==="live"?"LIVE":"ROOM"}</span><div style="font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:var(--fg)">${esc(r.title)}</div><div class="row" style="gap:6px;margin-top:6px">${av(r.username,r.av,22)}<span class="mut" style="font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">@${esc(r.username)}</span></div><div class="mut" style="font-size:11px;margin-top:4px">${r.n} here</div>`;
-      c.onclick=()=>openRoomTarget(r);row.appendChild(c);
-    });
-  }catch{box.textContent=""}
 }
 
 async function loadWorldFeed(){
