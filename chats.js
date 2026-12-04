@@ -1,23 +1,67 @@
 "use strict";
 
-function chatMediaUrl(key, kind){
+function chatMediaUrl(key){
   if(!key) return "";
   if(/^https?:\/\//i.test(key) || key.startsWith("/")) return key;
   return "/img/" + encodeURIComponent(key);
 }
 
+function getAuthHeader(){
+  const t = (typeof tok === "function" ? tok() : "") || window.token || (typeof safeGet === "function" ? safeGet("tvs_tok") : "") || localStorage.getItem("tvs_tok") || localStorage.getItem("token") || "";
+  return t ? { Authorization: "Bearer " + t } : {};
+}
+
+async function chatRequest(path, opts={}){
+  if(typeof api === "function"){
+    return await api(path, opts);
+  }
+  const headers = {
+    "Content-Type": "application/json",
+    ...getAuthHeader(),
+    ...(opts.headers || {})
+  };
+  const res = await fetch(path, {
+    method: opts.method || "GET",
+    headers,
+    body: opts.body
+  });
+  const data = await res.json().catch(()=>({}));
+  if(!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
+  return data;
+}
+
+async function chatSendPost(path, payload){
+  if(typeof post === "function"){
+    return await post(path, payload);
+  }
+  return await chatRequest(path, {
+    method: "POST",
+    body: JSON.stringify(payload)
+  });
+}
+
 function triggerChatCall(peerId, peerName, callType){
-  const target = { id: Number(peerId) || peerId, username: peerName };
-  if(callType === "video"){
-    if(typeof startVideoCall === "function") return startVideoCall(target);
-    if(typeof startCall === "function") return startCall(target, "video");
-    if(typeof openCallModal === "function") return openCallModal(target, true);
-    toast("Video call ready");
-  }else{
-    if(typeof startVoiceCall === "function") return startVoiceCall(target);
-    if(typeof startCall === "function") return startCall(target, "audio");
-    if(typeof openCallModal === "function") return openCallModal(target, false);
-    toast("Voice call ready");
+  const uid = Number(peerId) || peerId;
+  const target = { id: uid, uid, user_id: uid, username: peerName };
+  const candidates = callType === "video"
+    ? ["startVideoCall", "videoCall", "openVideoCall", "callUser", "startCall", "openCallModal", "initCall"]
+    : ["startVoiceCall", "voiceCall", "audioCall", "openAudioCall", "callUser", "startCall", "openCallModal", "initCall"];
+
+  for(const fnName of candidates){
+    const fn = window[fnName];
+    if(typeof fn === "function"){
+      try{
+        if(fnName === "startCall") return fn(target, callType);
+        if(fnName === "openCallModal") return fn(target, callType === "video");
+        return fn(target, callType);
+      }catch(e){
+        if(typeof toast === "function") toast(e.message || "Call error");
+        return;
+      }
+    }
+  }
+  if(typeof toast === "function"){
+    toast(callType === "video" ? "Video call ready" : "Voice call ready");
   }
 }
 
@@ -25,10 +69,10 @@ async function deleteMessageOnClick(peerId, msgId, reloadFn){
   if(!msgId) return;
   const rowEl = document.querySelector(`[data-msgid="${CSS.escape(String(msgId))}"]`);
   if(rowEl) rowEl.remove();
-  toast("Message deleted");
+  if(typeof toast === "function") toast("Message deleted");
 
   try{
-    await api("/api/message/" + encodeURIComponent(msgId) + "?mode=all", { method: "DELETE" });
+    await chatRequest("/api/message/" + encodeURIComponent(msgId) + "?mode=all", { method: "DELETE" });
   }catch{}
 
   if(typeof reloadFn === "function") reloadFn();
@@ -43,25 +87,24 @@ async function uploadWorkerMedia(file){
     method: "POST",
     headers: {
       "Content-Type": contentType,
-      ...(typeof tok === "function" && tok() ? { Authorization: "Bearer " + tok() } :
-          (window.token ? { Authorization: "Bearer " + window.token } : {}))
+      ...getAuthHeader()
     },
     body: buf
   });
-  const data = await res.json().catch(() => ({}));
+  const data = await res.json().catch(()=>({}));
   if(!res.ok || !data.key) throw new Error(data.error || "Upload failed");
   return data.key;
 }
 
 async function chats(peerId=null, peerName=""){
-  clearInterval(chatT);
+  if(typeof chatT !== "undefined") clearInterval(chatT);
   const v = $("view");
   if(!v) return;
 
   if(!peerId){
     v.innerHTML = `<div class="card"><b>${esc(T("Messages"))}</b><div id="chatList" class="mut" style="margin-top:8px">Loading chats...</div></div>`;
     try{
-      const d = await api("/api/chats");
+      const d = await chatRequest("/api/chats");
       const box = $("chatList");
       if(!box) return;
       const list = Array.isArray(d.chats) ? d.chats : (Array.isArray(d.users) ? d.users : []);
@@ -95,8 +138,8 @@ async function chats(peerId=null, peerName=""){
   let selectedImagePreview = "";
   let mediaRecorder = null;
   let audioChunks = [];
-  let recordedAudioFile = null;
   let isRecording = false;
+  let sendingNow = false;
 
   v.innerHTML = `<div class="card" style="display:flex;flex-direction:column;gap:10px">
     <div class="row" style="gap:8px;padding-bottom:8px;border-bottom:1px solid rgba(212,175,55,.22)">
@@ -116,135 +159,110 @@ async function chats(peerId=null, peerName=""){
       <div class="mut">Loading messages...</div>
     </div>
 
-    <div id="attachBar" style="display:none;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(245,194,43,.08);border:1px solid rgba(245,194,43,.28)">
-      <img id="imgPreviewThumb" alt="Selected" style="display:none;width:44px;height:44px;object-fit:cover;border-radius:8px">
-      <span id="attachLabel" style="flex:1;font-size:12px;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Attachment ready</span>
-      <button type="button" id="clearAttachBtn" style="background:transparent;border:none;color:#f5c22b;font-weight:700;cursor:pointer;padding:4px 8px">✕</button>
+    <div id="imgPreviewBar" style="display:none;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:rgba(245,194,43,.08);border:1px solid rgba(245,194,43,.28)">
+      <img id="imgPreviewThumb" alt="Selected" style="width:44px;height:44px;object-fit:cover;border-radius:8px">
+      <span style="flex:1;font-size:12px;color:#ffffff;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">Image ready</span>
+      <button type="button" id="clearImgBtn" style="background:transparent;border:none;color:#f5c22b;font-weight:700;cursor:pointer;padding:4px 8px">✕</button>
     </div>
 
     <input type="file" id="chatImgInput" accept="image/jpeg,image/png,image/webp,image/gif" style="display:none">
 
-    <div class="row" style="gap:6px;margin-top:4px">
-      <button type="button" id="chatPickImgBtn" title="Choose image" aria-label="Choose image" style="width:36px;height:36px;border-radius:10px;border:1px solid rgba(245,194,43,.45);background:rgba(245,194,43,.12);color:#f5c22b;font-size:20px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">+</button>
-      <button type="button" id="chatVoiceBtn" title="Voice message" aria-label="Voice message" style="width:36px;height:36px;border-radius:10px;border:1px solid rgba(245,194,43,.45);background:rgba(245,194,43,.12);color:#f5c22b;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">
-        <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>
-      </button>
+    <div class="row" style="gap:8px;margin-top:4px">
+      <button type="button" id="chatPickImgBtn" title="Choose image" aria-label="Choose image" style="width:38px;height:38px;border-radius:10px;border:1px solid rgba(245,194,43,.45);background:rgba(245,194,43,.12);color:#f5c22b;font-size:20px;font-weight:700;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0">+</button>
       <input id="msgInp" placeholder="Write a message..." maxlength="1000" autocomplete="off" style="flex:1;min-width:0;color:#ffffff">
-      <button class="btn" id="msgSend" style="background:linear-gradient(135deg,#fff3b0 0%,#f5c22b 52%,#b88200 100%);color:#0d0d0d;flex-shrink:0">${ic2("send", 18)}</button>
+      <button type="button" id="chatActionBtn" title="Voice message" aria-label="Voice message" style="width:42px;height:38px;border-radius:10px;border:1px solid rgba(245,194,43,.55);background:linear-gradient(135deg,#fff3b0 0%,#f5c22b 52%,#b88200 100%);color:#0d0d0d;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;box-shadow:0 2px 8px rgba(245,194,43,.22)"></button>
     </div>
   </div>`;
 
-  const stopRecordingIfAny = ()=>{
-    if(mediaRecorder && isRecording){
-      try{ mediaRecorder.stop(); }catch{}
+  const micIconHtml = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2z"/></svg>`;
+  const stopIconHtml = `<span style="width:12px;height:12px;border-radius:3px;background:#0d0d0d;display:inline-block"></span>`;
+  const sendIconHtml = (typeof ic2 === "function")
+    ? ic2("send", 18)
+    : `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M2 21l21-9L2 3v7l15 2-15 2v7z"/></svg>`;
+
+  const syncActionButton = ()=>{
+    const btn = $("chatActionBtn");
+    const inp = $("msgInp");
+    if(!btn) return;
+    const hasText = !!(inp && inp.value.trim());
+    const hasImg = !!selectedImageFile;
+
+    if(isRecording){
+      btn.title = "Stop and send voice";
+      btn.setAttribute("aria-label", "Stop and send voice");
+      btn.style.background = "#ffffff";
+      btn.style.color = "#0d0d0d";
+      btn.innerHTML = stopIconHtml;
+    }else if(hasText || hasImg){
+      btn.title = "Send";
+      btn.setAttribute("aria-label", "Send");
+      btn.style.background = "linear-gradient(135deg,#fff3b0 0%,#f5c22b 52%,#b88200 100%)";
+      btn.style.color = "#0d0d0d";
+      btn.innerHTML = sendIconHtml;
+    }else{
+      btn.title = "Voice message";
+      btn.setAttribute("aria-label", "Voice message");
+      btn.style.background = "linear-gradient(135deg,#fff3b0 0%,#f5c22b 52%,#b88200 100%)";
+      btn.style.color = "#0d0d0d";
+      btn.innerHTML = micIconHtml;
     }
+  };
+
+  syncActionButton();
+
+  const stopRecordingDiscard = ()=>{
+    if(mediaRecorder && isRecording){
+      mediaRecorder.onstop = null;
+      try{ mediaRecorder.stop(); }catch{}
+      if(mediaRecorder.stream) mediaRecorder.stream.getTracks().forEach(t=>t.stop());
+    }
+    mediaRecorder = null;
+    audioChunks = [];
     isRecording = false;
+    syncActionButton();
   };
 
   $("backChats").onclick = ()=>{
-    stopRecordingIfAny();
-    clearInterval(chatT);
+    stopRecordingDiscard();
+    if(typeof chatT !== "undefined") clearInterval(chatT);
     chats(null);
   };
   $("chatAudioCallBtn").onclick = ()=>triggerChatCall(peerId, peerName, "audio");
   $("chatVideoCallBtn").onclick = ()=>triggerChatCall(peerId, peerName, "video");
 
-  const syncAttachBar = ()=>{
-    const bar = $("attachBar");
-    const thumb = $("imgPreviewThumb");
-    const lbl = $("attachLabel");
-    if(!bar || !thumb || !lbl) return;
-    if(selectedImageFile){
-      thumb.src = selectedImagePreview;
-      thumb.style.display = "block";
-      lbl.textContent = "Image ready";
-      bar.style.display = "flex";
-    }else if(recordedAudioFile){
-      thumb.style.display = "none";
-      lbl.textContent = "Voice message ready";
-      bar.style.display = "flex";
-    }else{
-      thumb.style.display = "none";
-      bar.style.display = "none";
-    }
-  };
-
-  const clearAttachments = ()=>{
+  const clearSelectedImage = ()=>{
     selectedImageFile = null;
-    recordedAudioFile = null;
     if(selectedImagePreview){
       URL.revokeObjectURL(selectedImagePreview);
       selectedImagePreview = "";
     }
     const inpFile = $("chatImgInput");
     if(inpFile) inpFile.value = "";
-    syncAttachBar();
+    const bar = $("imgPreviewBar");
+    if(bar) bar.style.display = "none";
+    syncActionButton();
   };
 
   $("chatPickImgBtn").onclick = ()=>$("chatImgInput").click();
-  $("clearAttachBtn").onclick = clearAttachments;
-
+  $("clearImgBtn").onclick = clearSelectedImage;
   $("chatImgInput").onchange = e=>{
     const file = e.target.files && e.target.files[0];
     if(!file) return;
-    recordedAudioFile = null;
     if(selectedImagePreview) URL.revokeObjectURL(selectedImagePreview);
     selectedImageFile = file;
     selectedImagePreview = URL.createObjectURL(file);
-    syncAttachBar();
+    $("imgPreviewThumb").src = selectedImagePreview;
+    $("imgPreviewBar").style.display = "flex";
+    syncActionButton();
   };
 
-  $("chatVoiceBtn").onclick = async()=>{
-    const vBtn = $("chatVoiceBtn");
-    if(isRecording && mediaRecorder){
-      mediaRecorder.stop();
-      return;
-    }
-    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
-      toast("Microphone not supported");
-      return;
-    }
-    try{
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
-      mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-      audioChunks = [];
-      isRecording = true;
-      if(vBtn) vBtn.style.background = "rgba(245,194,43,0.35)";
-      toast("Recording voice...");
-
-      mediaRecorder.ondataavailable = ev=>{
-        if(ev.data && ev.data.size > 0) audioChunks.push(ev.data);
-      };
-      mediaRecorder.onstop = ()=>{
-        stream.getTracks().forEach(t=>t.stop());
-        isRecording = false;
-        if(vBtn) vBtn.style.background = "rgba(245,194,43,.12)";
-        const type = mediaRecorder.mimeType || "audio/webm";
-        const blob = new Blob(audioChunks, { type });
-        if(blob.size > 0){
-          selectedImageFile = null;
-          if(selectedImagePreview){
-            URL.revokeObjectURL(selectedImagePreview);
-            selectedImagePreview = "";
-          }
-          recordedAudioFile = new File([blob], type.includes("mp4") ? "voice.m4a" : "voice.webm", { type });
-          syncAttachBar();
-        }
-      };
-      mediaRecorder.start();
-    }catch{
-      isRecording = false;
-      if(vBtn) vBtn.style.background = "rgba(245,194,43,.12)";
-      toast("Microphone permission denied");
-    }
-  };
+  $("msgInp").oninput = syncActionButton;
 
   const loadMsgs = async()=>{
     const box = $("msgBox");
     if(!box) return;
     try{
-      const d = await api("/api/messages/" + encodeURIComponent(peerId));
+      const d = await chatRequest("/api/messages/" + encodeURIComponent(peerId));
       const list = Array.isArray(d.messages) ? d.messages : (Array.isArray(d.items) ? d.items : []);
 
       if(!list.length){
@@ -252,14 +270,14 @@ async function chats(peerId=null, peerName=""){
         return;
       }
 
-      const myId = String((me && me.id) || "");
+      const myId = String((typeof me !== "undefined" && me && me.id) || "");
 
       box.innerHTML = list.map((m, idx)=>{
         const mid = String(m.id || "");
         const rowId = mid || ("tmp_" + idx);
         const mine = myId && String(m.sender_id || m.from_id || m.uid || "") === myId;
-        const imgUrl = m.image_key ? chatMediaUrl(m.image_key, "image") : (m.image_url || m.image || "");
-        const audUrl = m.audio_key ? chatMediaUrl(m.audio_key, "audio") : (m.audio_url || m.audio || "");
+        const imgUrl = m.image_key ? chatMediaUrl(m.image_key) : (m.image_url || m.image || "");
+        const audUrl = m.audio_key ? chatMediaUrl(m.audio_key) : (m.audio_url || m.audio || "");
         const bodyText = m.text || m.body || "";
 
         return `<div data-msgid="${esc(rowId)}" style="display:flex;align-items:center;justify-content:${mine ? "flex-end" : "flex-start"};gap:6px">
@@ -284,13 +302,14 @@ async function chats(peerId=null, peerName=""){
     }
   };
 
-  const sendMsg = async()=>{
-    stopRecordingIfAny();
+  const sendTextOrImage = async()=>{
+    if(sendingNow) return;
     const inp = $("msgInp");
     if(!inp) return;
     const text = inp.value.trim();
-    if(!text && !selectedImageFile && !recordedAudioFile) return;
+    if(!text && !selectedImageFile) return;
 
+    sendingNow = true;
     const payload = {};
     if(text) payload.text = text;
 
@@ -298,35 +317,101 @@ async function chats(peerId=null, peerName=""){
       if(selectedImageFile){
         payload.image = await uploadWorkerMedia(selectedImageFile);
       }
-      if(recordedAudioFile){
-        payload.audio = await uploadWorkerMedia(recordedAudioFile);
-      }
-    }catch(e){
-      toast(e.message || "Upload failed");
-      return;
-    }
-
-    inp.value = "";
-    clearAttachments();
-
-    try{
-      await post("/api/message/" + encodeURIComponent(peerId), payload);
+      await chatSendPost("/api/message/" + encodeURIComponent(peerId), payload);
+      inp.value = "";
+      clearSelectedImage();
       await loadMsgs();
     }catch(e){
-      alert(e.message);
+      if(typeof toast === "function") toast(e.message || "Send failed");
+      else alert(e.message || "Send failed");
+    }finally{
+      sendingNow = false;
+      syncActionButton();
     }
   };
 
-  $("msgSend").onclick = sendMsg;
-  $("msgInp").onkeydown = e=>{ if(e.key === "Enter") sendMsg(); };
+  const sendVoiceBlob = async(blob, mimeType)=>{
+    if(!blob || blob.size === 0 || sendingNow) return;
+    sendingNow = true;
+    try{
+      const ext = mimeType.includes("mp4") ? "voice.m4a" : "voice.webm";
+      const file = new File([blob], ext, { type: mimeType });
+      const audioKey = await uploadWorkerMedia(file);
+      await chatSendPost("/api/message/" + encodeURIComponent(peerId), { audio: audioKey });
+      await loadMsgs();
+    }catch(e){
+      if(typeof toast === "function") toast(e.message || "Voice send failed");
+      else alert(e.message || "Voice send failed");
+    }finally{
+      sendingNow = false;
+      syncActionButton();
+    }
+  };
+
+  $("chatActionBtn").onclick = async()=>{
+    const inp = $("msgInp");
+    const hasText = !!(inp && inp.value.trim());
+    const hasImg = !!selectedImageFile;
+
+    if(isRecording && mediaRecorder){
+      try{ mediaRecorder.stop(); }catch{}
+      return;
+    }
+
+    if(hasText || hasImg){
+      await sendTextOrImage();
+      return;
+    }
+
+    if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+      if(typeof toast === "function") toast("Microphone not supported");
+      return;
+    }
+
+    try{
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : (MediaRecorder.isTypeSupported("audio/mp4") ? "audio/mp4" : "");
+      mediaRecorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      audioChunks = [];
+      isRecording = true;
+      syncActionButton();
+      if(typeof toast === "function") toast("Recording voice... tap again to send");
+
+      mediaRecorder.ondataavailable = ev=>{
+        if(ev.data && ev.data.size > 0) audioChunks.push(ev.data);
+      };
+      mediaRecorder.onstop = async()=>{
+        stream.getTracks().forEach(t=>t.stop());
+        const type = (mediaRecorder && mediaRecorder.mimeType) || mime || "audio/webm";
+        const blob = new Blob(audioChunks, { type });
+        mediaRecorder = null;
+        audioChunks = [];
+        isRecording = false;
+        syncActionButton();
+        await sendVoiceBlob(blob, type);
+      };
+      mediaRecorder.start();
+    }catch{
+      isRecording = false;
+      syncActionButton();
+      if(typeof toast === "function") toast("Microphone permission denied");
+    }
+  };
+
+  $("msgInp").onkeydown = e=>{
+    if(e.key === "Enter"){
+      e.preventDefault();
+      sendTextOrImage();
+    }
+  };
 
   await loadMsgs();
-  chatT = setInterval(loadMsgs, 4000);
+  if(typeof chatT !== "undefined") chatT = setInterval(loadMsgs, 4000);
 }
 
 async function pollUnread(){
   try{
-    const d = await api("/api/unread");
+    const d = await chatRequest("/api/unread");
     const b = $("cb");
     if(!b) return;
     const n = Number(d.n ?? d.count ?? d.unread ?? 0);
