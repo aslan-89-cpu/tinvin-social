@@ -368,26 +368,8 @@ function create(){
 function openMainMenu(){
   const old=document.getElementById("mainMenuPop");
   if(old)old.remove();
-  const pop=document.createElement("div");
-  pop.id="mainMenuPop";
-  pop.style.cssText="position:fixed;inset:0;z-index:999;background:rgba(0,0,0,.55);display:flex;align-items:flex-start;justify-content:flex-end;padding:58px 12px 12px";
-  pop.innerHTML=`<div style="width:230px;max-width:85vw;background:#16161a;border:1px solid rgba(255,255,255,.14);border-radius:16px;padding:6px;box-shadow:0 14px 34px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:2px">
-    <button type="button" data-act="settings" style="display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#fff;padding:12px 14px;border-radius:11px;text-align:start;font-size:14px;font-weight:600"><span>&#9881;</span><span>${T("Settings")}</span></button>
-    <button type="button" data-act="search" style="display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#fff;padding:12px 14px;border-radius:11px;text-align:start;font-size:14px;font-weight:600"><span>&#128269;</span><span>${T("Search")}</span></button>
-    <button type="button" data-act="create" style="display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#fff;padding:12px 14px;border-radius:11px;text-align:start;font-size:14px;font-weight:600"><span>&#43;</span><span>New</span></button>
-    <div style="height:1px;background:rgba(255,255,255,.1);margin:4px 8px"></div>
-    <button type="button" data-act="logout" style="display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#f87171;padding:12px 14px;border-radius:11px;text-align:start;font-size:14px;font-weight:600"><span>&#8594;</span><span>${T("Logout")}</span></button>
-  </div>`;
-  pop.onclick=e=>{if(e.target===pop)pop.remove()};
-  pop.querySelectorAll("[data-act]").forEach(btn=>{
-    btn.onclick=()=>{
-      const act=btn.dataset.act;
-      pop.remove();
-      if(act==="settings")go("settings");
-      else if(act==="search")go("search");
-      else if(act==="create")create();
-      else if(act==="logout")logout();
-    };
+  go("settings");
+}
   });
   document.body.appendChild(pop);
 }
