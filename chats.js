@@ -46,8 +46,11 @@ async function chat(id,name,avk){
         prev=x.created_at;
         const mine=x.from_id===me.id,w=document.createElement("div");w.className="mrow "+(mine?"me":"th");
         const d=document.createElement("div");d.className="bub "+(mine?"me":"th");
-        if(x.audio_key)d.appendChild(voiceEl(x.audio_key));
-        else if(x.image_key){const im=document.createElement("img");im.src=API+"/img/"+x.image_key;im.className="mimg";im.onclick=e=>{e.stopPropagation();viewImage(im.src)};d.classList.add("pic");d.appendChild(im)}
+        if(x.audio_key){
+          if(typeof window.voiceEl==="function")d.appendChild(window.voiceEl(x.audio_key));
+          else{const a=document.createElement("audio");a.controls=true;a.src=API+"/img/"+x.audio_key;d.appendChild(a)}
+        }
+        else if(x.image_key){const im=document.createElement("img");im.src=API+"/img/"+x.image_key;im.className="mimg";im.onclick=e=>{e.stopPropagation();if(typeof window.viewImage==="function")window.viewImage(im.src)};d.classList.add("pic");d.appendChild(im)}
         else d.textContent=x.text;
         d.onclick=e=>{if(!["AUDIO","IMG"].includes(e.target.tagName))del(x)};
         if(!mine)w.innerHTML=av(name,avk,26);
@@ -62,20 +65,29 @@ async function chat(id,name,avk){
   $("cBk").onclick=()=>go("chats");
   $("cWho").onclick=()=>go("user",name);
   $("mS").onclick=send;$("mI").onkeydown=e=>{if(e.key==="Enter")send()};
-  $("mR").onclick=()=>toggleRec(id,()=>{sig="";draw()});
+  $("mR").onclick=()=>{
+    if(typeof window.toggleRec==="function")window.toggleRec(id,()=>{sig="";draw()});
+    else alert("Voice recorder is not loaded.");
+  };
   $("mP").onclick=()=>$("mF").click();
   $("mF").onchange=async()=>{
     const f=$("mF").files[0];if(!f)return;
     try{
       alert("Sending photo...");
-      const b=f.type==="image/gif"?f:await shrink(f,1280);
+      const b=(f.type!=="image/gif"&&typeof window.shrink==="function")?await window.shrink(f,1280):f;
       const key=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type||"image/jpeg"},body:b})).key;
       await post("/api/message/"+id,{image:key});sig="";draw();
     }catch(e){alert(e.message)}
     $("mF").value="";
   };
-  $("cCall").onclick=()=>startCall(id,name,avk,false);
-  $("cVid").onclick=()=>startCall(id,name,avk,true);
+  $("cCall").onclick=()=>{
+    if(typeof window.startCall==="function")window.startCall(id,name,avk,false);
+    else alert("Call feature is not loaded.");
+  };
+  $("cVid").onclick=()=>{
+    if(typeof window.startCall==="function")window.startCall(id,name,avk,true);
+    else alert("Video call feature is not loaded.");
+  };
   await draw();chatT=setInterval(draw,3500);
   if(typeof window.pollUnread==="function")window.pollUnread();
 }
