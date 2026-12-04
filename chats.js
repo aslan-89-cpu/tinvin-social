@@ -242,3 +242,85 @@ async function pollSignals(){
   pollSignals.busy=false;
 }
 if(!sigT)sigT=setInterval(pollSignals,2000);
+
+/* VOICE MESSAGES (RECORD & PLAY) */
+let voiceRec=null,voiceChunks=[];
+
+function voiceEl(key){
+  const wrap=document.createElement("div");
+  wrap.className="row";
+  wrap.style.gap="8px";
+  const aud=document.createElement("audio");
+  aud.controls=true;
+  aud.preload="metadata";
+  aud.src=API+"/img/"+encodeURIComponent(key);
+  aud.style.maxWidth="220px";
+  wrap.appendChild(aud);
+  return wrap;
+}
+window.voiceEl=voiceEl;
+
+async function toggleRec(peerId,onSent){
+  if(voiceRec&&voiceRec.state==="recording"){
+    voiceRec.onSendDone=onSent;
+    try{voiceRec.stop()}catch{}
+    return;
+  }
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==="undefined"){
+    alert("Voice recording is not supported on this device/browser.");
+    return;
+  }
+  let stream;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:true});
+  }catch(e){
+    alert((e&&e.message)||"Microphone permission denied.");
+    return;
+  }
+  voiceChunks=[];
+  let mr;
+  try{
+    mr=new MediaRecorder(stream);
+  }catch{
+    try{mr=new MediaRecorder(stream,{mimeType:"audio/webm"})}
+    catch(e){
+      stream.getTracks().forEach(t=>t.stop());
+      alert((e&&e.message)||"Could not start recorder.");
+      return;
+    }
+  }
+  voiceRec=mr;
+  const micBtn=$("mR");
+  if(micBtn)micBtn.style.color="#eeb003";
+  toast("Recording voice... tap mic again to send");
+
+  mr.ondataavailable=e=>{
+    if(e.data&&e.data.size>0)voiceChunks.push(e.data);
+  };
+  mr.onstop=async()=>{
+    if(micBtn)micBtn.style.color="";
+    stream.getTracks().forEach(t=>t.stop());
+    const shouldSend=mr.onSendDone!==false;
+    const doneCb=typeof mr.onSendDone==="function"?mr.onSendDone:null;
+    voiceRec=null;
+    const blob=new Blob(voiceChunks,{type:mr.mimeType||"audio/webm"});
+    voiceChunks=[];
+    if(!shouldSend||!blob.size)return;
+    try{
+      toast("Sending voice message...");
+      const up=await api("/api/upload",{
+        method:"POST",
+        raw:true,
+        headers:{"Content-Type":blob.type||"audio/webm"},
+        body:blob
+      });
+      await post("/api/message/"+encodeURIComponent(peerId),{audio:up.key});
+      toast("Voice sent");
+      if(doneCb)doneCb();
+    }catch(e){
+      alert(e.message||"Failed to send voice message.");
+    }
+  };
+  mr.start();
+}
+window.toggleRec=toggleRec;
