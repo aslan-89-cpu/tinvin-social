@@ -1,55 +1,94 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0d">
-<title>TinVin Social</title>
-<link rel="stylesheet" href="style.css">
-</head>
-<body>
-<div class="hdr">
-  <button class="ic hidden" id="srch" aria-label="Search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
-  <div class="logo">TinVin Social</div>
-  <button class="ic hidden" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.82-.33 1.7 1.7 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .33-1.82 1.7 1.7 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.82.33H9a1.7 1.7 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.33 1.82V9a1.7 1.7 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button>
-</div>
-<div class="wrap">
-  <div id="auth" class="card hidden">
-    <h2 id="aT">Welcome back</h2>
-    <input id="aE" type="email" placeholder="Email" autocomplete="email">
-    <input id="aU" class="hidden" placeholder="Username (3-20 letters, numbers, _)" maxlength="20" autocomplete="username">
-    <div style="position:relative;display:flex;align-items:center">
-      <input id="aP" type="password" placeholder="Password" autocomplete="current-password" style="padding-right:44px">
-      <button type="button" id="aEye" aria-label="Show password" style="position:absolute;right:6px;background:none;border:0;color:var(--mut);padding:6px;display:flex"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg></button>
-    </div>
-    <button class="btn" id="aB" style="width:100%;margin-top:6px">Login</button>
-    <div class="err" id="aM"></div>
-    <div class="row" style="margin-top:6px">
-      <button class="ic" id="aF" style="padding-left:0;color:var(--mut)">Forgot password?</button>
-      <span class="sp"></span>
-      <button class="ic" id="aS" style="padding-right:0;color:var(--ac)">Create account</button>
-    </div>
-  </div>
-  <div id="app" class="hidden"><div id="view"></div></div>
-</div>
-<div id="sheet" class="sheet hidden"></div>
-<nav id="nav" class="hidden">
-  <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
-  <button data-v="rooms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>World</span></button>
-  <button data-v="create" class="orb" aria-label="Create">+</button>
-  <button data-v="chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Messages</span><i class="bd hidden" id="cb">0</i></button>
-  <button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg><span>Profile</span></button>
-</nav>
+async function chat(id,name,avk){
+  clearInterval(chatT);$("nav").classList.add("hidden");
+  $("view").innerHTML=`<div class="chh"><button class="ic" id="cBk" aria-label="Back">${ic2("back",26)}</button>
+    <div class="row u" id="cWho" style="gap:10px;flex:1;min-width:0">${av(name,avk,40)}<b>${esc(name)}</b></div>
+    <button class="ic" id="cCall" aria-label="Voice call">${ic2("phone")}</button>
+    <button class="ic" id="cVid" aria-label="Video call">${ic2("video")}</button></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="cbar"><div class="cpill"><input id="mI" maxlength="1000" placeholder="Message..." autocomplete="off"><button class="ic" id="mR" aria-label="Voice message">${ic2("mic")}</button><button class="ic" id="mP" aria-label="Photo">${ic2("img")}</button><button class="ic cs hidden" id="mS" aria-label="Send">${ic2("send")}</button></div></div>
+    <input type="file" id="mF" accept="image/*" hidden>`;
+  let sig="";
+  let currentMsgs=[];
 
-<script src="core.js"></script>
-<script src="home.js"></script>
-<script src="world.js"></script>
-<script src="chats.js"></script>
-<script src="profile.js"></script>
-<script src="settings.js"></script>
-<script>
-"use strict";
-initAuth();
-</script>
-</body>
-</html>
+  const renderView=(list,force=false)=>{
+    const box=$("msgs");if(!box)return;
+    const g=list.map(x=>x.id+(x.seen?"s":"")+(x.text||"")+(x.deleted?"d":"")).join("|");
+    if(!force&&g===sig)return;
+    sig=g;box.innerHTML="";
+    let prev=0,lastMine=-1;list.forEach((x,i)=>{if(x.from_id===me.id)lastMine=i});
+    list.forEach((x,i)=>{
+      if(x.created_at-prev>3600){const t=document.createElement("div");t.className="tsep";t.textContent=new Date(x.created_at*1000).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});box.appendChild(t)}
+      prev=x.created_at;
+      const mine=x.from_id===me.id,w=document.createElement("div");w.className="mrow "+(mine?"me":"th");
+      const d=document.createElement("div");d.className="bub "+(mine?"me":"th");
+      if(x.audio_key)d.appendChild(voiceEl(x.audio_key));
+      else if(x.image_key){const im=document.createElement("img");im.src=API+"/img/"+x.image_key;im.className="mimg";im.onclick=e=>{e.stopPropagation();viewImage(im.src)};d.classList.add("pic");d.appendChild(im)}
+      else d.textContent=x.text;
+      d.oncontextmenu=e=>{e.preventDefault();del(x)};
+      d.onclick=e=>{if(!["AUDIO","IMG"].includes(e.target.tagName))del(x)};
+      if(!mine)w.innerHTML=av(name,avk,26);
+      w.appendChild(d);box.appendChild(w);
+      if(i===lastMine&&x.seen){const sn=document.createElement("div");sn.className="seen";sn.textContent="Seen";box.appendChild(sn)}
+    });
+    window.scrollTo(0,document.body.scrollHeight);
+  };
+
+  const deleteMsgApi=async(msgId,mode)=>{
+    try{
+      return await api("/api/message/"+encodeURIComponent(msgId)+"?mode="+encodeURIComponent(mode),{method:"DELETE"});
+    }catch(e1){
+      try{
+        return await post("/api/message/"+encodeURIComponent(msgId)+"/delete",{mode});
+      }catch{
+        throw e1;
+      }
+    }
+  };
+
+  const del=x=>{
+    const s=$("sheet");s.classList.remove("hidden");
+    const mine=x.from_id===me.id;
+    s.innerHTML=`<div>${mine?`<button class="d" data-m="all">Delete for everyone</button>`:""}<button class="d" data-m="me">Delete for me</button><button class="d" data-m="x">Cancel</button></div>`;
+    s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
+    s.querySelectorAll("button").forEach(b=>b.onclick=async()=>{
+      s.classList.add("hidden");if(b.dataset.m==="x")return;
+      try{
+        await deleteMsgApi(x.id,b.dataset.m);
+        currentMsgs=currentMsgs.filter(m=>m.id!==x.id);
+        renderView(currentMsgs,true);
+        await draw(true);
+      }catch(e){alert(e.message)}
+    });
+  };
+
+  const draw=async(force=false)=>{
+    const box=$("msgs");if(!box)return clearInterval(chatT);
+    try{
+      const res=await api("/api/messages/"+encodeURIComponent(id)+"?after=0");
+      const list=Array.isArray(res.messages)?res.messages:[];
+      currentMsgs=list;
+      renderView(currentMsgs,force);
+    }catch{}
+  };
+
+  const send=async()=>{const i=$("mI"),t=i.value.trim();if(!t)return;i.value="";i.oninput();try{await post("/api/message/"+id,{text:t});await draw(true)}catch(e){alert(e.message);i.value=t;i.oninput()}};
+  $("mI").oninput=()=>{const has=!!$("mI").value.trim();$("mS").classList.toggle("hidden",!has);$("mR").classList.toggle("hidden",has);$("mP").classList.toggle("hidden",has)};
+  $("cBk").onclick=()=>go("chats");
+  $("cWho").onclick=()=>go("user",name);
+  $("mS").onclick=send;$("mI").onkeydown=e=>{if(e.key==="Enter")send()};
+  $("mR").onclick=()=>toggleRec(id,async()=>{await draw(true)});
+  $("mP").onclick=()=>$("mF").click();
+  $("mF").onchange=async()=>{
+    const f=$("mF").files[0];if(!f)return;
+    try{
+      alert("Sending photo...");
+      const b=f.type==="image/gif"?f:await shrink(f,1280);
+      const key=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type},body:b})).key;
+      await post("/api/message/"+id,{image:key});await draw(true);
+    }catch(e){alert(e.message)}
+    $("mF").value="";
+  };
+  $("cCall").onclick=()=>startCall(id,name,avk,false);
+  $("cVid").onclick=()=>startCall(id,name,avk,true);
+  await draw(true);chatT=setInterval(()=>draw(false),3500);pollUnread();
+}
