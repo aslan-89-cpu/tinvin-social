@@ -13,13 +13,16 @@ async function pollUnread(){
     const n=(await api("/api/unread")).n,b=$("cb");
     const show=np.message&&n>0;
     b.textContent=n>9?"9+":n;b.classList.toggle("hidden",!show);
-  }catch{}
+  }catch(e){console.warn("pollUnread:",e)}
 }
 
 async function chats(){
   $("view").innerHTML=`<div class="glass"><h4>Chats</h4><div id="cl" class="mut">Loading...</div></div>`;
   try{
-    const l=(await api("/api/chats")).chats,box=$("cl");
+    const res=await api("/api/chats");
+    console.log("GET /api/chats:",res);
+    const l=Array.isArray(res.chats)?res.chats:[];
+    const box=$("cl");
     if(!l.length){box.textContent="No chats yet. Open someone's profile and tap Message.";return}
     box.innerHTML="";
     l.forEach(c=>{
@@ -28,7 +31,7 @@ async function chats(){
       r.innerHTML=`${av(c.username,c.avatar_key,46)}<span class="sl"><b style="color:var(--fg)">${nm(c.username,c.verified)}</b><br><span class="mut">${c.from_id===me.id?"You: ":""}${pv}</span></span><span class="mut">${ago(c.created_at)}</span>${c.unread?`<span class="pill">${c.unread}</span>`:""}`;
       r.onclick=()=>chat(c.id,c.username,c.avatar_key);box.appendChild(r);
     });
-  }catch(e){$("cl").textContent=e.message}
+  }catch(e){console.error("chats:",e);$("cl").textContent=e.message}
 }
 
 async function chat(id,name,avk){
@@ -40,74 +43,121 @@ async function chat(id,name,avk){
     <div class="msgs" id="msgs"></div>
     <div class="cbar"><div class="cpill"><input id="mI" maxlength="1000" placeholder="Message..." autocomplete="off"><button class="ic" id="mR" aria-label="Voice message">${ic2("mic")}</button><button class="ic" id="mP" aria-label="Photo">${ic2("img")}</button><button class="ic cs hidden" id="mS" aria-label="Send">${ic2("send")}</button></div></div>
     <input type="file" id="mF" accept="image/*" hidden>`;
-  let sig="";
-  let afterCursor=0;
-  let allMsgs=[];
 
-  const renderMessages=()=>{
-    const box=$("msgs");if(!box)return;
-    const m=allMsgs;
-    const g=m.map(x=>x.id+(x.seen?"s":"")).join();
-    if(g===sig)return;
-    sig=g;box.innerHTML="";
-    let prev=0,lastMine=-1;m.forEach((x,i)=>{if(x.from_id===me.id)lastMine=i});
-    m.forEach((x,i)=>{
-      if(x.created_at-prev>3600){const t=document.createElement("div");t.className="tsep";t.textContent=new Date(x.created_at*1000).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});box.appendChild(t)}
-      prev=x.created_at;
-      const mine=x.from_id===me.id,w=document.createElement("div");w.className="mrow "+(mine?"me":"th");
-      const d=document.createElement("div");d.className="bub "+(mine?"me":"th");
-      if(x.audio_key)d.appendChild(voiceEl(x.audio_key));
-      else if(x.image_key){const im=document.createElement("img");im.src=API+"/img/"+x.image_key;im.className="mimg";im.onclick=e=>{e.stopPropagation();viewImage(im.src)};d.classList.add("pic");d.appendChild(im)}
-      else d.textContent=x.text;
-      d.onclick=e=>{if(!["AUDIO","IMG"].includes(e.target.tagName))del(x)};
-      if(!mine)w.innerHTML=av(name,avk,26);
-      w.appendChild(d);box.appendChild(w);
-      if(i===lastMine&&x.seen){const sn=document.createElement("div");sn.className="seen";sn.textContent="Seen";box.appendChild(sn)}
-    });
-    window.scrollTo(0,document.body.scrollHeight);
-  };
+  let lastSig="";
 
   const del=x=>{
     const s=$("sheet");s.classList.remove("hidden");
-    const mine=x.from_id===me.id;
-    s.innerHTML=`<div>${mine?`<button class="d" data-m="all">Delete for everyone</button>`:""}<button class="d" data-m="me">Delete for me</button><button class="d" data-m="x">Cancel</button></div>`;
+    const mine=Number(x.from_id)===Number(me.id);
+    s.innerHTML=`<div>
+      <div class="mut" style="padding:4px 4px 8px">Message #${esc(x.id)}</div>
+      ${mine?`<button class="d" data-m="all">Delete for everyone</button>`:""}
+      <button class="d" data-m="me">Delete for me</button>
+      <button data-m="x">Cancel</button>
+    </div>`;
     s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
     s.querySelectorAll("button").forEach(b=>b.onclick=async()=>{
-      s.classList.add("hidden");if(b.dataset.m==="x")return;
+      s.classList.add("hidden");
+      const mode=b.dataset.m;
+      if(!mode||mode==="x")return;
       try{
-        await api("/api/message/"+x.id+"?mode="+b.dataset.m,{method:"DELETE"});
-        allMsgs=allMsgs.filter(m=>m.id!==x.id);
-        sig="";
+        const delRes=await api("/api/message/"+encodeURIComponent(x.id)+"?mode="+encodeURIComponent(mode),{method:"DELETE"});
+        console.log("DELETE /api/message:",delRes);
+        toast(mode==="all"?"Deleted for everyone":"Deleted for you");
+        lastSig="";
         await draw(true);
-      }catch(e){alert(e.message)}
+      }catch(e){
+        console.error("delete error:",e);
+        alert("Delete failed: "+e.message);
+      }
     });
   };
 
-  const draw=async(fullSync=false)=>{
+  const draw=async(force=false)=>{
     const box=$("msgs");if(!box)return clearInterval(chatT);
     try{
-      if(fullSync){afterCursor=0}
-      const res=await api("/api/messages/"+id+"?after="+afterCursor);
-      const incoming=Array.isArray(res.messages)?res.messages:[];
-      if(fullSync){
-        allMsgs=incoming;
-      }else if(incoming.length){
-        const byId=new Map(allMsgs.map(m=>[String(m.id),m]));
-        incoming.forEach(m=>byId.set(String(m.id),m));
-        allMsgs=[...byId.values()].sort((a,b)=>(a.id||0)-(b.id||0));
+      const res=await api("/api/messages/"+encodeURIComponent(id)+"?after=0");
+      const m=Array.isArray(res.messages)?res.messages:[];
+      const sig=JSON.stringify(m.map(x=>[x.id,x.text,x.image_key,x.audio_key,x.seen,x.deleted_for_me,x.deleted_for_all]));
+      if(!force&&sig===lastSig)return;
+      lastSig=sig;
+      box.innerHTML="";
+      if(!m.length){
+        box.innerHTML=`<p class="mut" style="text-align:center;margin:24px 0">No messages yet.</p>`;
+        return;
       }
-      const nextAfter=typeof res.after==="number"?res.after:(allMsgs.length?Math.max(afterCursor,...allMsgs.map(m=>m.id||0)):afterCursor);
-      afterCursor=nextAfter;
-      renderMessages();
-    }catch{}
+      let prev=0,lastMine=-1;
+      m.forEach((x,i)=>{if(Number(x.from_id)===Number(me.id))lastMine=i});
+      m.forEach((x,i)=>{
+        if(x.created_at-prev>3600){
+          const t=document.createElement("div");t.className="tsep";
+          t.textContent=new Date(x.created_at*1000).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+          box.appendChild(t);
+        }
+        prev=x.created_at;
+        const mine=Number(x.from_id)===Number(me.id);
+        const w=document.createElement("div");
+        w.className="mrow "+(mine?"me":"th");
+
+        const d=document.createElement("div");
+        d.className="bub "+(mine?"me":"th");
+        if(x.audio_key)d.appendChild(voiceEl(x.audio_key));
+        else if(x.image_key){
+          const im=document.createElement("img");
+          im.src=API+"/img/"+x.image_key;
+          im.className="mimg";
+          im.onclick=e=>{e.stopPropagation();viewImage(im.src)};
+          d.classList.add("pic");
+          d.appendChild(im);
+        }else{
+          d.textContent=x.text||"";
+        }
+        d.onclick=e=>{if(!["AUDIO","IMG"].includes(e.target.tagName))del(x)};
+
+        const delBtn=document.createElement("button");
+        delBtn.type="button";
+        delBtn.className="ic";
+        delBtn.style.cssText="font-size:11px;color:#f87171;padding:4px 6px";
+        delBtn.textContent="Delete";
+        delBtn.onclick=e=>{e.stopPropagation();del(x)};
+
+        if(mine){
+          w.appendChild(delBtn);
+          w.appendChild(d);
+        }else{
+          if(!mine)w.innerHTML=av(name,avk,26);
+          w.appendChild(d);
+          w.appendChild(delBtn);
+        }
+        box.appendChild(w);
+        if(i===lastMine&&x.seen){
+          const sn=document.createElement("div");sn.className="seen";sn.textContent="Seen";
+          box.appendChild(sn);
+        }
+      });
+      window.scrollTo(0,document.body.scrollHeight);
+    }catch(e){
+      console.error("draw messages error:",e);
+    }
   };
 
-  const send=async()=>{const i=$("mI"),t=i.value.trim();if(!t)return;i.value="";i.oninput();try{await post("/api/message/"+id,{text:t});await draw()}catch(e){alert(e.message);i.value=t;i.oninput()}};
+  const send=async()=>{
+    const i=$("mI"),t=i.value.trim();if(!t)return;
+    i.value="";i.oninput();
+    try{
+      await post("/api/message/"+id,{text:t});
+      lastSig="";
+      await draw(true);
+    }catch(e){
+      alert(e.message);i.value=t;i.oninput();
+    }
+  };
+
   $("mI").oninput=()=>{const has=!!$("mI").value.trim();$("mS").classList.toggle("hidden",!has);$("mR").classList.toggle("hidden",has);$("mP").classList.toggle("hidden",has)};
   $("cBk").onclick=()=>go("chats");
   $("cWho").onclick=()=>go("user",name);
   $("mS").onclick=send;$("mI").onkeydown=e=>{if(e.key==="Enter")send()};
-  $("mR").onclick=()=>toggleRec(id,async()=>{await draw()});
+  $("mR").onclick=()=>toggleRec(id,async()=>{lastSig="";await draw(true)});
   $("mP").onclick=()=>$("mF").click();
   $("mF").onchange=async()=>{
     const f=$("mF").files[0];if(!f)return;
@@ -115,13 +165,15 @@ async function chat(id,name,avk){
       alert("Sending photo...");
       const b=f.type==="image/gif"?f:await shrink(f,1280);
       const key=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type},body:b})).key;
-      await post("/api/message/"+id,{image:key});await draw();
+      await post("/api/message/"+id,{image:key});lastSig="";await draw(true);
     }catch(e){alert(e.message)}
     $("mF").value="";
   };
   $("cCall").onclick=()=>startCall(id,name,avk,false);
   $("cVid").onclick=()=>startCall(id,name,avk,true);
-  await draw(true);chatT=setInterval(()=>draw(false),3500);pollUnread();
+  await draw(true);
+  chatT=setInterval(()=>draw(false),3500);
+  pollUnread();
 }
 
 function voiceEl(key){
