@@ -453,29 +453,36 @@ function ensureTopBarActions(){
   bar.style.justifyContent="space-between";
   bar.style.gap="8px";
 
-  let leftBox=$("topLeftActions");
-  if(!leftBox){
-    leftBox=document.createElement("div");
-    leftBox.id="topLeftActions";
-    leftBox.style.cssText="display:flex;align-items:center;gap:8px;min-width:0;flex:1";
-    bar.insertBefore(leftBox,mb);
-    leftBox.appendChild(mb);
+  mb.style.order="-1";
+  mb.style.width="36px";
+  mb.style.height="36px";
+  mb.style.flexShrink="0";
+  mb.style.marginLeft="0";
+  mb.style.marginRight="0";
 
-    const titleEl=bar.querySelector("h1,h2,b,a,span");
-    if(titleEl){
-      titleEl.style.whiteSpace="nowrap";
-      titleEl.style.fontSize="clamp(15px,4.5vw,21px)";
-      titleEl.style.overflow="hidden";
-      titleEl.style.textOverflow="ellipsis";
-      leftBox.appendChild(titleEl);
-    }
+  const titleEl=bar.querySelector("h1,h2,b,a,span");
+  if(titleEl){
+    titleEl.textContent="TinVin";
+    titleEl.style.order="0";
+    titleEl.style.margin="0 auto";
+    titleEl.style.whiteSpace="nowrap";
+    titleEl.style.fontStyle="italic";
+    titleEl.style.fontWeight="800";
+    titleEl.style.fontSize="22px";
+    titleEl.style.letterSpacing="0.8px";
+    titleEl.style.background="linear-gradient(135deg,#fff3b0 0%,#f5c22b 48%,#b88200 100%)";
+    titleEl.style.webkitBackgroundClip="text";
+    titleEl.style.backgroundClip="text";
+    titleEl.style.color="transparent";
+    titleEl.style.filter="drop-shadow(0 1px 6px rgba(245,194,43,0.28))";
+    titleEl.style.flexShrink="0";
   }
 
   let rightBox=$("topRightActions");
   if(!rightBox){
     rightBox=document.createElement("div");
     rightBox.id="topRightActions";
-    rightBox.style.cssText="display:flex;align-items:center;gap:6px;flex-shrink:0";
+    rightBox.style.cssText="display:flex;align-items:center;gap:6px;flex-shrink:0;order:1";
     bar.appendChild(rightBox);
   }
 
@@ -504,6 +511,7 @@ function ensureTopBarActions(){
     ab.onclick=openActivitySheet;
     rightBox.appendChild(ab);
   }
+}
 
   mb.style.width="36px";
   mb.style.height="36px";
