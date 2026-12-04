@@ -343,6 +343,27 @@ function openRoomTarget(r){
   const kind=typeof r==="string"?"room":(r.kind||"room");
   location.href=(kind==="live"?"live.html":"room.html")+"?id="+encodeURIComponent(id);
 }
+async function newRoom(kind="room"){
+  const isLive=kind==="live";
+  if(!isLive&&typeof window.openCreateRoomSheet==="function"){
+    return window.openCreateRoomSheet();
+  }
+  if(isLive&&typeof window.openCreateLiveSheet==="function"){
+    return window.openCreateLiveSheet("Live stream");
+  }
+  try{
+    const title=isLive?"Live stream":"Voice Room";
+    const r=await post("/api/room",{kind:isLive?"live":"room",title});
+    const id=r&&(r.id||r.roomId||(r.room&&r.room.id));
+    if(id){
+      location.href=(isLive?"live.html":"room.html")+"?id="+encodeURIComponent(id);
+    }else{
+      location.href=isLive?"live.html":"room.html";
+    }
+  }catch(e){
+    toast(e&&e.message?e.message:"Could not open room/live.");
+  }
+}
 function go(v,arg){
   clearInterval(chatT);
   if(rec&&rec.mr&&typeof rec.mr.stop==="function"){rec.send=false;try{rec.mr.stop()}catch{}}
@@ -475,7 +496,7 @@ function ensureTopBarActions(){
   mb.style.marginLeft="0";
   mb.style.marginRight="0";
 
-    const titleEl=bar.querySelector("h1,h2,b,a,span");
+  const titleEl=bar.querySelector("h1,h2,b,a,span");
   if(titleEl){
     titleEl.textContent="TinVin";
     titleEl.style.position="absolute";
