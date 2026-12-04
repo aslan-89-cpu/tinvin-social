@@ -110,7 +110,7 @@ nav .orb{border:2px solid rgba(195,215,255,.55);background:radial-gradient(circl
 .mimg{display:block;max-width:230px;max-height:300px;border-radius:14px}
 .bub.pic{padding:3px;background:transparent!important}
 .bub.me{background:linear-gradient(135deg,#8b5cf6,#4f8cff);color:#fff}
-.cpill{display:flex;align-items:center;gap:4px;flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(140,180,255,.28);border-radius:99px;padding:3px 8px 3px 16px}
+.cpill{display:flex;align-items:center;gap:4px;flex:1;background:rgba(255,255,255,.08);border:1px solid rgba(140,170,255,.28);border-radius:99px;padding:3px 8px 3px 16px}
 .cpill input{background:transparent!important;border:0!important;box-shadow:none!important;margin:0;padding:10px 4px}
 .cpill .ic{color:var(--fg);display:flex;padding:6px}
 .cs{color:#7aa7ff!important}
@@ -211,8 +211,9 @@ nav .orb{flex:0 0 60px;height:60px;margin-top:-26px;border-radius:50%;background
 .pbadge{position:absolute;left:5px;bottom:5px;right:5px;display:flex;align-items:center;justify-content:space-between;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85);pointer-events:none}
 .pwho{position:absolute;top:5px;left:5px;right:5px;display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85);pointer-events:none}
 .pwho span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.binfo{padding:10px 2px;border-bottom:1px solid var(--line)}
+.binfo:last-child{border-bottom:0}
 </style>
-
 </head>
 <body>
 <header class="hdr"><button class="ic hidden" id="gear" aria-label="Menu"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h11M4 17h16"/></svg></button><div class="logo">TinVin</div><button class="ic hidden" id="srch" aria-label="Search"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button></header>
@@ -257,7 +258,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SEAL_D="M98.0 50.0L97.9 51.0L97.8 52.1L97.5 53.1L97.1 54.1L96.6 55.1L96.0 56.1L95.3 57.0L94.6 57.9L93.7 58.7L92.9 59.5L92.0 60.3L91.0 61.0L91.5 62.1L91.9 63.2L92.2 64.3L92.5 65.5L92.7 66.6L92.9 67.8L92.9 68.9L92.8 70.0L92.7 71.0L92.4 72.1L92.0 73.1L91.6 74.0L91.0 74.9L90.3 75.7L89.6 76.4L88.7 77.1L87.8 77.7L86.8 78.2L85.8 78.7L84.7 79.1L83.5 79.4L82.4 79.7L81.2 79.9L80.0 80.0L79.9 81.2L79.7 82.4L79.4 83.5L79.1 84.7L78.7 85.8L78.2 86.8L77.7 87.8L77.1 88.7L76.4 89.6L75.7 90.3L74.9 91.0L74.0 91.6L73.1 92.0L72.1 92.4L71.0 92.7L70.0 92.8L68.9 92.9L67.8 92.9L66.6 92.7L65.5 92.5L64.3 92.2L63.2 91.9L62.1 91.5L61.0 91.0L60.3 92.0L59.5 92.9L58.7 93.7L57.9 94.6L57.0 95.3L56.1 96.0L55.1 96.6L54.1 97.1L53.1 97.5L52.1 97.8L51.0 97.9L50.0 98.0L49.0 97.9L47.9 97.8L46.9 97.5L45.9 97.1L44.9 96.6L43.9 96.0L43.0 95.3L42.1 94.6L41.3 93.7L40.5 92.9L39.7 92.0L39.0 91.0L37.9 91.5L36.8 91.9L35.7 92.2L34.5 92.5L33.4 92.7L32.2 92.9L31.1 92.9L30.0 92.8L29.0 92.7L27.9 92.4L26.9 92.0L26.0 91.6L25.1 91.0L24.3 90.3L23.6 89.6L22.9 88.7L22.3 87.8L21.8 86.8L21.3 85.8L20.9 84.7L20.6 83.5L20.3 82.4L20.1 81.2L20.0 80.0L18.8 79.9L17.6 79.7L16.5 79.4L15.3 79.1L14.2 78.7L13.2 78.2L12.2 77.7L11.3 77.1L10.4 76.4L9.7 75.7L9.0 74.9L8.4 74.0L8.0 73.1L7.6 72.1L7.3 71.0L7.2 70.0L7.1 68.9L7.1 67.8L7.3 66.6L7.5 65.5L7.8 64.3L8.1 63.2L8.5 62.1L9.0 61.0L8.0 60.3L7.1 59.5L6.3 58.7L5.4 57.9L4.7 57.0L4.0 56.1L3.4 55.1L2.9 54.1L2.5 53.1L2.2 52.1L2.1 51.0L2.0 50.0L2.1 49.0L2.2 47.9L2.5 46.9L2.9 45.9L3.4 44.9L4.0 43.9L4.7 43.0L5.4 42.1L6.3 41.3L7.1 40.5L8.0 39.7L9.0 39.0L8.5 37.9L8.1 36.8L7.8 35.7L7.5 34.5L7.3 33.4L7.1 32.2L7.1 31.1L7.2 30.0L7.3 29.0L7.6 27.9L8.0 26.9L8.4 26.0L9.0 25.1L9.7 24.3L10.4 23.6L11.3 22.9L12.2 22.3L13.2 21.8L14.2 21.3L15.3 20.9L16.5 20.6L17.6 20.3L18.8 20.1L20.0 20.0L20.1 18.8L20.3 17.6L20.6 16.5L20.9 15.3L21.3 14.2L21.8 13.2L22.3 12.2L22.9 11.3L23.6 10.4L24.3 9.7L25.1 9.0L26.0 8.4L26.9 8.0L27.9 7.6L29.0 7.3L30.0 7.2L31.1 7.1L32.2 7.1L33.4 7.3L34.5 7.5L35.7 7.8L36.8 8.1L37.9 8.5L39.0 9.0L39.7 8.0L40.5 7.1L41.3 6.3L42.1 5.4L43.0 4.7L43.9 4.0L44.9 3.4L45.9 2.9L46.9 2.5L47.9 2.2L49.0 2.1L50.0 2.0L51.0 2.1L52.1 2.2L53.1 2.5L54.1 2.9L55.1 3.4L56.1 4.0L57.0 4.7L57.9 5.4L58.7 6.3L59.5 7.1L60.3 8.0L61.0 9.0L62.1 8.5L63.2 8.1L64.3 7.8L65.5 7.5L66.6 7.3L67.8 7.1L68.9 7.1L70.0 7.2L71.0 7.3L72.1 7.6L73.1 8.0L74.0 8.4L74.9 9.0L75.7 9.7L76.4 10.4L77.1 11.3L77.7 12.2L78.2 13.2L78.7 14.2L79.1 15.3L79.4 16.5L79.7 17.6L79.9 18.8L80.0 20.0L81.2 20.1L82.4 20.3L83.5 20.6L84.7 20.9L85.8 21.3L86.8 21.8L87.8 22.3L88.7 22.9L89.6 23.6L90.3 24.3L91.0 25.1L91.6 26.0L92.0 26.9L92.4 27.9L92.7 29.0L92.8 30.0L92.9 31.1L92.9 32.2L92.7 33.4L92.5 34.5L92.2 35.7L91.9 36.8L91.5 37.9L91.0 39.0L92.0 39.7L92.9 40.5L93.7 41.3L94.6 42.1L95.3 43.0L96.0 43.9L96.6 44.9L97.1 45.9L97.5 46.9L97.8 47.9L97.9 49.0Z";
 const BADGE={1:"#35a6e6",2:"#eeb003",3:"#ee5c9b"};
-const vb=v=>BADGE[v]?` <svg viewBox="0 0 100 100" width="17" height="17" style="vertical-align:middle"><path fill="${BADGE[v]}" d="${SEAL_D}"/><path d="M31.3 50.5L43.3 62.5L68.7 36.6" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
+const badgeIcon=(v,sz=17)=>BADGE[v]?` <svg viewBox="0 0 100 100" width="${sz}" height="${sz}" style="vertical-align:middle"><path fill="${BADGE[v]}" d="${SEAL_D}"/><path d="M31.3 50.5L43.3 62.5L68.7 36.6" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
+const vb=v=>badgeIcon(v,17);
 const nm=(u,v)=>`<span class="${v==2?"gold":""}">@${esc(u)}</span>${vb(v)}`;
 const ago=t=>{const s=Math.floor(Date.now()/1000)-t;return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":Math.floor(s/86400)+"d"};
 
@@ -272,7 +274,7 @@ function setNotifPref(k,val){
   post("/api/notifications/prefs",p).catch(()=>{});
 }
 
-/* WORLD-SHARED POSTS CACHE (so newly posted world items show immediately in World & Profile) */
+/* WORLD-SHARED POSTS CACHE */
 function getSharedPosts(){try{return JSON.parse(localStorage.getItem("tvs_wposts")||"[]")}catch{return[]}}
 function saveSharedPost(item){
   const l=getSharedPosts().filter(x=>x.id!==item.id);
@@ -1028,16 +1030,15 @@ function newRoom(kind){
   };
 }
 
-/* MOTIVATION PAGE */
+/* MOTIVATION PAGE (ENGLISH ONLY) */
 const QUOTES=[
   {q:"Every great step begins with a single honest decision to keep going.",a:"TinVin Daily"},
   {q:"Consistency turns small daily habits into extraordinary results.",a:"TinVin Motivation"},
   {q:"Focus on progress, not perfection. What you build today shapes tomorrow.",a:"TinVin Social"},
   {q:"Your energy introduces you before you even speak. Keep it focused and pure.",a:"TinVin Daily"},
   {q:"Discipline is choosing between what you want now and what you want most.",a:"TinVin Motivation"},
-  {q:"هەموو سەرکەوتنێکی گەورە لە هەنگاوێکی بچووک و بەردەوامەوە دەست پێدەکات.",a:"TinVin کوردی"},
-  {q:"بەردەوام بە، تەنانەت ئەگەر هەنگاوەکانت بچووکیش بن؛ گرنگ ئەوەیە نەوەستیت.",a:"TinVin کوردی"},
-  {q:"باوەڕت بە تواناکانی خۆت هەبێت، چونکە هیچ سنوورێک نییە جگە لەوەی لە مێشکتدا دایدەنێیت.",a:"TinVin کوردی"}
+  {q:"Keep moving forward even when progress feels slow; steady momentum wins.",a:"TinVin Daily"},
+  {q:"Believe in your craft and stay consistent every single day.",a:"TinVin Social"}
 ];
 let qIdx=Math.floor(Math.random()*QUOTES.length);
 function motivationPage(){
@@ -1162,26 +1163,25 @@ async function profile(name){
   }catch(e){$("view").textContent=e.message}
 }
 
-/* LANGUAGE */
-const LANGS={en:"English",ckb:"کوردی",kmr:"Kurmancî",ar:"العربية",fa:"فارسی",tr:"Türkçe",de:"Deutsch",fr:"Français",es:"Español"};
-const RTL=["ckb","ar","fa"];
+/* 56 LANGUAGES */
+const LANGS={
+  en:"English",ckb:"Kurdish Sorani",kmr:"Kurdish Kurmanji",ar:"Arabic",fa:"Persian",tr:"Turkish",
+  de:"German",fr:"French",es:"Spanish",it:"Italian",pt:"Portuguese",nl:"Dutch",
+  ru:"Russian",uk:"Ukrainian",pl:"Polish",cs:"Czech",sk:"Slovak",hu:"Hungarian",
+  ro:"Romanian",bg:"Bulgarian",hr:"Croatian",sr:"Serbian",el:"Greek",sv:"Swedish",
+  no:"Norwegian",da:"Danish",fi:"Finnish",et:"Estonian",lv:"Latvian",lt:"Lithuanian",
+  hi:"Hindi",ur:"Urdu",bn:"Bengali",pa:"Punjabi",gu:"Gujarati",mr:"Marathi",
+  ta:"Tamil",te:"Telugu",kn:"Kannada",ml:"Malayalam",ne:"Nepali",si:"Sinhala",
+  ps:"Pashto",ku:"Kurdish",az:"Azerbaijani",ka:"Georgian",hy:"Armenian",he:"Hebrew",
+  zh:"Chinese",ja:"Japanese",ko:"Korean",th:"Thai",vi:"Vietnamese",id:"Indonesian",
+  ms:"Malay",tl:"Filipino",sw:"Swahili",am:"Amharic",so:"Somali",ha:"Hausa"
+};
+const RTL=["ckb","ar","fa","ps","he","ur"];
 let lang=localStorage.getItem("tvs_lang")||"en";
 const I={
-ckb:{Chats:"گفتوگۆ",Home:"سەرەکی",World:"جیهان",Search:"گەڕان",Profile:"پرۆفایل",Settings:"ڕێکخستنەکان",Account:"ئەکاونت",Security:"ئاسایش",About:"دەربارە","Change name":"گۆڕینی ناو","Change email":"گۆڕینی ئیمەیڵ","Change password":"گۆڕینی پاسۆرد",Language:"زمان","Two-factor authentication":"ڕاستکردنەوەی دوو هەنگاوی","Log out of all devices":"دەرچوون لە هەموو ئامێرەکان","Blocked accounts":"ئەکاونتە بلۆککراوەکان","Privacy policy":"سیاسەتی نهێنی","Terms and community rules":"مەرج و یاساکانی کۆمەڵگا",Logout:"دەرچوون","Delete account":"سڕینەوەی ئەکاونت",Save:"پاشەکەوت",Soon:"بەم زووانە","Current password":"پاسۆردی ئێستا","New password (8+ characters)":"پاسۆردی نوێ (٨+ پیت)","New email":"ئیمەیڵی نوێ",Password:"پاسۆرد",Unblock:"لابردنی بلۆک","No blocked accounts.":"هیچ ئەکاونتێکی بلۆککراو نییە.",Notifications:"ئاگادارکردنەوەکان",Motivation:"هاندان",Ads:"ڕیکلام"},
-ar:{Chats:"الدردشة",Home:"الرئيسية",World:"العالم",Search:"بحث",Profile:"الملف الشخصي",Settings:"الإعدادات",Account:"الحساب",Security:"الأمان",About:"حول","Change name":"تغيير الاسم","Change email":"تغيير البريد الإلكتروني","Change password":"تغيير كلمة المرور",Language:"اللغة","Two-factor authentication":"المصادقة الثنائية","Log out of all devices":"تسجيل الخروج من كل الأجهزة","Blocked accounts":"الحسابات المحظورة","Privacy policy":"سياسة الخصوصية","Terms and community rules":"الشروط وقواعد المجتمع",Logout:"تسجيل الخروج","Delete account":"حذف الحساب",Save:"حفظ",Soon:"قريباً","Current password":"كلمة المرور الحالية","New password (8+ characters)":"كلمة المرور الجديدة (8+ أحرف)","New email":"البريد الإلكتروني الجديد",Password:"كلمة المرور",Unblock:"إلغاء الحظر","No blocked accounts.":"لا توجد حسابات محظورة.",Notifications:"الإشعارات",Motivation:"تحفيز",Ads:"إعلانات"}
+  ckb:{Chats:"Chats",Home:"Home",World:"World",Search:"Search",Profile:"Profile",Settings:"Settings",Account:"Account",Security:"Security",About:"About","Change name":"Change name","Change email":"Change email","Change password":"Change password",Language:"Language","Two-factor authentication":"Two-factor authentication","Log out of all devices":"Log out of all devices","Blocked accounts":"Blocked accounts","Privacy policy":"Privacy policy","Terms and community rules":"Terms and community rules",Logout:"Logout","Delete account":"Delete account",Save:"Save",Soon:"Soon","Current password":"Current password","New password (8+ characters)":"New password (8+ characters)","New email":"New email",Password:"Password",Unblock:"Unblock","No blocked accounts.":"No blocked accounts.",Notifications:"Notifications",Motivation:"Motivation",Ads:"Ads",Messages:"Messages",Theme:"Theme","Verification Badges":"Verification Badges"},
+  ar:{Chats:"Chats",Home:"Home",World:"World",Search:"Search",Profile:"Profile",Settings:"Settings",Account:"Account",Security:"Security",About:"About","Change name":"Change name","Change email":"Change email","Change password":"Change password",Language:"Language","Two-factor authentication":"Two-factor authentication","Log out of all devices":"Log out of all devices","Blocked accounts":"Blocked accounts","Privacy policy":"Privacy policy","Terms and community rules":"Terms and community rules",Logout:"Logout","Delete account":"Delete account",Save:"Save",Soon:"Soon","Current password":"Current password","New password (8+ characters)":"New password (8+ characters)","New email":"New email",Password:"Password",Unblock:"Unblock","No blocked accounts.":"No blocked accounts.",Notifications:"Notifications",Motivation:"Motivation",Ads:"Ads",Messages:"Messages",Theme:"Theme","Verification Badges":"Verification Badges"}
 };
-const KEYS=["Chats","Home","Search","Profile","Settings","Account","Security","About","Change name","Change email","Change password","Language","Two-factor authentication","Log out of all devices","Blocked accounts","Privacy policy","Terms and community rules","Logout","Delete account","Save","Soon","Current password","New password (8+ characters)","New email","Password","Unblock","No blocked accounts."];
-const ADD={
-kmr:["Peyam","Mal","Lêgerîn","Profîl","Mîheng","Hesab","Ewlehî","Der barê","Navê biguhere","E-nameyê biguhere","Şîfreyê biguhere","Ziman","Piştrastkirina du-gavî","Ji hemû amûran derkeve","Hesabên astengkirî","Siyaseta nepenîtiyê","Mercên bikaranînê û rêzikên civakê","Derkeve","Hesabê jê bibe","Tomar bike","Zû","Şîfreya heyî","Şîfreya nû (8+ tîp)","E-nameya nû","Şîfre","Astengiyê rake","Tu hesabê astengkirî tune."],
-fa:["گفتگوها","خانه","جستجو","پروفایل","تنظیمات","حساب","امنیت","درباره","تغییر نام","تغییر ایمیل","تغییر رمز عبور","زبان","تأیید دو مرحله‌ای","خروج از همه دستگاه‌ها","حساب‌های مسدود","سیاست حفظ حریم خصوصی","شرایط و قوانین جامعه","خروج","حذف حساب","ذخیره","به‌زودی","رمز عبور فعلی","رمز عبور جدید (حداقل ۸ نویسه)","ایمیل جدید","رمز عبور","رفع مسدودیت","حساب مسدودی وجود ندارد."],
-tr:["Sohbetler","Ana sayfa","Ara","Profil","Ayarlar","Hesap","Güvenlik","Hakkında","Adı değiştir","E-postayı değiştir","Şifreyi değiştir","Dil","İki adımlı doğrulama","Tüm cihazlardan çık","Engellenen hesaplar","Gizlilik politikası","Şartlar ve topluluk kuralları","Çıkış yap","Hesabı sil","Kaydet","Yakında","Mevcut şifre","Yeni şifre (8+ karakter)","Yeni e-posta","Şifre","Engeli kaldır","Engellenen hesap yok."],
-de:["Chats","Start","Suche","Profil","Einstellungen","Konto","Sicherheit","Info","Namen ändern","E-Mail ändern","Passwort ändern","Sprache","Zwei-Faktor-Authentifizierung","Auf allen Geräten abmelden","Blockierte Konten","Datenschutzerklärung","Nutzungsbedingungen und Community-Regeln","Abmelden","Konto löschen","Speichern","Bald","Aktuelles Passwort","Neues Passwort (mind. 8 Zeichen)","Neue E-Mail","Passwort","Entsperren","Keine blockierten Konten."],
-fr:["Discussions","Accueil","Rechercher","Profil","Paramètres","Compte","Sécurité","À propos","Changer le nom","Changer l'e-mail","Changer le mot de passe","Langue","Authentification à deux facteurs","Se déconnecter de tous les appareils","Comptes bloqués","Politique de confidentialité","Conditions et règles de la communauté","Se déconnecter","Supprimer le compte","Enregistrer","Bientôt","Mot de passe actuel","Nouveau mot de passe (8+ caractères)","Nouvel e-mail","Mot de passe","Débloquer","Aucun compte bloqué."],
-es:["Chats","Inicio","Buscar","Perfil","Ajustes","Cuenta","Seguridad","Acerca de","Cambiar nombre","Cambiar correo","Cambiar contraseña","Idioma","Autenticación en dos pasos","Cerrar sesión en todos los dispositivos","Cuentas bloqueadas","Política de privacidad","Términos y normas de la comunidad","Cerrar sesión","Eliminar cuenta","Guardar","Pronto","Contraseña actual","Nueva contraseña (8+ caracteres)","Nuevo correo","Contraseña","Desbloquear","No hay cuentas bloqueadas."]
-};
-for(const k in ADD)I[k]=Object.fromEntries(KEYS.map((key,i)=>[key,ADD[k][i]]));
-const EXTRA={ckb:["جیهان","نامەکان","ڕووکار"],ar:["العالم","الرسائل","المظهر"],kmr:["Cîhan","Peyam","Dîmen"],fa:["جهان","پیام‌ها","نمای برنامه"],tr:["Dünya","Mesajlar","Tema"],de:["Welt","Nachrichten","Design"],fr:["Monde","Messages","Thème"],es:["Mundo","Mensajes","Tema"]};
-Object.entries(EXTRA).forEach(([l,v])=>{I[l].World=v[0];I[l].Messages=v[1];I[l].Theme=v[2]});
 const T=k=>(I[lang]&&I[lang][k])||k;
 function applyLang(){
   const n={home:"Home",rooms:"World",chats:"Messages",me:"Profile"};
@@ -1200,6 +1200,12 @@ function settings(){
   <div class="glass" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0 6px">${av(me.username,me.avatar_key,72)}</div>
     <b style="font-size:18px">${nm(me.username,me.verified)}</b><p class="mut" style="margin:4px 0 12px">${esc(me.email)}</p></div>
   <div class="glass"><h4>TinVin</h4>
+    ${R("sBad","shield","Verification Badges",`<span class="pill">3 Tiers</span>`)}
+    <div id="pBad" class="spanel hidden">
+      <div class="binfo"><div class="row">${badgeIcon(1,20)}<b>Blue Badge</b></div><div class="mut" style="margin-top:4px">Assigned by server to verified creators, active community members, and public accounts.</div></div>
+      <div class="binfo"><div class="row">${badgeIcon(2,20)}<b class="gold">Gold Badge</b></div><div class="mut" style="margin-top:4px">Assigned by server to official VIP accounts, verified sponsors, partners, and featured creators.</div></div>
+      <div class="binfo"><div class="row">${badgeIcon(3,20)}<b>Pink Badge</b></div><div class="mut" style="margin-top:4px">Assigned by server to community ambassadors, live &amp; room hosts, and special supporters.</div></div>
+    </div>
     ${R("sMot","spark","Motivation")}
     ${R("sAds","ad","Ads",`<span class="pill">Sponsor</span>`)}
     ${R("sNot","bell","Notifications")}
@@ -1217,7 +1223,7 @@ function settings(){
     <div id="pf" class="spanel hidden"><input id="pC" type="password" placeholder="${T("Current password")}" autocomplete="current-password"><input id="pN" type="password" placeholder="${T("New password (8+ characters)")}" autocomplete="new-password"><button class="btn" id="pS">${T("Save")}</button><div class="err" id="pM2"></div></div>
     ${R("sT","sun","Theme")}
     <div id="pTh" class="spanel hidden">${["auto","light","dark"].map(k=>`<button class="btn ${themePref()===k?"":"ghost"}" data-th="${k}" style="margin:3px">${{auto:"Auto",light:"Light",dark:"Dark"}[k]}</button>`).join("")}</div>
-    ${R("sL","globe","Language")}
+    ${R("sL","globe","Language",`<span class="pill">${Object.keys(LANGS).length}</span>`)}
     <div id="pL" class="spanel hidden">${Object.entries(LANGS).map(([k,v])=>`<button class="btn ${k===lang?"":"ghost"}" data-lg="${k}" style="margin:3px">${v}</button>`).join("")}</div>
   </div>
   <div class="glass"><h4>${T("Security")}</h4>
@@ -1229,6 +1235,7 @@ function settings(){
   <div class="glass"><h4>${T("About")}</h4>${LK("privacy.html","Privacy policy")}${LK("terms.html","Terms and community rules")}</div>
   <div class="glass">${R("lo","out","Logout")}${R("del","trash","Delete account","","d")}</div></div>`;
   const tg=(b,p)=>{$(b).onclick=()=>$(p).classList.toggle("hidden")};
+  tg("sBad","pBad");
   $("sMot").onclick=()=>go("motivation");
   $("sAds").onclick=()=>go("ads");
   tg("sNot","pNot");
