@@ -273,6 +273,27 @@ function setNotifPref(k,val){
   post("/api/notifications/prefs",p).catch(()=>{});
 }
 
+function getProfilePrivacy(userId){
+  try{
+    const map=JSON.parse(localStorage.getItem("tvs_priv")||"{}");
+    if(userId&&map[String(userId)])return map[String(userId)];
+    return localStorage.getItem("tvs_profile_privacy")||"public";
+  }catch{return "public"}
+}
+async function setProfilePrivacy(val){
+  const v=val==="private"?"private":"public";
+  try{
+    localStorage.setItem("tvs_profile_privacy",v);
+    if(me&&me.id){
+      const map=JSON.parse(localStorage.getItem("tvs_priv")||"{}");
+      map[String(me.id)]=v;
+      localStorage.setItem("tvs_priv",JSON.stringify(map));
+    }
+  }catch{}
+  try{await post("/api/me",{private:v==="private"?1:0,is_private:v==="private"?1:0})}catch{}
+  toast(v==="private"?"Profile is now Private":"Profile is now Public");
+}
+
 function getSharedPosts(){try{return JSON.parse(localStorage.getItem("tvs_wposts")||"[]")}catch{return[]}}
 function saveSharedPost(item){
   const l=getSharedPosts().filter(x=>x.id!==item.id);
@@ -840,43 +861,9 @@ async function chat(id,name,avk){
     <div class="row u" id="cWho" style="gap:10px;flex:1;min-width:0">${av(name,avk,40)}<b>${esc(name)}</b></div>
     <button class="ic" id="cCall" aria-label="Voice call">${ic2("phone")}</button>
     <button class="ic" id="cVid" aria-label="Video call">${ic2("video")}</button></div>
-    <div class="row" style="justify-content:center;gap:8px;margin:0 0 6px;flex-wrap:wrap">
-      <select id="cMode" style="width:auto;padding:5px 10px;margin:0;font-size:12px">
-        <option value="private">Private</option>
-        <option value="public">Public</option>
-      </select>
-      <select id="mTtl" style="width:auto;padding:5px 10px;margin:0;font-size:12px">
-        <option value="forever">Forever</option>
-        <option value="view">After view</option>
-        <option value="24h">After 24 hours</option>
-      </select>
-    </div>
-    <div class="mut" style="font-size:11px;text-align:center;margin:0 0 6px">Tap a message to delete it</div>
     <div class="msgs" id="msgs"></div>
     <div class="cbar"><div class="cpill"><input id="mI" maxlength="1000" placeholder="Message..." autocomplete="off"><button class="ic" id="mR" aria-label="Voice message">${ic2("mic")}</button><button class="ic" id="mP" aria-label="Photo">${ic2("img")}</button><button class="ic cs hidden" id="mS" aria-label="Send">${ic2("send")}</button></div></div>
     <input type="file" id="mF" accept="image/*" hidden>`;
-
-  const modeKey="tvs_chat_mode_"+id;
-  const ttlKey="tvs_chat_ttl_"+id;
-  const seenKey="tvs_chat_seen_"+id;
-  const modeSel=$("cMode");
-  const ttlSel=$("mTtl");
-
-  modeSel.value=localStorage.getItem(modeKey)||"private";
-  ttlSel.value=localStorage.getItem(ttlKey)||"forever";
-
-  const getSeen=()=>{try{return JSON.parse(localStorage.getItem(seenKey)||"{}")}catch{return{}}};
-  const setSeen=obj=>{try{localStorage.setItem(seenKey,JSON.stringify(obj))}catch{}};
-
-  modeSel.onchange=()=>{
-    localStorage.setItem(modeKey,modeSel.value);
-    toast(modeSel.value==="public"?"Chat mode: Public":"Chat mode: Private");
-  };
-  ttlSel.onchange=()=>{
-    localStorage.setItem(ttlKey,ttlSel.value);
-    sig="";draw();
-  };
-
   let sig="";
   const del=x=>{
     const s=$("sheet");s.classList.remove("hidden");
@@ -891,28 +878,7 @@ async function chat(id,name,avk){
   const draw=async()=>{
     const box=$("msgs");if(!box)return clearInterval(chatT);
     try{
-      const raw=(await api("/api/messages/"+id+"?after=0")).messages;
-      const ttl=localStorage.getItem(ttlKey)||"forever";
-      const now=Math.floor(Date.now()/1000);
-      const seenMap=getSeen();
-      let dirty=false;
-
-      const m=raw.filter(x=>{
-        if(ttl==="24h"&&x.created_at&&(now-x.created_at)>=86400){
-          if(x.from_id===me.id)api("/api/message/"+x.id+"?mode=all",{method:"DELETE"}).catch(()=>{});
-          return false;
-        }
-        if(ttl==="view"&&x.seen){
-          if(!seenMap[x.id]){seenMap[x.id]=now+5;dirty=true}
-          if(now>=seenMap[x.id]){
-            if(x.from_id===me.id)api("/api/message/"+x.id+"?mode=all",{method:"DELETE"}).catch(()=>{});
-            return false;
-          }
-        }
-        return true;
-      });
-      if(dirty)setSeen(seenMap);
-
+      const m=(await api("/api/messages/"+id+"?after=0")).messages;
       const g=m.map(x=>x.id+(x.seen?"s":"")).join();
       if(g===sig)return;
       sig=g;box.innerHTML="";
@@ -1300,8 +1266,10 @@ async function profile(name){
       $("mB").onclick=()=>chat(d.user.id,d.user.username,d.user.avatar_key);
     }
     $("shB").onclick=()=>shareIt("@"+d.user.username+" on TinVin Social",SITE_URL()+"#user="+encodeURIComponent(d.user.username));
+    const isPriv=(d.user.is_private||d.user.private||getProfilePrivacy(d.user.id)==="private")&&!own&&!d.is_following;
     const pp=$("pp");
-    if(!d.posts.length)pp.innerHTML=`<p class="mut" style="grid-column:1/-1">No posts yet.</p>`;
+    if(isPriv)pp.innerHTML=`<p class="mut" style="grid-column:1/-1">This profile is private.</p>`;
+    else if(!d.posts.length)pp.innerHTML=`<p class="mut" style="grid-column:1/-1">No posts yet.</p>`;
     else d.posts.forEach(p=>pp.appendChild(gridTile(p,re,false)));
   }catch(e){$("view").textContent=e.message}
 }
@@ -1321,8 +1289,8 @@ const LANGS={
 const RTL=["ckb","ar","fa","ps","he","ur"];
 let lang=localStorage.getItem("tvs_lang")||"en";
 const I={
-  ckb:{Chats:"Chats",Home:"Home",World:"World",Search:"Search",Profile:"Profile",Settings:"Settings",Account:"Account",Security:"Security",About:"About","Change name":"Change name","Change email":"Change email","Change password":"Change password",Language:"Language","Two-factor authentication":"Two-factor authentication","Log out of all devices":"Log out of all devices","Blocked accounts":"Blocked accounts","Privacy policy":"Privacy policy","Terms and community rules":"Terms and community rules",Logout:"Logout","Delete account":"Delete account",Save:"Save",Soon:"Soon","Current password":"Current password","New password (8+ characters)":"New password (8+ characters)","New email":"New email",Password:"Password",Unblock:"Unblock","No blocked accounts.":"No blocked accounts.",Notifications:"Notifications",Motivation:"Motivation",Ads:"Ads",Messages:"Messages",Theme:"Theme","Verification Badges":"Verification Badges"},
-  ar:{Chats:"Chats",Home:"Home",World:"World",Search:"Search",Profile:"Profile",Settings:"Settings",Account:"Account",Security:"Security",About:"About","Change name":"Change name","Change email":"Change email","Change password":"Change password",Language:"Language","Two-factor authentication":"Two-factor authentication","Log out of all devices":"Log out of all devices","Blocked accounts":"Blocked accounts","Privacy policy":"Privacy policy","Terms and community rules":"Terms and community rules",Logout:"Logout","Delete account":"Delete account",Save:"Save",Soon:"Soon","Current password":"Current password","New password (8+ characters)":"New password (8+ characters)","New email":"New email",Password:"Password",Unblock:"Unblock","No blocked accounts.":"No blocked accounts.",Notifications:"Notifications",Motivation:"Motivation",Ads:"Ads",Messages:"Messages",Theme:"Theme","Verification Badges":"Verification Badges"}
+  ckb:{Chats:"Chats",Home:"Home",World:"World",Search:"Search",Profile:"Profile",Settings:"Settings",Account:"Account",Security:"Security",About:"About","Change name":"Change name","Change email":"Change email","Change password":"Change password",Language:"Language","Two-factor authentication":"Two-factor authentication","Log out of all devices":"Log out of all devices","Blocked accounts":"Blocked accounts","Privacy policy":"Privacy policy","Terms and community rules":"Terms and community rules",Logout:"Logout","Delete account":"Delete account",Save:"Save",Soon:"Soon","Current password":"Current password","New password (8+ characters)":"New password (8+ characters)","New email":"New email",Password:"Password",Unblock:"Unblock","No blocked accounts.":"No blocked accounts.",Notifications:"Notifications",Motivation:"Motivation",Ads:"Ads",Messages:"Messages",Theme:"Theme","Verification Badges":"Verification Badges","Profile Privacy":"Profile Privacy"},
+  ar:{Chats:"Chats",Home:"Home",World:"World",Search:"Search",Profile:"Profile",Settings:"Settings",Account:"Account",Security:"Security",About:"About","Change name":"Change name","Change email":"Change email","Change password":"Change password",Language:"Language","Two-factor authentication":"Two-factor authentication","Log out of all devices":"Log out of all devices","Blocked accounts":"Blocked accounts","Privacy policy":"Privacy policy","Terms and community rules":"Terms and community rules",Logout:"Logout","Delete account":"Delete account",Save:"Save",Soon:"Soon","Current password":"Current password","New password (8+ characters)":"New password (8+ characters)","New email":"New email",Password:"Password",Unblock:"Unblock","No blocked accounts.":"No blocked accounts.",Notifications:"Notifications",Motivation:"Motivation",Ads:"Ads",Messages:"Messages",Theme:"Theme","Verification Badges":"Verification Badges","Profile Privacy":"Profile Privacy"}
 };
 const T=k=>(I[lang]&&I[lang][k])||k;
 function applyLang(){
@@ -1355,6 +1323,7 @@ const LK=(href,label)=>`<a class="srow" href="${href}" style="text-decoration:no
 function settings(){
   const dir=RTL.includes(lang)?"rtl":"ltr";
   const np=getNotifPrefs();
+  const priv=getProfilePrivacy(me.id);
   $("view").innerHTML=`<div dir="${dir}">
   <div class="glass" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0 6px">${av(me.username,me.avatar_key,72)}</div>
     <b style="font-size:18px">${nm(me.username,me.verified)}</b><p class="mut" style="margin:4px 0 12px">${esc(me.email)}</p></div>
@@ -1389,6 +1358,11 @@ function settings(){
     <div id="pE" class="spanel hidden"><input id="eN" type="email" placeholder="${T("New email")}" autocomplete="email"><input id="eP" type="password" placeholder="${T("Password")}" autocomplete="current-password"><button class="btn" id="eS">${T("Save")}</button><div class="err" id="eM"></div></div>
     ${R("sP","lock","Change password")}
     <div id="pf" class="spanel hidden"><input id="pC" type="password" placeholder="${T("Current password")}" autocomplete="current-password"><input id="pN" type="password" placeholder="${T("New password (8+ characters)")}" autocomplete="new-password"><button class="btn" id="pS">${T("Save")}</button><div class="err" id="pM2"></div></div>
+    ${R("sPr","lock","Profile Privacy",`<span class="pill">${priv==="private"?"Private":"Public"}</span>`)}
+    <div id="pPr" class="spanel hidden">
+      <button class="btn ${priv==="public"?"":"ghost"}" data-pr="public" style="margin:3px">Public</button>
+      <button class="btn ${priv==="private"?"":"ghost"}" data-pr="private" style="margin:3px">Private</button>
+    </div>
     ${R("sT","sun","Theme")}
     <div id="pTh" class="spanel hidden">${["auto","light","dark"].map(k=>`<button class="btn ${themePref()===k?"":"ghost"}" data-th="${k}" style="margin:3px">${{auto:"Auto",light:"Light",dark:"Dark"}[k]}</button>`).join("")}</div>
     ${R("sL","globe","Language",`<span class="pill">${Object.keys(LANGS).length}</span>`)}
@@ -1414,7 +1388,8 @@ function settings(){
     setNotifPref(k,next);
     if(k==="message")pollUnread();
   });
-  tg("sE","pE");tg("sP","pf");tg("sL","pL");tg("sT","pTh");
+  tg("sE","pE");tg("sP","pf");tg("sPr","pPr");tg("sL","pL");tg("sT","pTh");
+  document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=async()=>{await setProfilePrivacy(b.dataset.pr);settings()});
   document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("tvs_theme",b.dataset.th)}catch{}applyTheme();settings()});
   $("sN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _)",me.username);if(n===null||n.trim()===me.username)return;try{await post("/api/me",{username:n});me.username=n.trim();settings()}catch(e){alert(e.message)}};
   $("eS").onclick=async()=>{const m=$("eM");m.style.color="";m.textContent="";try{const r=await post("/api/email",{email:$("eN").value,password:$("eP").value});me.email=r.email;settings()}catch(e){m.textContent=e.message}};
