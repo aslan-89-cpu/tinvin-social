@@ -1,163 +1,3 @@
-"use strict";
-
-function chatMediaUrl(key){
-  if(!key) return "";
-  if(/^https?:\/\//i.test(key) || key.startsWith("/")) return key;
-  return "/img/" + encodeURIComponent(key);
-}
-
-function getAuthHeader(){
-  const keys = ["tvs_tok", "token", "auth_token", "jwt", "session_token"];
-  let t = (typeof tok === "function" ? tok() : "") || window.token || "";
-  if(!t && typeof safeGet === "function"){
-    for(const k of keys){
-      const val = safeGet(k);
-      if(val){ t = val; break; }
-    }
-  }
-  if(!t){
-    for(const k of keys){
-      const val = localStorage.getItem(k);
-      if(val){ t = val; break; }
-    }
-  }
-  return t ? { Authorization: "Bearer " + t } : {};
-}
-
-async function chatRequest(path, opts={}){
-  if(typeof api === "function" && !opts._raw){
-    return await api(path, opts);
-  }
-  const headers = {
-    "Content-Type": "application/json",
-    ...getAuthHeader(),
-    ...(opts.headers || {})
-  };
-  const res = await fetch(path, {
-    method: opts.method || "GET",
-    headers,
-    body: opts.body
-  });
-  const data = await res.json().catch(()=>({}));
-  if(!res.ok) throw new Error(data.error || ("Request failed (" + res.status + ")"));
-  return data;
-}
-
-async function chatSendPost(path, payload){
-  if(typeof post === "function"){
-    return await post(path, payload);
-  }
-  return await chatRequest(path, {
-    method: "POST",
-    body: JSON.stringify(payload)
-  });
-}
-
-function triggerChatCall(peerId, peerName, callType){
-  const uid = Number(peerId) || peerId;
-  const target = { id: uid, uid, user_id: uid, username: peerName };
-  const candidates = callType === "video"
-    ? ["startVideoCall", "videoCall", "openVideoCall", "callUser", "startCall", "openCallModal", "initCall"]
-    : ["startVoiceCall", "voiceCall", "audioCall", "openAudioCall", "callUser", "startCall", "openCallModal", "initCall"];
-
-  for(const fnName of candidates){
-    const fn = window[fnName];
-    if(typeof fn === "function"){
-      try{
-        if(fnName === "startCall") return fn(target, callType);
-        if(fnName === "openCallModal") return fn(target, callType === "video");
-        return fn(target, callType);
-      }catch(e){
-        if(typeof toast === "function") toast(e.message || "Call error");
-        return;
-      }
-    }
-  }
-  if(typeof toast === "function"){
-    toast(callType === "video" ? "Video call ready" : "Voice call ready");
-  }
-}
-
-async function deleteMessageOnClick(peerId, msgId, reloadFn){
-  if(!msgId) return;
-  const rowEl = document.querySelector(`[data-msgid="${CSS.escape(String(msgId))}"]`);
-  if(rowEl) rowEl.remove();
-  if(typeof toast === "function") toast("Message deleted");
-
-  try{
-    await chatRequest("/api/message/" + encodeURIComponent(msgId) + "?mode=all", { method: "DELETE" });
-  }catch{}
-
-  if(typeof reloadFn === "function") reloadFn();
-}
-
-async function convertImageToJpegIfNeeded(file){
-  const rawType = (file.type || "").split(";")[0].toLowerCase();
-  if(/^image\/(jpeg|png|webp|gif)$/.test(rawType)){
-    return { blob: file, mime: rawType };
-  }
-  if(typeof createImageBitmap === "function"){
-    try{
-      const bmp = await createImageBitmap(file);
-      const canvas = document.createElement("canvas");
-      const maxDim = 1600;
-      let w = bmp.width, h = bmp.height;
-      if(w > maxDim || h > maxDim){
-        const ratio = Math.min(maxDim / w, maxDim / h);
-        w = Math.round(w * ratio);
-        h = Math.round(h * ratio);
-      }
-      canvas.width = w;
-      canvas.height = h;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(bmp, 0, 0, w, h);
-      const jpegBlob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.85));
-      if(jpegBlob && jpegBlob.size > 0){
-        return { blob: jpegBlob, mime: "image/jpeg" };
-      }
-    }catch{}
-  }
-  return { blob: file, mime: rawType || "image/jpeg" };
-}
-
-async function uploadWorkerMedia(file, kind){
-  if(!file) throw new Error("No file selected");
-  let payloadBlob = file;
-  let contentType = (file.type || "").split(";")[0].toLowerCase();
-
-  if(kind === "image"){
-    const conv = await convertImageToJpegIfNeeded(file);
-    payloadBlob = conv.blob;
-    contentType = conv.mime;
-  }else if(kind === "audio"){
-    if(!contentType || contentType === "application/octet-stream"){
-      contentType = "audio/webm";
-    }
-  }
-
-  const buf = await payloadBlob.arrayBuffer();
-  if(!buf || buf.byteLength === 0){
-    throw new Error("File is empty");
-  }
-  if(buf.byteLength > 3 * 1024 * 1024){
-    throw new Error("File is too big (max 3MB)");
-  }
-
-  const res = await fetch("/api/upload", {
-    method: "POST",
-    headers: {
-      "Content-Type": contentType,
-      ...getAuthHeader()
-    },
-    body: buf
-  });
-  const data = await res.json().catch(()=>({}));
-  if(!res.ok || !data.key){
-    throw new Error(data.error || ("Upload failed (" + res.status + ")"));
-  }
-  return data.key;
-}
-
 async function chats(peerId=null, peerName=""){
   if(typeof chatT !== "undefined") clearInterval(chatT);
   const v = $("view");
@@ -400,16 +240,32 @@ async function chats(peerId=null, peerName=""){
     const payload = {};
     if(text) payload.text = text;
 
-    try{
-      if(selectedImageFile){
+    if(selectedImageFile){
+      try{
         payload.image = await uploadWorkerMedia(selectedImageFile, "image");
+      }catch(e){
+        if(typeof toast === "function") toast(e.message || "Image upload failed");
       }
-      if(recordedAudioFile){
+    }
+    if(recordedAudioFile){
+      try{
         payload.audio = await uploadWorkerMedia(recordedAudioFile, "audio");
+      }catch(e){
+        if(typeof toast === "function") toast(e.message || "Voice upload failed");
       }
+    }
+
+    if(!payload.text && !payload.image && !payload.audio){
+      sendingNow = false;
+      syncActionButton();
+      return;
+    }
+
+    inp.value = "";
+    clearAttachments();
+
+    try{
       await chatSendPost("/api/message/" + encodeURIComponent(peerId), payload);
-      inp.value = "";
-      clearAttachments();
       await loadMsgs();
     }catch(e){
       if(typeof toast === "function") toast(e.message || "Send failed");
@@ -484,15 +340,4 @@ async function chats(peerId=null, peerName=""){
 
   await loadMsgs();
   if(typeof chatT !== "undefined") chatT = setInterval(loadMsgs, 4000);
-}
-
-async function pollUnread(){
-  try{
-    const d = await chatRequest("/api/unread");
-    const b = $("cb");
-    if(!b) return;
-    const n = Number(d.n ?? d.count ?? d.unread ?? 0);
-    b.textContent = String(n);
-    b.classList.toggle("hidden", n <= 0);
-  }catch{}
 }
