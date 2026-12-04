@@ -537,9 +537,14 @@ async function enterRoom(id){
 async function initPage(){
   if(!token)return goHub();
   try{me=(await api("/api/me")).user}catch{return goHub()}
-  const id=new URLSearchParams(location.search).get("id");
+  const params=new URLSearchParams(location.search);
+  const id=params.get("id");
+  const wantCreate=params.get("create")==="1";
   if(id)await enterRoom(id);
-  else await showLobby();
+  else{
+    await showLobby();
+    if(wantCreate)openCreateRoomSheet();
+  }
 }
 
 $("hdBack").onclick=goHub;
