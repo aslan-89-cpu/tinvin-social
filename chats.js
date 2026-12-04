@@ -91,3 +91,161 @@ async function chat(id,name,avk){
   await draw();chatT=setInterval(draw,3500);
   if(typeof window.pollUnread==="function")window.pollUnread();
 }
+
+/* CALLS (VOICE & VIDEO) IN CHATS.JS */
+let call=null,sigLast=0,sigT=null;
+const ICE_FB=[{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
+const rid=()=>Math.random().toString(36).slice(2,10);
+const sendSig=(to,kind,data,cid,v)=>post("/api/signal/"+to,{kind,data:JSON.stringify({c:cid,d:data==null?null:data,v:v?1:0})});
+function qSig(c,kind,data){const p=(c.q||Promise.resolve()).then(()=>sendSig(c.peer,kind,data,c.cid,c.video));c.q=p.catch(()=>{});return p}
+const fmtT=()=>{const n=Math.floor((Date.now()-call.t0)/1000);return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")};
+
+function callErrText(e,video){
+  const n=e&&e.name,what=video?"camera and microphone":"microphone";
+  if(n==="NotAllowedError"||n==="SecurityError")return "Access to the "+what+" is blocked. Check browser/phone permissions.";
+  if(n==="NotFoundError")return "No "+(video?"camera or ":"")+"microphone was found.";
+  if(n==="NotReadableError")return "The camera or microphone is being used by another app.";
+  return (e&&e.message)||"Could not use the "+what+".";
+}
+
+function callUI(){
+  if(!call)return;
+  let v=$("clv");
+  if(!v){
+    v=document.createElement("div");v.id="clv";v.className="cl";
+    v.innerHTML=`<video id="rVid" class="rv hidden" autoplay playsinline></video><video id="lVid" class="lv hidden" autoplay playsinline muted></video><div class="ci" id="clI"></div><div class="cbtns row" id="clB" style="gap:14px;margin-top:34px"></div>`;
+    document.body.appendChild(v);
+  }
+  const c=call;
+  v.classList.toggle("vid",!!(c.video&&c.connected));
+  $("rVid").classList.toggle("hidden",!c.video);
+  const lv=$("lVid");
+  if(c.video&&c.stream){lv.classList.remove("hidden");if(lv.srcObject!==c.stream)lv.srcObject=c.stream}
+  $("clI").innerHTML=`${av(c.name,c.av,96)}<b style="font-size:22px">@${esc(c.name)}</b><div class="mut" id="clS" style="font-size:16px">${esc(c.status||"")}</div>`;
+  $("clB").innerHTML=c.ringing?`<button class="cb ok" id="clA">Accept</button><button class="cb no" id="clD">Decline</button>`:`<button class="cb" id="clM">${c.muted?"Unmute":"Mute"}</button><button class="cb" id="clR">${c.ear?"Speaker":"Earpiece"}</button>${c.video?`<button class="cb" id="clC">${c.camOff?"Camera on":"Camera off"}</button>`:""}<button class="cb no" id="clD">End</button>`;
+  $("clD").onclick=()=>endCall(true);
+  if(c.ringing)$("clA").onclick=acceptCall;
+  else{
+    $("clM").onclick=()=>{c.muted=!c.muted;c.stream.getAudioTracks().forEach(t=>t.enabled=!c.muted);callUI()};
+    $("clR").onclick=pickRoute;
+    const cc=$("clC");if(cc)cc.onclick=()=>{c.camOff=!c.camOff;c.stream.getVideoTracks().forEach(t=>t.enabled=!c.camOff);callUI()};
+  }
+}
+
+async function makePC(){
+  const c=call;let ice=ICE_FB;
+  try{const r=await api("/api/turn");ice=r.iceServers||ICE_FB;c.relay=!!r.relay}catch{}
+  const pc=new RTCPeerConnection({iceServers:ice});c.pc=pc;
+  c.stream.getTracks().forEach(t=>pc.addTrack(t,c.stream));
+  pc.onicecandidate=e=>{if(e.candidate)qSig(c,"ice",e.candidate.toJSON()).catch(()=>{})};
+  pc.ontrack=e=>{
+    if(c.video){const rv=$("rVid");if(rv){rv.srcObject=e.streams[0];rv.play().catch(()=>{})}}
+    else{let a=$("rAud");if(!a){a=document.createElement("audio");a.id="rAud";a.autoplay=true;a.setAttribute("playsinline","");document.body.appendChild(a)}a.srcObject=e.streams[0];a.play().catch(()=>{})}
+  };
+  pc.oniceconnectionstatechange=()=>{
+    if(call!==c||c.connected)return;
+    c.status=(c.role==="caller"?"Calling":"Connecting")+" ("+pc.iceConnectionState+")";
+    const el=$("clS");if(el)el.textContent=c.status;
+  };
+  pc.onconnectionstatechange=()=>{
+    if(call!==c)return;
+    if(pc.connectionState==="connected"&&!c.connected){
+      c.connected=true;c.t0=Date.now();clearTimeout(c.to);c.status="00:00";callUI();
+      c.tick=setInterval(()=>{const el=$("clS");if(el&&call===c){c.status=fmtT();el.textContent=c.status}},1000);
+    }
+    if(pc.connectionState==="failed"){
+      alert("Call failed."+(c.relay?"":" No relay server is set up, so some networks cannot connect."));
+      endCall(true);
+    }
+  };
+}
+
+async function pickRoute(){
+  const c=call;if(!c)return;
+  const el=c.video?$("rVid"):$("rAud");
+  if(!el||!el.setSinkId){alert("This browser does not support switching earpiece/speaker directly.");return}
+  try{
+    const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audiooutput");
+    const want=c.ear?/speaker/i:/ear|receiver|handset/i;
+    const d=devs.find(x=>want.test(x.label));
+    if(!d){alert("No separate earpiece/speaker option found.");return}
+    await el.setSinkId(d.deviceId);c.ear=!c.ear;callUI();
+  }catch(e){alert(e.message)}
+}
+
+async function startCall(id,name,avk,video){
+  if(call||window.rm)return;
+  if(!window.isSecureContext||!navigator.mediaDevices||!window.RTCPeerConnection){alert("Calls need a secure (HTTPS) connection.");return}
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true,video:video?{facingMode:"user"}:false})}catch(e){alert(callErrText(e,video));return}
+  const c=call={peer:id,name,av:avk,video:!!video,stream:st,role:"caller",cid:rid(),pend:[],status:video?"Video calling...":"Calling..."};callUI();
+  try{
+    await makePC();
+    const off=await c.pc.createOffer();
+    const sent=qSig(c,"offer",{type:off.type,sdp:off.sdp});
+    await c.pc.setLocalDescription(off);
+    await sent;
+  }catch(e){alert(e.message);endCall(false);return}
+  c.to=setTimeout(()=>{if(call===c&&!c.connected){alert("No answer.");endCall(true)}},45000);
+}
+window.startCall=startCall;
+
+async function acceptCall(){
+  const c=call;if(!c||!c.ringing)return;
+  let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true,video:c.video?{facingMode:"user"}:false})}catch(e){alert(callErrText(e,c.video));endCall(true);return}
+  clearTimeout(c.to);c.ringing=false;c.stream=st;c.status="Connecting...";callUI();
+  try{
+    await makePC();
+    await c.pc.setRemoteDescription(c.offer);
+    for(const x of c.pend)await c.pc.addIceCandidate(x).catch(()=>{});
+    c.pend=[];
+    const ans=await c.pc.createAnswer();
+    const sent=qSig(c,"answer",{type:ans.type,sdp:ans.sdp});
+    await c.pc.setLocalDescription(ans);
+    await sent;
+  }catch(e){alert(e.message);endCall(true)}
+}
+
+function endCall(notify){
+  if(!call)return;
+  const c=call;call=null;
+  clearTimeout(c.to);clearInterval(c.tick);
+  if(notify)qSig(c,"end").catch(()=>{});
+  try{c.pc&&c.pc.close()}catch{}
+  if(c.stream)c.stream.getTracks().forEach(t=>t.stop());
+  const a=$("rAud");if(a)a.remove();
+  const v=$("clv");if(v)v.remove();
+}
+window.endCall=endCall;
+
+async function onSignal(x){
+  let m={};try{m=x.data?JSON.parse(x.data):{}}catch{}
+  const d=m.d;
+  if(x.kind==="offer"){
+    if(x.age>40)return;
+    if(call||window.rm){sendSig(x.from_id,"end",null,m.c).catch(()=>{});return}
+    const c=call={peer:x.from_id,name:x.username,av:x.av,video:!!m.v,role:"callee",cid:m.c,pend:[],offer:d,ringing:true,status:m.v?"Incoming video call":"Incoming voice call"};
+    callUI();
+    c.to=setTimeout(()=>{if(call===c&&c.ringing)endCall(false)},50000);
+    return;
+  }
+  if(!call||call.peer!==x.from_id||call.cid!==m.c)return;
+  if(x.kind==="answer"&&call.pc){
+    try{await call.pc.setRemoteDescription(d)}catch(e){alert("Call error: "+e.message);endCall(true);return}
+    for(const c of call.pend)await call.pc.addIceCandidate(c).catch(()=>{});
+    call.pend=[];
+  }else if(x.kind==="ice"){
+    if(call.pc&&call.pc.remoteDescription)await call.pc.addIceCandidate(d).catch(()=>{});
+    else call.pend.push(d);
+  }else if(x.kind==="end"){alert("Call ended");endCall(false)}
+}
+
+async function pollSignals(){
+  if(document.visibilityState!=="visible"||pollSignals.busy)return;
+  pollSignals.busy=true;
+  try{
+    const r=(await api("/api/signals?after="+sigLast)).signals;
+    for(const x of r){sigLast=Math.max(sigLast,x.id);await onSignal(x)}
+  }catch{}
+  pollSignals.busy=false;
+}
+if(!sigT)sigT=setInterval(pollSignals,2000);
