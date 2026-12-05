@@ -655,3 +655,16 @@ async function openActivitySheet(){
     };
   });
 }
+
+(function lowerCreatePlusButton(){
+  if(!document.getElementById("tvsCreatePlusStyle")){
+    const st=document.createElement("style");
+    st.id="tvsCreatePlusStyle";
+    st.textContent=`
+      nav button[data-v="create"]{
+        transform:translateY(6px);
+      }
+    `;
+    document.head.appendChild(st);
+  }
+})();
