@@ -1,3 +1,85 @@
+function getLocalSavedMap() {
+  try {
+    const arr = JSON.parse(localStorage.getItem("tvs_saved_posts") || "[]");
+    const map = new Map();
+    if (Array.isArray(arr)) {
+      arr.forEach(p => {
+        if (p && p.id != null) map.set(String(p.id), p);
+      });
+    }
+    return map;
+  } catch {
+    return new Map();
+  }
+}
+
+function syncLocalSavedPost(postObj, isSaved) {
+  if (!postObj || postObj.id == null) return;
+  const map = getLocalSavedMap();
+  const key = String(postObj.id);
+  if (isSaved) map.set(key, { ...postObj, saved: true });
+  else map.delete(key);
+  try {
+    localStorage.setItem("tvs_saved_posts", JSON.stringify([...map.values()]));
+  } catch {}
+}
+
+function makeSaveBtnEl(p) {
+  const pid = p && p.id != null ? String(p.id) : "";
+  const isSaved = !!(p && (p.saved || getLocalSavedMap().has(pid)));
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "btn ghost sm save-post-btn" + (isSaved ? " on" : "");
+  btn.dataset.saveId = pid;
+  btn.dataset.saved = isSaved ? "1" : "0";
+  btn.style.cssText = "padding:5px 10px;font-size:12px;display:inline-flex;align-items:center;gap:4px";
+
+  const paint = saved => {
+    btn.dataset.saved = saved ? "1" : "0";
+    btn.classList.toggle("on", saved);
+    btn.setAttribute("aria-label", saved ? "Saved" : "Save");
+    btn.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" fill="${saved ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg><span>${saved ? "Saved" : "Save"}</span>`;
+  };
+  paint(isSaved);
+
+  btn.onclick = async e => {
+    e.stopPropagation();
+    if (!pid) return;
+    btn.disabled = true;
+    const prev = btn.dataset.saved === "1";
+    let next = !prev;
+    try {
+      const res = await post("/api/post/" + encodeURIComponent(pid) + "/save");
+      if (res && typeof res.saved === "boolean") next = res.saved;
+    } catch {}
+    syncLocalSavedPost(p, next);
+    paint(next);
+    btn.disabled = false;
+    toast(next ? "Saved" : "Removed from Saved");
+  };
+
+  return btn;
+}
+
+(function attachSaveToCards() {
+  if (typeof window.card === "function" && !window.card.__tvsSaveWrapped) {
+    const origCard = window.card;
+    const wrappedCard = function(p, cb) {
+      const el = origCard.apply(this, arguments);
+      if (el && p && p.id != null && !el.querySelector(".save-post-btn")) {
+        const bar = document.createElement("div");
+        bar.className = "row";
+        bar.style.cssText = "justify-content:flex-end;margin-top:8px;padding-top:6px;border-top:1px solid var(--line)";
+        bar.appendChild(makeSaveBtnEl(p));
+        el.appendChild(bar);
+      }
+      return el;
+    };
+    wrappedCard.__tvsSaveWrapped = true;
+    window.card = wrappedCard;
+  }
+})();
+
 async function home(){
   const v=$("view");
   if(!v)return;
