@@ -17,7 +17,7 @@ applyTheme();
 try{if(window.matchMedia)matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch{}
 
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
-let token=safeGet("tvs_token")||"",me=null,mode="login";
+let token=safeGet("tvs_token")||"",me=null,mode="login",__navSeq=0;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const SEAL_D="M98.0 50.0L97.9 51.0L97.8 52.1L97.5 53.1L97.1 54.1L96.6 55.1L96.0 56.1L95.3 57.0L94.6 57.9L93.7 58.7L92.9 59.5L92.0 60.3L91.0 61.0L91.5 62.1L91.9 63.2L92.2 64.3L92.5 65.5L92.7 66.6L92.9 67.8L92.9 68.9L92.8 70.0L92.7 71.0L92.4 72.1L92.0 73.1L91.6 74.0L91.0 74.9L90.3 75.7L89.6 76.4L88.7 77.1L87.8 77.7L86.8 78.2L85.8 78.7L84.7 79.1L83.5 79.4L82.4 79.7L81.2 79.9L80.0 80.0L79.9 81.2L79.7 82.4L79.4 83.5L79.1 84.7L78.7 85.8L78.2 86.8L77.7 87.8L77.1 88.7L76.4 89.6L75.7 90.3L74.9 91.0L74.0 91.6L73.1 92.0L72.1 92.4L71.0 92.7L70.0 92.8L68.9 92.9L67.8 92.9L66.6 92.7L65.5 92.5L64.3 92.2L63.2 91.9L62.1 91.5L61.0 91.0L60.3 92.0L59.5 92.9L58.7 93.7L57.9 94.6L57.0 95.3L56.1 96.0L55.1 96.6L54.1 97.1L53.1 97.5L52.1 97.8L51.0 97.9L50.0 98.0L49.0 97.9L47.9 97.8L46.9 97.5L45.9 97.1L44.9 96.6L43.9 96.0L43.0 95.3L42.1 94.6L41.3 93.7L40.5 92.9L39.7 92.0L39.0 91.0L37.9 91.5L36.8 91.9L35.7 92.2L34.5 92.5L33.4 92.7L32.2 92.9L31.1 92.9L30.0 92.8L29.0 92.7L27.9 92.4L26.9 92.0L26.0 91.6L25.1 91.0L24.3 90.3L23.6 89.6L22.9 88.7L22.3 87.8L21.8 86.8L21.3 85.8L20.9 84.7L20.6 83.5L20.3 82.4L20.1 81.2L20.0 80.0L18.8 79.9L17.6 79.7L16.5 79.4L15.3 79.1L14.2 78.7L13.2 78.2L12.2 77.7L11.3 77.1L10.4 76.4L9.7 75.7L9.0 74.9L8.4 74.0L8.0 73.1L7.6 72.1L7.3 71.0L7.2 70.0L7.1 68.9L7.1 67.8L7.3 66.6L7.5 65.5L7.8 64.3L8.1 63.2L8.5 62.1L9.0 61.0L8.0 60.3L7.1 59.5L6.3 58.7L5.4 57.9L4.7 57.0L4.0 56.1L3.4 55.1L2.9 54.1L2.5 53.1L2.2 52.1L2.1 51.0L2.0 50.0L2.1 49.0L2.2 47.9L2.5 46.9L2.9 45.9L3.4 44.9L4.0 43.9L4.7 43.0L5.4 42.1L6.3 41.3L7.1 40.5L8.0 39.7L9.0 39.0L8.5 37.9L8.1 36.8L7.8 35.7L7.5 34.5L7.3 33.4L7.1 32.2L7.1 31.1L7.2 30.0L7.3 29.0L7.6 27.9L8.0 26.9L8.4 26.0L9.0 25.1L9.7 24.3L10.4 23.6L11.3 22.9L12.2 22.3L13.2 21.8L14.2 21.3L15.3 20.9L16.5 20.6L17.6 20.3L18.8 20.1L20.0 20.0L20.1 18.8L20.3 17.6L20.6 16.5L20.9 15.3L21.3 14.2L21.8 13.2L22.3 12.2L22.9 11.3L23.6 10.4L24.3 9.7L25.1 9.0L26.0 8.4L26.9 8.0L27.9 7.6L29.0 7.3L30.0 7.2L31.1 7.1L32.2 7.1L33.4 7.3L34.5 7.5L35.7 7.8L36.8 8.1L37.9 8.5L39.0 9.0L39.7 8.0L40.5 7.1L41.3 6.3L42.1 5.4L43.0 4.7L43.9 4.0L44.9 3.4L45.9 2.9L46.9 2.5L47.9 2.2L49.0 2.1L50.0 2.0L51.0 2.1L52.1 2.2L53.1 2.5L54.1 2.9L55.1 3.4L56.1 4.0L57.0 4.7L57.9 5.4L58.7 6.3L59.5 7.1L60.3 8.0L61.0 9.0L62.1 8.5L63.2 8.1L64.3 7.8L65.5 7.5L66.6 7.3L67.8 7.1L68.9 7.1L70.0 7.2L71.0 7.3L72.1 7.6L73.1 8.0L74.0 8.4L74.9 9.0L75.7 9.7L76.4 10.4L77.1 11.3L77.7 12.2L78.2 13.2L78.7 14.2L79.1 15.3L79.4 16.5L79.7 17.6L79.9 18.8L80.0 20.0L81.2 20.1L82.4 20.3L83.5 20.6L84.7 20.9L85.8 21.3L86.8 21.8L87.8 22.3L88.7 22.9L89.6 23.6L90.3 24.3L91.0 25.1L91.6 26.0L92.0 26.9L92.4 27.9L92.7 29.0L92.8 30.0L92.9 31.1L92.9 32.2L92.7 33.4L92.5 34.5L92.2 35.7L91.9 36.8L91.5 37.9L91.0 39.0L92.0 39.7L92.9 40.5L93.7 41.3L94.6 42.1L95.3 43.0L96.0 43.9L96.6 44.9L97.1 45.9L97.5 46.9L97.8 47.9L97.9 49.0Z";
@@ -47,8 +47,8 @@ const I={
 };
 const T=k=>(I[lang]&&I[lang][k])||k;
 function applyLang(){
-  const n={home:"Home",rooms:"World",chats:"Messages",me:"Profile"};
-  document.querySelectorAll("nav button").forEach(b=>{const sp=b.querySelector("span");if(sp)sp.textContent=T(n[b.dataset.v])});
+  const n={home:"Home",rooms:"World",world:"World",chats:"Messages",me:"Profile"};
+  document.querySelectorAll("nav button").forEach(b=>{const sp=b.querySelector("span");if(sp&&n[b.dataset.v])sp.textContent=T(n[b.dataset.v])});
 }
 
 function getNotifPrefs(){
@@ -84,15 +84,16 @@ async function setProfilePrivacy(val){
 
 function getSharedPosts(){try{return JSON.parse(safeGet("tvs_wposts")||"[]")}catch{return[]}}
 function saveSharedPost(item){
+  if(!item||item.id==null)return;
   const l=getSharedPosts().filter(x=>x.id!==item.id);
   l.unshift(item);
   safeSet("tvs_wposts",JSON.stringify(l.slice(0,50)));
 }
 function mergeWorldPosts(apiPosts){
   const local=getSharedPosts();
-  const seen=new Set(apiPosts.map(x=>String(x.id)));
+  const seen=new Set((apiPosts||[]).map(x=>String(x.id)));
   const extras=local.filter(x=>!seen.has(String(x.id)));
-  return [...extras,...apiPosts];
+  return [...extras,...(apiPosts||[])];
 }
 
 async function api(path,opt={}){
@@ -106,28 +107,39 @@ async function api(path,opt={}){
 }
 const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
 
-function toast(m){const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2800)}
+function toast(m){
+  const t=document.createElement("div");
+  t.className="toast";
+  t.textContent=m;
+  document.body.appendChild(t);
+  setTimeout(()=>{if(t&&t.parentNode)t.remove()},2800);
+}
 window.alert=m=>toast(m);
 function sure(msg,ok="Yes"){
   return new Promise(res=>{
-    const s=$("sheet");s.classList.remove("hidden");
+    const s=$("sheet");
+    if(!s)return res(false);
+    s.classList.remove("hidden");
     s.innerHTML=`<div><p style="margin:6px 0 10px">${esc(msg)}</p><button class="btn" id="dY">${esc(ok)}</button><button id="dN">Cancel</button></div>`;
     const done=v=>{s.classList.add("hidden");res(v)};
     s.onclick=e=>{if(e.target===s)done(false)};
-    $("dY").onclick=()=>done(true);$("dN").onclick=()=>done(false);
+    if($("dY"))$("dY").onclick=()=>done(true);
+    if($("dN"))$("dN").onclick=()=>done(false);
   });
 }
 function ask(msg,val=""){
   return new Promise(res=>{
-    const s=$("sheet");s.classList.remove("hidden");
+    const s=$("sheet");
+    if(!s)return res(null);
+    s.classList.remove("hidden");
     s.innerHTML=`<div><p style="margin:6px 0">${esc(msg)}</p><input id="dI" value="${esc(val)}" autocomplete="off"><button class="btn" id="dY">Save</button><button id="dN">Cancel</button></div>`;
     const done=v=>{s.classList.add("hidden");res(v)};
     s.onclick=e=>{if(e.target===s)done(null)};
-    $("dY").onclick=()=>done($("dI").value);$("dN").onclick=()=>done(null);
-    setTimeout(()=>$("dI").focus(),60);
+    if($("dY"))$("dY").onclick=()=>done($("dI")?$("dI").value:"");
+    if($("dN"))$("dN").onclick=()=>done(null);
+    setTimeout(()=>{const i=$("dI");if(i)i.focus()},60);
   });
 }
-
 const SITE_URL=()=>location.origin.replace(/^http:/,"https:")+location.pathname;
 async function copyText(t){
   try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(t);return true}}catch{}
@@ -139,11 +151,12 @@ async function copyText(t){
   }catch{return false}
 }
 function showLink(url){
-  const s=$("sheet");s.classList.remove("hidden");
+  const s=$("sheet");if(!s)return;
+  s.classList.remove("hidden");
   s.innerHTML=`<div><p style="margin:6px 0">Copy this link</p><input id="lk" readonly value="${esc(url)}"><button id="lc">Close</button></div>`;
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
-  $("lc").onclick=()=>s.classList.add("hidden");
-  setTimeout(()=>{const i=$("lk");i.focus();i.select();i.setSelectionRange(0,url.length)},60);
+  if($("lc"))$("lc").onclick=()=>s.classList.add("hidden");
+  setTimeout(()=>{const i=$("lk");if(i){i.focus();i.select();try{i.setSelectionRange(0,url.length)}catch{}}},60);
 }
 async function shareIt(text,url){
   try{if(navigator.share){await navigator.share({title:"TinVin Social",text,url});return}}
@@ -168,7 +181,8 @@ async function fetchShareTargets(){
   return [...map.values()];
 }
 async function sharePostToUserSheet(p){
-  const s=$("sheet");s.classList.remove("hidden");
+  const s=$("sheet");if(!s)return;
+  s.classList.remove("hidden");
   const previewText=p.text?p.text.slice(0,90):"Post by @"+p.username;
   s.innerHTML=`<div>
     <b style="font-size:16px">Share post to someone in TinVin</b>
@@ -179,13 +193,13 @@ async function sharePostToUserSheet(p){
     <button id="shClose">Cancel</button>
   </div>`;
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
-  $("shClose").onclick=()=>s.classList.add("hidden");
+  if($("shClose"))$("shClose").onclick=()=>s.classList.add("hidden");
 
   let targets=[];
   try{targets=await fetchShareTargets()}catch{}
 
   const sendTo=async(targetUser)=>{
-    $("shErr").textContent="";
+    if($("shErr"))$("shErr").textContent="";
     const btns=s.querySelectorAll("[data-send-u]");
     btns.forEach(b=>b.disabled=true);
     const note=`Shared post from @${p.username}: ${p.text?p.text:"[Media post]"}`;
@@ -194,7 +208,7 @@ async function sharePostToUserSheet(p){
       s.classList.add("hidden");
       toast("Sent to @"+targetUser.username);
     }catch(e){
-      $("shErr").textContent=e.message||"Could not send.";
+      if($("shErr"))$("shErr").textContent=e.message||"Could not send.";
       btns.forEach(b=>b.disabled=false);
     }
   };
@@ -219,32 +233,34 @@ async function sharePostToUserSheet(p){
   renderList("");
   const inp=$("shSearch");
   let timer=null;
-  inp.oninput=()=>{
-    clearTimeout(timer);
-    timer=setTimeout(async()=>{
-      const q=inp.value.trim().replace(/^@/,"");
-      if(q.length>=2){
-        try{
-          const res=await api("/api/search?q="+encodeURIComponent(q));
-          if(Array.isArray(res.users)&&res.users.length){
-            const seen=new Set(targets.map(x=>String(x.id)));
-            res.users.forEach(u=>{
-              const uid=u.id||u.uid;
-              if(uid&&String(uid)!==String(me&&me.id)&&!seen.has(String(uid))){
-                seen.add(String(uid));
-                targets.push({id:uid,username:u.username,avatar_key:u.avatar_key||null,verified:u.verified||0});
-              }
-            });
-          }
-        }catch{}
-      }
-      renderList(inp.value);
-    },250);
-  };
-  setTimeout(()=>inp.focus(),60);
+  if(inp){
+    inp.oninput=()=>{
+      clearTimeout(timer);
+      timer=setTimeout(async()=>{
+        const q=inp.value.trim().replace(/^@/,"");
+        if(q.length>=2){
+          try{
+            const res=await api("/api/search?q="+encodeURIComponent(q));
+            if(Array.isArray(res.users)&&res.users.length){
+              const seen=new Set(targets.map(x=>String(x.id)));
+              res.users.forEach(u=>{
+                const uid=u.id||u.uid;
+                if(uid&&String(uid)!==String(me&&me.id)&&!seen.has(String(uid))){
+                  seen.add(String(uid));
+                  targets.push({id:uid,username:u.username,avatar_key:u.avatar_key||null,verified:u.verified||0});
+                }
+              });
+            }
+          }catch{}
+        }
+        renderList(inp.value);
+      },250);
+    };
+    setTimeout(()=>{if($("shSearch"))$("shSearch").focus()},60);
+  }
 }
 
-const av=(name,key,sz=40,extra="")=>`<span class="avw" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${key}" alt="" loading="lazy">`:esc((name||"?")[0].toUpperCase())}</span>`;
+const av=(name,key,sz=40,extra="")=>`<span class="avw" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${esc(key)}" alt="" loading="lazy">`:esc((name||"?")[0].toUpperCase())}</span>`;
 const IC2={phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',video:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',back:'<path d="M15 5l-7 7 7 7"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',share:'<path d="M14 4l7 7-7 7M21 11H9a5 5 0 0 0-5 5v3"/>'};
 const ic2=(n,sz=22,f="none")=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="${f}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC2[n]}</svg>`;
 function shrink(file,max=1280){
@@ -262,14 +278,14 @@ function shrink(file,max=1280){
 }
 function viewImage(src){
   const o=document.createElement("div");o.className="sv";
-  o.innerHTML=`<div class="sh"><span class="sp"></span><button class="ic" style="font-size:22px" aria-label="Close">&#10005;</button></div><div class="sm"><img src="${src}" alt=""></div>`;
+  o.innerHTML=`<div class="sh"><span class="sp"></span><button class="ic" style="font-size:22px" aria-label="Close">&#10005;</button></div><div class="sm"><img src="${esc(src)}" alt=""></div>`;
   o.onclick=()=>o.remove();document.body.appendChild(o);
 }
 
 function card(p,refresh){
   const d=document.createElement("div");d.className="card post";
   d.innerHTML=`<div class="row"><span class="u">${av(p.username,p.av,46)}</span><div style="min-width:0"><b class="u">${nm(p.username,p.verified)}</b><div class="mut" style="font-size:12px">${ago(p.created_at)}</div></div><span class="sp"></span>${p.sponsored?`<span class="adtag">Sponsored</span>`:""}<button class="ic" data-m aria-label="More">&#8943;</button></div>
-  ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key?`<img loading="lazy" src="${API}/img/${p.image_key}" alt="">`:""}
+  ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:""}
   <div class="row" style="gap:10px"><button class="act" data-l aria-label="Like">${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes||0}</button><button class="act" data-c aria-label="Comments">${ic2("chat",20)}${p.comments||0}</button><button class="act" data-s aria-label="Share">${ic2("share",20)}</button></div>
   <div class="cm hidden"></div>`;
   d.querySelectorAll(".u").forEach(x=>x.onclick=()=>go("user",p.username));
@@ -300,7 +316,7 @@ function openPostModal(p,refresh){
 }
 function gridTile(p,refresh,showAuthor=false){
   const el=document.createElement("div");el.className="ptile";
-  el.innerHTML=`${p.image_key?`<img loading="lazy" src="${API}/img/${p.image_key}" alt="">`:`<div class="ptxt">${esc((p.text||"Post").slice(0,95))}</div>`}
+  el.innerHTML=`${p.image_key?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:`<div class="ptxt">${esc((p.text||"Post").slice(0,95))}</div>`}
     ${showAuthor?`<div class="pwho"><span>@${esc(p.username)}</span></div>`:""}
     <div class="pbadge"><span>&#9655; ${p.likes||0}</span><span>${ago(p.created_at)}</span></div>`;
   el.onclick=()=>openPostModal(p,refresh);
@@ -483,8 +499,9 @@ async function comments(id,box,refresh){
 }
 
 function menu(p,refresh){
-  const s=$("sheet");s.classList.remove("hidden");
-  const own=p.uid===me.id;
+  const s=$("sheet");if(!s)return;
+  s.classList.remove("hidden");
+  const own=!!(me&&p.uid===me.id);
   s.innerHTML=`<div>${own?`<button class="d" data-a="del">Delete post</button>`:
     `<button data-r="Spam">Report: spam</button><button data-r="Harassment or hate">Report: harassment or hate</button>
      <button data-r="Nudity or violence">Report: nudity or violence</button><button data-r="False information">Report: false information</button>
@@ -496,11 +513,10 @@ function menu(p,refresh){
       if(b.dataset.r){await post("/api/report/"+p.id,{reason:b.dataset.r});alert("Thanks. We will review this post.")}
       else if(b.dataset.a==="block"){if(await sure("Block @"+p.username+"?","Block"))await post("/api/block/"+p.uid)}
       else if(b.dataset.a==="del"){if(await sure("Delete this post?","Delete"))await api("/api/post/"+p.id,{method:"DELETE"})}
-      refresh();
+      if(typeof refresh==="function")refresh();
     }catch(e){alert(e.message)}
   });
 }
-
 let chatT=null,unT=null,rec=null,call=null,sigLast=0,sigT=null;
 function openRoomTarget(r){
   const id=typeof r==="string"?r:r.id;
@@ -528,22 +544,41 @@ async function newRoom(kind="room"){
     toast(e&&e.message?e.message:"Could not open room/live.");
   }
 }
+
 function go(v,arg){
   clearInterval(chatT);
   if(rec&&rec.mr&&typeof rec.mr.stop==="function"){rec.send=false;try{rec.mr.stop()}catch{}}
   const nav=$("nav");if(nav)nav.classList.remove("hidden");
   if(v==="create")return create();
-  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
+
+  const navKey=(v==="world"||v==="rooms")?"rooms":v;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
+
+  const seq=++__navSeq;
+  window.__tvsActiveNavSeq=seq;
+
   if(v==="chats"&&typeof chats==="function")return chats();
-  if(v==="rooms"&&typeof worldPage==="function")return worldPage();
+  if((v==="rooms"||v==="world")){
+    if(typeof worldPage==="function")return worldPage();
+    if(typeof world==="function")return world();
+  }
   if(v==="home"&&typeof home==="function")return home();
   if(v==="search"&&typeof search==="function")return search();
-  if(v==="me"&&typeof profile==="function"&&me)return profile(me.username);
+  if(v==="me"&&typeof profile==="function"){
+    if(me&&me.username)return profile(me.username);
+    api("/api/me").then(d=>{
+      if(seq!==window.__tvsActiveNavSeq)return;
+      me=d&&d.user?d.user:me;
+      if(me&&me.username)profile(me.username);
+    }).catch(()=>{});
+    return;
+  }
   if(v==="user"&&typeof profile==="function")return profile(arg);
   if(v==="settings"&&typeof settings==="function")return settings();
   if(v==="motivation"&&typeof motivationPage==="function")return motivationPage();
   if(v==="ads"&&typeof adsPage==="function")return adsPage();
 }
+
 function create(){
   const s=$("sheet");if(!s)return;s.classList.remove("hidden");
   s.innerHTML=`<div><button data-c="p">New post</button><button data-c="s">New story (24 hours)</button><button data-c="r">Start a voice room</button><button data-c="l">Go live (video)</button><button data-c="x">Cancel</button></div>`;
@@ -578,23 +613,25 @@ function initAuth(){
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   const mb=$("menuBtn");if(mb)mb.onclick=openMainMenu;
   if($("aS"))$("aS").onclick=()=>{mode=mode==="login"?"signup":"login";
-    $("aT").textContent=mode==="login"?"Welcome back":"Create account";
-    $("aB").textContent=mode==="login"?"Login":"Sign up";
-    $("aS").textContent=mode==="login"?"Create account":"I have an account";
-    $("aU").classList.toggle("hidden",mode==="login");$("aF").classList.toggle("hidden",mode!=="login");$("aM").textContent=""};
+    if($("aT"))$("aT").textContent=mode==="login"?"Welcome back":"Create account";
+    if($("aB"))$("aB").textContent=mode==="login"?"Login":"Sign up";
+    if($("aS"))$("aS").textContent=mode==="login"?"Create account":"I have an account";
+    if($("aU"))$("aU").classList.toggle("hidden",mode==="login");
+    if($("aF"))$("aF").classList.toggle("hidden",mode!=="login");
+    if($("aM"))$("aM").textContent="";};
   if($("aB"))$("aB").onclick=async()=>{
-    $("aM").textContent="";$("aM").style.color="";
-    if(mode==="reset"){try{await post("/api/reset",{token:resetTok,password:$("aP").value});alert("Password changed. Please log in.");history.replaceState(null,"",location.pathname);setTimeout(()=>location.reload(),1300)}catch(e){$("aM").textContent=e.message}return}
+    if($("aM")){$("aM").textContent="";$("aM").style.color="";}
+    if(mode==="reset"){try{await post("/api/reset",{token:resetTok,password:$("aP")?$("aP").value:""});alert("Password changed. Please log in.");history.replaceState(null,"",location.pathname);setTimeout(()=>location.reload(),1300)}catch(e){if($("aM"))$("aM").textContent=e.message}return}
     try{
-      const d=await post("/api/"+mode,{email:$("aE").value,username:$("aU").value,password:$("aP").value});
+      const d=await post("/api/"+mode,{email:$("aE")?$("aE").value:"",username:$("aU")?$("aU").value:"",password:$("aP")?$("aP").value:""});
       token=d.token;safeSet("tvs_token",token);start();
-    }catch(e){$("aM").textContent=e.message}
+    }catch(e){if($("aM"))$("aM").textContent=e.message}
   };
-  if($("aEye"))$("aEye").onclick=()=>{const p=$("aP"),show=p.type==="password";p.type=show?"text":"password";$("aEye").innerHTML=show?EYE:EYEOFF};
+  if($("aEye"))$("aEye").onclick=()=>{const p=$("aP");if(!p)return;const show=p.type==="password";p.type=show?"text":"password";$("aEye").innerHTML=show?EYE:EYEOFF};
   if($("aF"))$("aF").onclick=async()=>{
-    const em=$("aE").value.trim();
-    if(!em){$("aM").textContent="Enter your email first.";return}
-    try{await post("/api/forgot",{email:em});$("aM").style.color="#22c55e";$("aM").textContent="If this email exists, we sent a reset link."}catch(e){$("aM").textContent=e.message}
+    const em=($("aE")?$("aE").value:"").trim();
+    if(!em){if($("aM"))$("aM").textContent="Enter your email first.";return}
+    try{await post("/api/forgot",{email:em});if($("aM")){$("aM").style.color="#22c55e";$("aM").textContent="If this email exists, we sent a reset link."}}catch(e){if($("aM"))$("aM").textContent=e.message}
   };
   applyLang();
   showAuthScreen();
@@ -787,7 +824,7 @@ async function openActivitySheet(){
     <button id="actClose">Close</button>
   </div>`;
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
-  $("actClose").onclick=()=>s.classList.add("hidden");
+  if($("actClose"))$("actClose").onclick=()=>s.classList.add("hidden");
 
   const dot=$("alertDot");
   if(dot)dot.classList.add("hidden");
