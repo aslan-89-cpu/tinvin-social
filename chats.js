@@ -70,8 +70,8 @@ async function chat(id,name,avk){
         const mine=x.from_id===me.id,w=document.createElement("div");w.className="mrow "+(mine?"me":"th");
         const d=document.createElement("div");d.className="bub "+(mine?"me":"th");
         if(x.audio_key){
-          if(typeof voiceEl==="function")d.appendChild(voiceEl(x.audio_key));
-          else if(typeof window.voiceEl==="function")d.appendChild(window.voiceEl(x.audio_key));
+          const vfn=(typeof voiceEl==="function")?voiceEl:((typeof window.voiceEl==="function")?window.voiceEl:null);
+          if(vfn)d.appendChild(vfn(x.audio_key,x,()=>{sig="";draw()}));
           else{const a=document.createElement("audio");a.controls=true;a.src=API+"/img/"+x.audio_key;d.appendChild(a)}
         }
         else if(x.image_key){
@@ -290,11 +290,34 @@ async function pollSignals(){
 if(!sigT)sigT=setInterval(pollSignals,2000);
 
 /* VOICE MESSAGES (RECORD & PLAY) */
-let voiceRec=null,voiceChunks=[];
+let voiceRec=null, voiceChunks=[];
+
+function ensureVoiceRecBox(){
+  let box=$("voiceRecBox");
+  if(!box){
+    box=document.createElement("div");
+    box.id="voiceRecBox";
+    box.style.cssText=
+      "display:none;align-items:center;justify-content:space-between;gap:10px;"+
+      "margin:0 10px 8px;padding:10px 14px;border-radius:14px;"+
+      "background:rgba(20,20,24,0.92);border:1px solid rgba(238,176,3,0.75);"+
+      "box-shadow:0 0 14px rgba(238,176,3,0.22);color:#eeb003;font-size:13px;";
+    box.innerHTML=
+      `<span id="voiceRecLabel" style="display:flex;align-items:center;gap:8px;color:#eeb003;">`+
+      `<span style="width:9px;height:9px;border-radius:50%;background:#eeb003;display:inline-block;"></span>`+
+      `Recording voice...</span>`+
+      `<button type="button" id="voiceRecCancel" style="background:transparent;border:1px solid rgba(238,176,3,0.5);color:#eeb003;border-radius:10px;padding:4px 10px;font-size:12px;">Cancel</button>`;
+    const cbar=document.querySelector(".cbar");
+    if(cbar&&cbar.parentNode)cbar.parentNode.insertBefore(box,cbar);
+    else document.body.appendChild(box);
+  }
+  return box;
+}
 
 function setVoiceGoldUI(active){
   const micBtn=$("mR");
   const pill=micBtn?micBtn.closest(".cpill"):document.querySelector(".cpill");
+  const box=ensureVoiceRecBox();
   if(micBtn){
     micBtn.style.color=active?"#eeb003":"";
     micBtn.style.background=active?"rgba(238,176,3,0.18)":"";
@@ -304,18 +327,51 @@ function setVoiceGoldUI(active){
     pill.style.borderColor=active?"rgba(245,194,43,0.85)":"";
     pill.style.boxShadow=active?"0 0 14px rgba(245,194,43,0.32)":"";
   }
+  if(box){
+    box.style.display=active?"flex":"none";
+  }
 }
 
-function voiceEl(key){
+function voiceEl(key,msgObj,onDeleteDone){
   const wrap=document.createElement("div");
   wrap.className="row";
-  wrap.style.gap="8px";
+  wrap.style.cssText="gap:8px;align-items:center;flex-wrap:wrap;position:relative;";
+
   const aud=document.createElement("audio");
   aud.controls=true;
   aud.preload="metadata";
   aud.src=API+"/img/"+encodeURIComponent(key);
-  aud.style.maxWidth="220px";
+  aud.style.maxWidth="210px";
+
+  const delBtn=document.createElement("button");
+  delBtn.type="button";
+  delBtn.textContent="Delete";
+  delBtn.style.cssText=
+    "display:none;padding:4px 9px;border-radius:10px;font-size:11px;"+
+    "background:rgba(220,38,38,0.18);color:#f87171;border:1px solid rgba(248,113,113,0.45);";
+
+  const showDelete=()=>{
+    delBtn.style.display="inline-flex";
+  };
+
+  aud.addEventListener("play",showDelete);
+  wrap.addEventListener("click",e=>{
+    if(e.target!==delBtn)showDelete();
+  });
+
+  delBtn.onclick=async e=>{
+    e.stopPropagation();
+    if(!msgObj||!msgObj.id)return;
+    try{
+      await api("/api/message/"+msgObj.id+"?mode=me",{method:"DELETE"});
+      if(typeof onDeleteDone==="function")onDeleteDone();
+    }catch(err){
+      alert(err.message||"Could not delete voice message.");
+    }
+  };
+
   wrap.appendChild(aud);
+  wrap.appendChild(delBtn);
   return wrap;
 }
 window.voiceEl=voiceEl;
@@ -350,7 +406,17 @@ async function toggleRec(peerId,onSent){
     }
   }
   voiceRec=mr;
+  mr.onSendDone=onSent;
   setVoiceGoldUI(true);
+
+  const cancelBtn=$("voiceRecCancel");
+  if(cancelBtn){
+    cancelBtn.onclick=()=>{
+      mr.onSendDone=false;
+      try{mr.stop()}catch{}
+    };
+  }
+
   toast("Recording voice... tap mic again to send");
 
   mr.ondataavailable=e=>{
