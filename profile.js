@@ -75,6 +75,43 @@ async function usersPage(title,kind,id,back){
   }catch(e){$("ul").textContent=e.message}
 }
 
+async function fetchSavedPostsList(){
+  try{
+    const res=await api("/api/saved");
+    if(Array.isArray(res.posts))return res.posts;
+    if(Array.isArray(res))return res;
+  }catch{}
+  try{
+    const raw=JSON.parse(localStorage.getItem("tvs_saved_posts")||"[]");
+    return Array.isArray(raw)?raw:[];
+  }catch{return []}
+}
+
+async function renderProfileGrid(tabName, posts, re){
+  const pp=$("pp");
+  if(!pp)return;
+  pp.className="pgrid";
+  pp.innerHTML="";
+
+  if(tabName==="saved"){
+    pp.innerHTML=`<p class="mut" style="grid-column:1/-1">Loading saved...</p>`;
+    const saved=await fetchSavedPostsList();
+    pp.innerHTML="";
+    if(!saved.length){
+      pp.innerHTML=`<p class="mut" style="grid-column:1/-1;text-align:center">No saved posts yet.</p>`;
+      return;
+    }
+    saved.forEach(p=>pp.appendChild(gridTile(p,()=>renderProfileGrid("saved",posts,re),true)));
+    return;
+  }
+
+  if(!posts.length){
+    pp.innerHTML=`<p class="mut" style="grid-column:1/-1">No posts yet.</p>`;
+    return;
+  }
+  posts.forEach(p=>pp.appendChild(gridTile(p,re,false)));
+}
+
 async function profile(name){
   $("view").innerHTML="Loading...";
   try{
@@ -88,7 +125,16 @@ async function profile(name){
       </div>
       <div class="row" style="gap:8px;margin:12px 0 2px"><h2 style="margin:0;font-size:20px">${nm(d.user.username,d.user.verified)}</h2><span class="pill">${privLabel}</span></div>
       <p class="mut" style="margin:0 0 12px">${esc(d.user.bio||"")}</p>
-      <div class="row pbtns">${own?`<button class="btn ghost sp" id="eB">Edit bio</button><button class="btn ghost sp" id="eN">Edit name</button>`:`<button class="btn sp" id="fB">${d.is_following?"Following":"Follow"}</button><button class="btn ghost sp" id="mB">Message</button>`}<button class="btn ghost sp" id="shB">Share</button></div></div><div id="pp" class="pgrid"></div>`;
+      <div class="row pbtns">${own?`<button class="btn ghost sp" id="eB">Edit bio</button><button class="btn ghost sp" id="eN">Edit name</button>`:`<button class="btn sp" id="fB">${d.is_following?"Following":"Follow"}</button><button class="btn ghost sp" id="mB">Message</button>`}<button class="btn ghost sp" id="shB">Share</button></div>
+      ${own&&!isPriv?`<div class="row" style="justify-content:space-around;border-top:1px solid var(--line);margin-top:12px;padding-top:8px">
+        <button type="button" class="ic on" id="ptPosts" aria-label="Posts" title="Posts">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        </button>
+        <button type="button" class="ic" id="ptSaved" aria-label="Saved" title="Saved">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        </button>
+      </div>`:""}
+    </div><div id="pp" class="pgrid"></div>`;
     const re=()=>profile(name);
     $("fW").onclick=()=>usersPage("Followers","followers",d.user.id,name);
     $("fG").onclick=()=>usersPage("Following","following",d.user.id,name);
@@ -96,6 +142,19 @@ async function profile(name){
       $("pAv").onclick=pickAvatar;
       $("eN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _)",d.user.username);if(n===null||n.trim()===d.user.username)return;try{await post("/api/me",{username:n});me.username=n.trim();profile(n.trim())}catch(e){alert(e.message)}};
       $("eB").onclick=async()=>{const b=await ask("Your bio (160 characters)",d.user.bio||"");if(b!==null){await post("/api/me",{bio:b});re()}};
+      const ptPosts=$("ptPosts"),ptSaved=$("ptSaved");
+      if(ptPosts&&ptSaved){
+        ptPosts.onclick=()=>{
+          ptPosts.classList.add("on");
+          ptSaved.classList.remove("on");
+          renderProfileGrid("posts",d.posts||[],re);
+        };
+        ptSaved.onclick=()=>{
+          ptSaved.classList.add("on");
+          ptPosts.classList.remove("on");
+          renderProfileGrid("saved",d.posts||[],re);
+        };
+      }
     }else{
       $("fB").onclick=async()=>{await post("/api/follow/"+d.user.id);re()};
       $("mB").onclick=()=>chat(d.user.id,d.user.username,d.user.avatar_key);
@@ -105,12 +164,8 @@ async function profile(name){
     if(isPriv){
       pp.className="card";
       pp.innerHTML=`<p class="mut" style="margin:0;text-align:center">This profile is private. Follow @${esc(d.user.username)} to see posts and profile details.</p>`;
-    }else if(!d.posts.length){
-      pp.className="pgrid";
-      pp.innerHTML=`<p class="mut" style="grid-column:1/-1">No posts yet.</p>`;
     }else{
-      pp.className="pgrid";
-      d.posts.forEach(p=>pp.appendChild(gridTile(p,re,false)));
+      await renderProfileGrid("posts",d.posts||[],re);
     }
   }catch(e){$("view").textContent=e.message}
 }
