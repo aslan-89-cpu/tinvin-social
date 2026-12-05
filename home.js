@@ -82,54 +82,13 @@ function makeSaveBtnEl(p) {
   }
 })();
 
-function renderTopFeedTabs(activeTab = "for-you") {
-  const host = document.getElementById("feedTopTabs");
-  if (host) host.remove();
-
-  const view = $("view");
-  if (!view) return;
-
-  const bar = document.createElement("div");
-  bar.id = "feedTopTabs";
-  bar.style.cssText = "display:flex;align-items:center;gap:14px;overflow-x:auto;white-space:nowrap;padding:4px 2px 10px;border-bottom:1px solid var(--line);margin-bottom:10px";
-  bar.innerHTML = `
-    <button type="button" class="ic ${activeTab === "for-you" ? "on" : ""}" data-ftab="for-you" style="padding:4px 6px;font-weight:600">For You</button>
-    <button type="button" class="ic ${activeTab === "following" ? "on" : ""}" data-ftab="following" style="padding:4px 6px;font-weight:600">Following</button>
-    <button type="button" class="ic ${activeTab === "world" ? "on" : ""}" data-ftab="world" style="padding:4px 6px;font-weight:600">World</button>
-    <button type="button" class="ic ${activeTab === "room" ? "on" : ""}" data-ftab="room" style="padding:4px 6px;font-weight:600">Room</button>
-    <button type="button" class="ic ${activeTab === "live" ? "on" : ""}" data-ftab="live" style="padding:4px 6px;font-weight:600">Live</button>
-  `;
-
-  view.prepend(bar);
-
-  bar.querySelectorAll("[data-ftab]").forEach(btn => {
-    btn.onclick = () => {
-      const t = btn.dataset.ftab;
-      if (t === "room") {
-        location.href = "room.html";
-        return;
-      }
-      if (t === "live") {
-        location.href = "live.html";
-        return;
-      }
-      if (t === "world" && typeof window.worldPage === "function") {
-        window.worldPage();
-        setTimeout(() => renderTopFeedTabs("world"), 0);
-        return;
-      }
-      window.__tvsFeedMode = t;
-      home();
-    };
-  });
-}
-
 async function home(){
   const v=$("view");
   if(!v)return;
+  const oldTabs=document.getElementById("feedTopTabs");
+  if(oldTabs)oldTabs.remove();
   const mode=window.__tvsFeedMode||"for-you";
   v.innerHTML=`<div class="card"><b>Home Feed</b><div id="feed" class="mut" style="margin-top:8px">Loading...</div></div>`;
-  renderTopFeedTabs(mode);
   try{
     const d=await api(mode==="following"?"/api/feed?f=1":"/api/feed");
     const box=$("feed");
