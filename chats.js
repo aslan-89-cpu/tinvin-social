@@ -71,7 +71,7 @@ async function chat(id,name,avk){
         const d=document.createElement("div");d.className="bub "+(mine?"me":"th");
         if(x.audio_key){
           const vfn=(typeof voiceEl==="function")?voiceEl:((typeof window.voiceEl==="function")?window.voiceEl:null);
-          if(vfn)d.appendChild(vfn(x.audio_key,x,()=>{sig="";draw()}));
+          if(vfn)d.appendChild(vfn(x.audio_key,x,()=>{sig="";draw()},()=>del(x)));
           else{const a=document.createElement("audio");a.controls=true;a.src=API+"/img/"+x.audio_key;d.appendChild(a)}
         }
         else if(x.image_key){
@@ -92,8 +92,8 @@ async function chat(id,name,avk){
   };
   const send=async()=>{const i=$("mI"),t=i.value.trim();if(!t)return;i.value="";i.oninput();try{await post("/api/message/"+id,{text:t});draw()}catch(e){alert(e.message);i.value=t;i.oninput()}};
   $("mI").oninput=()=>{const has=!!$("mI").value.trim();$("mS").classList.toggle("hidden",!has);$("mR").classList.toggle("hidden",has);$("mP").classList.toggle("hidden",has)};
-  $("cBk").onclick=()=>{clearPhotoPreview();go("chats")};
-  $("cWho").onclick=()=>{clearPhotoPreview();go("user",name)};
+  $("cBk").onclick=()=>{cancelVoice();clearPhotoPreview();go("chats")};
+  $("cWho").onclick=()=>{cancelVoice();clearPhotoPreview();go("user",name)};
   $("mS").onclick=send;$("mI").onkeydown=e=>{if(e.key==="Enter")send()};
   $("mR").onclick=()=>{
     const fn=(typeof toggleRec==="function")?toggleRec:((typeof window.toggleRec==="function")?window.toggleRec:null);
@@ -292,6 +292,14 @@ if(!sigT)sigT=setInterval(pollSignals,2000);
 /* VOICE MESSAGES (RECORD & PLAY) */
 let voiceRec=null, voiceChunks=[], voiceTimerId=null, voiceStartMs=0, voiceWaveRaf=null, voiceAudioCtx=null;
 
+/* Stop a running recording WITHOUT sending it (used by the cancel button and when leaving the chat) */
+function cancelVoice(){
+  if(voiceRec&&voiceRec.state==="recording"){
+    voiceRec.onSendDone=false;
+    try{voiceRec.stop()}catch{}
+  }
+}
+
 function stopVoiceWaveMeter(){
   if(voiceWaveRaf){cancelAnimationFrame(voiceWaveRaf);voiceWaveRaf=null}
   if(voiceAudioCtx){try{voiceAudioCtx.close()}catch{}voiceAudioCtx=null}
@@ -342,15 +350,19 @@ function ensureVoiceRecBox(){
     box=document.createElement("div");
     box.id="voiceRecBox";
     box.style.cssText=
-      "display:none;align-items:center;justify-content:space-between;gap:12px;"+
-      "margin:0 10px 8px;padding:8px 14px;border-radius:999px;"+
+      "display:none;align-items:center;justify-content:space-between;gap:10px;"+
+      "margin:0 10px 8px;padding:6px 8px 6px 8px;border-radius:999px;"+
       "background:rgba(34,27,10,0.92);border:1px solid rgba(238,176,3,0.85);"+
-      "box-shadow:0 0 16px rgba(238,176,3,0.28);color:#eeb003;font-size:13px;cursor:pointer;"+
+      "box-shadow:0 0 16px rgba(238,176,3,0.28);color:#eeb003;font-size:13px;"+
       "user-select:none;-webkit-user-select:none;";
+    const btnCss="background:none;border:0;padding:6px 8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1;flex-shrink:0;";
     const waveSpans=Array.from({length:15},()=>`<span style="width:3px;height:8px;border-radius:999px;background:#eeb003;display:inline-block;transition:height 0.08s ease;"></span>`).join("");
+    const sendIcon=(typeof ic2==="function")?ic2("send",20):"&#10148;";
     box.innerHTML=
+      `<button type="button" id="voiceCancelBtn" aria-label="Cancel recording" style="${btnCss}color:#f87171;">&#10005;</button>`+
       `<div id="voiceRecWave" style="display:flex;align-items:center;justify-content:center;gap:3px;flex:1;height:26px;overflow:hidden;">${waveSpans}</div>`+
-      `<span id="voiceRecTime" style="color:#eeb003;font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;flex-shrink:0;">0:00</span>`;
+      `<span id="voiceRecTime" style="color:#eeb003;font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;flex-shrink:0;">0:00</span>`+
+      `<button type="button" id="voiceSendBtn" aria-label="Send voice message" style="${btnCss}color:#eeb003;">${sendIcon}</button>`;
     const cbar=document.querySelector(".cbar");
     if(cbar&&cbar.parentNode)cbar.parentNode.insertBefore(box,cbar);
     else document.body.appendChild(box);
@@ -391,45 +403,32 @@ function setVoiceGoldUI(active,stream){
   }
 }
 
-function voiceEl(key,msgObj,onDeleteDone){
+/* A sent voice message: player + a "..." button that opens the same menu as text/photo
+   messages (Delete for everyone / Delete for me). onMenu is passed in by chat(). */
+function voiceEl(key,msgObj,onDeleteDone,onMenu){
   const wrap=document.createElement("div");
   wrap.className="row";
-  wrap.style.cssText="gap:8px;align-items:center;flex-wrap:wrap;position:relative;user-select:none;-webkit-user-select:none;";
+  wrap.style.cssText="gap:6px;align-items:center;flex-wrap:nowrap;position:relative;";
 
   const aud=document.createElement("audio");
   aud.controls=true;
   aud.preload="metadata";
   aud.src=API+"/img/"+encodeURIComponent(key);
-  aud.style.maxWidth="210px";
+  aud.style.maxWidth="190px";
 
-  const delText=document.createElement("span");
-  delText.textContent="Delete";
-  delText.style.cssText=
-    "display:none;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:600;"+
-    "color:#f87171;cursor:pointer;";
-
-  let pressTimer=null;
-  const startPress=()=>{
-    clearTimeout(pressTimer);
-    pressTimer=setTimeout(()=>{
-      delText.style.display="inline-block";
-    },2500);
-  };
-  const cancelPress=()=>{
-    clearTimeout(pressTimer);
-  };
-
-  wrap.addEventListener("pointerdown",e=>{
-    if(e.target!==delText)startPress();
-  });
-  wrap.addEventListener("pointerup",cancelPress);
-  wrap.addEventListener("pointercancel",cancelPress);
-  wrap.addEventListener("pointerleave",cancelPress);
-
-  delText.onclick=async e=>{
+  const more=document.createElement("button");
+  more.type="button";
+  more.setAttribute("aria-label","Voice message options");
+  more.innerHTML="&#8943;";
+  more.style.cssText="background:none;border:0;color:inherit;font-size:24px;line-height:1;padding:2px 6px;cursor:pointer;flex-shrink:0;";
+  more.onclick=async e=>{
     e.stopPropagation();
+    if(typeof onMenu==="function"){onMenu();return}
+    /* fallback if no menu was given: delete only for me */
     if(!msgObj||!msgObj.id)return;
     try{
+      const ok=(typeof sure==="function")?await sure("Delete this voice message?","Delete"):true;
+      if(!ok)return;
       await api("/api/message/"+msgObj.id+"?mode=me",{method:"DELETE"});
       if(typeof onDeleteDone==="function")onDeleteDone();
     }catch(err){
@@ -438,7 +437,7 @@ function voiceEl(key,msgObj,onDeleteDone){
   };
 
   wrap.appendChild(aud);
-  wrap.appendChild(delText);
+  wrap.appendChild(more);
   return wrap;
 }
 window.voiceEl=voiceEl;
@@ -476,15 +475,21 @@ async function toggleRec(peerId,onSent){
   mr.onSendDone=onSent||true;
   setVoiceGoldUI(true,stream);
 
-  const box=$("voiceRecBox");
-  if(box){
-    box.onclick=()=>{
-      mr.onSendDone=onSent||true;
-      try{mr.stop()}catch{}
-    };
-  }
+  /* X = throw the recording away, arrow = send it */
+  const cb=$("voiceCancelBtn"),sb=$("voiceSendBtn");
+  if(cb)cb.onclick=e=>{
+    e.stopPropagation();
+    mr.onSendDone=false;
+    try{mr.stop()}catch{}
+    toast("Recording cancelled");
+  };
+  if(sb)sb.onclick=e=>{
+    e.stopPropagation();
+    mr.onSendDone=onSent||true;
+    try{mr.stop()}catch{}
+  };
 
-  toast("Recording voice... tap again to send");
+  toast("Recording... tap the arrow to send or X to cancel");
 
   mr.ondataavailable=e=>{
     if(e.data&&e.data.size>0)voiceChunks.push(e.data);
