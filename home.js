@@ -82,20 +82,177 @@ function makeSaveBtnEl(p) {
   }
 })();
 
+(function ensureHomeRoyalStyle(){
+  if(document.getElementById("tvsHomeRoyalStyle"))return;
+  const st=document.createElement("style");
+  st.id="tvsHomeRoyalStyle";
+  st.textContent=`
+    #view .tv-home-wrap{
+      --h-bg:#f4efe4;
+      --h-card:#fbf9f3;
+      --h-ink:#1c1710;
+      --h-mut:#6b5f4a;
+      --h-g1:#f5da88;
+      --h-g2:#c8952c;
+      --h-g3:#8b5f10;
+      --h-line:rgba(184,136,42,.38);
+      --h-border:rgba(200,149,44,.75);
+      --h-btn-ink:#221604;
+      background:var(--h-bg);
+      color:var(--h-ink);
+      border-radius:18px;
+      padding:12px 12px 24px;
+    }
+    :root[data-theme="dark"] #view .tv-home-wrap{
+      --h-bg:#09090b;
+      --h-card:#13120f;
+      --h-ink:#f6efe0;
+      --h-mut:#a89c84;
+      --h-g1:#f7de91;
+      --h-g2:#cf9b31;
+      --h-g3:#8f6212;
+      --h-line:rgba(214,164,60,.32);
+      --h-border:rgba(232,184,75,.72);
+      --h-btn-ink:#1b1203;
+    }
+    #view .tv-home-stories{
+      display:flex;
+      gap:14px;
+      overflow-x:auto;
+      padding:4px 2px 12px;
+      scrollbar-width:none;
+    }
+    #view .tv-home-stories::-webkit-scrollbar{display:none}
+    #view .tv-hs-item{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:5px;
+      min-width:64px;
+      cursor:pointer;
+    }
+    #view .tv-hs-ring{
+      width:60px;
+      height:60px;
+      border-radius:50%;
+      padding:3px;
+      border:1.5px solid var(--h-g2);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+    }
+    #view .tv-hs-inner{
+      width:100%;
+      height:100%;
+      border-radius:50%;
+      overflow:hidden;
+      background:var(--h-card);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:24px;
+      color:var(--h-g2);
+    }
+    #view .tv-hs-inner img{width:100%;height:100%;object-fit:cover}
+    #view .tv-hs-lbl{
+      font-size:12px;
+      max-width:70px;
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+      color:var(--h-ink);
+    }
+    #view .tv-home-tabs{
+      display:flex;
+      gap:6px;
+      overflow-x:auto;
+      padding:6px 0 12px;
+      margin-bottom:12px;
+      border-bottom:1px solid var(--h-line);
+      scrollbar-width:none;
+    }
+    #view .tv-home-tabs::-webkit-scrollbar{display:none}
+    #view .tv-htab{
+      background:none;
+      border:none;
+      padding:6px 14px;
+      border-radius:999px;
+      font-size:14px;
+      color:var(--h-ink);
+      cursor:pointer;
+      white-space:nowrap;
+    }
+    #view .tv-htab.on{
+      background:linear-gradient(180deg,var(--h-g1) 0%,var(--h-g2) 68%,var(--h-g3) 100%);
+      color:var(--h-btn-ink);
+      font-weight:600;
+    }
+    #view .tv-home-wrap .card,
+    #view .tv-home-wrap .post{
+      position:relative;
+      background:var(--h-card);
+      color:var(--h-ink);
+      border:1.5px solid var(--h-border);
+      border-radius:16px;
+      box-shadow:0 8px 22px rgba(0,0,0,.12);
+    }
+    #view .tv-home-wrap .card::before,
+    #view .tv-home-wrap .post::before{
+      content:"";
+      position:absolute;
+      inset:5px;
+      border-radius:12px;
+      border:1px solid var(--h-line);
+      pointer-events:none;
+    }
+  `;
+  document.head.appendChild(st);
+})();
+
 async function home(){
   const v=$("view");
   if(!v)return;
   const oldTabs=document.getElementById("feedTopTabs");
   if(oldTabs)oldTabs.remove();
   const mode=window.__tvsFeedMode||"for-you";
-  v.innerHTML=`<div class="card"><b>Home Feed</b><div id="feed" class="mut" style="margin-top:8px">Loading...</div></div>`;
+
+  v.innerHTML=`<div class="tv-home-wrap">
+    <div id="homeStories" class="tv-home-stories"></div>
+    <div class="tv-home-tabs" id="homeFeedTabs">
+      <button type="button" class="tv-htab ${mode==="for-you"?"on":""}" data-fm="for-you">For You</button>
+      <button type="button" class="tv-htab ${mode==="following"?"on":""}" data-fm="following">Following</button>
+    </div>
+    <div id="feed" class="mut">Loading...</div>
+  </div>`;
+
+  v.querySelectorAll("[data-fm]").forEach(b=>{
+    b.onclick=()=>{
+      window.__tvsFeedMode=b.dataset.fm;
+      home();
+    };
+  });
+
+  api("/api/stories").then(sd=>{
+    const sBox=$("homeStories");
+    if(!sBox)return;
+    const list=Array.isArray(sd.stories)?sd.stories:[];
+    const addHtml=`<div class="tv-hs-item" id="hsAdd"><div class="tv-hs-ring"><div class="tv-hs-inner">+</div></div><span class="tv-hs-lbl">Your Story</span></div>`;
+    const itemsHtml=list.slice(0,12).map(s=>`<div class="tv-hs-item" data-hsu="${esc(s.username||"")}"><div class="tv-hs-ring"><div class="tv-hs-inner">${s.image_key?`<img src="${API}/img/${esc(s.image_key)}" alt="" loading="lazy">`:`<span>${esc((s.username||"?")[0].toUpperCase())}</span>`}</div></div><span class="tv-hs-lbl">${esc(s.username||"User")}</span></div>`).join("");
+    sBox.innerHTML=addHtml+itemsHtml;
+    const addEl=$("hsAdd");
+    if(addEl&&typeof newStory==="function")addEl.onclick=()=>newStory();
+    sBox.querySelectorAll("[data-hsu]").forEach(el=>{
+      el.onclick=()=>{if(el.dataset.hsu&&typeof go==="function")go("user",el.dataset.hsu)};
+    });
+  }).catch(()=>{});
+
   try{
     const d=await api(mode==="following"?"/api/feed?f=1":"/api/feed");
     const box=$("feed");
     if(!box)return;
     const posts=Array.isArray(d.posts)?d.posts:[];
     if(!posts.length){
-      box.innerHTML=`<p class="mut">No posts yet. Follow someone or create a new post.</p>`;
+      box.innerHTML=`<div class="card"><p class="mut">No posts yet. Follow someone or create a new post.</p></div>`;
       return;
     }
     box.innerHTML="";
