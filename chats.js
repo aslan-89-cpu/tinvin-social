@@ -345,11 +345,10 @@ function ensureVoiceRecBox(){
       "display:none;align-items:center;justify-content:space-between;gap:12px;"+
       "margin:0 10px 8px;padding:8px 14px;border-radius:999px;"+
       "background:rgba(34,27,10,0.92);border:1px solid rgba(238,176,3,0.85);"+
-      "box-shadow:0 0 16px rgba(238,176,3,0.28);color:#eeb003;font-size:13px;";
+      "box-shadow:0 0 16px rgba(238,176,3,0.28);color:#eeb003;font-size:13px;cursor:pointer;"+
+      "user-select:none;-webkit-user-select:none;";
     const waveSpans=Array.from({length:15},()=>`<span style="width:3px;height:8px;border-radius:999px;background:#eeb003;display:inline-block;transition:height 0.08s ease;"></span>`).join("");
     box.innerHTML=
-      `<button type="button" id="voiceRecStop" aria-label="Stop and send voice" style="width:26px;height:26px;border-radius:7px;border:none;background:#eeb003;color:#141106;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;">`+
-      `<span style="width:8px;height:8px;border-radius:2px;background:#141106;display:inline-block;"></span></button>`+
       `<div id="voiceRecWave" style="display:flex;align-items:center;justify-content:center;gap:3px;flex:1;height:26px;overflow:hidden;">${waveSpans}</div>`+
       `<span id="voiceRecTime" style="color:#eeb003;font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;flex-shrink:0;">0:00</span>`;
     const cbar=document.querySelector(".cbar");
@@ -403,18 +402,17 @@ function voiceEl(key,msgObj,onDeleteDone){
   aud.src=API+"/img/"+encodeURIComponent(key);
   aud.style.maxWidth="210px";
 
-  const delBtn=document.createElement("button");
-  delBtn.type="button";
-  delBtn.textContent="Delete";
-  delBtn.style.cssText=
-    "display:none;padding:4px 9px;border-radius:10px;font-size:11px;"+
-    "background:rgba(220,38,38,0.18);color:#f87171;border:1px solid rgba(248,113,113,0.45);";
+  const delText=document.createElement("span");
+  delText.textContent="Delete";
+  delText.style.cssText=
+    "display:none;padding:4px 8px;border-radius:8px;font-size:12px;font-weight:600;"+
+    "color:#f87171;cursor:pointer;";
 
   let pressTimer=null;
   const startPress=()=>{
     clearTimeout(pressTimer);
     pressTimer=setTimeout(()=>{
-      delBtn.style.display="inline-flex";
+      delText.style.display="inline-block";
     },2500);
   };
   const cancelPress=()=>{
@@ -422,13 +420,13 @@ function voiceEl(key,msgObj,onDeleteDone){
   };
 
   wrap.addEventListener("pointerdown",e=>{
-    if(e.target!==delBtn)startPress();
+    if(e.target!==delText)startPress();
   });
   wrap.addEventListener("pointerup",cancelPress);
   wrap.addEventListener("pointercancel",cancelPress);
   wrap.addEventListener("pointerleave",cancelPress);
 
-  delBtn.onclick=async e=>{
+  delText.onclick=async e=>{
     e.stopPropagation();
     if(!msgObj||!msgObj.id)return;
     try{
@@ -440,14 +438,14 @@ function voiceEl(key,msgObj,onDeleteDone){
   };
 
   wrap.appendChild(aud);
-  wrap.appendChild(delBtn);
+  wrap.appendChild(delText);
   return wrap;
 }
 window.voiceEl=voiceEl;
 
 async function toggleRec(peerId,onSent){
   if(voiceRec&&voiceRec.state==="recording"){
-    voiceRec.onSendDone=onSent;
+    voiceRec.onSendDone=onSent||true;
     try{voiceRec.stop()}catch{}
     return;
   }
@@ -475,18 +473,18 @@ async function toggleRec(peerId,onSent){
     }
   }
   voiceRec=mr;
-  mr.onSendDone=onSent;
+  mr.onSendDone=onSent||true;
   setVoiceGoldUI(true,stream);
 
-  const stopBtn=$("voiceRecStop");
-  if(stopBtn){
-    stopBtn.onclick=()=>{
-      mr.onSendDone=onSent;
+  const box=$("voiceRecBox");
+  if(box){
+    box.onclick=()=>{
+      mr.onSendDone=onSent||true;
       try{mr.stop()}catch{}
     };
   }
 
-  toast("Recording voice... tap mic again to send");
+  toast("Recording voice... tap again to send");
 
   mr.ondataavailable=e=>{
     if(e.data&&e.data.size>0)voiceChunks.push(e.data);
