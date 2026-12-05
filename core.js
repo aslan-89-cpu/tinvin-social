@@ -306,18 +306,155 @@ function gridTile(p,refresh,showAuthor=false){
   el.onclick=()=>openPostModal(p,refresh);
   return el;
 }
+
+function formatMentionsHtml(rawText){
+  const safe=esc(rawText||"");
+  return safe.replace(/(^|[\s(>])@([A-Za-z0-9_.-]{1,30})/g,(m,prefix,uname)=>{
+    return `${prefix}<span class="mention-tag" data-mention="${esc(uname)}" style="color:#eeb003;font-weight:600;cursor:pointer">@${esc(uname)}</span>`;
+  });
+}
+
+async function deleteCommentItem(commentId,postId){
+  const endpoints=[
+    {url:"/api/comments/"+encodeURIComponent(commentId),opt:{method:"DELETE"}},
+    {url:"/api/comment/"+encodeURIComponent(commentId),opt:{method:"DELETE"}},
+    {url:"/api/comments/"+encodeURIComponent(postId)+"/"+encodeURIComponent(commentId),opt:{method:"DELETE"}},
+    {url:"/api/comments/delete",opt:{method:"POST",body:JSON.stringify({id:commentId,comment_id:commentId,post_id:postId})}}
+  ];
+  let lastErr=new Error("Could not delete comment.");
+  for(const ep of endpoints){
+    try{
+      const r=await fetch(API+ep.url,{
+        ...ep.opt,
+        headers:{
+          ...(ep.opt.body?{"Content-Type":"application/json"}:{}),
+          ...(token?{Authorization:"Bearer "+token}:{})
+        }
+      });
+      const d=await r.json().catch(()=>({}));
+      if(r.ok)return d;
+      if(r.status===401&&token){logout(true);throw new Error(d.error||"Unauthorized")}
+      lastErr=new Error(d.error||"Could not delete comment.");
+    }catch(e){
+      lastErr=e;
+    }
+  }
+  throw lastErr;
+}
+
 async function comments(id,box,refresh){
   box.innerHTML="Loading...";
   try{
-    const c=(await api("/api/comments/"+id)).comments;
-    box.innerHTML=c.map(x=>`<div><b>${nm(x.username,x.verified)}</b>${esc(x.text)}</div>`).join("")+
-      `<div class="row"><input placeholder="Add a comment" maxlength="300"><button class="btn">Send</button></div>`;
+    const c=(await api("/api/comments/"+id)).comments||[];
+    const canDel=x=>!!(me&&(String(x.uid||x.user_id||"")===String(me.id||"")||x.username===me.username));
+    box.innerHTML=c.map(x=>{
+      const cid=x.id??x.comment_id??"";
+      const delHtml=(cid&&canDel(x))
+        ?`<button type="button" class="ic" data-del-cm="${esc(cid)}" aria-label="Delete comment" title="Delete comment" style="margin-left:auto;padding:2px 6px;font-size:12px;color:#ef4444">&#128465;</button>`
+        :"";
+      return `<div class="row" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b>${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span></div>${delHtml}</div>`;
+    }).join("")+
+      `<div style="position:relative;margin-top:8px">
+        <div id="cmMentions" class="hidden" style="position:absolute;bottom:100%;left:0;right:0;max-height:150px;overflow-y:auto;background:var(--card,#141418);border:1px solid var(--line,#2a2a32);border-radius:10px;padding:4px;z-index:25;margin-bottom:4px"></div>
+        <div class="row" style="gap:6px">
+          <input placeholder="Add a comment (@username to tag)" maxlength="300" autocomplete="off">
+          <button class="btn">Send</button>
+        </div>
+      </div>`;
+
+    box.querySelectorAll("[data-del-cm]").forEach(btn=>{
+      btn.onclick=async e=>{
+        e.stopPropagation();
+        const cid=btn.dataset.delCm;
+        if(!cid)return;
+        if(typeof sure==="function"&&!(await sure("Delete this comment?","Delete")))return;
+        btn.disabled=true;
+        try{
+          await deleteCommentItem(cid,id);
+          if(typeof toast==="function")toast("Comment deleted");
+          if(typeof refresh==="function")refresh();
+          else comments(id,box,refresh);
+        }catch(err){
+          btn.disabled=false;
+          if(typeof toast==="function")toast(err.message||"Could not delete comment.");
+        }
+      };
+    });
+
+    box.querySelectorAll("[data-mention]").forEach(el=>{
+      el.onclick=e=>{
+        e.stopPropagation();
+        const u=el.dataset.mention;
+        if(u&&typeof go==="function")go("user",u);
+      };
+    });
+
+    const inp=box.querySelector("input");
+    const mBox=box.querySelector("#cmMentions");
+    let mTimer=null;
+
+    const hideMentions=()=>{
+      if(!mBox)return;
+      mBox.classList.add("hidden");
+      mBox.innerHTML="";
+    };
+
+    const insertMention=uname=>{
+      if(!inp)return;
+      const val=inp.value;
+      const pos=inp.selectionStart!=null?inp.selectionStart:val.length;
+      const before=val.slice(0,pos);
+      const after=val.slice(pos);
+      const match=before.match(/(^|\s)@([A-Za-z0-9_.-]*)$/);
+      if(!match)return;
+      const startIdx=pos-match[2].length;
+      const nextVal=before.slice(0,startIdx)+uname+" "+after;
+      inp.value=nextVal;
+      hideMentions();
+      inp.focus();
+      const caret=startIdx+uname.length+1;
+      try{inp.setSelectionRange(caret,caret)}catch{}
+    };
+
+    if(inp&&mBox){
+      inp.oninput=()=>{
+        clearTimeout(mTimer);
+        const val=inp.value;
+        const pos=inp.selectionStart!=null?inp.selectionStart:val.length;
+        const before=val.slice(0,pos);
+        const match=before.match(/(^|\s)@([A-Za-z0-9_.-]{1,25})$/);
+        if(!match){hideMentions();return}
+        const q=match[2];
+        mTimer=setTimeout(async()=>{
+          try{
+            const d=await api("/api/search?q="+encodeURIComponent(q));
+            const users=Array.isArray(d.users)?d.users.slice(0,6):[];
+            if(!users.length){hideMentions();return}
+            mBox.innerHTML=users.map(u=>`<div data-pick="${esc(u.username)}" style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;cursor:pointer">${av(u.username,u.avatar_key,26)}<span style="font-size:13px"><b>${nm(u.username,u.verified)}</b></span></div>`).join("");
+            mBox.classList.remove("hidden");
+            mBox.querySelectorAll("[data-pick]").forEach(row=>{
+              row.onmousedown=e=>{
+                e.preventDefault();
+                insertMention(row.dataset.pick);
+              };
+            });
+          }catch{
+            hideMentions();
+          }
+        },200);
+      };
+      inp.onblur=()=>setTimeout(hideMentions,150);
+    }
+
     box.querySelector(".btn").onclick=async()=>{
-      const i=box.querySelector("input");if(!i.value.trim())return;
-      await post("/api/comments/"+id,{text:i.value});refresh();
+      if(!inp||!inp.value.trim())return;
+      hideMentions();
+      await post("/api/comments/"+id,{text:inp.value.trim()});
+      if(typeof refresh==="function")refresh();
     };
   }catch(e){box.textContent=e.message}
 }
+
 function menu(p,refresh){
   const s=$("sheet");s.classList.remove("hidden");
   const own=p.uid===me.id;
