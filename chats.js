@@ -292,6 +292,20 @@ if(!sigT)sigT=setInterval(pollSignals,2000);
 /* VOICE MESSAGES (RECORD & PLAY) */
 let voiceRec=null,voiceChunks=[];
 
+function setVoiceGoldUI(active){
+  const micBtn=$("mR");
+  const pill=micBtn?micBtn.closest(".cpill"):document.querySelector(".cpill");
+  if(micBtn){
+    micBtn.style.color=active?"#eeb003":"";
+    micBtn.style.background=active?"rgba(238,176,3,0.18)":"";
+    micBtn.style.borderColor=active?"rgba(245,194,43,0.75)":"";
+  }
+  if(pill){
+    pill.style.borderColor=active?"rgba(245,194,43,0.85)":"";
+    pill.style.boxShadow=active?"0 0 14px rgba(245,194,43,0.32)":"";
+  }
+}
+
 function voiceEl(key){
   const wrap=document.createElement("div");
   wrap.className="row";
@@ -336,15 +350,14 @@ async function toggleRec(peerId,onSent){
     }
   }
   voiceRec=mr;
-  const micBtn=$("mR");
-  if(micBtn)micBtn.style.color="#eeb003";
+  setVoiceGoldUI(true);
   toast("Recording voice... tap mic again to send");
 
   mr.ondataavailable=e=>{
     if(e.data&&e.data.size>0)voiceChunks.push(e.data);
   };
   mr.onstop=async()=>{
-    if(micBtn)micBtn.style.color="";
+    setVoiceGoldUI(false);
     stream.getTracks().forEach(t=>t.stop());
     const shouldSend=mr.onSendDone!==false;
     const doneCb=typeof mr.onSendDone==="function"?mr.onSendDone:null;
