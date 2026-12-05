@@ -82,7 +82,7 @@ async function chat(id,name,avk){
           d.appendChild(im);
         }
         else d.textContent=x.text;
-        d.onclick=()=>del(x);
+        if(!x.audio_key)d.onclick=()=>del(x);
         if(!mine)w.innerHTML=av(name,avk,26);
         w.appendChild(d);box.appendChild(w);
         if(i===lastMine&&x.seen){const sn=document.createElement("div");sn.className="seen";sn.textContent="Seen";box.appendChild(sn)}
@@ -290,7 +290,51 @@ async function pollSignals(){
 if(!sigT)sigT=setInterval(pollSignals,2000);
 
 /* VOICE MESSAGES (RECORD & PLAY) */
-let voiceRec=null, voiceChunks=[];
+let voiceRec=null, voiceChunks=[], voiceTimerId=null, voiceStartMs=0, voiceWaveRaf=null, voiceAudioCtx=null;
+
+function stopVoiceWaveMeter(){
+  if(voiceWaveRaf){cancelAnimationFrame(voiceWaveRaf);voiceWaveRaf=null}
+  if(voiceAudioCtx){try{voiceAudioCtx.close()}catch{}voiceAudioCtx=null}
+}
+
+function startVoiceWaveMeter(stream,barsContainer){
+  stopVoiceWaveMeter();
+  if(!barsContainer)return;
+  const bars=Array.from(barsContainer.querySelectorAll("span"));
+  if(!bars.length)return;
+  const weights=[0.35,0.6,0.85,1,0.75,0.5,0.9,0.7,0.45,0.8,1,0.65,0.4,0.75,0.55];
+  let analyser=null,dataArr=null;
+  const Ctx=window.AudioContext||window.webkitAudioContext;
+  if(Ctx&&stream){
+    try{
+      voiceAudioCtx=new Ctx();
+      const src=voiceAudioCtx.createMediaStreamSource(stream);
+      analyser=voiceAudioCtx.createAnalyser();
+      analyser.fftSize=64;
+      src.connect(analyser);
+      dataArr=new Uint8Array(analyser.frequencyBinCount);
+    }catch{analyser=null}
+  }
+  const tick=()=>{
+    let level=0.22;
+    if(analyser&&dataArr){
+      analyser.getByteFrequencyData(dataArr);
+      let sum=0;
+      for(let i=0;i<dataArr.length;i++)sum+=dataArr[i];
+      level=Math.max(0.18,Math.min(1,(sum/(dataArr.length*255))*2.2));
+    }else{
+      const t=performance.now()*0.006;
+      level=0.35+0.35*Math.sin(t);
+    }
+    bars.forEach((b,idx)=>{
+      const w=weights[idx%weights.length];
+      const h=Math.max(5,Math.min(24,Math.round(6+18*level*w)));
+      b.style.height=h+"px";
+    });
+    voiceWaveRaf=requestAnimationFrame(tick);
+  };
+  voiceWaveRaf=requestAnimationFrame(tick);
+}
 
 function ensureVoiceRecBox(){
   let box=$("voiceRecBox");
@@ -298,15 +342,16 @@ function ensureVoiceRecBox(){
     box=document.createElement("div");
     box.id="voiceRecBox";
     box.style.cssText=
-      "display:none;align-items:center;justify-content:space-between;gap:10px;"+
-      "margin:0 10px 8px;padding:10px 14px;border-radius:14px;"+
-      "background:rgba(20,20,24,0.92);border:1px solid rgba(238,176,3,0.75);"+
-      "box-shadow:0 0 14px rgba(238,176,3,0.22);color:#eeb003;font-size:13px;";
+      "display:none;align-items:center;justify-content:space-between;gap:12px;"+
+      "margin:0 10px 8px;padding:8px 14px;border-radius:999px;"+
+      "background:rgba(34,27,10,0.92);border:1px solid rgba(238,176,3,0.85);"+
+      "box-shadow:0 0 16px rgba(238,176,3,0.28);color:#eeb003;font-size:13px;";
+    const waveSpans=Array.from({length:15},()=>`<span style="width:3px;height:8px;border-radius:999px;background:#eeb003;display:inline-block;transition:height 0.08s ease;"></span>`).join("");
     box.innerHTML=
-      `<span id="voiceRecLabel" style="display:flex;align-items:center;gap:8px;color:#eeb003;">`+
-      `<span style="width:9px;height:9px;border-radius:50%;background:#eeb003;display:inline-block;"></span>`+
-      `Recording voice...</span>`+
-      `<button type="button" id="voiceRecCancel" style="background:transparent;border:1px solid rgba(238,176,3,0.5);color:#eeb003;border-radius:10px;padding:4px 10px;font-size:12px;">Cancel</button>`;
+      `<button type="button" id="voiceRecStop" aria-label="Stop and send voice" style="width:26px;height:26px;border-radius:7px;border:none;background:#eeb003;color:#141106;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;">`+
+      `<span style="width:8px;height:8px;border-radius:2px;background:#141106;display:inline-block;"></span></button>`+
+      `<div id="voiceRecWave" style="display:flex;align-items:center;justify-content:center;gap:3px;flex:1;height:26px;overflow:hidden;">${waveSpans}</div>`+
+      `<span id="voiceRecTime" style="color:#eeb003;font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;flex-shrink:0;">0:00</span>`;
     const cbar=document.querySelector(".cbar");
     if(cbar&&cbar.parentNode)cbar.parentNode.insertBefore(box,cbar);
     else document.body.appendChild(box);
@@ -314,10 +359,12 @@ function ensureVoiceRecBox(){
   return box;
 }
 
-function setVoiceGoldUI(active){
+function setVoiceGoldUI(active,stream){
   const micBtn=$("mR");
   const pill=micBtn?micBtn.closest(".cpill"):document.querySelector(".cpill");
   const box=ensureVoiceRecBox();
+  const timeEl=$("voiceRecTime");
+  const waveEl=$("voiceRecWave");
   if(micBtn){
     micBtn.style.color=active?"#eeb003":"";
     micBtn.style.background=active?"rgba(238,176,3,0.18)":"";
@@ -330,12 +377,25 @@ function setVoiceGoldUI(active){
   if(box){
     box.style.display=active?"flex":"none";
   }
+  if(voiceTimerId){clearInterval(voiceTimerId);voiceTimerId=null}
+  if(active){
+    voiceStartMs=Date.now();
+    if(timeEl)timeEl.textContent="0:00";
+    voiceTimerId=setInterval(()=>{
+      if(!timeEl)return;
+      const sec=Math.floor((Date.now()-voiceStartMs)/1000);
+      timeEl.textContent=Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0");
+    },500);
+    startVoiceWaveMeter(stream,waveEl);
+  }else{
+    stopVoiceWaveMeter();
+  }
 }
 
 function voiceEl(key,msgObj,onDeleteDone){
   const wrap=document.createElement("div");
   wrap.className="row";
-  wrap.style.cssText="gap:8px;align-items:center;flex-wrap:wrap;position:relative;";
+  wrap.style.cssText="gap:8px;align-items:center;flex-wrap:wrap;position:relative;user-select:none;-webkit-user-select:none;";
 
   const aud=document.createElement("audio");
   aud.controls=true;
@@ -350,14 +410,23 @@ function voiceEl(key,msgObj,onDeleteDone){
     "display:none;padding:4px 9px;border-radius:10px;font-size:11px;"+
     "background:rgba(220,38,38,0.18);color:#f87171;border:1px solid rgba(248,113,113,0.45);";
 
-  const showDelete=()=>{
-    delBtn.style.display="inline-flex";
+  let pressTimer=null;
+  const startPress=()=>{
+    clearTimeout(pressTimer);
+    pressTimer=setTimeout(()=>{
+      delBtn.style.display="inline-flex";
+    },2500);
+  };
+  const cancelPress=()=>{
+    clearTimeout(pressTimer);
   };
 
-  aud.addEventListener("play",showDelete);
-  wrap.addEventListener("click",e=>{
-    if(e.target!==delBtn)showDelete();
+  wrap.addEventListener("pointerdown",e=>{
+    if(e.target!==delBtn)startPress();
   });
+  wrap.addEventListener("pointerup",cancelPress);
+  wrap.addEventListener("pointercancel",cancelPress);
+  wrap.addEventListener("pointerleave",cancelPress);
 
   delBtn.onclick=async e=>{
     e.stopPropagation();
@@ -407,12 +476,12 @@ async function toggleRec(peerId,onSent){
   }
   voiceRec=mr;
   mr.onSendDone=onSent;
-  setVoiceGoldUI(true);
+  setVoiceGoldUI(true,stream);
 
-  const cancelBtn=$("voiceRecCancel");
-  if(cancelBtn){
-    cancelBtn.onclick=()=>{
-      mr.onSendDone=false;
+  const stopBtn=$("voiceRecStop");
+  if(stopBtn){
+    stopBtn.onclick=()=>{
+      mr.onSendDone=onSent;
       try{mr.stop()}catch{}
     };
   }
@@ -423,7 +492,7 @@ async function toggleRec(peerId,onSent){
     if(e.data&&e.data.size>0)voiceChunks.push(e.data);
   };
   mr.onstop=async()=>{
-    setVoiceGoldUI(false);
+    setVoiceGoldUI(false,null);
     stream.getTracks().forEach(t=>t.stop());
     const shouldSend=mr.onSendDone!==false;
     const doneCb=typeof mr.onSendDone==="function"?mr.onSendDone:null;
