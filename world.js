@@ -5,6 +5,50 @@ let wState = {
   coords: null // { lat, lon }
 };
 
+function renderWorldTopBar(activeTab = "world") {
+  const host = document.getElementById("feedTopTabs");
+  if (host) host.remove();
+
+  const view = $("view");
+  if (!view) return;
+
+  const bar = document.createElement("div");
+  bar.id = "feedTopTabs";
+  bar.style.cssText = "display:flex;align-items:center;gap:14px;overflow-x:auto;white-space:nowrap;padding:4px 2px 10px;border-bottom:1px solid var(--line);margin-bottom:10px";
+  bar.innerHTML = `
+    <button type="button" class="ic ${activeTab === "for-you" ? "on" : ""}" data-ftab="for-you" style="padding:4px 6px;font-weight:600">For You</button>
+    <button type="button" class="ic ${activeTab === "following" ? "on" : ""}" data-ftab="following" style="padding:4px 6px;font-weight:600">Following</button>
+    <button type="button" class="ic ${activeTab === "world" ? "on" : ""}" data-ftab="world" style="padding:4px 6px;font-weight:600">World</button>
+    <button type="button" class="ic ${activeTab === "room" ? "on" : ""}" data-ftab="room" style="padding:4px 6px;font-weight:600">Room</button>
+    <button type="button" class="ic ${activeTab === "live" ? "on" : ""}" data-ftab="live" style="padding:4px 6px;font-weight:600">Live</button>
+  `;
+
+  view.prepend(bar);
+
+  bar.querySelectorAll("[data-ftab]").forEach(btn => {
+    btn.onclick = () => {
+      const t = btn.dataset.ftab;
+      if (t === "room") {
+        location.href = "room.html";
+        return;
+      }
+      if (t === "live") {
+        location.href = "live.html";
+        return;
+      }
+      if (t === "world") {
+        wState.mode = "all";
+        wState.coords = null;
+        worldPage();
+        return;
+      }
+      window.__tvsFeedMode = t;
+      if (typeof window.home === "function") window.home();
+      else if (typeof window.go === "function") window.go("home");
+    };
+  });
+}
+
 function renderWorldItem(p) {
   if (typeof gridTile === "function") {
     return gridTile(p, loadWorldFeed, true);
@@ -44,26 +88,29 @@ function requestWorldLocation(onDone) {
 async function worldPage() {
   $("view").innerHTML = `
     <div class="card" style="padding:12px">
-      <div class="row" style="gap:8px;align-items:center">
-        <b style="font-size:17px">${typeof T === "function" ? T("World") : "World"}</b>
-        <span class="sp"></span>
-        <button type="button" class="btn sm ${wState.mode === "all" ? "" : "ghost"}" id="wAllBtn">World</button>
-        <button type="button" class="btn sm ${wState.mode === "near" ? "" : "ghost"}" id="wLocBtn" aria-label="Location" title="Location">
+      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
+        <button type="button" class="btn sm ${wState.mode === "near" ? "" : "ghost"}" id="wLocBtn" aria-label="Location" title="Location" style="flex:1;min-width:96px">
           <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Location
         </button>
+        <button type="button" class="btn sm ghost" id="wRoomBtn" style="flex:1;min-width:96px">Room</button>
+        <button type="button" class="btn sm ghost" id="wLiveBtn" style="flex:1;min-width:96px">Live</button>
       </div>
     </div>
     <div id="wfeed" class="pgrid">Loading...</div>
   `;
 
-  $("wAllBtn").onclick = () => {
-    wState.mode = "all";
-    wState.coords = null;
-    worldPage();
-  };
+  renderWorldTopBar("world");
 
   $("wLocBtn").onclick = () => {
     requestWorldLocation(() => worldPage());
+  };
+
+  $("wRoomBtn").onclick = () => {
+    location.href = "room.html";
+  };
+
+  $("wLiveBtn").onclick = () => {
+    location.href = "live.html";
   };
 
   await loadWorldFeed();
