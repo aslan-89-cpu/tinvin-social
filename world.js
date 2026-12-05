@@ -63,56 +63,12 @@ function renderWorldItem(p) {
   return d;
 }
 
-function requestWorldLocation(onDone) {
-  if (!navigator.geolocation) {
-    if (typeof toast === "function") toast("Location is not supported.");
-    return;
-  }
-  navigator.geolocation.getCurrentPosition(
-    pos => {
-      wState.mode = "near";
-      wState.coords = {
-        lat: pos.coords.latitude,
-        lon: pos.coords.longitude
-      };
-      if (typeof toast === "function") toast("Location enabled");
-      if (typeof onDone === "function") onDone();
-    },
-    () => {
-      if (typeof toast === "function") toast("Location permission denied.");
-    },
-    { enableHighAccuracy: false, timeout: 8000 }
-  );
-}
-
 async function worldPage() {
   $("view").innerHTML = `
-    <div class="card" style="padding:12px">
-      <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap">
-        <button type="button" class="btn sm ${wState.mode === "near" ? "" : "ghost"}" id="wLocBtn" aria-label="Location" title="Location" style="flex:1;min-width:96px">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Location
-        </button>
-        <button type="button" class="btn sm ghost" id="wRoomBtn" style="flex:1;min-width:96px">Room</button>
-        <button type="button" class="btn sm ghost" id="wLiveBtn" style="flex:1;min-width:96px">Live</button>
-      </div>
-    </div>
     <div id="wfeed" class="pgrid">Loading...</div>
   `;
 
   renderWorldTopBar("world");
-
-  $("wLocBtn").onclick = () => {
-    requestWorldLocation(() => worldPage());
-  };
-
-  $("wRoomBtn").onclick = () => {
-    location.href = "room.html";
-  };
-
-  $("wLiveBtn").onclick = () => {
-    location.href = "live.html";
-  };
-
   await loadWorldFeed();
 }
 
