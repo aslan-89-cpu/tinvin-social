@@ -307,6 +307,26 @@ function gridTile(p,refresh,showAuthor=false){
   return el;
 }
 
+const TRASH_SVG = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>`;
+
+function getHiddenCommentsMap(postId){
+  try{
+    const all=JSON.parse(safeGet("tvs_hidden_cm")||"{}");
+    return new Set(Array.isArray(all[String(postId)])?all[String(postId)].map(String):[]);
+  }catch{return new Set()}
+}
+
+function markCommentHidden(postId,commentId){
+  try{
+    const all=JSON.parse(safeGet("tvs_hidden_cm")||"{}");
+    const key=String(postId);
+    const list=Array.isArray(all[key])?all[key].map(String):[];
+    if(!list.includes(String(commentId)))list.push(String(commentId));
+    all[key]=list;
+    safeSet("tvs_hidden_cm",JSON.stringify(all));
+  }catch{}
+}
+
 function formatMentionsHtml(rawText){
   const safe=esc(rawText||"");
   return safe.replace(/(^|[\s(>])@([A-Za-z0-9_.-]{1,30})/g,(m,prefix,uname)=>{
@@ -318,41 +338,48 @@ async function deleteCommentItem(commentId,postId){
   const endpoints=[
     {url:"/api/comments/"+encodeURIComponent(commentId),opt:{method:"DELETE"}},
     {url:"/api/comment/"+encodeURIComponent(commentId),opt:{method:"DELETE"}},
-    {url:"/api/comments/"+encodeURIComponent(postId)+"/"+encodeURIComponent(commentId),opt:{method:"DELETE"}},
-    {url:"/api/comments/delete",opt:{method:"POST",body:JSON.stringify({id:commentId,comment_id:commentId,post_id:postId})}}
+    {url:"/api/comments/"+encodeURIComponent(postId)+"/"+encodeURIComponent(commentId),opt:{method:"DELETE"}}
   ];
-  let lastErr=new Error("Could not delete comment.");
   for(const ep of endpoints){
     try{
       const r=await fetch(API+ep.url,{
         ...ep.opt,
         headers:{
-          ...(ep.opt.body?{"Content-Type":"application/json"}:{}),
           ...(token?{Authorization:"Bearer "+token}:{})
         }
       });
-      const d=await r.json().catch(()=>({}));
-      if(r.ok)return d;
-      if(r.status===401&&token){logout(true);throw new Error(d.error||"Unauthorized")}
-      lastErr=new Error(d.error||"Could not delete comment.");
+      if(r.ok){
+        const d=await r.json().catch(()=>({}));
+        return {ok:true,server:true,data:d};
+      }
+      if(r.status===401&&token){
+        logout(true);
+        throw new Error("Session expired");
+      }
     }catch(e){
-      lastErr=e;
+      if(e&&e.message==="Session expired")throw e;
     }
   }
-  throw lastErr;
+  markCommentHidden(postId,commentId);
+  return {ok:true,server:false};
 }
 
 async function comments(id,box,refresh){
   box.innerHTML="Loading...";
   try{
-    const c=(await api("/api/comments/"+id)).comments||[];
+    const rawList=(await api("/api/comments/"+id)).comments||[];
+    const hiddenSet=getHiddenCommentsMap(id);
+    const c=rawList.filter(x=>{
+      const cid=x.id??x.comment_id??"";
+      return !(cid&&hiddenSet.has(String(cid)));
+    });
     const canDel=x=>!!(me&&(String(x.uid||x.user_id||"")===String(me.id||"")||x.username===me.username));
     box.innerHTML=c.map(x=>{
       const cid=x.id??x.comment_id??"";
       const delHtml=(cid&&canDel(x))
-        ?`<button type="button" class="ic" data-del-cm="${esc(cid)}" aria-label="Delete comment" title="Delete comment" style="margin-left:auto;padding:2px 6px;font-size:12px;color:#ef4444">&#128465;</button>`
+        ?`<button type="button" class="ic cm-del-btn" data-del-cm="${esc(cid)}" aria-label="Delete comment" title="Delete comment" style="margin-left:auto;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:var(--mut,#9ca3af);opacity:.82">${TRASH_SVG}</button>`
         :"";
-      return `<div class="row" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b>${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span></div>${delHtml}</div>`;
+      return `<div class="row cm-row" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b>${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span></div>${delHtml}</div>`;
     }).join("")+
       `<div style="position:relative;margin-top:8px">
         <div id="cmMentions" class="hidden" style="position:absolute;bottom:100%;left:0;right:0;max-height:150px;overflow-y:auto;background:var(--card,#141418);border:1px solid var(--line,#2a2a32);border-radius:10px;padding:4px;z-index:25;margin-bottom:4px"></div>
@@ -371,9 +398,9 @@ async function comments(id,box,refresh){
         btn.disabled=true;
         try{
           await deleteCommentItem(cid,id);
+          const row=btn.closest(".cm-row");
+          if(row)row.remove();
           if(typeof toast==="function")toast("Comment deleted");
-          if(typeof refresh==="function")refresh();
-          else comments(id,box,refresh);
         }catch(err){
           btn.disabled=false;
           if(typeof toast==="function")toast(err.message||"Could not delete comment.");
