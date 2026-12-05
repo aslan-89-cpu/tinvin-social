@@ -1,44 +1,9 @@
 "use strict";
 
 let wState = {
-  tab: "all",      // "all" | "places" | "topics"
-  place: "",
-  topic: ""
+  mode: "all", // "all" | "near"
+  coords: null // { lat, lon }
 };
-
-function getPostPlaceText(p) {
-  return [p && p.location, p && p.city, p && p.country, p && p.place]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-}
-
-function getPostTopicText(p) {
-  return [p && p.topic, p && p.category, p && p.tag, p && p.text, p && p.caption]
-    .filter(Boolean)
-    .join(" ")
-    .toLowerCase();
-}
-
-function filterWorldPosts(list) {
-  const arr = Array.isArray(list) ? list : [];
-  const pl = (wState.place || "").trim().toLowerCase();
-  const tp = (wState.topic || "").trim().toLowerCase();
-
-  return arr.filter(p => {
-    if (!p) return false;
-    if (pl) {
-      const placeHay = getPostPlaceText(p);
-      const textHay = String(p.text || p.caption || "").toLowerCase();
-      if (!placeHay.includes(pl) && !textHay.includes(pl)) return false;
-    }
-    if (tp) {
-      const topicHay = getPostTopicText(p);
-      if (!topicHay.includes(tp)) return false;
-    }
-    return true;
-  });
-}
 
 function renderWorldItem(p) {
   if (typeof gridTile === "function") {
@@ -54,71 +19,52 @@ function renderWorldItem(p) {
   return d;
 }
 
-async function worldPage() {
-  const quickPlaces = ["All Places", "Erbil", "Sulaimani", "Baghdad", "Istanbul", "Dubai", "London", "New York"];
-  const quickTopics = ["All Topics", "Travel", "Photography", "Food", "Fashion", "Tech", "Culture"];
+function requestWorldLocation(onDone) {
+  if (!navigator.geolocation) {
+    if (typeof toast === "function") toast("Location is not supported.");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      wState.mode = "near";
+      wState.coords = {
+        lat: pos.coords.latitude,
+        lon: pos.coords.longitude
+      };
+      if (typeof toast === "function") toast("Location enabled");
+      if (typeof onDone === "function") onDone();
+    },
+    () => {
+      if (typeof toast === "function") toast("Location permission denied.");
+    },
+    { enableHighAccuracy: false, timeout: 8000 }
+  );
+}
 
+async function worldPage() {
   $("view").innerHTML = `
     <div class="card" style="padding:12px">
-      <div class="row" style="gap:8px;flex-wrap:wrap;margin-bottom:10px">
+      <div class="row" style="gap:8px;align-items:center">
         <b style="font-size:17px">${typeof T === "function" ? T("World") : "World"}</b>
         <span class="sp"></span>
-        <button type="button" class="btn sm ${wState.tab === "all" ? "" : "ghost"}" id="wTabAll">World</button>
-        <button type="button" class="btn sm ${wState.tab === "places" ? "" : "ghost"}" id="wTabPlaces">Places</button>
-        <button type="button" class="btn sm ${wState.tab === "topics" ? "" : "ghost"}" id="wTabTopics">Topics</button>
-      </div>
-
-      <input id="wPlaceInput" placeholder="Search any city or country (e.g. Erbil, Paris, Tokyo)..." maxlength="50" value="${esc(wState.place)}" style="margin-bottom:8px">
-
-      <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px">
-        ${quickPlaces.map(pl => {
-          const val = pl === "All Places" ? "" : pl;
-          const active = wState.place.toLowerCase() === val.toLowerCase();
-          return `<button type="button" class="btn ghost sm ${active ? "on" : ""}" data-wplace="${esc(val)}">${esc(pl)}</button>`;
-        }).join("")}
-      </div>
-
-      <div class="row" style="gap:6px;flex-wrap:wrap">
-        ${quickTopics.map(tp => {
-          const val = tp === "All Topics" ? "" : tp;
-          const active = wState.topic.toLowerCase() === val.toLowerCase();
-          return `<button type="button" class="btn ghost sm ${active ? "on" : ""}" data-wtopic="${esc(val)}">${esc(tp)}</button>`;
-        }).join("")}
-      </div>
-
-      <div class="mut" id="wFilterInfo" style="margin-top:8px">
-        Showing: <b>${esc(wState.place || "All Countries & Cities")}</b>${wState.topic ? ` · Topic: <b>${esc(wState.topic)}</b>` : ""}
+        <button type="button" class="btn sm ${wState.mode === "all" ? "" : "ghost"}" id="wAllBtn">World</button>
+        <button type="button" class="btn sm ${wState.mode === "near" ? "" : "ghost"}" id="wLocBtn" aria-label="Location" title="Location">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:4px"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>Location
+        </button>
       </div>
     </div>
     <div id="wfeed" class="pgrid">Loading...</div>
   `;
 
-  const applyFilterChange = (next = {}) => {
-    wState = {
-      tab: next.tab !== undefined ? next.tab : wState.tab,
-      place: next.place !== undefined ? next.place : wState.place,
-      topic: next.topic !== undefined ? next.topic : wState.topic
-    };
+  $("wAllBtn").onclick = () => {
+    wState.mode = "all";
+    wState.coords = null;
     worldPage();
   };
 
-  $("wTabAll").onclick = () => applyFilterChange({ tab: "all", place: "", topic: "" });
-  $("wTabPlaces").onclick = () => applyFilterChange({ tab: "places" });
-  $("wTabTopics").onclick = () => applyFilterChange({ tab: "topics" });
-
-  const pInp = $("wPlaceInput");
-  pInp.onchange = () => applyFilterChange({ tab: "places", place: pInp.value });
-  pInp.onkeydown = e => {
-    if (e.key === "Enter") applyFilterChange({ tab: "places", place: pInp.value });
+  $("wLocBtn").onclick = () => {
+    requestWorldLocation(() => worldPage());
   };
-
-  $("view").querySelectorAll("[data-wplace]").forEach(btn => {
-    btn.onclick = () => applyFilterChange({ tab: "places", place: btn.dataset.wplace });
-  });
-
-  $("view").querySelectorAll("[data-wtopic]").forEach(btn => {
-    btn.onclick = () => applyFilterChange({ tab: "topics", topic: btn.dataset.wtopic });
-  });
 
   await loadWorldFeed();
 }
@@ -127,19 +73,20 @@ async function loadWorldFeed() {
   const box = $("wfeed");
   if (!box) return;
   try {
-    const res = await api("/api/feed?f=0");
+    const url = wState.mode === "near" && wState.coords
+      ? `/api/feed?f=0&lat=${encodeURIComponent(wState.coords.lat)}&lon=${encodeURIComponent(wState.coords.lon)}`
+      : "/api/feed?f=0";
+    const res = await api(url);
     const raw = (res && res.posts) || [];
-    const merged = typeof mergeWorldPosts === "function" ? mergeWorldPosts(raw) : raw;
-    const posts = filterWorldPosts(merged);
+    const posts = typeof mergeWorldPosts === "function" ? mergeWorldPosts(raw) : raw;
     box.innerHTML = "";
     if (!posts.length) {
-      box.innerHTML = `<p class="mut" style="grid-column:1/-1">No world posts yet for this filter.</p>`;
+      box.innerHTML = `<p class="mut" style="grid-column:1/-1">No world posts yet.</p>`;
       return;
     }
     posts.forEach(p => box.appendChild(renderWorldItem(p)));
   } catch {
-    const merged = typeof mergeWorldPosts === "function" ? mergeWorldPosts([]) : [];
-    const posts = filterWorldPosts(merged);
+    const posts = typeof mergeWorldPosts === "function" ? mergeWorldPosts([]) : [];
     box.innerHTML = "";
     if (!posts.length) {
       box.innerHTML = `<p class="mut" style="grid-column:1/-1">No world posts yet.</p>`;
@@ -171,7 +118,7 @@ function search() {
       if (d.users.length) {
         const c = document.createElement("div");
         c.className = "card";
-        c.innerHTML = `<b>People</b>` + d.users.map(u => `<div class="row u" data-n="${esc(u.username)}" style="padding:10px 0;border-top:1px solid var(--line)">${av(u.username, u.avatar_key, 38)}<b>${nm(u.username, u.verified)}</b><span class="mut">${esc(u.bio || "")}</span></div>`).join("");
+        c.innerHTML = `<b>People</b>` + d.users.map(u => `<div class="row u" data-n="${esc(u.username)}" style="padding:10px 0;border-top:1px solid var(--line)">${av(u.username,u.avatar_key,38)}<b>${nm(u.username,u.verified)}</b><span class="mut">${esc(u.bio||"")}</span></div>`).join("");
         c.querySelectorAll("[data-n]").forEach(r => r.onclick = () => go("user", r.dataset.n));
         box.appendChild(c);
       }
