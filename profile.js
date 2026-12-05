@@ -169,3 +169,179 @@ async function profile(name){
     }
   }catch(e){$("view").textContent=e.message}
 }
+/* TinVin Social — Real Private Lock Enforcement */
+(function enforceRealPrivateLock(){
+  if(window.__tvsRealPrivateLock) return;
+  window.__tvsRealPrivateLock = true;
+
+  function normState(v){
+    if(v === 1 || v === true) return "private";
+    if(v === 0 || v === false) return "public";
+    if(typeof v === "string"){
+      const s = v.trim().toLowerCase();
+      if(s === "private" || s === "1" || s === "true") return "private";
+      if(s === "public" || s === "0" || s === "false") return "public";
+    }
+    return null;
+  }
+
+  function saveLockState(modeVal){
+    const m = normState(modeVal) || "public";
+    try{
+      if(typeof safeSet === "function") safeSet("tvs_profile_privacy", m);
+      if(typeof me === "object" && me){
+        me.privacy = m;
+        me.private = m === "private" ? 1 : 0;
+        me.is_private = m === "private" ? 1 : 0;
+        if(me.id != null && typeof safeGet === "function"){
+          const map = JSON.parse(safeGet("tvs_priv") || "{}");
+          map[String(me.id)] = m;
+          safeSet("tvs_priv", JSON.stringify(map));
+        }
+      }
+    }catch{}
+    return m;
+  }
+
+  function readLockStateForUser(u, fallbackId){
+    const uid = (u && (u.id || u.uid || u.user_id)) || fallbackId || null;
+    const isSelf = !!(typeof me === "object" && me && (
+      (uid != null && String(uid) === String(me.id)) ||
+      (u && u.username && me.username && String(u.username).toLowerCase() === String(me.username).toLowerCase())
+    ));
+
+    if(isSelf){
+      if(typeof me === "object" && me){
+        const fromMe = normState(me.privacy ?? me.is_private ?? me.private);
+        if(fromMe) return fromMe;
+      }
+      try{
+        if(typeof safeGet === "function"){
+          const localTop = normState(safeGet("tvs_profile_privacy"));
+          if(localTop) return localTop;
+        }
+      }catch{}
+    }
+
+    const fromObj = u ? (normState(u.privacy) || normState(u.is_private) || normState(u.private)) : null;
+    if(fromObj) return fromObj;
+
+    try{
+      if(uid != null && typeof safeGet === "function"){
+        const map = JSON.parse(safeGet("tvs_priv") || "{}");
+        const fromMap = normState(map[String(uid)]);
+        if(fromMap) return fromMap;
+      }
+    }catch{}
+
+    return "public";
+  }
+
+  async function applyLockToBackend(modeVal){
+    const m = saveLockState(modeVal);
+    if(typeof post === "function"){
+      const payload = { privacy: m, private: m === "private" ? 1 : 0, is_private: m === "private" ? 1 : 0 };
+      try{ await post("/api/me", payload); }catch{}
+      try{ await post("/api/privacy", payload); }catch{}
+    }
+    if(typeof toast === "function"){
+      toast(m === "private" ? "Account locked (Private)" : "Account unlocked (Public)");
+    }
+    return m;
+  }
+
+  function lockProfileView(viewEl, targetUsername, isPrivateLocked){
+    if(!viewEl) return;
+    const existingLock = viewEl.querySelector("#tvsPrivateLockCard");
+    if(!isPrivateLocked){
+      if(existingLock) existingLock.remove();
+      return;
+    }
+
+    const targets = viewEl.querySelectorAll("#posts, #pPosts, .pgrid, .posts, .profile-posts, [data-posts]");
+    targets.forEach(box => {
+      box.innerHTML = "";
+      box.style.display = "none";
+    });
+
+    if(!existingLock){
+      const cardEl = document.createElement("div");
+      cardEl.id = "tvsPrivateLockCard";
+      cardEl.className = "card";
+      cardEl.style.cssText = "text-align:center;padding:24px 16px;margin-top:12px";
+      cardEl.innerHTML = `
+        <div style="font-size:16px;font-weight:700;margin-bottom:6px">This account is private</div>
+        <div class="mut" style="font-size:13px">Follow @${esc(targetUsername || "user")} to see their posts.</div>
+      `;
+      viewEl.appendChild(cardEl);
+    }
+  }
+
+  document.addEventListener("change", e => {
+    const el = e.target;
+    if(!el) return;
+    if(el.tagName === "SELECT"){
+      const chosen = normState(el.value) || normState((el.options[el.selectedIndex] || {}).textContent);
+      if(chosen){
+        e.stopPropagation();
+        applyLockToBackend(chosen);
+      }
+    }else if(el.type === "checkbox"){
+      const ctx = ((el.closest("label, .row, div, li") || el.parentElement || {}).textContent || "");
+      if(/private|privacy/i.test(ctx)){
+        e.stopPropagation();
+        applyLockToBackend(el.checked ? "private" : "public");
+      }
+    }
+  }, true);
+
+  document.addEventListener("click", e => {
+    const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+    if(!btn) return;
+    const txt = (btn.textContent || "").trim().toLowerCase();
+    const ctx = ((btn.closest(".row, div, li") || btn.parentElement || {}).textContent || "");
+    if((txt === "public" || txt === "private") && (/privacy|profile|account/i.test(ctx) || btn.id === "tvsPrivacyBtn")){
+      e.preventDefault();
+      e.stopPropagation();
+      const cur = readLockStateForUser(typeof me === "object" ? me : null, typeof me === "object" && me ? me.id : null);
+      const next = cur === "private" ? "public" : "private";
+      applyLockToBackend(next);
+    }
+  }, true);
+
+  const origProfile = typeof window.profile === "function" ? window.profile : null;
+  if(origProfile){
+    window.profile = async function(username){
+      await origProfile.apply(this, arguments);
+      const v = typeof $ === "function" ? $("view") : document.getElementById("view");
+      if(!v) return;
+
+      const uname = username || (typeof me === "object" && me ? me.username : "") || "";
+      const isSelf = !!(typeof me === "object" && me && uname && String(uname).toLowerCase() === String(me.username || "").toLowerCase());
+
+      let uObj = isSelf ? me : { username: uname };
+      if(!isSelf && uname && typeof api === "function"){
+        try{
+          const res = await api("/api/user/" + encodeURIComponent(uname));
+          if(res && res.user) uObj = res.user;
+        }catch{}
+      }
+
+      const state = readLockStateForUser(uObj, uObj && (uObj.id || uObj.uid));
+      let following = !!(uObj && (uObj.following || uObj.is_following || uObj.followed_by_me));
+      if(!isSelf && !following && typeof me === "object" && me && me.id && typeof api === "function"){
+        try{
+          const fRes = await api("/api/following/" + encodeURIComponent(me.id));
+          const list = Array.isArray(fRes.users) ? fRes.users : [];
+          following = list.some(x =>
+            (x.username && String(x.username).toLowerCase() === String(uname).toLowerCase()) ||
+            (uObj && uObj.id && (x.id || x.uid) && String(x.id || x.uid) === String(uObj.id))
+          );
+        }catch{}
+      }
+
+      const shouldLock = !isSelf && state === "private" && !following;
+      lockProfileView(v, uname, shouldLock);
+    };
+  }
+})();
