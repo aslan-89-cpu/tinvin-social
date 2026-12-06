@@ -234,26 +234,36 @@ nav .orb{flex:0 0 60px;height:60px;margin-top:-26px;border-radius:50%;background
 }
 
 .tv-cycle-switch {
-  display: inline-flex;
-  background: rgba(255, 255, 255, 0.75);
-  border: 1px solid rgba(197, 155, 39, 0.35);
-  border-radius: 999px;
-  padding: 4px;
-  gap: 4px;
+  display: inline-grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  align-items: center !important;
+  justify-items: center !important;
+  background: rgba(255, 255, 255, 0.85) !important;
+  border: 1px solid rgba(197, 155, 39, 0.35) !important;
+  border-radius: 999px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+  min-width: 196px !important;
 }
 
 .tv-cycle-btn {
+  width: 100% !important;
+  min-width: 88px !important;
+  height: 36px !important;
+  padding: 0 16px !important;
+  margin: 0 !important;
   border: none !important;
+  border-radius: 999px !important;
   background: transparent !important;
   color: #555555 !important;
-  padding: 7px 16px !important;
-  border-radius: 999px !important;
   font-size: 13px !important;
   font-weight: 700 !important;
-  cursor: pointer !important;
-  width: auto !important;
-  display: inline-block !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
   text-align: center !important;
+  cursor: pointer !important;
 }
 
 .tv-cycle-btn.active {
@@ -363,8 +373,8 @@ body.dark .tv-cycle-switch,
 body.dark-mode .tv-cycle-switch,
 html.dark .tv-cycle-switch,
 [data-theme="dark"] .tv-cycle-switch {
-  background: rgba(20, 18, 13, 0.8);
-  border-color: rgba(245, 215, 127, 0.35);
+  background: rgba(20, 18, 13, 0.85) !important;
+  border-color: rgba(245, 215, 127, 0.35) !important;
 }
 
 body.dark .tv-cycle-btn,
