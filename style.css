@@ -466,3 +466,46 @@ html.dark .tv-subscribe-btn.gold-subscribe-btn,
   color: #111111 !important;
   border: none !important;
 }
+
+/* یەکسانکردنی قەبارە و بازنەیی دوگمەکانی Monthly و Yearly */
+.tv-billing-toggle,
+.tv-plan-toggle,
+[class*="billing-toggle"],
+[class*="plan-toggle"],
+[class*="toggle-wrap"],
+[class*="period-toggle"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  border-radius: 999px !important;
+  width: fit-content !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+.tv-billing-toggle button,
+.tv-plan-toggle button,
+[class*="billing-toggle"] button,
+[class*="plan-toggle"] button,
+[class*="toggle-wrap"] button,
+[class*="period-toggle"] button {
+  flex: 0 0 104px !important;
+  width: 104px !important;
+  min-width: 104px !important;
+  max-width: 104px !important;
+  height: 36px !important;
+  padding: 0 12px !important;
+  border-radius: 999px !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 36px !important;
+  white-space: nowrap !important;
+  text-align: center !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-sizing: border-box !important;
+}
