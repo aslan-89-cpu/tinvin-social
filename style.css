@@ -210,3 +210,238 @@ nav .orb{flex:0 0 60px;height:60px;margin-top:-26px;border-radius:50%;background
 .m-item:hover,.m-item:active{background:var(--stripe);color:var(--ac)}
 .m-sep{height:1px;background:var(--line);margin:4px 6px}
 .bub,.mimg,.sv img,.post img{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+
+.tv-sub-container {
+  padding: 16px;
+}
+
+.tv-sub-header {
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.tv-sub-header h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 800;
+  color: #b88b22;
+}
+
+.tv-sub-header p {
+  margin: 0 0 14px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.tv-cycle-switch {
+  display: inline-flex;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(197, 155, 39, 0.35);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.tv-cycle-btn {
+  border: none;
+  background: transparent;
+  color: #555555;
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tv-cycle-btn.active {
+  background: linear-gradient(135deg, #dfbe63, #b88b22);
+  color: #ffffff;
+}
+
+.tv-plans-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.tv-plan-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(197, 155, 39, 0.25);
+  border-radius: 18px;
+  padding: 18px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tv-plan-card.gold-tier {
+  border: 1.5px solid #c59b27;
+  background: linear-gradient(180deg, rgba(255, 250, 235, 0.95), rgba(255, 255, 255, 0.9));
+}
+
+.tv-plan-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tv-plan-title {
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.tv-plan-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(197, 155, 39, 0.14);
+  color: #9e7618;
+}
+
+.tv-plan-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.tv-plan-price {
+  font-size: 28px;
+  font-weight: 900;
+  color: #111827;
+}
+
+.tv-plan-period {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.tv-plan-note {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #b88b22;
+  margin-top: 4px;
+}
+
+.tv-subscribe-btn {
+  width: 100%;
+  padding: 12px;
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  background: #111827;
+  color: #ffffff;
+}
+
+.tv-subscribe-btn.gold-subscribe-btn {
+  background: linear-gradient(135deg, #dfbe63, #b88b22);
+  color: #ffffff;
+}
+
+/* ===== DARK MODE (ڕەش و زێڕینی شوشەیی) ===== */
+body.dark .tv-sub-header h3,
+body.dark-mode .tv-sub-header h3,
+html.dark .tv-sub-header h3,
+[data-theme="dark"] .tv-sub-header h3 {
+  color: #f5d77f;
+}
+
+body.dark .tv-sub-header p,
+body.dark-mode .tv-sub-header p,
+html.dark .tv-sub-header p,
+[data-theme="dark"] .tv-sub-header p {
+  color: rgba(255, 255, 255, 0.68);
+}
+
+body.dark .tv-cycle-switch,
+body.dark-mode .tv-cycle-switch,
+html.dark .tv-cycle-switch,
+[data-theme="dark"] .tv-cycle-switch {
+  background: rgba(20, 18, 13, 0.8);
+  border-color: rgba(245, 215, 127, 0.35);
+}
+
+body.dark .tv-cycle-btn,
+body.dark-mode .tv-cycle-btn,
+html.dark .tv-cycle-btn,
+[data-theme="dark"] .tv-cycle-btn {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+body.dark .tv-cycle-btn.active,
+body.dark-mode .tv-cycle-btn.active,
+html.dark .tv-cycle-btn.active,
+[data-theme="dark"] .tv-cycle-btn.active {
+  background: linear-gradient(135deg, #f5d77f, #c99e2e);
+  color: #111111;
+}
+
+body.dark .tv-plan-card,
+body.dark-mode .tv-plan-card,
+html.dark .tv-plan-card,
+[data-theme="dark"] .tv-plan-card {
+  background: rgba(18, 17, 14, 0.78);
+  border-color: rgba(245, 215, 127, 0.24);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+body.dark .tv-plan-card.gold-tier,
+body.dark-mode .tv-plan-card.gold-tier,
+html.dark .tv-plan-card.gold-tier,
+[data-theme="dark"] .tv-plan-card.gold-tier {
+  border: 1.5px solid #e2bc52;
+  background: linear-gradient(180deg, rgba(38, 30, 12, 0.88), rgba(16, 15, 12, 0.9));
+}
+
+body.dark .tv-plan-badge,
+body.dark-mode .tv-plan-badge,
+html.dark .tv-plan-badge,
+[data-theme="dark"] .tv-plan-badge {
+  background: rgba(245, 215, 127, 0.16);
+  color: #f5d77f;
+}
+
+body.dark .tv-plan-price,
+body.dark-mode .tv-plan-price,
+html.dark .tv-plan-price,
+[data-theme="dark"] .tv-plan-price {
+  color: #ffffff;
+}
+
+body.dark .tv-plan-period,
+body.dark-mode .tv-plan-period,
+html.dark .tv-plan-period,
+[data-theme="dark"] .tv-plan-period {
+  color: rgba(255, 255, 255, 0.65);
+}
+
+body.dark .tv-plan-note,
+body.dark-mode .tv-plan-note,
+html.dark .tv-plan-note,
+[data-theme="dark"] .tv-plan-note {
+  color: #f5d77f;
+}
+
+body.dark .tv-subscribe-btn,
+body.dark-mode .tv-subscribe-btn,
+html.dark .tv-subscribe-btn,
+[data-theme="dark"] .tv-subscribe-btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  border: 1px solid rgba(245, 215, 127, 0.3);
+}
+
+body.dark .tv-subscribe-btn.gold-subscribe-btn,
+body.dark-mode .tv-subscribe-btn.gold-subscribe-btn,
+html.dark .tv-subscribe-btn.gold-subscribe-btn,
+[data-theme="dark"] .tv-subscribe-btn.gold-subscribe-btn {
+  background: linear-gradient(135deg, #f5d77f, #c99e2e);
+  color: #111111;
+  border: none;
+}
