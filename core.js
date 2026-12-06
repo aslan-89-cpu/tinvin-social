@@ -768,8 +768,8 @@ async function fetchActivityItems(){
           avatar_key:x.avatar_key||x.av||null,
           verified:x.verified||0,
           text:x.text||x.message||"",
-          created_at:x.created_at||Math.floor(Date.now()/1000)
-        }));
+          created_at:x.created_at||null
+        })).sort((a,b)=>(b.created_at||0)-(a.created_at||0));
       }
     }catch{}
   }
@@ -782,7 +782,7 @@ async function fetchActivityItems(){
         avatar_key:u.avatar_key||null,
         verified:u.verified||0,
         text:"followed you",
-        created_at:u.created_at||Math.floor(Date.now()/1000)
+        created_at:u.followed_at||u.created_at||null
       }));
     }catch{}
     try{
@@ -795,7 +795,7 @@ async function fetchActivityItems(){
             avatar_key:me.avatar_key||null,
             verified:me.verified||0,
             text:`Your post has ${postItem.likes} like(s)`,
-            created_at:postItem.created_at||Math.floor(Date.now()/1000)
+            created_at:null
           });
         }
         if((postItem.comments||0)>0){
@@ -805,13 +805,13 @@ async function fetchActivityItems(){
             avatar_key:me.avatar_key||null,
             verified:me.verified||0,
             text:`Your post has ${postItem.comments} comment(s)`,
-            created_at:postItem.created_at||Math.floor(Date.now()/1000)
+            created_at:null
           });
         }
       });
     }catch{}
   }
-  return items;
+  return items.sort((a,b)=>(b.created_at||0)-(a.created_at||0));
 }
 
 async function openActivitySheet(){
@@ -846,7 +846,7 @@ async function openActivitySheet(){
     ${av(it.actor,it.avatar_key,36)}
     <div style="min-width:0;flex:1">
       <div style="font-size:13px">${esc(labelOf(it))}</div>
-      <div class="mut" style="font-size:11px">${ago(it.created_at)}</div>
+      <div class="mut" style="font-size:11px">${it.created_at?ago(it.created_at):""}</div>
     </div>
   </div>`).join("");
   box.querySelectorAll("[data-actu]").forEach(el=>{
