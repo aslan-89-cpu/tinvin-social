@@ -125,12 +125,20 @@ const BADGE_META={
 function openBadgeDetail(tier){
   const m=BADGE_META[tier];if(!m)return;
   const s=$("sheet");s.classList.remove("hidden");
-  s.innerHTML=`<div>
-    <div class="row" style="gap:10px;margin-bottom:8px">${badgeIcon(tier,24)}<b style="font-size:17px">${esc(m.name)}</b></div>
-    <p class="mut" style="font-size:13px;line-height:1.5;margin:0 0 10px">${esc(m.desc)}</p>
-    <p class="mut" style="font-size:12px;margin:0 0 12px">Server-controlled status: users cannot self-assign or edit this badge from the client.</p>
-    <button class="btn" id="bdOk">Close</button>
-  </div>`;
+  if(typeof getTinVinVerificationHTML==="function"&&typeof renderTinVinPlans==="function"){
+    s.innerHTML=`<div>
+      ${getTinVinVerificationHTML()}
+      <button class="btn" id="bdOk" style="width:100%;margin-top:8px">Close</button>
+    </div>`;
+    renderTinVinPlans(true);
+  }else{
+    s.innerHTML=`<div>
+      <div class="row" style="gap:10px;margin-bottom:8px">${badgeIcon(tier,24)}<b style="font-size:17px">${esc(m.name)}</b></div>
+      <p class="mut" style="font-size:13px;line-height:1.5;margin:0 0 10px">${esc(m.desc)}</p>
+      <p class="mut" style="font-size:12px;margin:0 0 12px">Server-controlled status: users cannot self-assign or edit this badge from the client.</p>
+      <button class="btn" id="bdOk">Close</button>
+    </div>`;
+  }
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   $("bdOk").onclick=()=>s.classList.add("hidden");
 }
@@ -211,7 +219,7 @@ function settings(){
   });
   tg("sE","pE");tg("sP","pf");tg("sPr","pPr");tg("sL","pL");tg("sT","pTh");
   document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=async()=>{await setProfilePrivacy(b.dataset.pr);settings()});
-  document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("tvs_theme",b.dataset.th)}catch{}applyTheme();settings()});
+  document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("tvs_theme",b.dataset.th)}catch{}applyTheme();if(typeof tvRefreshThemePlans==="function")tvRefreshThemePlans();settings()});
   $("sN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _)",me.username);if(n===null||n.trim()===me.username)return;try{await post("/api/me",{username:n});me.username=n.trim();settings()}catch(e){alert(e.message)}};
   $("eS").onclick=async()=>{const m=$("eM");m.style.color="";m.textContent="";try{const r=await post("/api/email",{email:$("eN").value,password:$("eP").value});me.email=r.email;settings()}catch(e){m.textContent=e.message}};
   $("pS").onclick=async()=>{const m=$("pM2");m.style.color="";m.textContent="";try{await post("/api/password",{current:$("pC").value,password:$("pN").value});m.style.color="#22c55e";m.textContent="OK";$("pC").value="";$("pN").value=""}catch(e){m.textContent=e.message}};
