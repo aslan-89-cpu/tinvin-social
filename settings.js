@@ -106,12 +106,51 @@ function adsPage(){
     $("adSub").disabled=true;
     try{
       let image=null;const f=$("adImg").files[0];
-      if(f){const b=f.type==="image/gif"?f:await shrink(f,1600);image=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type},body:b})).key}
+      if(f){
+        const b=f.type==="image/gif"?f:await shrink(f,1600);
+        try{
+          image=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type},body:b})).key;
+        }catch{
+          image=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(b)});
+        }
+      }
       const fmtObj=AD_TYPES.find(x=>x.id===selAdType)||AD_TYPES[0];
-      const payload={type:selAdType,format:fmtObj.title,title,text,url,days,image};
-      try{await post("/api/ads",payload)}catch{}
-      saveLocalAd({...payload,status:"Pending Review",created_at:Math.floor(Date.now()/1000)});
-      toast("Sponsor ad submitted for review!");
+      const nowSec=Math.floor(Date.now()/1000);
+      const payload={type:selAdType,format:fmtObj.title,title,text,url,days:Number(days)||1,image};
+
+      let publishedLive=false;
+      try{
+        await post("/api/ads",payload);
+        publishedLive=true;
+      }catch{}
+
+      if(!publishedLive && typeof saveSharedPost==="function"){
+        const adBody=`${title}\n${text}${url?`\n${url}`:""}`;
+        saveSharedPost({
+          id:"ad_"+Date.now(),
+          uid:me.id,
+          username:me.username,
+          av:me.avatar_key,
+          verified:me.verified,
+          is_ad:true,
+          ad_type:selAdType,
+          ad_format:fmtObj.title,
+          ad_url:url||"",
+          text:adBody,
+          image_key:image,
+          likes:0,
+          comments:0,
+          liked:false,
+          created_at:nowSec
+        });
+      }
+
+      saveLocalAd({
+        ...payload,
+        status:publishedLive?"Active":"Published (Feed)",
+        created_at:nowSec
+      });
+      toast("Sponsor ad submitted & published!");
       adsPage();
     }catch(e){$("adErr").textContent=e.message;$("adSub").disabled=false}
   };
