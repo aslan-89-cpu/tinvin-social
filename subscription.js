@@ -124,8 +124,8 @@ function renderTinVinPlans(isFirstTimeUser = true) {
     const chargeAmount = showFirstTime ? plan.firstTimePrice : plan.regularPrice;
     const titleColor = isDark ? item.accentDark : item.accentLight;
 
-    const card = document.createElement("div");
-    card.className = `tv-plan-card ${item.isGold ? "gold-tier" : ""}`;
+        const card = document.createElement("div");
+    card.className = "tv-plan-card";
 
     card.innerHTML = `
       <div>
@@ -147,7 +147,7 @@ function renderTinVinPlans(isFirstTimeUser = true) {
       </div>
       <button
         type="button"
-        class="tv-subscribe-btn ${item.isGold ? "gold-subscribe-btn" : ""}"
+        class="tv-subscribe-btn gold-subscribe-btn"
         onclick="handleTinVinSubscribe('${plan.planId}', ${chargeAmount})"
       >
         Subscribe
