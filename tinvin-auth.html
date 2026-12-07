@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0b0b0d">
+<meta name="theme-color" content="#ecd9a6">
 <title>TinVin Social</title>
 <style>
-  /* Light theme (default) */
+  /* Light theme (default) - warm gold cream */
   :root{
-    --bg1:#fffdf6; --bg2:#f4ecd8;
-    --card:#fffdf8;
-    --field:#fffdf8;
-    --text:#2a2418;
-    --title:#2a2418;
-    --mut:#8a7f68;
-    --gold:#b88200;
-    --gold-hi:#e9b93a;
-    --gold-lo:#8a6100;
-    --line:rgba(184,130,0,.55);
-    --logo-bg1:#fffdf5; --logo-bg2:#f1e4bd;
+    --bg1:#fbf3dc; --bg2:#ecd9a6;
+    --card:#f7ecc9;
+    --field:#f8eed0;
+    --text:#3a2a08;
+    --title:#3a2a08;
+    --mut:#8a6d2a;
+    --gold:#b07d10;
+    --gold-hi:#e9c25a;
+    --gold-lo:#8a5e05;
+    --line:rgba(176,125,16,.6);
+    --logo-bg1:#fbefcc; --logo-bg2:#e8c978;
     --btn-text:#2a1f00;
-    --btn-shadow:rgba(184,130,0,.30);
-    --glow:rgba(184,130,0,.20);
-    --err:#c0392b;
+    --btn-shadow:rgba(176,125,16,.4);
+    --glow:rgba(212,167,44,.35);
+    --err:#b03a2e;
     color-scheme:light;
   }
   /* Dark theme: system preference, unless user chose light */
@@ -67,6 +67,7 @@
   }
 
   *{box-sizing:border-box}
+  html{background:var(--bg2)}
   html,body{height:100%;margin:0}
   body{
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
@@ -198,8 +199,8 @@
 
   <div class="or">Or continue with</div>
   <div class="socials">
-    <div class="soc" title="Google">G</div>
-    <div class="soc" title="Apple">&#63743;</div>
+    <div class="soc" title="Google" onclick="soon()">G</div>
+    <div class="soc" title="Apple" onclick="soon()">&#63743;</div>
   </div>
 
   <div class="switch">
@@ -237,6 +238,12 @@ $("themeBtn").onclick = () => {
 };
 applySavedTheme();
 
+/* ---------- social buttons (not active yet) ---------- */
+function soon(){
+  $("err").style.color = "var(--gold)";
+  $("err").textContent = "Google and Apple sign-in are coming soon.";
+}
+
 /* ---------- form ---------- */
 function render(){
   const signup = mode === "signup";
@@ -248,6 +255,7 @@ function render(){
   $("swText").textContent = signup ? "Already have an account?" : "Don't have an account?";
   $("swBtn").textContent = signup ? "Sign In" : "Create Account";
   $("err").textContent = "";
+  $("err").style.color = "";
 }
 
 $("swBtn").onclick = () => { mode = mode === "signup" ? "login" : "signup"; render(); };
@@ -262,6 +270,7 @@ $("mainBtn").onclick = async () => {
   const email = $("email").value.trim().toLowerCase();
   const password = $("password").value;
   const username = $("username").value.trim();
+  $("err").style.color = "";
   $("err").textContent = "";
 
   if (mode === "signup" && !/^[A-Za-z0-9_]{3,20}$/.test(username)) {
