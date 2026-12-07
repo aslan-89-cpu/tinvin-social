@@ -341,7 +341,7 @@ async function loadRoomList(){
       const item=document.createElement("div");item.className="card rmitem";
       item.innerHTML=`${av(r.username,r.av,48)}
         <div style="min-width:0;flex:1">
-          <div class="row" style="gap:6px;margin-bottom:3px"><span class="lvb">ROOM</span><b style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title||"Voice Room")}</b></div>
+          <div class="row" style="gap:6px;margin-bottom:3px"><span class="lvb">ROOM</span><b style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title||"Voice Room")}</b><span class="mut">#${r.id}</span></div>
           <div class="mut">${nm(r.username,r.verified)} &middot; ${count} here</div>
           ${renderRoomPeek(r)}
         </div>
