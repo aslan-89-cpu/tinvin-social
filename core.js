@@ -1023,3 +1023,385 @@ function createSnowEffect() {
     setTimeout(() => flake.remove(), 3500);
   }
 }
+/* === TinVin Gifts System (Room & Live) === */
+const TINVIN_GIFTS = [
+  { id: 'snow_crown_1', name: 'VIP Snow Crown', cost: 1000, category: 'snow', icon: '👑❄️', aura: 'rgba(125, 211, 252, 0.35)' },
+  { id: 'ice_royal_crown', name: 'Royal Crystal Crown', cost: 2500, category: 'snow', icon: '💎❄️', aura: 'rgba(56, 189, 248, 0.42)' },
+  { id: 'snow_orb_frame', name: 'VIP Snow Frame', cost: 800, category: 'snow', icon: '❄️🔮', aura: 'rgba(186, 230, 253, 0.34)' },
+  { id: 'gold_crown_vip', name: 'VIP Gold Crown', cost: 1500, category: 'vip', icon: '👑✨', aura: 'rgba(245, 194, 43, 0.4)' },
+  { id: 'royal_car_gold', name: 'Royal Gold Car', cost: 5000, category: 'luxury', icon: '🏎️✨', aura: 'rgba(251, 191, 36, 0.44)' },
+  { id: 'mega_yacht', name: 'Mega Luxury Yacht', cost: 10000, category: 'luxury', icon: '🚢🌊', aura: 'rgba(245, 194, 43, 0.48)' }
+];
+
+let selectedGiftId = null;
+let currentGiftCategory = 'all';
+
+(function injectLuxuryGiftStyles() {
+  if (document.getElementById('tvsLuxuryGiftStyle')) return;
+  const st = document.createElement('style');
+  st.id = 'tvsLuxuryGiftStyle';
+  st.textContent = `
+    #gift-panel {
+      position: fixed;
+      left: 50%;
+      bottom: 78px;
+      transform: translateX(-50%);
+      width: min(94vw, 520px);
+      max-height: 72vh;
+      overflow-y: auto;
+      z-index: 9990;
+      padding: 16px;
+      background: rgba(10, 11, 15, 0.9) !important;
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid rgba(245, 194, 43, 0.28) !important;
+      box-shadow: 0 22px 55px rgba(0, 0, 0, 0.55) !important;
+      border-radius: 18px;
+      color: #f8fafc;
+    }
+    .tvs-gift-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .tvs-gift-title {
+      font-weight: 700;
+      font-size: 16px;
+      color: #fff;
+    }
+    .tvs-gift-close {
+      background: transparent;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 4px 10px;
+      cursor: pointer;
+    }
+    .gift-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    .gift-tabs .tab-btn {
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .gift-tabs .tab-btn.active {
+      background: rgba(245, 194, 43, 0.18);
+      border-color: #f5c22b;
+      color: #f5c22b;
+      font-weight: 700;
+    }
+    #gifts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    #gifts-grid .gift-card {
+      position: relative;
+      text-align: center;
+      padding: 10px 8px;
+      cursor: pointer;
+      background: linear-gradient(160deg, rgba(24, 26, 33, 0.92), rgba(13, 14, 19, 0.96)) !important;
+      border: 1px solid rgba(255, 255, 255, 0.09) !important;
+      border-radius: 14px;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      overflow: hidden;
+    }
+    #gifts-grid .gift-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(245, 194, 43, 0.45) !important;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+    }
+    #gifts-grid .gift-card.selected {
+      border-color: #f5c22b !important;
+      background: linear-gradient(160deg, rgba(42, 34, 12, 0.95), rgba(16, 17, 22, 0.98)) !important;
+      box-shadow: 0 0 0 1px rgba(245, 194, 43, 0.45), 0 12px 28px rgba(245, 194, 43, 0.18);
+    }
+    .gift-badge {
+      font-size: 9px;
+      letter-spacing: 0.6px;
+      color: #cbd5e1;
+      opacity: 0.85;
+    }
+    #gifts-grid .gift-icon-wrapper {
+      position: relative;
+      font-size: 28px;
+      line-height: 1.15;
+      padding: 6px 0 3px;
+      filter: drop-shadow(0 6px 14px var(--gift-aura, rgba(245, 194, 43, 0.3)));
+      transition: transform 0.25s ease;
+    }
+    #gifts-grid .gift-card:hover .gift-icon-wrapper,
+    #gifts-grid .gift-card.selected .gift-icon-wrapper {
+      transform: scale(1.12);
+    }
+    #gifts-grid .gift-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: #f8fafc;
+    }
+    #gifts-grid .gift-cost {
+      font-size: 12px;
+      color: #f5c22b;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+    .tvs-gift-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .tvs-gift-send {
+      background: linear-gradient(135deg, #f5c22b, #d99b00);
+      color: #111;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .gift-anim-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, rgba(10, 11, 15, 0.34) 0%, rgba(10, 11, 15, 0) 72%);
+    }
+    .gift-alert-anim {
+      background: rgba(14, 15, 20, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(245, 194, 43, 0.45);
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.5), 0 0 28px var(--gift-aura, rgba(245, 194, 43, 0.25));
+      border-radius: 18px;
+      padding: 16px 22px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      animation: tvsGiftPopIn 0.28s ease-out;
+    }
+    .gift-pop-item {
+      font-size: 36px;
+      filter: drop-shadow(0 0 14px var(--gift-aura, rgba(245, 194, 43, 0.45)));
+      animation: tvsGiftFloat 1.5s ease-in-out infinite;
+    }
+    .gift-highlight {
+      color: #f5c22b;
+      font-weight: 700;
+    }
+    @keyframes tvsGiftPopIn {
+      from { opacity: 0; transform: scale(0.88) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes tvsGiftFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes tvsSnowFall {
+      0% { transform: translateY(-10vh) rotate(0deg); }
+      100% { transform: translateY(105vh) rotate(360deg); }
+    }
+    .snowflake {
+      position: fixed;
+      top: -12px;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      box-shadow: 0 0 8px rgba(186, 230, 253, 0.8);
+      pointer-events: none;
+      z-index: 9998;
+      animation-name: tvsSnowFall;
+      animation-timing-function: linear;
+      animation-fill-mode: forwards;
+    }
+  `;
+  document.head.appendChild(st);
+})();
+
+function ensureGiftPanel() {
+  let panel = document.getElementById('gift-panel');
+  if (panel) return panel;
+  panel = document.createElement('div');
+  panel.id = 'gift-panel';
+  panel.className = 'hidden';
+  panel.innerHTML = `
+    <div class="tvs-gift-head">
+      <span class="tvs-gift-title">Send a Gift</span>
+      <button type="button" class="tvs-gift-close" onclick="toggleGiftPanel()">✕</button>
+    </div>
+    <div class="gift-tabs">
+      <button type="button" class="tab-btn active" onclick="filterGifts('all')">All</button>
+      <button type="button" class="tab-btn" onclick="filterGifts('vip')">VIP & Crowns</button>
+      <button type="button" class="tab-btn" onclick="filterGifts('luxury')">Luxury</button>
+      <button type="button" class="tab-btn" onclick="filterGifts('snow')">Snow & Winter</button>
+    </div>
+    <div id="gifts-grid"></div>
+    <div class="tvs-gift-foot">
+      <div style="font-size:13px;color:#e2e8f0">🪙 <span id="user-coins-balance">0</span> Coins</div>
+      <button type="button" class="tvs-gift-send" onclick="sendSelectedGift()">Send Gift</button>
+    </div>
+  `;
+  document.body.appendChild(panel);
+  return panel;
+}
+
+function toggleGiftPanel() {
+  const panel = ensureGiftPanel();
+  panel.classList.toggle('hidden');
+  if (!panel.classList.contains('hidden')) {
+    const balEl = document.getElementById('user-coins-balance');
+    if (balEl && me && typeof me.coins === 'number') {
+      balEl.textContent = me.coins.toLocaleString();
+    }
+    renderGifts(currentGiftCategory);
+  }
+}
+
+function filterGifts(category) {
+  currentGiftCategory = category;
+  document.querySelectorAll('.gift-tabs .tab-btn').forEach(btn => {
+    const match = btn.getAttribute('onclick')?.includes(`'${category}'`);
+    btn.classList.toggle('active', Boolean(match));
+  });
+  renderGifts(category);
+}
+
+function renderGifts(category = 'all') {
+  const grid = document.getElementById('gifts-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const list = category === 'all'
+    ? TINVIN_GIFTS
+    : TINVIN_GIFTS.filter(g => g.category === category);
+
+  list.forEach(gift => {
+    const card = document.createElement('div');
+    card.className = `gift-card ${selectedGiftId === gift.id ? 'selected' : ''}`;
+    card.style.setProperty('--gift-aura', gift.aura || 'rgba(245, 194, 43, 0.35)');
+    card.onclick = () => {
+      selectedGiftId = gift.id;
+      renderGifts(currentGiftCategory);
+    };
+    card.innerHTML = `
+      <div class="gift-badge">${esc(gift.category.toUpperCase())}</div>
+      <div class="gift-icon-wrapper">${gift.icon}</div>
+      <div class="gift-name">${esc(gift.name)}</div>
+      <div class="gift-cost">🪙 ${gift.cost.toLocaleString()}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+async function sendSelectedGift() {
+  if (!selectedGiftId) {
+    alert('Please select a gift first.');
+    return;
+  }
+
+  const gift = TINVIN_GIFTS.find(g => g.id === selectedGiftId);
+  if (!gift) return;
+
+  try {
+    const roomOrLiveId =
+      window.ROOM_ID ||
+      window.LIVE_ID ||
+      new URLSearchParams(window.location.search).get('id') ||
+      'default';
+
+    const data = await api('/api/gifts/send', {
+      method: 'POST',
+      body: JSON.stringify({
+        giftId: gift.id,
+        roomId: roomOrLiveId,
+        cost: gift.cost
+      })
+    });
+
+    if (data && data.success) {
+      if (typeof data.newBalance === 'number') {
+        if (me) me.coins = data.newBalance;
+        const balEl = document.getElementById('user-coins-balance');
+        if (balEl) balEl.textContent = data.newBalance.toLocaleString();
+      }
+      showGiftAnimation(gift);
+      toggleGiftPanel();
+    } else {
+      alert((data && data.error) || 'Could not send gift or insufficient coins.');
+    }
+  } catch (err) {
+    console.error('Gift send error:', err);
+    alert((err && err.message) || 'Could not send gift or insufficient coins.');
+  }
+}
+
+function showGiftAnimation(gift) {
+  const container =
+    document.getElementById('gift-animation-container') ||
+    (() => {
+      const el = document.createElement('div');
+      el.id = 'gift-animation-container';
+      el.className = 'gift-anim-overlay';
+      document.body.appendChild(el);
+      return el;
+    })();
+
+  const alertEl = document.createElement('div');
+  alertEl.className = 'gift-alert-anim';
+  alertEl.style.setProperty('--gift-aura', gift.aura || 'rgba(245, 194, 43, 0.35)');
+  alertEl.innerHTML = `
+    <div class="gift-box-stage">
+      <div class="gift-box-glow"></div>
+      <div class="gift-box-lid"></div>
+      <div class="gift-pop-item">${gift.icon}</div>
+      <div class="gift-box-base"></div>
+    </div>
+    <div class="gift-alert-content">
+      Sent <span class="gift-highlight">${esc(gift.name)}</span>!
+    </div>
+  `;
+  container.appendChild(alertEl);
+
+  const stage = alertEl.querySelector('.gift-box-stage');
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      stage?.classList.add('open');
+    }, 120);
+  });
+
+  if (gift.category === 'snow' && typeof createSnowEffect === 'function') {
+    createSnowEffect();
+  }
+
+  setTimeout(() => alertEl.remove(), 4000);
+}
+
+function createSnowEffect() {
+  for (let i = 0; i < 30; i++) {
+    const flake = document.createElement('div');
+    flake.className = 'snowflake';
+    flake.style.left = Math.random() * 100 + 'vw';
+    flake.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+    flake.style.opacity = String(Math.random() * 0.7 + 0.3);
+    document.body.appendChild(flake);
+    setTimeout(() => flake.remove(), 3500);
+  }
+}
