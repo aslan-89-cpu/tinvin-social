@@ -962,29 +962,48 @@ async function sendSelectedGift() {
       showGiftAnimation(gift);
       toggleGiftPanel();
     } else {
-      alert(data.error || 'ناردنی دیاری سەرکەوتوو نەبوو یان کۆینت کەمە!');
+  alert(data.error || 'Could not send gift or insufficient coins.');
     }
   } catch (err) {
     console.error('Gift send error:', err);
-    alert('کێشەی پەیوەندی ڕوویدا لە کاتی ناردنی دیاری.');
+    alert('Connection error while sending gift.');
   }
 }
 
 function showGiftAnimation(gift) {
-  const container = document.getElementById('gift-animation-container');
-  if (!container) return;
+  const container =
+    document.getElementById('gift-animation-container') ||
+    (() => {
+      const el = document.createElement('div');
+      el.id = 'gift-animation-container';
+      el.className = 'gift-anim-overlay';
+      document.body.appendChild(el);
+      return el;
+    })();
 
   const alertEl = document.createElement('div');
   alertEl.className = 'gift-alert-anim';
   alertEl.innerHTML = `
+    <div class="gift-box-stage">
+      <div class="gift-box-glow"></div>
+      <div class="gift-box-lid"></div>
+      <div class="gift-pop-item">${gift.icon}</div>
+      <div class="gift-box-base"></div>
+    </div>
     <div class="gift-alert-content">
-      دیاری <span class="gift-highlight">${gift.name}</span> نێردرا!
-      <div class="anim-icon">${gift.icon}</div>
+      Sent <span class="gift-highlight">${gift.name}</span>!
     </div>
   `;
   container.appendChild(alertEl);
 
-  if (gift.category === 'snow') {
+  const stage = alertEl.querySelector('.gift-box-stage');
+  requestAnimationFrame(() => {
+    setTimeout(() => {
+      stage?.classList.add('open');
+    }, 120);
+  });
+
+  if (gift.category === 'snow' && typeof createSnowEffect === 'function') {
     createSnowEffect();
   }
 
