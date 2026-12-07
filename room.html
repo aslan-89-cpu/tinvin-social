@@ -36,11 +36,8 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
 .rmpeek{margin-top:8px;padding-top:8px;border-top:1px solid rgba(229,182,56,.16);display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--mut)}
 .rmv{position:fixed;inset:0;display:flex;flex-direction:column;max-width:640px;margin:auto;background:var(--bg)}
 .rmh{display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:1px solid var(--line);background:var(--navbg)}
-.rmp{flex:1;display:flex;flex-wrap:wrap;gap:18px;align-content:flex-start;justify-content:center;padding:18px 14px;overflow-y:auto}
-.rmu{width:96px;text-align:center;font-size:12px}
-.rmr{display:inline-block;border-radius:50%;padding:3px;border:2px solid var(--line)}
-.rmr.on{border-color:var(--ac);box-shadow:0 0 18px var(--glow)}
-.rmc{max-height:28%;overflow-y:auto;padding:6px 14px;font-size:14px;margin-top:auto}
+.rmp{flex:1;display:flex;flex-direction:column;align-items:center;padding:14px 10px;overflow-y:auto}
+.rmc{max-height:26%;overflow-y:auto;padding:6px 14px;font-size:14px;margin-top:auto;border-top:1px solid var(--line)}
 .rmc b{color:var(--fg)}
 .rmf{padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;background:var(--navbg);border-top:1px solid var(--line)}
 .cb{padding:11px 18px;border-radius:99px;border:1px solid var(--gline);background:var(--surf);color:var(--fg);font-size:14px;font-weight:700}
@@ -67,46 +64,22 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
 .gfly .gtxt{font-weight:800;font-size:16px;color:#fde68a;text-shadow:0 2px 12px #000}
 @keyframes gpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}80%{opacity:1;transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.9)}}
 
-/* === Royal Gift Trigger & Drawer === */
-.royal-gift-btn{position:fixed;left:14px;bottom:18px;z-index:55;pointer-events:auto;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:linear-gradient(135deg,#1b160a 0%,#0d0d10 60%,#2a2008 100%);border:1.5px solid #ffd700;color:#ffe875;font-weight:700;font-size:13px;letter-spacing:.4px;box-shadow:0 0 18px rgba(255,215,0,.35),inset 0 0 8px rgba(255,215,0,.22);transition:transform .2s ease,box-shadow .2s ease}
-.royal-gift-btn:hover{transform:translateY(-1px) scale(1.03);box-shadow:0 0 24px rgba(255,215,0,.6),inset 0 0 12px rgba(255,215,0,.35)}
-.royal-box-svg{flex-shrink:0;filter:drop-shadow(0 0 6px rgba(255,215,0,.75))}
-.gift-drawer{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:75;display:flex;align-items:flex-end;justify-content:center}
-.gift-drawer-inner{background:radial-gradient(circle at 50% 0%,rgba(229,182,56,.18),transparent 52%),#120f0a;border:1px solid rgba(229,182,56,.62);color:#f7f1e3;width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:18px 14px 22px;max-height:86vh;overflow-y:auto;box-shadow:0 -12px 46px rgba(0,0,0,.8)}
-.gift-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.gift-header h3{margin:0;font-size:16px;color:#ffe99e}
-.close-btn{background:none;border:0;color:#aba088;font-size:24px;line-height:1;padding:2px 8px}
-.gift-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:8px 0 12px}
-.tab-btn{padding:7px 14px;border-radius:99px;border:1px solid rgba(229,182,56,.5);background:#18140f;color:#aba088;font-size:12px;font-weight:700;white-space:nowrap}
-.tab-btn.active{background:linear-gradient(135deg,#ffe99e,#e2b338);color:#181204;border-color:transparent}
-.gifts-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-.gift-card{background:radial-gradient(circle at 50% 24%,rgba(229,182,56,.2),rgba(14,12,8,.96) 78%);border:1px solid rgba(229,182,56,.36);border-radius:16px;padding:10px 6px;text-align:center;color:#f7f1e3;display:flex;flex-direction:column;align-items:center;gap:4px}
-.gift-card.selected{border:1.5px solid #ffe99e;box-shadow:0 0 20px rgba(229,182,56,.45)}
-.gift-badge{font-size:9px;font-weight:800;letter-spacing:.6px;color:#e5b638;text-transform:uppercase}
-.gift-icon-wrapper{font-size:24px;line-height:1.2}
-.gift-name{font-size:12px;font-weight:700}
-.gift-cost{font-size:12px;font-weight:800;color:#f7d97e}
-.gift-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid rgba(229,182,56,.22)}
-.user-coins{display:inline-flex;align-items:center;gap:6px;font-weight:800;color:#ffe99e;font-size:14px}
-.btn-send-gift{padding:11px 22px;border-radius:999px;border:0;background:linear-gradient(135deg,#ffe99e,#e2b338 55%,#b37e16);color:#181204;font-weight:800;font-size:13px}
-
-/* === Animated Royal Gift Box Opening === */
-.gift-anim-overlay{position:fixed;inset:0;z-index:96;pointer-events:none;display:flex;align-items:center;justify-content:center}
-.gift-alert-anim{text-align:center;animation:gpop 2.4s ease forwards}
-.gift-box-stage{position:relative;width:120px;height:110px;margin:0 auto 10px;display:flex;align-items:flex-end;justify-content:center}
-.gift-box-glow{position:absolute;width:96px;height:96px;border-radius:50%;background:radial-gradient(circle,rgba(255,215,0,.55) 0%,rgba(255,215,0,0) 70%);opacity:0;transform:scale(.5);transition:all .45s ease;pointer-events:none}
-.gift-box-stage.open .gift-box-glow{opacity:1;transform:scale(1.35)}
-.gift-box-base{position:relative;width:78px;height:56px;background:linear-gradient(145deg,#1b160a,#0e0e12);border:1.5px solid #ffd700;border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.55),inset 0 0 10px rgba(255,215,0,.2);display:flex;align-items:center;justify-content:center;z-index:2}
-.gift-box-base::before{content:"";position:absolute;top:0;bottom:0;width:12px;background:linear-gradient(180deg,#ffe875,#c89d28)}
-.gift-box-lid{position:absolute;bottom:52px;width:86px;height:20px;background:linear-gradient(145deg,#2b2106,#141108);border:1.5px solid #ffd700;border-radius:6px;z-index:3;transform-origin:left bottom;transition:transform .5s cubic-bezier(.22,1,.36,1),opacity .4s ease}
-.gift-box-lid::before{content:"";position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);width:12px;background:linear-gradient(180deg,#ffe875,#c89d28)}
-.gift-box-stage.open .gift-box-lid{transform:rotate(-48deg) translate(-10px,-18px)}
-.gift-pop-item{position:relative;z-index:4;font-size:34px;opacity:0;transform:translateY(16px) scale(.5);transition:all .45s cubic-bezier(.22,1,.36,1) .18s;filter:drop-shadow(0 0 12px rgba(255,215,0,.85))}
-.gift-box-stage.open .gift-pop-item{opacity:1;transform:translateY(-28px) scale(1.15)}
-.gift-alert-content{font-weight:800;font-size:15px;color:#ffe99e;text-shadow:0 2px 12px #000}
-.gift-highlight{color:#ffd700}
-.snowflake{position:fixed;top:-12px;width:8px;height:8px;border-radius:50%;background:#e0f7ff;box-shadow:0 0 8px #bae6fd;pointer-events:none;z-index:97;animation:snowfall linear forwards}
-@keyframes snowfall{to{transform:translateY(105vh) rotate(360deg)}}
+/* ---------- Room stage (host, co-hosts, members) ---------- */
+.stage{width:100%;display:flex;flex-direction:column;align-items:center;gap:18px;padding:6px 6px 0}
+.hostrow{display:flex;gap:14px;align-items:flex-end;justify-content:center;width:100%}
+.seat{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:12px;width:100px;position:relative}
+.sring{padding:3px;border-radius:50%;border:2px solid var(--gline);position:relative;background:var(--card)}
+.seat.on .sring{border-color:var(--ac);box-shadow:0 0 20px var(--glow)}
+.seat.host .sring{padding:6px;background:conic-gradient(#fff3b0,#b88200,#fff3b0,#b88200,#fff3b0);box-shadow:0 0 30px rgba(229,182,56,.55);border:none}
+.seat.host .sring > .avw{border:none}
+.seat.co .sring{border-width:2.5px;border-color:var(--gline)}
+.crown{font-size:20px;line-height:1;margin-bottom:3px;filter:drop-shadow(0 0 6px rgba(245,179,1,.7))}
+.vipt{display:inline-block;margin-top:4px;font-size:9px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:99px;background:linear-gradient(135deg,#fde68a,#d9ad34);color:#1a1405}
+.sname{margin-top:6px;max-width:100px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.srole{font-size:10.5px;color:var(--mut);margin-top:1px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;width:100%;max-width:440px;justify-items:center}
+.seat.g .sring{padding:2px}
+.seat.g .sname{font-size:11px}
 </style>
 </head>
 <body>
@@ -151,44 +124,6 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
   </div>
 </div>
 <div id="sheet" class="sheet hidden"></div>
-
-<button type="button" id="gift-btn" class="gift-trigger royal-gift-btn" onclick="toggleGiftPanel()">
-  <svg class="royal-box-svg" viewBox="0 0 64 64" width="22" height="22" aria-hidden="true">
-    <path d="M22 14 L26 7 L32 12 L38 7 L42 14 Z" fill="#ffd700" stroke="#fff3a1" stroke-width="1.2"/>
-    <rect x="12" y="16" width="40" height="10" rx="2.5" fill="#18181b" stroke="#ffd700" stroke-width="2"/>
-    <rect x="15" y="26" width="34" height="26" rx="3" fill="#111114" stroke="#ffd700" stroke-width="2"/>
-    <rect x="29" y="16" width="6" height="36" fill="#ffd700"/>
-    <circle cx="22" cy="39" r="3" fill="#ffd700"/>
-    <circle cx="42" cy="39" r="3" fill="#ffd700"/>
-  </svg>
-  <span>Gifts</span>
-</button>
-
-<div id="gift-panel" class="gift-drawer hidden">
-  <div class="gift-drawer-inner">
-    <div class="gift-header">
-      <h3>Send a Gift</h3>
-      <button type="button" class="close-btn" onclick="toggleGiftPanel()">×</button>
-    </div>
-    <div class="gift-tabs">
-      <button type="button" class="tab-btn active" onclick="filterGifts('all')">All</button>
-      <button type="button" class="tab-btn" onclick="filterGifts('vip')">VIP &amp; Crowns</button>
-      <button type="button" class="tab-btn" onclick="filterGifts('luxury')">Luxury</button>
-      <button type="button" class="tab-btn" onclick="filterGifts('snow')">Snow &amp; Winter</button>
-    </div>
-    <div id="gifts-grid" class="gifts-grid"></div>
-    <div class="gift-footer">
-      <div class="user-coins">
-        <span class="coin-icon">🪙</span>
-        <span id="user-coins-balance">0</span>
-        <span>Coins</span>
-      </div>
-      <button type="button" id="send-gift-btn" class="btn-send-gift" onclick="sendSelectedGift()">Send Gift</button>
-    </div>
-  </div>
-</div>
-
-<div id="gift-animation-container" class="gift-anim-overlay"></div>
 
 <script>
 "use strict";
@@ -358,118 +293,6 @@ function renderGiftSheet(activeTab="gifts",selectedId=null){
   };
 }
 function openGiftSheet(){renderGiftSheet("gifts",null)}
-
-/* === Royal Drawer & Animated Gift Box Logic === */
-const ROYAL_ITEMS=[
-  {id:"snow_crown_1",name:"VIP Snow Crown",cost:1000,category:"snow",icon:"👑❄️"},
-  {id:"ice_royal_crown",name:"Royal Crystal Crown",cost:2500,category:"snow",icon:"💎❄️"},
-  {id:"snow_orb_frame",name:"VIP Snow Frame",cost:800,category:"snow",icon:"❄️🔮"},
-  {id:"gold_crown_vip",name:"VIP Gold Crown",cost:1500,category:"vip",icon:"👑✨"},
-  {id:"royal_car_gold",name:"Royal Gold Car",cost:5000,category:"luxury",icon:"🏎️✨"},
-  {id:"mega_yacht",name:"Mega Luxury Yacht",cost:10000,category:"luxury",icon:"🚢🌊"}
-];
-let selectedRoyalGiftId=ROYAL_ITEMS[0].id;
-let currentRoyalCategory="all";
-
-window.toggleGiftPanel=function(){
-  const panel=$("gift-panel");
-  if(!panel)return;
-  panel.classList.toggle("hidden");
-  if(!panel.classList.contains("hidden")){
-    const balEl=$("user-coins-balance");
-    if(balEl&&me&&typeof me.coins==="number")balEl.textContent=me.coins.toLocaleString();
-    window.renderGifts(currentRoyalCategory);
-  }
-};
-
-window.filterGifts=function(category){
-  currentRoyalCategory=category;
-  document.querySelectorAll(".gift-tabs .tab-btn").forEach(btn=>{
-    const match=btn.getAttribute("onclick")?.includes(`'${category}'`);
-    btn.classList.toggle("active",Boolean(match));
-  });
-  window.renderGifts(category);
-};
-
-window.renderGifts=function(category="all"){
-  const grid=$("gifts-grid");
-  if(!grid)return;
-  grid.innerHTML="";
-  const list=category==="all"?ROYAL_ITEMS:ROYAL_ITEMS.filter(g=>g.category===category);
-  list.forEach(gift=>{
-    const card=document.createElement("button");
-    card.type="button";
-    card.className=`gift-card ${selectedRoyalGiftId===gift.id?"selected":""}`;
-    card.onclick=()=>{
-      selectedRoyalGiftId=gift.id;
-      window.renderGifts(currentRoyalCategory);
-    };
-    card.innerHTML=`
-      <div class="gift-badge">${esc(gift.category.toUpperCase())}</div>
-      <div class="gift-icon-wrapper">${gift.icon}</div>
-      <div class="gift-name">${esc(gift.name)}</div>
-      <div class="gift-cost">🪙 ${gift.cost.toLocaleString()}</div>
-    `;
-    grid.appendChild(card);
-  });
-};
-
-window.createSnowEffect=function(){
-  for(let i=0;i<30;i++){
-    const flake=document.createElement("div");
-    flake.className="snowflake";
-    flake.style.left=Math.random()*100+"vw";
-    flake.style.animationDuration=(Math.random()*2+1.5)+"s";
-    flake.style.opacity=String(Math.random()*0.7+0.3);
-    document.body.appendChild(flake);
-    setTimeout(()=>flake.remove(),3500);
-  }
-};
-
-window.showGiftAnimation=function(gift){
-  const container=$("gift-animation-container");
-  if(!container)return;
-  const alertEl=document.createElement("div");
-  alertEl.className="gift-alert-anim";
-  alertEl.innerHTML=`
-    <div class="gift-box-stage">
-      <div class="gift-box-glow"></div>
-      <div class="gift-box-lid"></div>
-      <div class="gift-pop-item">${gift.icon}</div>
-      <div class="gift-box-base"></div>
-    </div>
-    <div class="gift-alert-content">
-      Sent <span class="gift-highlight">${esc(gift.name)}</span>!
-    </div>
-  `;
-  container.appendChild(alertEl);
-  const stage=alertEl.querySelector(".gift-box-stage");
-  requestAnimationFrame(()=>{
-    setTimeout(()=>stage&&stage.classList.add("open"),120);
-  });
-  if(gift.category==="snow")window.createSnowEffect();
-  setTimeout(()=>alertEl.remove(),2400);
-};
-
-window.sendSelectedGift=async function(){
-  const gift=ROYAL_ITEMS.find(g=>g.id===selectedRoyalGiftId)||ROYAL_ITEMS[0];
-  if(!gift)return;
-  const btn=$("send-gift-btn");
-  if(btn)btn.disabled=true;
-  try{
-    if(R){
-      const targets=R.members.filter(m=>m.uid!==me?.id);
-      const targetId=targets.length?targets[0].uid:me?.id;
-      await post("/api/room/"+R.id+"/gift",{to_uid:targetId,gift_id:gift.id,cost:gift.cost});
-    }
-    window.showGiftAnimation(gift);
-    window.toggleGiftPanel();
-  }catch(e){
-    alert(e.message||"Could not send gift or insufficient coins.");
-  }finally{
-    if(btn)btn.disabled=false;
-  }
-};
 
 function openCreateRoomSheet(){
   const s=$("sheet");s.classList.remove("hidden");
@@ -655,15 +478,40 @@ function renderControls(){
     catch(e){alert(e.message)}
   };
 }
+
+// Room stage: host in the centre, two co-hosts on the sides, everyone else in a grid
 function renderRoom(){
   if(!R)return;
   $("rmT").textContent=R.title||"Voice Room";
   $("rmN").textContent=R.members.length+" here";
-  $("rmP").innerHTML=R.members.map(m=>{
+  const seat=(m,cls,sz)=>{
     const speaking=!!(m.tracks&&m.sid);
-    const roleTxt=m.role==="host"?"host":speaking?"speaker":"listener";
-    return `<div class="rmu"><div class="rmr ${speaking?"on":""}">${av(m.username,m.av,64)}</div><div>${nm(m.username,m.verified)}</div><div class="mut" style="font-size:11px">${roleTxt}</div></div>`;
-  }).join("");
+    const isHost=m.role==="host"||m.uid===R.host;
+    const isVip=m.verified==2;
+    const roleTxt=isHost?"HOST":speaking?"speaker":"listener";
+    const crown=(isHost||isVip)?`<div class="crown">&#128081;</div>`:"";
+    return `<div class="seat ${cls} ${speaking?"on":""}">
+      ${crown}
+      <div class="sring">${av(m.username,m.av,sz)}</div>
+      <div class="sname">${nm(m.username,m.verified)}</div>
+      ${isVip?`<span class="vipt">VIP</span>`:""}
+      <div class="srole">${roleTxt}</div>
+    </div>`;
+  };
+  const host=R.members.find(m=>m.role==="host"||m.uid===R.host);
+  const others=R.members.filter(m=>m!==host);
+  const cohosts=others.filter(m=>m.role==="speaker").slice(0,2);
+  const rest=others.filter(m=>!cohosts.includes(m));
+  $("rmP").innerHTML=`<div class="stage">
+    <div class="hostrow">
+      ${cohosts[0]?seat(cohosts[0],"co",68):""}
+      ${host?seat(host,"host",96):""}
+      ${cohosts[1]?seat(cohosts[1],"co",68):""}
+    </div>
+    <div class="grid">
+      ${rest.map(m=>seat(m,"g",58)).join("")}
+    </div>
+  </div>`;
   renderControls();
 }
 function addMsg(x){
