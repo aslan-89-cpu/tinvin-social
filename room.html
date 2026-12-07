@@ -574,7 +574,6 @@ const sendComment=async()=>{
 };
 $("rmS").onclick=sendComment;
 $("rmI").onkeydown=e=>{if(e.key==="Enter")sendComment()};
-window.addEventListener("pagehide",()=>{
   if(R&&token){
     fetch(API+"/api/room/"+R.id+"/leave",{
       method:"POST",
