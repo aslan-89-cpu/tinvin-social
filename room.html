@@ -114,7 +114,6 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
 <script>
 "use strict";
 const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
-const ICE_FB=[{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
 const GIFT_BASE="/gifts/";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -189,6 +188,15 @@ async function api(path,opt={}){
   return d;
 }
 const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
+
+// Gets TURN + STUN servers from the Worker (falls back to STUN only)
+async function getIce(){
+  try{
+    const r=await api("/api/turn");
+    if(Array.isArray(r.iceServers)&&r.iceServers.length)return r.iceServers;
+  }catch{}
+  return [{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
+}
 
 function goHub(){
   clearInterval(listTimer);
@@ -403,7 +411,8 @@ async function startSpeaking(){
   if(!R){st.getTracks().forEach(t=>t.stop());return}
   R.local=st;R.muted=false;
   R.pubSid=(await api("/api/sfu/session",{method:"POST"})).sessionId;
-  const pc=R.pubPc=new RTCPeerConnection({iceServers:ICE_FB,bundlePolicy:"max-bundle"});
+  const iceServers=await getIce();
+  const pc=R.pubPc=new RTCPeerConnection({iceServers,bundlePolicy:"max-bundle"});
   const trs=st.getTracks().map(t=>pc.addTransceiver(t,{direction:"sendonly",streams:[st]}));
   const offer=await pc.createOffer();
   await pc.setLocalDescription(offer);
@@ -522,7 +531,8 @@ async function enterRoom(id){
   renderRoom();
   try{
     R.subSid=(await api("/api/sfu/session",{method:"POST"})).sessionId;
-    R.subPc=new RTCPeerConnection({iceServers:ICE_FB,bundlePolicy:"max-bundle"});
+    const iceServers=await getIce();
+    R.subPc=new RTCPeerConnection({iceServers,bundlePolicy:"max-bundle"});
     R.subPc.ontrack=onRoomTrack;
     if(j.host===me.id)await startSpeaking();
   }catch(e){
