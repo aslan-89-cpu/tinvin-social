@@ -200,7 +200,10 @@ async function getIce(){
 
 function goHub(){
   clearInterval(listTimer);
-  cleanupActiveRoom(true);
+  if(R){
+    showLobby();
+    return;
+  }
   location.href="index.html";
 }
 function cleanupActiveRoom(sendLeave){
