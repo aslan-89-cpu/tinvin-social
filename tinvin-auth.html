@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0d">
+<title>TinVin Social</title>
+<style>
+  /* Light theme (default) */
+  :root{
+    --bg1:#fffdf6; --bg2:#f4ecd8;
+    --card:#fffdf8;
+    --field:#fffdf8;
+    --text:#2a2418;
+    --title:#2a2418;
+    --mut:#8a7f68;
+    --gold:#b88200;
+    --gold-hi:#e9b93a;
+    --gold-lo:#8a6100;
+    --line:rgba(184,130,0,.55);
+    --logo-bg1:#fffdf5; --logo-bg2:#f1e4bd;
+    --btn-text:#2a1f00;
+    --btn-shadow:rgba(184,130,0,.30);
+    --glow:rgba(184,130,0,.20);
+    --err:#c0392b;
+    color-scheme:light;
+  }
+  /* Dark theme: system preference, unless user chose light */
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg1:#23201a; --bg2:#0b0b0d;
+      --card:#141418;
+      --field:#1c1c22;
+      --text:#f5f1e6;
+      --title:#f5f1e6;
+      --mut:#9a958a;
+      --gold:#d4a72c;
+      --gold-hi:#fff3b0;
+      --gold-lo:#b88200;
+      --line:rgba(212,167,44,.45);
+      --logo-bg1:#2a2418; --logo-bg2:#0e0e10;
+      --btn-text:#2a1f00;
+      --btn-shadow:rgba(212,167,44,.35);
+      --glow:rgba(212,167,44,.25);
+      --err:#f87171;
+      color-scheme:dark;
+    }
+  }
+  /* Dark theme when the user chose it manually */
+  :root[data-theme="dark"]{
+    --bg1:#23201a; --bg2:#0b0b0d;
+    --card:#141418;
+    --field:#1c1c22;
+    --text:#f5f1e6;
+    --title:#f5f1e6;
+    --mut:#9a958a;
+    --gold:#d4a72c;
+    --gold-hi:#fff3b0;
+    --gold-lo:#b88200;
+    --line:rgba(212,167,44,.45);
+    --logo-bg1:#2a2418; --logo-bg2:#0e0e10;
+    --btn-text:#2a1f00;
+    --btn-shadow:rgba(212,167,44,.35);
+    --glow:rgba(212,167,44,.25);
+    --err:#f87171;
+    color-scheme:dark;
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;
+    background:radial-gradient(circle at 50% 20%,var(--bg1) 0%,var(--bg2) 65%);
+    color:var(--text);
+    display:flex;align-items:center;justify-content:center;
+    padding:env(safe-area-inset-top,0px) 16px env(safe-area-inset-bottom,0px);
+    min-height:100%;
+  }
+  .wrap{width:100%;max-width:400px;text-align:center;position:relative}
+
+  .theme-btn{
+    position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;
+    width:40px;height:40px;border-radius:50%;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--card);border:1.5px solid var(--line);color:var(--gold);
+    font-size:18px;z-index:5;
+  }
+
+  .logo{
+    width:110px;height:110px;margin:8px auto 6px;border-radius:24px;
+    display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(145deg,var(--logo-bg1),var(--logo-bg2));
+    border:1.5px solid var(--line);
+    box-shadow:0 0 28px var(--glow);
+    overflow:hidden;
+  }
+  .logo img{width:100%;height:100%;object-fit:cover}
+  .logo span{
+    font-family:Georgia,"Times New Roman",serif;font-weight:700;font-style:italic;
+    font-size:44px;letter-spacing:1px;
+    background:linear-gradient(135deg,var(--gold-hi),var(--gold) 50%,var(--gold-lo));
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .brand{
+    font-family:Georgia,"Times New Roman",serif;font-weight:700;
+    letter-spacing:3px;font-size:18px;color:var(--gold);margin:6px 0 22px;
+  }
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:30px;margin:0 0 18px;color:var(--title)}
+
+  .field{
+    position:relative;display:flex;align-items:center;
+    background:var(--field);border:1.2px solid var(--line);border-radius:999px;
+    height:52px;margin:0 0 12px;padding:0 16px 0 46px;
+  }
+  .field .ico{position:absolute;left:16px;width:20px;height:20px;color:var(--gold);opacity:.95}
+  .field input{
+    flex:1;min-width:0;background:none;border:0;outline:0;
+    color:var(--text);font-size:16px;
+  }
+  .field input::placeholder{color:var(--mut)}
+  .field .eye{
+    background:none;border:0;padding:6px;color:var(--mut);cursor:pointer;display:flex;
+  }
+  .hidden{display:none !important}
+
+  .btn{
+    width:100%;height:52px;border:0;border-radius:999px;cursor:pointer;
+    font-size:17px;font-weight:700;letter-spacing:1.5px;color:var(--btn-text);
+    background:linear-gradient(180deg,var(--gold-hi) 0%,var(--gold) 50%,var(--gold-lo) 100%);
+    box-shadow:0 6px 18px var(--btn-shadow), inset 0 1px 0 rgba(255,255,255,.45);
+    margin-top:6px;
+  }
+  .btn:disabled{opacity:.6;cursor:default}
+
+  .err{color:var(--err);font-size:13px;min-height:18px;margin-top:10px}
+
+  .or{
+    display:flex;align-items:center;gap:12px;margin:22px 0 16px;
+    color:var(--mut);font-size:14px;font-style:italic;
+  }
+  .or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+
+  .socials{display:flex;justify-content:center;gap:22px}
+  .soc{
+    width:60px;height:60px;border-radius:50%;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;
+    background:var(--card);border:1.5px solid var(--line);color:var(--gold);
+    font-family:Georgia,serif;font-size:24px;font-weight:700;
+  }
+
+  .switch{margin-top:26px;font-size:15px;color:var(--mut);font-style:italic}
+  .switch button{
+    background:none;border:0;color:var(--gold);font-weight:700;cursor:pointer;
+    font-size:15px;font-style:normal;padding:0 0 0 4px;
+  }
+</style>
+</head>
+<body>
+
+<button class="theme-btn" id="themeBtn" aria-label="Switch theme" title="Switch theme">&#9790;</button>
+
+<div class="wrap">
+  <!-- Put your clean TinVin logo file next to this page as tinvin-logo.png.
+       If the file is missing, the gold "TV" text is shown instead. -->
+  <div class="logo">
+    <img src="tinvin-logo.png" alt="TinVin" onerror="this.remove();document.getElementById('logoTxt').classList.remove('hidden')">
+    <span id="logoTxt" class="hidden">TV</span>
+  </div>
+  <div class="brand">TINVIN SOCIAL</div>
+
+  <h1 id="title">Create Account</h1>
+
+  <div class="field" id="fName">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    <input id="fullName" placeholder="Full Name" autocomplete="name">
+  </div>
+
+  <div class="field" id="fUser">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+    <input id="username" placeholder="Username" maxlength="20" autocomplete="username">
+  </div>
+
+  <div class="field">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+    <input id="email" type="email" placeholder="Email" autocomplete="email">
+  </div>
+
+  <div class="field">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <button class="eye" type="button" id="eye" aria-label="Show password">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+  </div>
+
+  <button class="btn" id="mainBtn">SIGN UP</button>
+  <div class="err" id="err"></div>
+
+  <div class="or">Or continue with</div>
+  <div class="socials">
+    <div class="soc" title="Google">G</div>
+    <div class="soc" title="Apple">&#63743;</div>
+  </div>
+
+  <div class="switch">
+    <span id="swText">Already have an account?</span>
+    <button id="swBtn">Sign In</button>
+  </div>
+</div>
+
+<script>
+const API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
+let mode = "signup";
+const $ = id => document.getElementById(id);
+
+/* ---------- theme ---------- */
+function isDarkNow(){
+  const pref = document.documentElement.dataset.theme;
+  if (pref === "dark") return true;
+  if (pref === "light") return false;
+  return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function applySavedTheme(){
+  const saved = localStorage.getItem("tvs_theme") || "auto";
+  if (saved === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = saved;
+  updateThemeIcon();
+}
+function updateThemeIcon(){
+  $("themeBtn").innerHTML = isDarkNow() ? "&#9728;" : "&#9790;";
+}
+$("themeBtn").onclick = () => {
+  const next = isDarkNow() ? "light" : "dark";
+  localStorage.setItem("tvs_theme", next);
+  document.documentElement.dataset.theme = next;
+  updateThemeIcon();
+};
+applySavedTheme();
+
+/* ---------- form ---------- */
+function render(){
+  const signup = mode === "signup";
+  $("title").textContent = signup ? "Create Account" : "Welcome Back";
+  $("mainBtn").textContent = signup ? "SIGN UP" : "SIGN IN";
+  $("fName").classList.toggle("hidden", !signup);
+  $("fUser").classList.toggle("hidden", !signup);
+  $("password").autocomplete = signup ? "new-password" : "current-password";
+  $("swText").textContent = signup ? "Already have an account?" : "Don't have an account?";
+  $("swBtn").textContent = signup ? "Sign In" : "Create Account";
+  $("err").textContent = "";
+}
+
+$("swBtn").onclick = () => { mode = mode === "signup" ? "login" : "signup"; render(); };
+
+$("eye").onclick = () => {
+  const p = $("password");
+  p.type = p.type === "password" ? "text" : "password";
+};
+
+$("mainBtn").onclick = async () => {
+  const btn = $("mainBtn");
+  const email = $("email").value.trim().toLowerCase();
+  const password = $("password").value;
+  const username = $("username").value.trim();
+  $("err").textContent = "";
+
+  if (mode === "signup" && !/^[A-Za-z0-9_]{3,20}$/.test(username)) {
+    $("err").textContent = "Username: 3-20 letters, numbers or _.";
+    return;
+  }
+
+  btn.disabled = true;
+  try {
+    const r = await fetch(API + "/api/" + (mode === "signup" ? "signup" : "login"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, username })
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || "Something went wrong.");
+    localStorage.setItem("tvs_token", d.token);
+    location.href = "index.html";
+  } catch (e) {
+    $("err").textContent = e.message;
+  } finally {
+    btn.disabled = false;
+  }
+};
+
+render();
+</script>
+</body>
+</html>
