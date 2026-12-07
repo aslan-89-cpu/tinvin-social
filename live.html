@@ -1254,5 +1254,43 @@ $("msgInput").onkeydown=e=>{if(e.key==="Enter")sendComment()};
   }
 })();
 </script>
+<!-- دوگمەی ناردنی دیاری (Gift Button) لە خوارەوەی شاشە -->
+<button id="gift-btn" class="action-btn gift-trigger" onclick="toggleGiftPanel()">
+    <span class="gift-icon">🎁</span>
+    <span>دیاری</span>
+</button>
+
+<!-- پانێڵی دیارییەکان بە ستایلی Glassmorphism و زێڕین -->
+<div id="gift-panel" class="gift-drawer hidden">
+    <div class="gift-header">
+        <h3>دیارییەکانی TinVin (VIP & Live)</h3>
+        <button class="close-btn" onclick="toggleGiftPanel()">×</button>
+    </div>
+    
+    <!-- پۆلێنکردنی دیارییەکان -->
+    <div class="gift-tabs">
+        <button class="tab-btn active" onclick="filterGifts('all')">هەمووی</button>
+        <button class="tab-btn" onclick="filterGifts('vip')">VIP & Crowns</button>
+        <button class="tab-btn" onclick="filterGifts('luxury')">Luxury</button>
+        <button class="tab-btn" onclick="filterGifts('snow')">Snow & Winter</button>
+    </div>
+
+    <!-- لیستی دیارییەکان -->
+    <div id="gifts-grid" class="gifts-grid">
+        <!-- بە JS پڕدەکرێتەوە -->
+    </div>
+
+    <!-- بەشی خوارەوەی پانێڵ: باڵانس و ناردن -->
+    <div class="gift-footer">
+        <div class="user-coins">
+            <span class="coin-icon">🪙</span>
+            <span id="user-coins-balance">0</span> کۆین
+        </div>
+        <button id="send-gift-btn" class="btn-send-gift" onclick="sendSelectedGift()">ناردن</button>
+    </div>
+</div>
+
+<!-- شوێنی دەرکەوتنی ئەنیمەیشنی دیارییەکان لەسەر شاشە -->
+<div id="gift-animation-container" class="gift-anim-overlay"></div>
 </body>
 </html>

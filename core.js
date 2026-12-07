@@ -869,3 +869,136 @@ async function openActivitySheet(){
     document.head.appendChild(st);
   }
 })();
+/* === TinVin Gifts System (Room & Live) === */
+const TINVIN_GIFTS = [
+  { id: 'snow_crown_1', name: 'تاجی بەفرینی VIP', cost: 1000, category: 'snow', icon: '👑❄️' },
+  { id: 'ice_royal_crown', name: 'تاجی کریستاڵی شاهانە', cost: 2500, category: 'snow', icon: '💎❄️' },
+  { id: 'snow_orb_frame', name: 'بازنەی بەفرینی VIP', cost: 800, category: 'snow', icon: '❄️🔮' },
+  { id: 'gold_crown_vip', name: 'تاجی زێڕینی VIP', cost: 1500, category: 'vip', icon: '👑✨' },
+  { id: 'royal_car_gold', name: 'ماشێنی شاهانە', cost: 5000, category: 'luxury', icon: '🏎️✨' },
+  { id: 'mega_yacht', name: 'یەختی لوکس', cost: 10000, category: 'luxury', icon: '🚢🌊' }
+];
+
+let selectedGiftId = null;
+let currentGiftCategory = 'all';
+
+function toggleGiftPanel() {
+  const panel = document.getElementById('gift-panel');
+  if (!panel) return;
+  panel.classList.toggle('hidden');
+  if (!panel.classList.contains('hidden')) {
+    renderGifts(currentGiftCategory);
+  }
+}
+
+function filterGifts(category) {
+  currentGiftCategory = category;
+  document.querySelectorAll('.gift-tabs .tab-btn').forEach(btn => {
+    const match = btn.getAttribute('onclick')?.includes(`'${category}'`);
+    btn.classList.toggle('active', Boolean(match));
+  });
+  renderGifts(category);
+}
+
+function renderGifts(category = 'all') {
+  const grid = document.getElementById('gifts-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const list = category === 'all'
+    ? TINVIN_GIFTS
+    : TINVIN_GIFTS.filter(g => g.category === category);
+
+  list.forEach(gift => {
+    const card = document.createElement('div');
+    card.className = `gift-card ${selectedGiftId === gift.id ? 'selected' : ''}`;
+    card.onclick = () => {
+      selectedGiftId = gift.id;
+      renderGifts(currentGiftCategory);
+    };
+    card.innerHTML = `
+      <div class="gift-badge">${gift.category.toUpperCase()}</div>
+      <div class="gift-icon-wrapper">${gift.icon}</div>
+      <div class="gift-name">${gift.name}</div>
+      <div class="gift-cost">🪙 ${gift.cost}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+async function sendSelectedGift() {
+  if (!selectedGiftId) {
+    alert('تکایە سەرەتا دیارییەک هەڵبژێرە!');
+    return;
+  }
+
+  const gift = TINVIN_GIFTS.find(g => g.id === selectedGiftId);
+  if (!gift) return;
+
+  try {
+    const roomOrLiveId =
+      window.ROOM_ID ||
+      window.LIVE_ID ||
+      new URLSearchParams(window.location.search).get('id') ||
+      'default';
+
+    const res = await fetch('/api/gifts/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        giftId: gift.id,
+        roomId: roomOrLiveId,
+        cost: gift.cost
+      })
+    });
+
+    const data = await res.json().catch(() => ({}));
+
+    if (res.ok && data.success) {
+      if (typeof data.newBalance === 'number') {
+        const balEl = document.getElementById('user-coins-balance');
+        if (balEl) balEl.textContent = data.newBalance;
+      }
+      showGiftAnimation(gift);
+      toggleGiftPanel();
+    } else {
+      alert(data.error || 'ناردنی دیاری سەرکەوتوو نەبوو یان کۆینت کەمە!');
+    }
+  } catch (err) {
+    console.error('Gift send error:', err);
+    alert('کێشەی پەیوەندی ڕوویدا لە کاتی ناردنی دیاری.');
+  }
+}
+
+function showGiftAnimation(gift) {
+  const container = document.getElementById('gift-animation-container');
+  if (!container) return;
+
+  const alertEl = document.createElement('div');
+  alertEl.className = 'gift-alert-anim';
+  alertEl.innerHTML = `
+    <div class="gift-alert-content">
+      دیاری <span class="gift-highlight">${gift.name}</span> نێردرا!
+      <div class="anim-icon">${gift.icon}</div>
+    </div>
+  `;
+  container.appendChild(alertEl);
+
+  if (gift.category === 'snow') {
+    createSnowEffect();
+  }
+
+  setTimeout(() => alertEl.remove(), 4000);
+}
+
+function createSnowEffect() {
+  for (let i = 0; i < 30; i++) {
+    const flake = document.createElement('div');
+    flake.className = 'snowflake';
+    flake.style.left = Math.random() * 100 + 'vw';
+    flake.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
+    flake.style.opacity = Math.random();
+    document.body.appendChild(flake);
+    setTimeout(() => flake.remove(), 3500);
+  }
+}
