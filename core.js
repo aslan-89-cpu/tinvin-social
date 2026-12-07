@@ -869,14 +869,15 @@ async function openActivitySheet(){
     document.head.appendChild(st);
   }
 })();
+
 /* === TinVin Gifts System (Room & Live) === */
 const TINVIN_GIFTS = [
-  { id: 'snow_crown_1', name: 'تاجی بەفرینی VIP', cost: 1000, category: 'snow', icon: '👑❄️' },
-  { id: 'ice_royal_crown', name: 'تاجی کریستاڵی شاهانە', cost: 2500, category: 'snow', icon: '💎❄️' },
-  { id: 'snow_orb_frame', name: 'بازنەی بەفرینی VIP', cost: 800, category: 'snow', icon: '❄️🔮' },
-  { id: 'gold_crown_vip', name: 'تاجی زێڕینی VIP', cost: 1500, category: 'vip', icon: '👑✨' },
-  { id: 'royal_car_gold', name: 'ماشێنی شاهانە', cost: 5000, category: 'luxury', icon: '🏎️✨' },
-  { id: 'mega_yacht', name: 'یەختی لوکس', cost: 10000, category: 'luxury', icon: '🚢🌊' }
+  { id: 'snow_crown_1', name: 'VIP Snow Crown', cost: 1000, category: 'snow', icon: '👑❄️' },
+  { id: 'ice_royal_crown', name: 'Royal Crystal Crown', cost: 2500, category: 'snow', icon: '💎❄️' },
+  { id: 'snow_orb_frame', name: 'VIP Snow Frame', cost: 800, category: 'snow', icon: '❄️🔮' },
+  { id: 'gold_crown_vip', name: 'VIP Gold Crown', cost: 1500, category: 'vip', icon: '👑✨' },
+  { id: 'royal_car_gold', name: 'Royal Gold Car', cost: 5000, category: 'luxury', icon: '🏎️✨' },
+  { id: 'mega_yacht', name: 'Mega Luxury Yacht', cost: 10000, category: 'luxury', icon: '🚢🌊' }
 ];
 
 let selectedGiftId = null;
@@ -887,6 +888,10 @@ function toggleGiftPanel() {
   if (!panel) return;
   panel.classList.toggle('hidden');
   if (!panel.classList.contains('hidden')) {
+    const balEl = document.getElementById('user-coins-balance');
+    if (balEl && me && typeof me.coins === 'number') {
+      balEl.textContent = me.coins.toLocaleString();
+    }
     renderGifts(currentGiftCategory);
   }
 }
@@ -917,10 +922,10 @@ function renderGifts(category = 'all') {
       renderGifts(currentGiftCategory);
     };
     card.innerHTML = `
-      <div class="gift-badge">${gift.category.toUpperCase()}</div>
+      <div class="gift-badge">${esc(gift.category.toUpperCase())}</div>
       <div class="gift-icon-wrapper">${gift.icon}</div>
-      <div class="gift-name">${gift.name}</div>
-      <div class="gift-cost">🪙 ${gift.cost}</div>
+      <div class="gift-name">${esc(gift.name)}</div>
+      <div class="gift-cost">🪙 ${gift.cost.toLocaleString()}</div>
     `;
     grid.appendChild(card);
   });
@@ -928,7 +933,7 @@ function renderGifts(category = 'all') {
 
 async function sendSelectedGift() {
   if (!selectedGiftId) {
-    alert('تکایە سەرەتا دیارییەک هەڵبژێرە!');
+    alert('Please select a gift first.');
     return;
   }
 
@@ -942,9 +947,8 @@ async function sendSelectedGift() {
       new URLSearchParams(window.location.search).get('id') ||
       'default';
 
-    const res = await fetch('/api/gifts/send', {
+    const data = await api('/api/gifts/send', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         giftId: gift.id,
         roomId: roomOrLiveId,
@@ -952,21 +956,19 @@ async function sendSelectedGift() {
       })
     });
 
-    const data = await res.json().catch(() => ({}));
-
-    if (res.ok && data.success) {
+    if (data && data.success) {
       if (typeof data.newBalance === 'number') {
         const balEl = document.getElementById('user-coins-balance');
-        if (balEl) balEl.textContent = data.newBalance;
+        if (balEl) balEl.textContent = data.newBalance.toLocaleString();
       }
       showGiftAnimation(gift);
       toggleGiftPanel();
     } else {
-  alert(data.error || 'Could not send gift or insufficient coins.');
+      alert((data && data.error) || 'Could not send gift or insufficient coins.');
     }
   } catch (err) {
     console.error('Gift send error:', err);
-    alert('Connection error while sending gift.');
+    alert((err && err.message) || 'Could not send gift or insufficient coins.');
   }
 }
 
@@ -991,7 +993,7 @@ function showGiftAnimation(gift) {
       <div class="gift-box-base"></div>
     </div>
     <div class="gift-alert-content">
-      Sent <span class="gift-highlight">${gift.name}</span>!
+      Sent <span class="gift-highlight">${esc(gift.name)}</span>!
     </div>
   `;
   container.appendChild(alertEl);
@@ -1016,7 +1018,7 @@ function createSnowEffect() {
     flake.className = 'snowflake';
     flake.style.left = Math.random() * 100 + 'vw';
     flake.style.animationDuration = (Math.random() * 2 + 1.5) + 's';
-    flake.style.opacity = Math.random();
+    flake.style.opacity = String(Math.random() * 0.7 + 0.3);
     document.body.appendChild(flake);
     setTimeout(() => flake.remove(), 3500);
   }
