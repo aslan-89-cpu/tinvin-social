@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#08080a">
 <title>TinVin Rooms</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Cormorant+Garamond:wght@700&display=swap" rel="stylesheet">
@@ -34,15 +34,6 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
 .rmitem{display:flex;align-items:center;gap:12px;padding:13px 14px;margin-bottom:10px;cursor:pointer;transition:.18s}
 .rmitem:hover,.rmitem:active{border-color:var(--ac);box-shadow:0 0 20px -6px var(--glow);transform:translateY(-1px)}
 .rmpeek{margin-top:8px;padding-top:8px;border-top:1px solid rgba(229,182,56,.16);display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--mut)}
-.rmv{position:fixed;inset:0;display:flex;flex-direction:column;max-width:640px;margin:auto;background:var(--bg)}
-.rmh{display:flex;align-items:center;gap:8px;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 10px;border-bottom:1px solid var(--line);background:var(--navbg)}
-.rmp{flex:1;display:flex;flex-direction:column;align-items:center;padding:14px 10px;overflow-y:auto}
-.rmc{max-height:26%;overflow-y:auto;padding:6px 14px;font-size:14px;margin-top:auto;border-top:1px solid var(--line)}
-.rmc b{color:var(--fg)}
-.rmf{padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:10px;background:var(--navbg);border-top:1px solid var(--line)}
-.cb{padding:11px 18px;border-radius:99px;border:1px solid var(--gline);background:var(--surf);color:var(--fg);font-size:14px;font-weight:700}
-.cb.goldbtn{background:linear-gradient(135deg,#ffe99e,#e2b338 52%,#b58119);color:#181204;border:0}
-.cb.no{background:#d64538;border-color:#d64538;color:#fff}
 .sheet{position:fixed;inset:0;background:var(--overlay);z-index:60;display:flex;align-items:flex-end;justify-content:center}
 .sheet>div{background:radial-gradient(circle at 50% 0%,rgba(229,182,56,.16),transparent 48%),var(--sheetbg);border:1px solid var(--gline);color:var(--fg);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:18px 14px;max-height:86vh;overflow-y:auto;box-shadow:0 -12px 46px rgba(0,0,0,.75)}
 .gtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:10px 0}
@@ -64,22 +55,63 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
 .gfly .gtxt{font-weight:800;font-size:16px;color:#fde68a;text-shadow:0 2px 12px #000}
 @keyframes gpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}80%{opacity:1;transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.9)}}
 
-/* ---------- Room stage (host, co-hosts, members) ---------- */
-.stage{width:100%;display:flex;flex-direction:column;align-items:center;gap:18px;padding:6px 6px 0}
-.hostrow{display:flex;gap:14px;align-items:flex-end;justify-content:center;width:100%}
-.seat{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:12px;width:100px;position:relative}
-.sring{padding:3px;border-radius:50%;border:2px solid var(--gline);position:relative;background:var(--card)}
-.seat.on .sring{border-color:var(--ac);box-shadow:0 0 20px var(--glow)}
-.seat.host .sring{padding:6px;background:conic-gradient(#fff3b0,#b88200,#fff3b0,#b88200,#fff3b0);box-shadow:0 0 30px rgba(229,182,56,.55);border:none}
-.seat.host .sring > .avw{border:none}
-.seat.co .sring{border-width:2.5px;border-color:var(--gline)}
-.crown{font-size:20px;line-height:1;margin-bottom:3px;filter:drop-shadow(0 0 6px rgba(245,179,1,.7))}
-.vipt{display:inline-block;margin-top:4px;font-size:9px;font-weight:800;letter-spacing:1px;padding:2px 8px;border-radius:99px;background:linear-gradient(135deg,#fde68a,#d9ad34);color:#1a1405}
-.sname{margin-top:6px;max-width:100px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.srole{font-size:10.5px;color:var(--mut);margin-top:1px}
-.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 8px;width:100%;max-width:440px;justify-items:center}
-.seat.g .sring{padding:2px}
-.seat.g .sname{font-size:11px}
+/* ============ ROYAL GOLD ROOM ============ */
+.rmv{position:fixed;inset:0;display:flex;flex-direction:column;max-width:640px;margin:auto;background:radial-gradient(circle at 50% 8%,rgba(255,244,196,.9) 0%,rgba(253,251,245,.97) 48%,#f3ede0 100%);color:#2c210b}
+html[data-theme="dark"] .rmv{background:radial-gradient(circle at 50% 8%,rgba(60,46,14,.9) 0%,#0b0a07 55%,#08080a 100%);color:#f7f1e3}
+.rmh{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px}
+.royal-title{flex:1;min-width:0;text-align:center}
+.royal-title .t{font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#4a350c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="dark"] .royal-title .t{color:#ffe99e}
+.royal-title .c{margin-top:2px;font-size:11.5px;font-weight:700;color:#7a5a12}
+html[data-theme="dark"] .royal-title .c{color:#e8c25a}
+.rmx{width:34px;height:34px;border-radius:999px;border:1.5px solid #d4a638;background:linear-gradient(180deg,#fffdf7,#f4e3b2);color:#5a3e08;font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+html[data-theme="dark"] .rmx{background:linear-gradient(180deg,#2a2212,#14110a);color:#e8c25a}
+.rmx.ghostx{font-size:18px}
+#rmP{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:6px 12px 8px}
+.stage{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:10px}
+.hostrow{display:grid;grid-template-columns:1fr 1.35fr 1fr;align-items:end;gap:6px;width:100%}
+.throne{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
+.throne .crown{font-size:16px;line-height:1;margin-bottom:-4px;z-index:1;filter:drop-shadow(0 0 4px rgba(245,179,1,.7))}
+.throne-box{width:68px;height:72px;border-radius:18px 18px 12px 12px;padding:3px;background:linear-gradient(180deg,#fff7cc 0%,#dfb037 55%,#996708 100%);box-shadow:0 6px 14px rgba(145,102,12,.22);display:flex;align-items:center;justify-content:center}
+.throne-in{width:100%;height:100%;border-radius:15px 15px 9px 9px;background:linear-gradient(180deg,#fffdf9,#f7ebd0);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#6d4a07;font-weight:800;font-size:9.5px;letter-spacing:.4px}
+.throne-in img{width:36px;height:36px;border-radius:999px;object-fit:cover;border:1.5px solid #d4a638;margin-bottom:2px}
+.vip-pill{margin-top:-6px;padding:1px 9px;border-radius:999px;background:linear-gradient(180deg,#fff9db,#e8ba43);border:1px solid #b58010;color:#4f3504;font-size:8.5px;font-weight:800;letter-spacing:.5px}
+.throne-name{margin-top:3px;font-size:10px;font-weight:700;color:#3d2b07;max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="dark"] .throne-name{color:#f7f1e3}
+.hostbox{display:flex;flex-direction:column;align-items:center;text-align:center}
+.host-ring{width:100px;height:100px;border-radius:999px;padding:6px;background:conic-gradient(#fff6c9,#dfb037,#8b5d07,#f7dc88,#fff6c9);box-shadow:0 8px 24px rgba(154,108,12,.3),inset 0 1px 3px rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;position:relative}
+.host-inner{width:100%;height:100%;border-radius:999px;overflow:hidden;background:#fff9ea;border:2px solid #fffdf6;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:#5c3e08}
+.host-inner img{width:100%;height:100%;object-fit:cover}
+.host-tag{margin-top:-9px;padding:2px 13px;border-radius:999px;background:linear-gradient(180deg,#fffdf7,#f2dca0);border:1.5px solid #c9962b;color:#533806;font-size:10px;font-weight:800;letter-spacing:.7px}
+.host-name{margin-top:4px;font-size:12px;font-weight:700;color:#3d2b07}
+html[data-theme="dark"] .host-name{color:#f7f1e3}
+.seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px;width:100%;margin-top:4px}
+.seat{display:flex;flex-direction:column;align-items:center;text-align:center}
+.seat .crown{font-size:11px;line-height:1;margin-bottom:2px}
+.spk{width:58px;height:58px;position:relative;display:flex;align-items:center;justify-content:center}
+.spk svg{width:58px;height:58px;display:block}
+.spk .avw{position:absolute;width:30px!important;height:30px!important;font-size:11px!important;border-width:1.5px}
+.seat.on .spk svg{filter:drop-shadow(0 0 8px rgba(245,179,1,.9))}
+.seat-label{margin-top:3px;font-size:9.5px;font-weight:800;color:#3a2907;max-width:78px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
+html[data-theme="dark"] .seat-label{color:#ffe99e}
+.chatbox{width:100%;max-width:440px;margin:6px 0 4px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.88);border:2px solid #c9962b;outline:1px solid rgba(255,248,220,.9);outline-offset:-5px;box-shadow:0 6px 20px rgba(154,108,12,.12);flex:1;min-height:90px;max-height:150px;overflow-y:auto;font-size:12.5px;line-height:1.45}
+html[data-theme="dark"] .chatbox{background:rgba(20,17,10,.9);color:#f7f1e3}
+.chatbox b{color:#6f4b06}
+html[data-theme="dark"] .chatbox b{color:#ffe99e}
+.bottombar{display:flex;flex-direction:column;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(252,248,236,.7),#f6efe0);border-top:1px solid rgba(201,150,43,.35)}
+html[data-theme="dark"] .bottombar{background:linear-gradient(180deg,rgba(20,17,10,.7),#0d0b07)}
+.inrow{display:flex;align-items:center;gap:8px}
+.inwrap{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px;height:40px;border-radius:999px;background:#fffdf8;border:1.5px solid #d4a638}
+html[data-theme="dark"] .inwrap{background:#14110a}
+.inwrap input{border:none;outline:none;background:transparent;padding:0;height:100%;font-size:13px}
+.sendbtn{border:none;background:transparent;color:#8a5c07;font-weight:800;font-size:16px;cursor:pointer;padding:0 4px}
+.round{width:42px;height:42px;border-radius:999px;border:1.5px solid #d4a638;background:linear-gradient(180deg,#fffdf8,#f3e2b3);color:#6b4806;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;box-shadow:0 3px 10px rgba(145,102,12,.16);font-size:18px;padding:0}
+html[data-theme="dark"] .round{background:linear-gradient(180deg,#2a2212,#14110a);color:#e8c25a}
+.round.gold{background:linear-gradient(180deg,#fff5c4,#e5b338 60%,#b58119);color:#2a1d02;border-color:#8f6106;box-shadow:0 0 0 2px rgba(255,233,156,.5),0 6px 16px rgba(154,108,12,.35)}
+.round.gold.muted{filter:grayscale(.6) brightness(.85)}
+.endbtn{font-size:11px;font-weight:800;letter-spacing:.5px;padding:6px 12px;border-radius:999px;border:1px solid #c9962b;background:linear-gradient(180deg,#fffdf7,#f2dca0);color:#533806;cursor:pointer}
+.endbtn.no{background:#d64538;border-color:#d64538;color:#fff}
+.ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
 </style>
 </head>
 <body>
@@ -107,20 +139,23 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
 
 <div id="rmv" class="rmv hidden">
   <div class="rmh">
-    <button class="ic" id="rmRooms" aria-label="All Rooms" style="font-size:18px">&#8592;</button>
-    <span class="lvb">ROOM</span>
-    <b id="rmT" style="flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Loading...</b>
-    <span class="mut" id="rmN"></span>
-    <button class="ic" id="rmX" style="font-size:22px" aria-label="Leave">&#10005;</button>
-  </div>
-  <div id="rmP" class="rmp"></div>
-  <div id="rmC" class="rmc"></div>
-  <div class="rmf">
-    <div class="row" style="gap:8px">
-      <input id="rmI" maxlength="200" placeholder="Comment..." autocomplete="off" style="margin:0;flex:1">
-      <button class="btn sm" id="rmS">Send</button>
+    <button class="rmx ghostx" id="rmRooms" aria-label="All Rooms">&#8592;</button>
+    <div class="royal-title">
+      <div class="t" id="rmT">Loading...</div>
+      <div class="c">&#127911; <span id="rmN">0</span></div>
     </div>
-    <div class="row" id="rmB" style="gap:10px;justify-content:center;flex-wrap:wrap"></div>
+    <button class="rmx" id="rmX" aria-label="Leave">&#10005;</button>
+  </div>
+  <div id="rmP"></div>
+  <div class="bottombar">
+    <div class="chatbox" id="rmC"></div>
+    <div class="inrow">
+      <div class="inwrap">
+        <input id="rmI" maxlength="200" placeholder="Tap to chat..." autocomplete="off">
+        <button class="sendbtn" id="rmS" aria-label="Send">&#10148;</button>
+      </div>
+    </div>
+    <div class="ctrl-row" id="rmB"></div>
   </div>
 </div>
 <div id="sheet" class="sheet hidden"></div>
@@ -136,6 +171,9 @@ const BADGE={1:"#35a6e6",2:"#eeb003",3:"#ee5c9b"};
 const vb=v=>BADGE[v]?` <svg viewBox="0 0 100 100" width="16" height="16" style="vertical-align:middle"><path fill="${BADGE[v]}" d="${SEAL_D}"/><path d="M31.3 50.5L43.3 62.5L68.7 36.6" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
 const nm=(u,v)=>`<span class="${v==2?"gold":""}">@${esc(u)}</span>${vb(v)}`;
 const av=(name,key,sz=40)=>`<span class="avw" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px">${key?`<img src="${API}/img/${key}" alt="" loading="lazy">`:esc((name||"?")[0].toUpperCase())}</span>`;
+
+const SEAT_LABELS=["PLATINUM-1","DIAMOND-2","DIAMOND-3","DIAMOND-4","PLATINUM-5","DIAMOND-6","DIAMOND-7","DIAMOND-8"];
+const SPEAKER_SVG=`<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="spkG" cx="40%" cy="35%" r="70%"><stop offset="0%" stop-color="#fff6c4"/><stop offset="50%" stop-color="#e5b338"/><stop offset="100%" stop-color="#8a5c07"/></radialGradient></defs><path d="M10 26h8l14-12v32L18 38h-8z" fill="url(#spkG)" stroke="#7a5206" stroke-width="1.2"/><path d="M42 22c3 3 3 17 0 20M48 16c5 6 5 26 0 32" fill="none" stroke="#c99a2a" stroke-width="2.4" stroke-linecap="round"/></svg>`;
 
 const GIFTS=[
   ["crown","Royal Crown",1500,"gifts"],["eagle","Golden Eagle",1000,"gifts"],["key","Master Key",2500,"gifts"],
@@ -203,7 +241,6 @@ async function api(path,opt={}){
 }
 const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
 
-// Gets TURN + STUN servers from the Worker (falls back to STUN only)
 async function getIce(){
   try{
     const r=await api("/api/turn");
@@ -214,10 +251,7 @@ async function getIce(){
 
 function goHub(){
   clearInterval(listTimer);
-  if(R){
-    showLobby();
-    return;
-  }
+  if(R){showLobby();return}
   location.href="index.html";
 }
 function cleanupActiveRoom(sendLeave){
@@ -250,7 +284,7 @@ function renderGiftSheet(activeTab="gifts",selectedId=null){
       <button type="button" class="gtab ${activeTab==="entrances"?"on":""}" data-tab="entrances">ENTRANCES</button>
       <button type="button" class="gtab ${activeTab==="auras"?"on":""}" data-tab="auras">VIP AURAS</button>
     </div>
-    ${hasRoomTargets?`<div id="gTo" style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px">
+    ${hasRoomTargets?`<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px">
       ${targets.map(m=>`<button type="button" class="btn sm ${m.uid===selUser?"":"ghost"}" data-u="${m.uid}" style="width:auto;display:inline-block">@${esc(m.username)}</button>`).join("")}
     </div>`:""}
     <div class="ggrid">
@@ -328,7 +362,6 @@ function renderRoomPeek(r){
   const lastMsg=msgs.length?msgs[msgs.length-1]:null;
   if(!names&&!lastMsg&&!r.topic&&!r.desc)return "";
   return `<div class="rmpeek">
-    ${(r.topic||r.desc)?`<div>Inside: ${esc(r.topic||r.desc)}</div>`:""}
     ${names?`<div>Members: ${esc(names)}${members.length>4?" +"+(members.length-4):""}</div>`:""}
     ${lastMsg?`<div>Chat: <b>@${esc(lastMsg.username||"user")}</b> ${esc(lastMsg.text||"")}</div>`:""}
   </div>`;
@@ -449,12 +482,16 @@ function showGiftFly(fromName,gift){
 
 function renderControls(){
   const b=$("rmB");if(!R||!b)return;
-  const lbl=!R.local?"Speak":R.muted?"Unmute":"Mute";
   const isHost=R.host===me.id;
+  const micTitle=!R.local?"Speak":R.muted?"Unmute":"Mute";
+  const micIcon=!R.local?"&#127897;":R.muted?"&#128263;":"&#127897;";
   b.innerHTML=
-    `<button type="button" class="cb" id="rmM">${lbl}</button>`+
-    `<button type="button" class="cb goldbtn" id="rmG">Gift</button>`+
-    (isHost?`<button type="button" class="cb no" id="rmE">End</button>`:`<button type="button" class="cb" id="rmR">Report</button>`);
+    `<button type="button" class="round gold ${R.local&&R.muted?"muted":""}" id="rmM" title="${micTitle}" aria-label="${micTitle}">${micIcon}</button>`+
+    `<button type="button" class="round" id="rmSp" aria-label="Speaker">&#128266;</button>`+
+    `<button type="button" class="round gold" id="rmG" aria-label="Gift">&#127873;</button>`+
+    (isHost
+      ?`<button type="button" class="endbtn no" id="rmE">END</button>`
+      :`<button type="button" class="endbtn" id="rmR">REPORT</button>`);
   $("rmM").onclick=async()=>{
     if(!R.local){
       try{await startSpeaking()}catch(e){alert(e.message);return}
@@ -464,6 +501,7 @@ function renderControls(){
     }
     renderControls();
   };
+  $("rmSp").onclick=()=>{};
   $("rmG").onclick=openGiftSheet;
   const endBtn=$("rmE");
   if(endBtn)endBtn.onclick=async()=>{
@@ -479,41 +517,62 @@ function renderControls(){
   };
 }
 
-// Room stage: host in the centre, two co-hosts on the sides, everyone else in a grid
 function renderRoom(){
   if(!R)return;
   $("rmT").textContent=R.title||"Voice Room";
   $("rmN").textContent=R.members.length+" here";
-  const seat=(m,cls,sz)=>{
-    const speaking=!!(m.tracks&&m.sid);
-    const isHost=m.role==="host"||m.uid===R.host;
-    const isVip=m.verified==2;
-    const roleTxt=isHost?"HOST":speaking?"speaker":"listener";
-    const crown=(isHost||isVip)?`<div class="crown">&#128081;</div>`:"";
-    return `<div class="seat ${cls} ${speaking?"on":""}">
-      ${crown}
-      <div class="sring">${av(m.username,m.av,sz)}</div>
-      <div class="sname">${nm(m.username,m.verified)}</div>
-      ${isVip?`<span class="vipt">VIP</span>`:""}
-      <div class="srole">${roleTxt}</div>
-    </div>`;
-  };
+
   const host=R.members.find(m=>m.role==="host"||m.uid===R.host);
   const others=R.members.filter(m=>m!==host);
   const cohosts=others.filter(m=>m.role==="speaker").slice(0,2);
   const rest=others.filter(m=>!cohosts.includes(m));
+
+  const throne=(m,label)=>{
+    const occupied=!!m;
+    const inner=occupied
+      ?(m.av?`<img src="${API}/img/${esc(m.av)}" alt="">`:`<span>${esc((m.username||"?")[0].toUpperCase())}</span>`)
+      :`<span style="font-size:16px">&#128081;</span>`;
+    return `<div class="throne">
+      <div class="crown">&#128081;</div>
+      <div class="throne-box"><div class="throne-in">${inner}<span>${label}</span></div></div>
+      <span class="vip-pill">VIP</span>
+      <div class="throne-name">${occupied?"@"+esc(m.username):"VIP"}</div>
+    </div>`;
+  };
+
+  const hostAv=host&&host.av?`<img src="${API}/img/${esc(host.av)}" alt="">`:esc(((host&&host.username)||"H")[0].toUpperCase());
+
+  const seat=(i)=>{
+    const m=rest[i]||null;
+    const speaking=!!(m&&m.tracks&&m.sid);
+    const label=SEAT_LABELS[i];
+    const avHtml=m
+      ?(m.av?`<img src="${API}/img/${esc(m.av)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc((m.username||"?")[0].toUpperCase()))
+      :"";
+    return `<div class="seat ${speaking?"on":""}">
+      <div class="crown">&#128081;</div>
+      <div class="spk">${SPEAKER_SVG}${m?`<span class="avw">${avHtml}</span>`:""}</div>
+      <div class="seat-label">${m?"@"+esc(m.username):label}</div>
+    </div>`;
+  };
+
+  const seatsHtml=[0,1,2,3,4,5,6,7].map(seat).join("");
+
   $("rmP").innerHTML=`<div class="stage">
     <div class="hostrow">
-      ${cohosts[0]?seat(cohosts[0],"co",68):""}
-      ${host?seat(host,"host",96):""}
-      ${cohosts[1]?seat(cohosts[1],"co",68):""}
+      ${throne(cohosts[0],"CO-HOST")}
+      <div class="hostbox">
+        <div class="host-ring"><div class="host-inner">${hostAv}</div></div>
+        <span class="host-tag">HOST</span>
+        <div class="host-name">${host?"@"+esc(host.username):""}</div>
+      </div>
+      ${throne(cohosts[1],"CO-HOST")}
     </div>
-    <div class="grid">
-      ${rest.map(m=>seat(m,"g",58)).join("")}
-    </div>
+    <div class="seats">${seatsHtml}</div>
   </div>`;
   renderControls();
 }
+
 function addMsg(x){
   const c=$("rmC");if(!c)return;
   if(x.gift_id){
@@ -521,11 +580,12 @@ function addMsg(x){
     showGiftFly(x.username,g);
   }
   const d=document.createElement("div");
-  d.innerHTML=`<b>${nm(x.username,x.verified)}</b> ${esc(x.text||"")}`;
+  d.innerHTML=`<b>@${esc(x.username)}:</b> ${esc(x.text||"")}`;
   c.appendChild(d);
   while(c.children.length>80)c.removeChild(c.firstChild);
   c.scrollTop=c.scrollHeight;
 }
+
 async function tick(){
   if(!R||R.busy)return;
   R.busy=true;
