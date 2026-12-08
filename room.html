@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>TinVin Room</title>
 <style>
@@ -24,6 +24,8 @@
     color:var(--ink);
     background:linear-gradient(180deg,var(--bg1),var(--bg2));
     display:flex;flex-direction:column;overflow:hidden;
+    touch-action:manipulation;
+    -webkit-text-size-adjust:100%;
   }
   #rmThemeBg{
     position:fixed;inset:0;z-index:-2;pointer-events:none;
@@ -106,11 +108,13 @@
   .mic-lbl{font-size:10px;font-weight:700;color:var(--mut);letter-spacing:.3px;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   .rm-chat-wrap{
-    position:relative;flex:1;min-height:92px;
-    margin:0 14px 8px;display:flex;flex-direction:column;overflow:hidden;
+    position:relative;height:152px;max-height:152px;flex:none;
+    margin:auto 14px 8px;display:flex;flex-direction:column;overflow:hidden;
   }
   .rm-chat{
-    flex:1;overflow-y:auto;padding:9px 44px 9px 11px;border-radius:16px;
+    flex:1;height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior:contain;touch-action:pan-y;
+    padding:9px 44px 9px 11px;border-radius:16px;
     background:var(--glass);backdrop-filter:blur(12px);
     border:1px solid var(--line);
   }
@@ -701,16 +705,15 @@ async function ensureRoomExists() {
     roomState.id = "1";
     roomState.title = "Room 1";
     try {
-      const created = await apiReq("/api/room", {
+      await apiReq("/api/room", {
         method: "POST",
         body: JSON.stringify({ id: "1", kind: "voice", title: "Room 1" })
       });
-      const cid = created && (created.id || created.roomId || (created.room && created.room.id));
-      if (cid) {
-        roomId = String(cid);
-        roomState.id = roomId;
-      }
     } catch {}
+    roomId = "1";
+    roomState.id = "1";
+    roomState.title = "Room 1";
+    history.replaceState(null, "", "?id=1");
   }
 }
 
@@ -787,6 +790,19 @@ async function initRoom() {
   $("rmInp").onkeydown = e => { if (e.key === "Enter") sendChatMsg(); };
   $("rmModal").onclick = e => { if (e.target === $("rmModal")) closeModal(); };
 }
+
+let lastTouchEnd = 0;
+document.addEventListener("touchend", e => {
+  const now = Date.now();
+  if (now - lastTouchEnd <= 300) {
+    e.preventDefault();
+  }
+  lastTouchEnd = now;
+}, { passive: false });
+
+document.addEventListener("dblclick", e => {
+  e.preventDefault();
+}, { passive: false });
 
 initRoom();
 </script>
