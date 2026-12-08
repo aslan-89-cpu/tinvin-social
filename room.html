@@ -485,12 +485,16 @@ function showGiftFly(fromName,gift){
 function renderControls(){
   const b=$("rmB");if(!R||!b)return;
   const isHost=R.host===me.id;
-  const micTitle=!R.local?"Speak":R.muted?"Unmute":"Mute";
-  const micIcon=!R.local?"&#127897;":R.muted?"&#128263;":"&#127897;";
+  const micOn=!!(R.local&&!R.muted);
+  const micSvg=micOn
+    ?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`
+    :`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>`;
+  const spkSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>`;
+  const giftSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-2.5-5-2.5-5 0s3.5 1.5 5 0c1.5-2.5 5-2.5 5 0s-3.5 1.5-5 0z"/></svg>`;
   b.innerHTML=
-    `<button type="button" class="round gold ${R.local&&R.muted?"muted":""}" id="rmM" title="${micTitle}" aria-label="${micTitle}">${micIcon}</button>`+
-    `<button type="button" class="round" id="rmSp" aria-label="Speaker">&#128266;</button>`+
-    `<button type="button" class="round gold" id="rmG" aria-label="Gift">&#127873;</button>`+
+    `<button type="button" class="round gold ${micOn?"":"muted"}" id="rmM" aria-label="Mic">${micSvg}</button>`+
+    `<button type="button" class="round" id="rmSp" aria-label="Speaker">${spkSvg}</button>`+
+    `<button type="button" class="round gold" id="rmG" aria-label="Gift">${giftSvg}</button>`+
     (isHost
       ?`<button type="button" class="endbtn no" id="rmE">END</button>`
       :`<button type="button" class="endbtn" id="rmR">REPORT</button>`);
