@@ -1,709 +1,611 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#08080a">
-<title>TinVin Rooms</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,700&family=Cormorant+Garamond:wght@700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f8f5ec">
+<title>TinVin Room</title>
 <style>
-:root,html[data-theme="dark"]{--bg:#08080a;--card:#14110c;--line:rgba(226,179,56,.44);--fg:#f7f1e3;--mut:#aba088;--ac:#e5b638;--gline:rgba(229,182,56,.66);--glow:rgba(229,182,56,.36);--surf:#18140f;--navbg:rgba(13,11,8,.96);--input:#0d0c09;--sheetbg:#120f0a;--overlay:rgba(0,0,0,.82);--stripe:rgba(229,182,56,.2)}
-html[data-theme="light"]{--bg:#fbf8f1;--card:#ffffff;--line:rgba(184,140,30,.42);--fg:#1c1810;--mut:#8b7f66;--ac:#b8860b;--gline:rgba(184,140,30,.55);--glow:rgba(212,175,55,.32);--surf:#fffdf7;--navbg:rgba(255,253,247,.95);--input:#fbf7ea;--sheetbg:#fffdf7;--overlay:rgba(20,16,6,.55);--stripe:rgba(184,140,30,.14)}
-*{box-sizing:border-box}
-html{background:var(--bg);min-height:100%}
-body{margin:0;background:transparent;color:var(--fg);font-family:Arial,sans-serif;min-height:100vh}
-body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(720px 460px at 50% -10%,var(--glow),transparent 72%),var(--bg)}
-button,input{font:inherit}button{cursor:pointer}.hidden{display:none!important}
-.mut{color:var(--mut);font-size:12px}
-.row{display:flex;align-items:center;gap:10px}
-.btn{background:linear-gradient(135deg,#ffe99e,#e2b338 52%,#b37e16);color:#181204;border:0;border-radius:14px;padding:10px 16px;font-weight:800;box-shadow:0 4px 18px rgba(229,182,56,.28)}
-.ghost{background:var(--surf);color:var(--fg);border:1px solid var(--gline);box-shadow:none}
-.btn.sm{padding:8px 14px;font-size:13px;border-radius:12px}
-.ic{background:none;border:0;color:var(--fg);padding:6px 8px}
-input{width:100%;padding:11px 14px;background:var(--input);color:var(--fg);border:1px solid var(--line);border-radius:14px;outline:none}
-input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
-.avw{border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;font-weight:800;background:linear-gradient(135deg,#f6dd8a,#c9962a);color:#1a1405;flex:0 0 auto;border:2px solid var(--gline)}
-.avw img{width:100%;height:100%;object-fit:cover;display:block}
-.gold{font-family:'Playfair Display',Georgia,serif;font-style:italic;font-weight:700;background:linear-gradient(90deg,#fde68a,#f5b301 50%,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 6px rgba(245,179,1,.45))}
-.lvb{display:inline-block;font-size:10px;font-weight:800;border-radius:99px;padding:3px 9px;background:linear-gradient(135deg,#fde68a,#d9ad34);color:#1a1405;letter-spacing:.5px}
-.hdr{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--navbg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
-.hdr .logo{flex:1;text-align:center;font-family:'Cormorant Garamond','Playfair Display',Georgia,serif;font-weight:700;font-size:26px;line-height:1.1;background:linear-gradient(135deg,#ffe99e,#e2b338 50%,#a8791a);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent}
-.hdr .ic{color:var(--ac);display:flex;align-items:center;justify-content:center;width:40px;height:40px;padding:0;border:1px solid var(--gline);border-radius:14px;background:var(--surf)}
-.wrap{max-width:560px;margin:auto;padding:14px}
-.card{background:linear-gradient(180deg,rgba(229,182,56,.07),transparent 45%),var(--card);border:1px solid var(--line);border-radius:22px;padding:15px;margin-bottom:12px;box-shadow:0 12px 30px -14px var(--glow)}
-.rmitem{display:flex;align-items:center;gap:12px;padding:13px 14px;margin-bottom:10px;cursor:pointer;transition:.18s}
-.rmitem:hover,.rmitem:active{border-color:var(--ac);box-shadow:0 0 20px -6px var(--glow);transform:translateY(-1px)}
-.rmpeek{margin-top:8px;padding-top:8px;border-top:1px solid rgba(229,182,56,.16);display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--mut)}
-.sheet{position:fixed;inset:0;background:var(--overlay);z-index:300;display:flex;align-items:flex-end;justify-content:center}
-.sheet>div{background:radial-gradient(circle at 50% 0%,rgba(229,182,56,.16),transparent 48%),var(--sheetbg);border:1px solid var(--gline);color:var(--fg);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:18px 14px;max-height:86vh;overflow-y:auto;box-shadow:0 -12px 46px rgba(0,0,0,.75)}
-.gtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:10px 0}
-.gtab{padding:8px 16px;border-radius:99px;border:1px solid var(--gline);background:var(--surf);color:var(--mut);font-size:12px;font-weight:800;white-space:nowrap}
-.gtab.on{background:linear-gradient(135deg,#ffe99e,#e2b338);color:#181204;border-color:transparent;box-shadow:0 0 18px rgba(229,182,56,.38)}
-.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 14px}
-.gcard{background:radial-gradient(circle at 50% 24%,rgba(229,182,56,.22),rgba(14,12,8,.96) 76%);border:1px solid rgba(229,182,56,.38);border-radius:18px;padding:10px 6px 12px;text-align:center;color:var(--fg);transition:.16s;min-height:156px;display:flex;flex-direction:column;align-items:center;justify-content:space-between}
-.gcard.sel{border:1.5px solid #ffe99e;background:radial-gradient(circle at 50% 26%,rgba(255,233,158,.32),rgba(38,29,11,.98) 78%);box-shadow:0 0 24px rgba(229,182,56,.46)}
-.g3d{width:96px;height:82px;display:flex;align-items:center;justify-content:center;margin:0 auto 4px;overflow:hidden;border-radius:14px}
-.g3d img{width:96px;height:82px;object-fit:cover;display:block;border-radius:14px}
-.gname{font-size:12.5px;font-weight:700;display:block;line-height:1.25;margin-bottom:4px}
-.gcost{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;color:#f7d97e}
-.cdot{width:12px;height:12px;border-radius:50%;display:inline-block;background:radial-gradient(circle at 35% 35%,#fff6c4,#dfb035 65%,#96680e)}
-.sendpill{width:100%;padding:14px 18px;border-radius:99px;border:0;background:linear-gradient(135deg,#ffe99e,#e2b338 50%,#b37e16);color:#181204;font-weight:800;font-size:14px;letter-spacing:.5px;box-shadow:0 6px 26px rgba(229,182,56,.38)}
-.xclose{display:block;margin:10px auto 0;background:none;border:0;color:var(--mut);font-size:20px;padding:6px 14px}
-.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--sheetbg);color:var(--fg);border:1px solid var(--gline);padding:10px 16px;border-radius:99px;z-index:400;font-size:14px;max-width:86%;text-align:center}
-.gfly{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:350;pointer-events:none;text-align:center;animation:gpop 1.75s ease forwards}
-.gfly .gbig img{width:136px;height:118px;object-fit:cover;margin:0 auto 8px;display:block;border-radius:20px;border:1px solid var(--gline);box-shadow:0 0 28px rgba(245,179,1,.75)}
-.gfly .gtxt{font-weight:800;font-size:16px;color:#fde68a;text-shadow:0 2px 12px #000}
-@keyframes gpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}80%{opacity:1;transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.9)}}
+  :root{
+    --bg1:#fdfbf5;
+    --bg2:#efe6cf;
+    --glass:rgba(255,255,255,.76);
+    --line:rgba(212,167,44,.36);
+    --g1:#fff5bf;
+    --g2:#e6b62c;
+    --g3:#9c6b03;
+    --ink:#1e1a12;
+    --mut:#7c6d4e;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{
+    margin:0;min-height:100dvh;
+    font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+    color:var(--ink);
+    background:
+      radial-gradient(circle at 50% 10%, rgba(255,228,125,.55), transparent 52%),
+      linear-gradient(180deg,var(--bg1),var(--bg2));
+    display:flex;flex-direction:column;
+  }
+  #rmThemeBg{
+    position:fixed;inset:0;z-index:-2;pointer-events:none;
+    opacity:0;transition:opacity .28s ease;
+    background-size:cover;background-position:center;
+  }
+  #rmThemeShade{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    opacity:0;transition:opacity .28s ease;
+  }
 
-/* ================= ROYAL GOLD ROOM (matches the design) ================= */
-.rmv{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;max-width:640px;margin:auto;overflow:hidden;color:#3a2a08;background:radial-gradient(ellipse at 50% 0%,#fffdf5 0%,#fbf6e6 55%,#f5ecd2 100%)}
-.rtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 4px}
-.rbtn{width:46px;height:46px;border-radius:14px;border:2px solid #d4a638;background:linear-gradient(180deg,#fffdf7,#f3e4b5);color:#7a5608;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;box-shadow:0 3px 10px rgba(145,102,12,.18);flex-shrink:0}
-.rtitle{text-align:center;min-width:0;flex:1}
-.rtitle .t{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:22px;letter-spacing:.5px;text-transform:uppercase;background:linear-gradient(135deg,#c8960f,#8a5c07);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rtitle .c{font-size:13px;font-weight:700;color:#7a5608;margin-top:2px}
-#rmE2{margin-top:4px;display:flex;justify-content:center}
-.ebtn{padding:5px 14px;border-radius:999px;border:1.5px solid #c9962b;background:linear-gradient(180deg,#fffdf7,#f2dca0);font-size:11px;font-weight:900;color:#533806;letter-spacing:.5px}
-.ebtn.no{background:#d64538;border-color:#d64538;color:#fff}
-#rmP{flex:0 0 auto;overflow:visible}
-.rpod{display:grid;grid-template-columns:1fr 1.25fr 1fr;align-items:end;margin:6px 6px 0}
-.thr{display:flex;flex-direction:column;align-items:center;text-align:center}
-.thr .cr{font-size:22px;line-height:1;margin-bottom:-4px;z-index:2}
-.thr .seat{width:84px;height:94px;border-radius:44px 44px 14px 14px;padding:4px;background:linear-gradient(180deg,#fff7cc 0%,#dfb037 55%,#996708 100%);box-shadow:0 8px 16px rgba(145,102,12,.25)}
-.thr .in{width:100%;height:100%;border-radius:40px 40px 10px 10px;background:linear-gradient(180deg,#fffdf9,#f4e6bd);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:10.5px;color:#6d4a07;letter-spacing:.4px;overflow:hidden;gap:2px}
-.thr .in .avw{width:36px!important;height:36px!important;font-size:13px!important}
-.vip{margin-top:-9px;position:relative;z-index:2;padding:2px 12px;border-radius:999px;background:linear-gradient(180deg,#fff9db,#e8ba43);border:1.5px solid #b58010;font-size:10px;font-weight:900;color:#4f3504}
-.plat{width:112px;height:20px;border-radius:50%;background:linear-gradient(180deg,#fff7cc,#c9962b);margin-top:-6px;box-shadow:0 6px 12px rgba(120,82,8,.28)}
-.thr .nm{margin-top:4px;font-size:12px;font-weight:700;max-width:100px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.hostwrap{display:flex;flex-direction:column;align-items:center;text-align:center}
-.hring{width:136px;height:136px;border-radius:50%;padding:9px;background:conic-gradient(#fff3b0,#c8960f,#fff3b0,#c8960f,#fff3b0,#c8960f,#fff3b0);box-shadow:0 12px 28px rgba(145,102,12,.35)}
-.hin{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 40%,#fffdf6,#f1e3b6);border:4px double #d4a638;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:42px;font-weight:900;color:#8a6208}
-.hin img{width:100%;height:100%;object-fit:cover;display:block}
-.hpill{margin-top:-14px;position:relative;z-index:2;padding:6px 26px;border-radius:999px;background:linear-gradient(180deg,#fffdf6,#f2dca0);border:2px solid #c9962b;font-weight:900;letter-spacing:1.2px;color:#533806;font-size:14px;box-shadow:0 4px 10px rgba(120,82,8,.22)}
-.hostwrap .nm{margin-top:4px;font-size:12.5px;font-weight:700}
-.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;margin:14px 8px 0}
-.spk{display:flex;flex-direction:column;align-items:center}
-.spk .cr{font-size:13px;line-height:1;margin-bottom:2px}
-.disc{width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9d6 0%,#e8bd4a 45%,#9a6a0a 100%);box-shadow:0 0 0 4px rgba(229,182,56,.28),0 0 0 9px rgba(229,182,56,.12),0 6px 14px rgba(120,82,8,.32);display:flex;align-items:center;justify-content:center;position:relative}
-.disc .dot{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff6c4,#c08a18)}
-.disc .avw{width:40px!important;height:40px!important;font-size:14px!important;border-width:2px}
-.stand{width:8px;height:18px;background:linear-gradient(90deg,#c8960f,#8a5c07);border-radius:0 0 4px 4px;margin-top:-2px}
-.spk.on .disc{box-shadow:0 0 0 4px rgba(229,182,56,.65),0 0 0 12px rgba(229,182,56,.32),0 0 26px rgba(229,182,56,.95)}
-.spk .lb{margin-top:3px;font-size:9.5px;font-weight:800;color:#6d4a07;max-width:80px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.chatwrap{position:relative;margin:auto 16px 0;flex:1;min-height:0;display:flex}
-.chatfr{flex:1;min-height:110px;max-height:175px;border:3px solid #cfa548;border-radius:14px;background:rgba(255,255,255,.88);padding:12px 12px 12px;overflow-y:auto;font-size:13px;line-height:1.5;color:#2d2007;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 6px rgba(207,165,72,.35),0 6px 18px rgba(154,108,12,.12)}
-.chatfr b{color:#6f4b06}
-.gfab{position:absolute;right:-8px;bottom:-16px;display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:3}
-.gfab svg{width:52px;height:52px;display:block;filter:drop-shadow(0 6px 10px rgba(154,108,12,.35))}
-.gfab .pill{margin-top:-6px;font-size:10px;font-weight:900;padding:2px 10px;border-radius:999px;background:#fffdf6;border:1.5px solid #c9962b;color:#5c3d04}
-.bbar{display:flex;align-items:center;gap:8px;padding:14px 12px calc(12px + env(safe-area-inset-bottom,0px))}
-.cbtn{width:44px;height:44px;border-radius:50%;border:2px solid #d4a638;background:linear-gradient(180deg,#fffdf8,#f3e2b3);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#6b4806;padding:0}
-.cbtn svg{width:20px;height:20px;display:block}
-.cbtn.big{width:56px;height:56px;background:linear-gradient(180deg,#fff5c4,#e5b338 60%,#b58119);color:#2a1d02;box-shadow:0 0 0 3px rgba(255,233,156,.6),0 0 18px rgba(229,182,56,.9)}
-.cbtn.big svg{width:24px;height:24px}
-.cbtn.big.off{background:linear-gradient(180deg,#f7f3e6,#e3d6b0);box-shadow:none;color:#8a7a4f}
-#rmL,#rmRt{display:flex;align-items:center;gap:8px}
-.inwrap{flex:1;min-width:0;height:44px;border-radius:999px;border:2px solid #d4a638;background:#fffdf8;display:flex;align-items:center;padding:0 12px;gap:6px}
-.inwrap input{border:0;background:transparent;padding:0;height:100%;font-size:14px;color:#3a2a08;box-shadow:none}
-.inwrap input:focus{box-shadow:none;border:0}
-.inwrap .send{border:0;background:none;color:#b8860b;font-size:18px;padding:0 2px}
+  .rm-top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px}
+  .rm-pill-btn{
+    height:34px;padding:0 12px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(255,255,255,.86);
+    color:var(--g3);font-size:12px;font-weight:800;letter-spacing:.3px;
+    display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+    box-shadow:0 3px 10px rgba(156,107,3,.12);
+  }
+  .rm-title-wrap{text-align:center;min-width:0;flex:1;padding:0 8px}
+  .rm-title{margin:0;font-size:15px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--g3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rm-count{font-size:12px;color:var(--mut);margin-top:2px;font-weight:600}
+  .rm-close{
+    width:34px;height:34px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(255,255,255,.86);
+    color:var(--g3);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 3px 10px rgba(156,107,3,.12);flex-shrink:0;
+  }
+
+  .rm-stage{display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:8px 14px 10px}
+  .seat-co,.seat-host{display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative}
+  .crown-svg{margin-bottom:-4px;z-index:2;filter:drop-shadow(0 2px 5px rgba(156,107,3,.35))}
+  .ring-host{
+    width:92px;height:92px;border-radius:999px;padding:4px;
+    background:conic-gradient(from 45deg,var(--g1),var(--g2),var(--g3),var(--g1));
+    box-shadow:0 8px 24px rgba(156,107,3,.26);
+  }
+  .ring-co{
+    width:66px;height:66px;border-radius:999px;padding:3px;
+    background:conic-gradient(from 45deg,var(--g1),var(--g2),var(--g3),var(--g1));
+    box-shadow:0 6px 16px rgba(156,107,3,.18);
+  }
+  .av-in{
+    width:100%;height:100%;border-radius:999px;background:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-weight:800;color:var(--g3);overflow:hidden;
+  }
+  .av-in img{width:100%;height:100%;object-fit:cover}
+  .pedestal{
+    margin-top:-6px;padding:3px 10px;border-radius:999px;
+    font-size:10px;font-weight:800;letter-spacing:.5px;
+    background:linear-gradient(180deg,var(--g1),var(--g2));
+    color:#2b1c00;border:1px solid rgba(156,107,3,.4);
+    box-shadow:0 3px 8px rgba(156,107,3,.18);
+  }
+  .vip-tag{
+    margin-top:3px;padding:1px 7px;border-radius:999px;
+    font-size:9px;font-weight:800;letter-spacing:.4px;
+    background:#1e1a12;color:var(--g1);
+  }
+
+  .rm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px;padding:8px 14px 10px}
+  .mic-seat{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
+  .mic-wrap{position:relative;width:54px;height:54px;display:flex;align-items:center;justify-content:center}
+  .mic-orb{
+    width:46px;height:46px;border-radius:999px;
+    background:radial-gradient(circle at 32% 28%,var(--g1),var(--g2) 62%,var(--g3));
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    box-shadow:0 4px 12px rgba(156,107,3,.24),inset 0 1px 2px rgba(255,255,255,.8);
+    border:1.5px solid rgba(255,255,255,.85);overflow:hidden;
+  }
+  .mic-orb img{width:100%;height:100%;object-fit:cover}
+  .mic-seat.speaking .mic-orb{box-shadow:0 0 0 4px rgba(230,182,44,.34),0 6px 16px rgba(156,107,3,.42)}
+  .mic-lbl{font-size:10px;font-weight:700;color:var(--mut);letter-spacing:.3px;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .rm-chat-wrap{position:relative;flex:1;min-height:115px;max-height:220px;margin:0 14px 10px;display:flex;flex-direction:column}
+  .rm-chat{
+    flex:1;overflow-y:auto;padding:10px 46px 10px 12px;border-radius:16px;
+    background:var(--glass);backdrop-filter:blur(12px);
+    border:1px solid var(--line);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);
+  }
+  .rm-msg{font-size:13px;line-height:1.45;margin-bottom:6px}
+  .rm-msg b{color:var(--g3)}
+  .rm-chat-gift{
+    position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:10px;
+    border:1px solid var(--line);background:linear-gradient(180deg,#fff,#f7edd2);
+    color:var(--g3);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 3px 10px rgba(156,107,3,.18);
+  }
+
+  .rm-bar{
+    display:flex;align-items:center;gap:8px;
+    padding:8px 12px calc(10px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.82);backdrop-filter:blur(14px);
+    border-top:1px solid var(--line);
+  }
+  .rm-ic{
+    width:40px;height:40px;border-radius:999px;border:1px solid var(--line);
+    background:linear-gradient(180deg,#fff,#f6ecd2);color:var(--g3);
+    display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
+    box-shadow:0 2px 8px rgba(156,107,3,.14);
+  }
+  .rm-ic.active{background:linear-gradient(180deg,var(--g1),var(--g2));color:#2b1c00}
+  .rm-inp{
+    flex:1;min-width:0;height:40px;border-radius:999px;
+    border:1px solid var(--line);background:#fff;padding:0 14px;
+    font-size:13px;color:var(--ink);outline:none;
+  }
+
+  .rm-modal{
+    position:fixed;inset:0;z-index:50;background:rgba(15,12,5,.56);
+    backdrop-filter:blur(6px);display:none;align-items:flex-end;justify-content:center;
+  }
+  .rm-modal.open{display:flex}
+  .rm-sheet{
+    width:100%;max-width:520px;max-height:82dvh;overflow-y:auto;
+    background:#fdfbf5;color:var(--ink);
+    border-radius:22px 22px 0 0;border-top:1px solid var(--line);
+    padding:16px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+  .rm-sh-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .rm-sh-title{font-size:16px;font-weight:800;color:var(--g3)}
+  .rm-theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .rm-tcard{
+    border:1px solid var(--line);border-radius:14px;overflow:hidden;
+    background:#fff;display:flex;flex-direction:column;
+  }
+  .rm-tthumb{height:96px;background-size:cover;background-position:center;position:relative}
+  .rm-tbadge{
+    position:absolute;top:6px;left:6px;padding:2px 7px;border-radius:999px;
+    font-size:10px;font-weight:800;background:rgba(20,16,6,.82);color:var(--g1);
+  }
+  .rm-tbody{padding:8px 10px}
+  .rm-tname{font-size:13px;font-weight:800;margin-bottom:2px}
+  .rm-tprice{font-size:11px;color:var(--mut);margin-bottom:8px;font-weight:700}
+  .rm-tbtn{
+    width:100%;padding:7px 8px;border-radius:10px;border:0;cursor:pointer;
+    font-size:12px;font-weight:800;
+    background:linear-gradient(180deg,var(--g1),var(--g2));color:#2b1c00;
+  }
+  .rm-tbtn.sec{background:#f3ebd6;color:var(--g3);border:1px solid var(--line)}
+  .rm-toast{
+    position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:80;
+    background:#1e1a12;color:#fff5bf;padding:8px 14px;border-radius:999px;
+    font-size:12px;font-weight:700;display:none;
+  }
 </style>
 </head>
 <body>
-<header class="hdr">
-  <button class="ic" id="hdBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-  <div class="logo">TinVin Rooms</div>
-  <button class="ic" id="hdGifts" aria-label="Luxury Store"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-2.5-5-2.5-5 0s3.5 1.5 5 0c1.5-2.5 5-2.5 5 0s-3.5 1.5-5 0z"/></svg></button>
-</header>
+  <svg width="0" height="0" style="position:absolute;visibility:hidden">
+    <defs>
+      <symbol id="ico-crown" viewBox="0 0 24 24">
+        <path fill="#e6b62c" stroke="#9c6b03" stroke-width="1.3" d="M3 18l-1-9 6 4 4-7 4 7 6-4-1 9H3zm0 2h18v2H3v-2z"/>
+      </symbol>
+      <symbol id="ico-mic" viewBox="0 0 24 24">
+        <rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="ico-spk" viewBox="0 0 24 24">
+        <path d="M4 9h4l5-4v14l-5-4H4V9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="ico-gift" viewBox="0 0 24 24">
+        <rect x="3" y="10" width="18" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/>
+        <path d="M12 10v11M3 10h18M12 10c-1.5-2-5-2.5-5-4.5S9.5 3 12 7c2.5-4 5-3.5 5-1.5S13.5 8 12 10z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="ico-close" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="ico-shop" viewBox="0 0 24 24">
+        <path d="M6 7h12l1 13H5L6 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M9 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
 
-<div id="lobby" class="wrap hidden">
-  <div class="card">
-    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-      <div>
-        <h3 style="margin:0 0 2px">Voice Rooms</h3>
-        <div class="mut">Browse rooms and inside activity before joining, or start a new room</div>
-      </div>
-      <div class="row" style="gap:8px">
-        <button class="btn ghost sm" id="lbGifts">Luxury Store</button>
-        <button class="btn sm" id="lbNew">+ New Room</button>
-      </div>
-    </div>
-  </div>
-  <div id="rmList" class="mut">Loading rooms...</div>
-</div>
+  <div id="rmThemeBg"></div>
+  <div id="rmThemeShade"></div>
+  <div class="rm-toast" id="rmToast"></div>
 
-<div id="rmv" class="rmv hidden">
-  <div class="rtop">
-    <button class="rbtn" id="rmRooms" aria-label="All Rooms">&#8592;</button>
-    <div class="rtitle">
-      <div class="t" id="rmT">Loading...</div>
-      <div class="c">&#127911; <span id="rmN">0</span></div>
-      <div id="rmE2"></div>
+  <div class="rm-top">
+    <button class="rm-pill-btn" id="btnShop">
+      <svg width="15" height="15"><use href="#ico-shop"/></svg>
+      <span>VIP &amp; Coins</span>
+      <span id="coinBal">0</span>
+    </button>
+    <div class="rm-title-wrap">
+      <div class="rm-title" id="rmTitle">VOICE ROOM</div>
+      <div class="rm-count" id="rmCount">1 listening</div>
     </div>
-    <button class="rbtn" id="rmX" aria-label="Leave">&#10005;</button>
+    <button class="rm-close" id="rmExit" aria-label="Leave">
+      <svg width="16" height="16"><use href="#ico-close"/></svg>
+    </button>
   </div>
-  <div id="rmP"></div>
-  <div class="chatwrap">
-    <div class="chatfr" id="rmC"></div>
-    <div class="gfab" id="rmFab" aria-label="Send Gift">
-      <svg viewBox="0 0 64 56" fill="none"><defs><linearGradient id="gb" x1="12" y1="22" x2="52" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff0a8"/><stop offset="45%" stop-color="#e5b338"/><stop offset="100%" stop-color="#9e6d09"/></linearGradient><linearGradient id="gl" x1="10" y1="14" x2="54" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff6c4"/><stop offset="50%" stop-color="#e8ba43"/><stop offset="100%" stop-color="#a8760d"/></linearGradient></defs><rect x="14" y="23" width="36" height="27" rx="5" fill="url(#gb)" stroke="#8f6106" stroke-width="1.2"/><rect x="11" y="16" width="42" height="9" rx="4" fill="url(#gl)" stroke="#8f6106" stroke-width="1.2"/><rect x="29" y="16" width="6" height="34" fill="#fff8d1" fill-opacity=".7"/><path d="M32 16C27 15 18 13 18 8.5C18 5.2 21.5 4 24.5 5.8C27.8 7.8 30.5 12.2 32 16Z" fill="#f0c349" stroke="#966608" stroke-width="1.1"/><path d="M32 16C37 15 46 13 46 8.5C46 5.2 42.5 4 39.5 5.8C36.2 7.8 33.5 12.2 32 16Z" fill="#f0c349" stroke="#966608" stroke-width="1.1"/></svg>
-      <span class="pill">GIFT</span>
+
+  <div class="rm-stage">
+    <div class="seat-co" id="seatCo1">
+      <svg class="crown-svg" width="20" height="16" id="crownCo1" style="display:none"><use href="#ico-crown"/></svg>
+      <div class="ring-co"><div class="av-in" id="avCo1">+</div></div>
+      <span class="pedestal">CO-HOST</span>
+      <span class="vip-tag" id="vipCo1" style="display:none">VIP</span>
+    </div>
+
+    <div class="seat-host" id="seatHost">
+      <svg class="crown-svg" width="26" height="20" id="crownHost" style="display:none"><use href="#ico-crown"/></svg>
+      <div class="ring-host"><div class="av-in" id="avHost">H</div></div>
+      <span class="pedestal">HOST</span>
+      <span class="vip-tag" id="vipHost" style="display:none">VIP</span>
+    </div>
+
+    <div class="seat-co" id="seatCo2">
+      <svg class="crown-svg" width="20" height="16" id="crownCo2" style="display:none"><use href="#ico-crown"/></svg>
+      <div class="ring-co"><div class="av-in" id="avCo2">+</div></div>
+      <span class="pedestal">CO-HOST</span>
+      <span class="vip-tag" id="vipCo2" style="display:none">VIP</span>
     </div>
   </div>
-  <div class="bbar">
-    <div id="rmL"></div>
-    <div class="inwrap">
-      <input id="rmI" maxlength="200" placeholder="Tap to chat..." autocomplete="off">
-      <button class="send" id="rmS" aria-label="Send">&#10148;</button>
-    </div>
-    <button class="cbtn" aria-label="Sounds" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button>
-    <div id="rmRt"></div>
+
+  <div class="rm-grid" id="rmSeats"></div>
+
+  <div class="rm-chat-wrap">
+    <div class="rm-chat" id="rmChat"></div>
+    <button class="rm-chat-gift" id="btnChatGift" aria-label="Send gift">
+      <svg width="18" height="18"><use href="#ico-gift"/></svg>
+    </button>
   </div>
-</div>
-<div id="sheet" class="sheet hidden"></div>
+
+  <div class="rm-bar">
+    <button class="rm-ic" id="btnMic" aria-label="Mic"><svg width="19" height="19"><use href="#ico-mic"/></svg></button>
+    <button class="rm-ic" id="btnSpk" aria-label="Speaker"><svg width="19" height="19"><use href="#ico-spk"/></svg></button>
+    <input class="rm-inp" id="rmInp" placeholder="Tap to chat..." autocomplete="off">
+    <button class="rm-ic" id="btnGift" aria-label="Gifts"><svg width="19" height="19"><use href="#ico-gift"/></svg></button>
+  </div>
+
+  <div class="rm-modal" id="rmModal">
+    <div class="rm-sheet" id="rmSheet"></div>
+  </div>
 
 <script>
 "use strict";
-const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
-const GIFT_BASE="/gifts/";
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const SEAL_D="M98.0 50.0L97.9 51.0L97.8 52.1L97.5 53.1L97.1 54.1L96.6 55.1L96.0 56.1L95.3 57.0L94.6 57.9L93.7 58.7L92.9 59.5L92.0 60.3L91.0 61.0L91.5 62.1L91.9 63.2L92.2 64.3L92.5 65.5L92.7 66.6L92.9 67.8L92.9 68.9L92.8 70.0L92.7 71.0L92.4 72.1L92.0 73.1L91.6 74.0L91.0 74.9L90.3 75.7L89.6 76.4L88.7 77.1L87.8 77.7L86.8 78.2L85.8 78.7L84.7 79.1L83.5 79.4L82.4 79.7L81.2 79.9L80.0 80.0L79.9 81.2L79.7 82.4L79.4 83.5L79.1 84.7L78.7 85.8L78.2 86.8L77.7 87.8L77.1 88.7L76.4 89.6L75.7 90.3L74.9 91.0L74.0 91.6L73.1 92.0L72.1 92.4L71.0 92.7L70.0 92.8L68.9 92.9L67.8 92.9L66.6 92.7L65.5 92.5L64.3 92.2L63.2 91.9L62.1 91.5L61.0 91.0L60.3 92.0L59.5 92.9L58.7 93.7L57.9 94.6L57.0 95.3L56.1 96.0L55.1 96.6L54.1 97.1L53.1 97.5L52.1 97.8L51.0 97.9L50.0 98.0L49.0 97.9L47.9 97.8L46.9 97.5L45.9 97.1L44.9 96.6L43.9 96.0L43.0 95.3L42.1 94.6L41.3 93.7L40.5 92.9L39.7 92.0L39.0 91.0L37.9 91.5L36.8 91.9L35.7 92.2L34.5 92.5L33.4 92.7L32.2 92.9L31.1 92.9L30.0 92.8L29.0 92.7L27.9 92.4L26.9 92.0L26.0 91.6L25.1 91.0L24.3 90.3L23.6 89.6L22.9 88.7L22.3 87.8L21.8 86.8L21.3 85.8L20.9 84.7L20.6 83.5L20.3 82.4L20.1 81.2L20.0 80.0L18.8 79.9L17.6 79.7L16.5 79.4L15.3 79.1L14.2 78.7L13.2 78.2L12.2 77.7L11.3 77.1L10.4 76.4L9.7 75.7L9.0 74.9L8.4 74.0L8.0 73.1L7.6 72.1L7.3 71.0L7.2 70.0L7.1 68.9L7.1 67.8L7.3 66.6L7.5 65.5L7.8 64.3L8.1 63.2L8.5 62.1L9.0 61.0L8.0 60.3L7.1 59.5L6.3 58.7L5.4 57.9L4.7 57.0L4.0 56.1L3.4 55.1L2.9 54.1L2.5 53.1L2.2 52.1L2.1 51.0L2.0 50.0L2.1 49.0L2.2 47.9L2.5 46.9L2.9 45.9L3.4 44.9L4.0 43.9L4.7 43.0L5.4 42.1L6.3 41.3L7.1 40.5L8.0 39.7L9.0 39.0L8.5 37.9L8.1 36.8L7.8 35.7L7.5 34.5L7.3 33.4L7.1 32.2L7.1 31.1L7.2 30.0L7.3 29.0L7.6 27.9L8.0 26.9L8.4 26.0L9.0 25.1L9.7 24.3L10.4 23.6L11.3 22.9L12.2 22.3L13.2 21.8L14.2 21.3L15.3 20.9L16.5 20.6L17.6 20.3L18.8 20.1L20.0 20.0L20.1 18.8L20.3 17.6L20.6 16.5L20.9 15.3L21.3 14.2L21.8 13.2L22.3 12.2L22.9 11.3L23.6 10.4L24.3 9.7L25.1 9.0L26.0 8.4L26.9 8.0L27.9 7.6L29.0 7.3L30.0 7.2L31.1 7.1L32.2 7.1L33.4 7.3L34.5 7.5L35.7 7.8L36.8 8.1L37.9 8.5L39.0 9.0L39.7 8.0L40.5 7.1L41.3 6.3L42.1 5.4L43.0 4.7L43.9 4.0L44.9 3.4L45.9 2.9L46.9 2.5L47.9 2.2L49.0 2.1L50.0 2.0L51.0 2.1L52.1 2.2L53.1 2.5L54.1 2.9L55.1 3.4L56.1 4.0L57.0 4.7L57.9 5.4L58.7 6.3L59.5 7.1L60.3 8.0L61.0 9.0L62.1 8.5L63.2 8.1L64.3 7.8L65.5 7.5L66.6 7.3L67.8 7.1L68.9 7.1L70.0 7.2L71.0 7.3L72.1 7.6L73.1 8.0L74.0 8.4L74.9 9.0L75.7 9.7L76.4 10.4L77.1 11.3L77.7 12.2L78.2 13.2L78.7 14.2L79.1 15.3L79.4 16.5L79.7 17.6L79.9 18.8L80.0 20.0L81.2 20.1L82.4 20.3L83.5 20.6L84.7 20.9L85.8 21.3L86.8 21.8L87.8 22.3L88.7 22.9L89.6 23.6L90.3 24.3L91.0 25.1L91.6 26.0L92.0 26.9L92.4 27.9L92.7 29.0L92.8 30.0L92.9 31.1L92.9 32.2L92.7 33.4L92.5 34.5L92.2 35.7L91.9 36.8L91.5 37.9L91.0 39.0L92.0 39.7L92.9 40.5L93.7 41.3L94.6 42.1L95.3 43.0L96.0 43.9L96.6 44.9L97.1 45.9L97.5 46.9L97.8 47.9L97.9 49.0Z";
-const BADGE={1:"#35a6e6",2:"#eeb003",3:"#ee5c9b"};
-const vb=v=>BADGE[v]?` <svg viewBox="0 0 100 100" width="16" height="16" style="vertical-align:middle"><path fill="${BADGE[v]}" d="${SEAL_D}"/><path d="M31.3 50.5L43.3 62.5L68.7 36.6" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
-const nm=(u,v)=>`<span class="${v==2?"gold":""}">@${esc(u)}</span>${vb(v)}`;
-const av=(name,key,sz=40)=>`<span class="avw" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px">${key?`<img src="${API}/img/${key}" alt="" loading="lazy">`:esc((name||"?")[0].toUpperCase())}</span>`;
+const API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
+const token = localStorage.getItem("tvs_token") || "";
+const params = new URLSearchParams(location.search);
+const roomId = params.get("id") || "default";
 
-const MIC_ON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
-const MIC_OFF=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>`;
-const SPK_SVG=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>`;
-const GIFT_SVG=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-2.5-5-2.5-5 0s3.5 1.5 5 0c1.5-2.5 5-2.5 5 0s-3.5 1.5-5 0z"/></svg>`;
+const ROOM_ITEMS = [
+  { id: "gold_lion", name: "Gold Royal", tier: "VIP", coins: 10000, img: "assets/room-vip-gold.jpg", shade: "rgba(25, 18, 4, .32)" },
+  { id: "inferno_lion", name: "Inferno Obsidian", tier: "VIP", coins: 8500, img: "assets/room-vip-fire.jpg", shade: "rgba(12, 8, 6, .38)" },
+  { id: "crystal_lion", name: "Crystal White", tier: "VIP", coins: 7000, img: "assets/room-vip-white.jpg", shade: "rgba(255, 255, 255, .26)" },
+  { id: "ice_lion", name: "Ice Silver", tier: "VIP", coins: 5500, img: "assets/room-vip-ice.jpg", shade: "rgba(10, 18, 30, .34)" },
+  { id: "champagne_silk", name: "Champagne Silk", tier: "LITE", coins: 1200, img: "", shade: "rgba(255, 244, 204, .25)" },
+  { id: "ivory_pearl", name: "Ivory Pearl", tier: "LITE", coins: 600, img: "", shade: "rgba(255, 255, 255, .20)" }
+];
 
-const GIFTS=[
-  ["crown","Royal Crown",1500,"gifts"],["eagle","Golden Eagle",1000,"gifts"],["key","Master Key",2500,"gifts"],
-  ["dagger","Golden Dagger",100,"gifts"],["rain","Gold Rain",800,"gifts"],["diamond","Black Diamond",500,"gifts"],
-  ["supernova","Golden Supernova",5000,"gifts"],["scepter","Imperial Scepter",3200,"gifts"],["dragon","Dragon Emblem",6000,"gifts"],
-  ["chalice","Sovereign Chalice",1800,"gifts"],["ring","Ruby Signet Ring",2200,"gifts"],["crescent","Crescent Moon Gold",900,"gifts"],
-  ["hourglass","Golden Hourglass",1400,"gifts"],["lion","Royal Lion Statue",4500,"gifts"],["chest","Velvet Treasure Chest",3500,"gifts"],
-  ["prism","Starlight Prism",1200,"gifts"],["mask","Pharaoh Mask Gold",7500,"gifts"],["orb","Eternal Flame Orb",2800,"gifts"],
-  ["bullion","Gold Bullion Bar",2000,"gifts"],["astrolabe","Celestial Astrolabe",4000,"gifts"],
+const GIFTS = [
+  { id: "rose_gold", name: "Golden Crest", coins: 100 },
+  { id: "royal_star", name: "Royal Star", coins: 500 },
+  { id: "crown_drop", name: "Sovereign Crown", coins: 1500 }
+];
 
-  ["yacht","Obsidian Yacht",3000,"entrances"],["jet","Private Jet",2500,"entrances"],["car","Luxury Sports Car",8500,"entrances"],
-  ["limo","Armored Limousine",5500,"entrances"],["heli","Golden Helicopter",6500,"entrances"],["chariot","Royal Chariot",4800,"entrances"],
-  ["cruiser","Midnight Cruiser",3800,"entrances"],["hypercar","Hypercar Gold Edition",10000,"entrances"],["falcon","Desert Falcon Arrival",2400,"entrances"],
-  ["carpet","Grand Red Carpet",1600,"entrances"],["gate","Thunderous Gate",5200,"entrances"],["carriage","Royal Carriage",4200,"entrances"],
-  ["liner","Stealth Jet Liner",9000,"entrances"],["airship","Gold Zephyr Airship",7000,"entrances"],
-
-  ["watch","Tourbillon Watch",1500,"auras"],["phoenix","Cyber Phoenix",1000,"auras"],["halo","Solar Halo Ring",3400,"auras"],
-  ["eclipse","Eclipse Crown Aura",4600,"auras"],["lotus","Golden Lotus Glow",1900,"auras"],["thunder","Sovereign Thunderbolt",5800,"auras"],
-  ["starfall","Starfall Dust",1100,"auras"],["shield","Royal Crest Shield",2700,"auras"],["flame","Obsidian Flame Ring",3900,"auras"],
-  ["orbit","Celestial Orbit",6200,"auras"],["seal","Emperor Light Seal",7200,"auras"],["mirage","Gold Mirage Frame",2100,"auras"],
-  ["wings","Astral Wings",8000,"auras"],["supreme","Supreme Gold Aura",12000,"auras"]
-].map(([id,name,cost,tab])=>({id,name,cost,tab}));
-
-function gMedia(g,big=false){
-  const sz=big?"width:136px;height:118px":"width:96px;height:82px";
-  const initial=esc((g.name||"?")[0].toUpperCase());
-  const fb=`this.outerHTML='<span style=\\'display:inline-flex;align-items:center;justify-content:center;width:68px;height:68px;border-radius:50%;border:1px solid rgba(229,182,56,.55);background:radial-gradient(circle,rgba(229,182,56,.25),transparent);font-family:Cormorant Garamond,serif;font-weight:700;font-size:26px;color:#ffe99e\\'>${initial}</span>'`;
-  return `<img src="${GIFT_BASE}${esc(g.id)}.webp" alt="${esc(g.name)}" loading="lazy" style="${sz};object-fit:cover;border-radius:14px" onerror="${fb}">`;
-}
-
-function themePref(){try{return localStorage.getItem("tvs_theme")||"auto"}catch{return "auto"}}
-function applyTheme(){
-  const p=themePref(),dark=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme=dark?"dark":"light";
-  const m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?"#08080a":"#fbf8f1";
-}
-applyTheme();
-try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyTheme)}catch{}
-
-function toast(msg){
-  const el=document.createElement("div");el.className="toast";el.textContent=msg;
-  document.body.appendChild(el);setTimeout(()=>el.remove(),2600);
-}
-window.alert=toast;
-function sure(msg,ok="Yes"){
-  return new Promise(res=>{
-    const s=$("sheet");s.classList.remove("hidden");
-    s.innerHTML=`<div><p style="margin:6px 0 12px">${esc(msg)}</p><button class="sendpill" id="dY">${esc(ok)}</button><button class="xclose" id="dN">Cancel</button></div>`;
-    const done=v=>{s.classList.add("hidden");res(v)};
-    s.onclick=e=>{if(e.target===s)done(false)};
-    $("dY").onclick=()=>done(true);$("dN").onclick=()=>done(false);
-  });
-}
-
-const token=localStorage.getItem("tvs_token")||"";
-let me=null,R=null,listTimer=null;
-async function api(path,opt={}){
-  const h={...(opt.headers||{})};
-  if(!opt.raw)h["Content-Type"]="application/json";
-  if(token)h.Authorization="Bearer "+token;
-  const r=await fetch(API+path,{...opt,headers:h});
-  const d=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(d.error||"Request failed.");
-  return d;
-}
-const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
-
-async function getIce(){
-  try{
-    const r=await api("/api/turn");
-    if(Array.isArray(r.iceServers)&&r.iceServers.length)return r.iceServers;
-  }catch{}
-  return [{urls:["stun:stun.cloudflare.com:3478","stun:stun.l.google.com:19302"]}];
-}
-
-function goHub(){
-  clearInterval(listTimer);
-  if(R){showLobby();return}
-  location.href="index.html";
-}
-function cleanupActiveRoom(sendLeave){
-  const cur=R;R=null;
-  if(!cur)return;
-  clearInterval(cur.timer);
-  if(sendLeave)post("/api/room/"+cur.id+"/leave").catch(()=>{});
-  try{cur.pubPc&&cur.pubPc.close()}catch{}
-  try{cur.subPc&&cur.subPc.close()}catch{}
-  if(cur.local)cur.local.getTracks().forEach(t=>t.stop());
-  document.querySelectorAll('[id^="ra_"]').forEach(x=>x.remove());
-  $("rmC").innerHTML="";
-  $("rmP").innerHTML="";
-}
-
-function renderGiftSheet(activeTab="gifts",selectedId=null){
-  const list=GIFTS.filter(g=>g.tab===activeTab);
-  const chosen=GIFTS.find(g=>g.id===selectedId)||list[0]||GIFTS[0];
-  const targets=R?R.members.filter(m=>m.uid!==me.id):[];
-  const hasRoomTargets=!!(R&&targets.length);
-  let selUser=hasRoomTargets?targets[0].uid:null;
-  const s=$("sheet");s.classList.remove("hidden");
-  s.innerHTML=`<div>
-    <div class="row" style="justify-content:space-between">
-      <b style="font-size:16px">Luxury Store</b>
-      <span class="mut">${hasRoomTargets?"Select member &amp; item":"Preview items"}</span>
-    </div>
-    <div class="gtabs">
-      <button type="button" class="gtab ${activeTab==="gifts"?"on":""}" data-tab="gifts">GIFTS</button>
-      <button type="button" class="gtab ${activeTab==="entrances"?"on":""}" data-tab="entrances">ENTRANCES</button>
-      <button type="button" class="gtab ${activeTab==="auras"?"on":""}" data-tab="auras">VIP AURAS</button>
-    </div>
-    ${hasRoomTargets?`<div style="display:flex;gap:8px;overflow-x:auto;padding-bottom:6px">
-      ${targets.map(m=>`<button type="button" class="btn sm ${m.uid===selUser?"":"ghost"}" data-u="${m.uid}" style="width:auto;display:inline-block">@${esc(m.username)}</button>`).join("")}
-    </div>`:""}
-    <div class="ggrid">
-      ${list.map(g=>`<button type="button" class="gcard ${g.id===chosen.id?"sel":""}" data-g="${g.id}">
-        <span class="g3d">${gMedia(g,false)}</span>
-        <span class="gname">${esc(g.name)}</span>
-        <span class="gcost"><span class="cdot"></span>${g.cost.toLocaleString()}</span>
-      </button>`).join("")}
-    </div>
-    <div class="err" id="gErr" style="color:#f87171;font-size:12px;min-height:16px;text-align:center"></div>
-    <button type="button" class="sendpill" id="gSend">${R?"SEND GIFT":"CLOSE"}</button>
-    <button type="button" class="xclose" id="gCancel">&#10005;</button>
-  </div>`;
-  s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
-  $("gCancel").onclick=()=>s.classList.add("hidden");
-  s.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>renderGiftSheet(b.dataset.tab,chosen.id));
-  s.querySelectorAll("[data-u]").forEach(b=>b.onclick=()=>{
-    selUser=+b.dataset.u;
-    s.querySelectorAll("[data-u]").forEach(x=>x.classList.toggle("ghost",+x.dataset.u!==selUser));
-  });
-  let currentGift=chosen;
-  s.querySelectorAll("[data-g]").forEach(b=>b.onclick=()=>{
-    const found=GIFTS.find(x=>x.id===b.dataset.g);
-    if(!found)return;
-    currentGift=found;
-    s.querySelectorAll("[data-g]").forEach(x=>x.classList.toggle("sel",x.dataset.g===currentGift.id));
-  });
-  $("gSend").onclick=async()=>{
-    if(!R){s.classList.add("hidden");return}
-    if(!hasRoomTargets){$("gErr").textContent="No other members in this room.";return}
-    $("gErr").textContent="";$("gSend").disabled=true;
-    try{
-      await post("/api/room/"+R.id+"/gift",{to_uid:selUser,gift_id:currentGift.id,cost:currentGift.cost});
-      s.classList.add("hidden");
-      showGiftFly(me.username,currentGift);
-    }catch(e){
-      $("gErr").textContent=e.message;
-      $("gSend").disabled=false;
-    }
-  };
-}
-function openGiftSheet(){renderGiftSheet("gifts",null)}
-
-function openCreateRoomSheet(){
-  const s=$("sheet");s.classList.remove("hidden");
-  s.innerHTML=`<div>
-    <b style="font-size:16px">Start a voice room</b>
-    <input id="crTitle" maxlength="60" placeholder="Room name (e.g. Kurdish Night VIP)" style="margin-top:10px">
-    <p class="mut" style="font-size:12px;margin:8px 0">Anyone can listen. Tap Speak to talk (up to 8 speakers).</p>
-    <div class="err" id="crErr" style="color:#f87171;font-size:12px;min-height:16px"></div>
-    <button type="button" class="sendpill" id="crGo">CREATE ROOM</button>
-    <button type="button" class="xclose" id="crCancel">Cancel</button>
-  </div>`;
-  s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
-  $("crCancel").onclick=()=>s.classList.add("hidden");
-  $("crGo").onclick=async()=>{
-    const title=$("crTitle").value.trim();
-    $("crErr").textContent="";$("crGo").disabled=true;
-    try{
-      const r=await post("/api/room",{kind:"room",title});
-      s.classList.add("hidden");
-      await enterRoom(r.id);
-    }catch(e){
-      $("crErr").textContent=e.message;
-      $("crGo").disabled=false;
-    }
-  };
-  setTimeout(()=>{const i=$("crTitle");if(i)i.focus()},60);
-}
-
-function renderRoomPeek(r){
-  const members=Array.isArray(r.members)?r.members:[];
-  const msgs=Array.isArray(r.msgs)?r.msgs:[];
-  const names=members.slice(0,4).map(m=>"@"+(m.username||"user")).join(", ");
-  const lastMsg=msgs.length?msgs[msgs.length-1]:null;
-  if(!names&&!lastMsg)return "";
-  return `<div class="rmpeek">
-    ${names?`<div>Members: ${esc(names)}${members.length>4?" +"+(members.length-4):""}</div>`:""}
-    ${lastMsg?`<div>Chat: <b>@${esc(lastMsg.username||"user")}</b> ${esc(lastMsg.text||"")}</div>`:""}
-  </div>`;
-}
-
-const LIST_LIMIT=200;
-const DETAIL_LIMIT=50;
-async function loadRoomList(){
-  const box=$("rmList");if(!box)return;
-  try{
-    const all=((await api("/api/rooms?all=1")).rooms||[])
-      .filter(r=>(r.kind||"room")==="room")
-      .slice(0,LIST_LIMIT);
-    const active=all.filter(r=>!r.ended);
-    const mine=all.filter(r=>r.ended&&r.host===me.id);
-    box.innerHTML="";
-
-    if(!active.length){
-      box.innerHTML=`<div class="card" style="text-align:center"><div class="mut" style="margin-bottom:10px">No active voice rooms right now.</div><button type="button" class="btn sm" id="emptyCreate">+ Start a voice room</button></div>`;
-      const eb=$("emptyCreate");if(eb)eb.onclick=openCreateRoomSheet;
-    }else{
-      const enriched=await Promise.all(active.slice(0,DETAIL_LIMIT).map(async r=>{
-        try{
-          const detail=await api("/api/room/"+encodeURIComponent(r.id)+"?after=0");
-          return {...r,members:detail.members||r.members,msgs:detail.msgs||r.msgs};
-        }catch{return r}
-      }));
-      enriched.forEach(r=>{
-        const count=(Array.isArray(r.members)&&r.members.length)?r.members.length:(r.n||1);
-        const item=document.createElement("div");item.className="card rmitem";
-        item.innerHTML=`${av(r.username,r.av,48)}
-          <div style="min-width:0;flex:1">
-            <div class="row" style="gap:6px;margin-bottom:3px"><span class="lvb">ROOM</span><b style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title||"Voice Room")}</b><span class="mut">#${r.id}</span></div>
-            <div class="mut">${nm(r.username,r.verified)} &middot; ${count} here</div>
-            ${renderRoomPeek(r)}
-          </div>
-          <button type="button" class="btn sm">Join</button>`;
-        item.onclick=()=>enterRoom(r.id);
-        box.appendChild(item);
-      });
-    }
-
-    if(mine.length){
-      const h=document.createElement("div");
-      h.className="mut";h.style.margin="16px 4px 8px";h.style.fontWeight="800";
-      h.textContent="My closed rooms ("+mine.length+")";
-      box.appendChild(h);
-      mine.forEach(r=>{
-        const item=document.createElement("div");
-        item.className="card";item.style.opacity=".65";item.style.padding="11px 14px";
-        item.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap">
-            <span class="mut" style="border:1px solid var(--gline);border-radius:99px;padding:2px 8px;font-size:10px;font-weight:800">CLOSED</span>
-            <b style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title||"Voice Room")}</b>
-            <span class="mut">#${r.id}</span>
-          </div>`;
-        box.appendChild(item);
-      });
-    }
-  }catch(e){box.textContent=e.message}
-}
-
-async function showLobby(){
-  cleanupActiveRoom(true);
-  history.replaceState(null,"","room.html");
-  $("rmv").classList.add("hidden");
-  $("lobby").classList.remove("hidden");
-  await loadRoomList();
-  clearInterval(listTimer);
-  listTimer=setInterval(loadRoomList,8000);
-}
-
-function rmEnq(fn){
-  if(!R||!R.q)return Promise.resolve();
-  const p=(R.q.sub||Promise.resolve()).then(fn);
-  R.q.sub=p.catch(()=>{});
-  return p;
-}
-function rmPull(items){
-  return rmEnq(async()=>{
-    if(!R||!R.subSid||!R.subPc)return;
-    const r=await api("/api/sfu/"+R.subSid+"/tracks",{
-      method:"POST",
-      body:JSON.stringify({tracks:items.map(i=>({location:"remote",sessionId:i.sessionId,trackName:i.trackName}))})
-    });
-    if(!R)return;
-    (r.tracks||[]).forEach(t=>{
-      const it=items.find(i=>i.sessionId===t.sessionId&&i.trackName===t.trackName);
-      if(it&&t.mid!=null)R.midMap[String(t.mid)]=it;
-    });
-    if(r.requiresImmediateRenegotiation&&r.sessionDescription){
-      await R.subPc.setRemoteDescription(r.sessionDescription);
-      const ans=await R.subPc.createAnswer();
-      await R.subPc.setLocalDescription(ans);
-      await api("/api/sfu/"+R.subSid+"/renegotiate",{
-        method:"POST",
-        body:JSON.stringify({sessionDescription:{type:"answer",sdp:ans.sdp}})
-      });
-    }
-  });
-}
-function attachAudio(uid,st){
-  let a=$("ra_"+uid);
-  if(!a){
-    a=document.createElement("audio");a.id="ra_"+uid;a.autoplay=true;a.setAttribute("playsinline","");
-    document.body.appendChild(a);
-  }
-  a.srcObject=st;a.play().catch(()=>{});
-}
-function onRoomTrack(e){
-  if(!R)return;
-  const it=R.midMap[String(e.transceiver.mid)];
-  if(!it||e.track.kind!=="audio")return;
-  const st=R.streams[it.uid]=R.streams[it.uid]||new MediaStream();
-  st.getTracks().filter(x=>x.kind==="audio").forEach(x=>st.removeTrack(x));
-  st.addTrack(e.track);
-  attachAudio(it.uid,st);
-}
-async function startSpeaking(){
-  if(!R)return;
-  const st=await navigator.mediaDevices.getUserMedia({audio:true});
-  if(!R){st.getTracks().forEach(t=>t.stop());return}
-  R.local=st;R.muted=false;
-  R.pubSid=(await api("/api/sfu/session",{method:"POST"})).sessionId;
-  const iceServers=await getIce();
-  const pc=R.pubPc=new RTCPeerConnection({iceServers,bundlePolicy:"max-bundle"});
-  const trs=st.getTracks().map(t=>pc.addTransceiver(t,{direction:"sendonly",streams:[st]}));
-  const offer=await pc.createOffer();
-  await pc.setLocalDescription(offer);
-  const tracks=trs.map(x=>({location:"local",mid:x.mid,trackName:x.sender.track.kind}));
-  const r=await api("/api/sfu/"+R.pubSid+"/tracks",{method:"POST",body:JSON.stringify({sessionDescription:{type:"offer",sdp:offer.sdp},tracks})});
-  if(!r.sessionDescription)throw new Error(r.errorDescription||"Could not start speaking.");
-  await pc.setRemoteDescription(r.sessionDescription);
-  await post("/api/room/"+R.id+"/pub",{session:R.pubSid,tracks:tracks.map(t=>t.trackName)});
-}
-
-function showGiftFly(fromName,gift){
-  const el=document.createElement("div");el.className="gfly";
-  el.innerHTML=`<span class="gbig">${gMedia(gift,true)}</span><span class="gtxt">@${esc(fromName)} sent ${esc(gift.name)}</span>`;
-  document.body.appendChild(el);
-  setTimeout(()=>el.remove(),1750);
-}
-
-function renderControls(){
-  if(!R)return;
-  const isHost=R.host===me.id;
-  const micOn=!!(R.local&&!R.muted);
-  $("rmL").innerHTML=
-    `<button type="button" class="cbtn big ${micOn?"":"off"}" id="rmM" aria-label="Mic">${micOn?MIC_ON:MIC_OFF}</button>`+
-    `<button type="button" class="cbtn" id="rmSp" aria-label="Speaker">${SPK_SVG}</button>`;
-  $("rmRt").innerHTML=`<button type="button" class="cbtn big" id="rmG" aria-label="Gift">${GIFT_SVG}</button>`;
-  $("rmE2").innerHTML=isHost
-    ?`<button type="button" class="ebtn no" id="rmE">END</button>`
-    :`<button type="button" class="ebtn" id="rmR">REPORT</button>`;
-
-  $("rmM").onclick=async()=>{
-    if(!R.local){
-      try{await startSpeaking()}catch(e){alert(e.message);return}
-    }else{
-      R.muted=!R.muted;
-      R.local.getAudioTracks().forEach(t=>t.enabled=!R.muted);
-    }
-    renderControls();
-  };
-  $("rmSp").onclick=()=>{};
-  $("rmG").onclick=openGiftSheet;
-  const endBtn=$("rmE");
-  if(endBtn)endBtn.onclick=async()=>{
-    if(!await sure("End the room for everyone?","End"))return;
-    try{await post("/api/room/"+R.id+"/end")}catch{}
-    cleanupActiveRoom(false);
-    showLobby();
-  };
-  const repBtn=$("rmR");
-  if(repBtn)repBtn.onclick=async()=>{
-    try{await post("/api/room/"+R.id+"/report",{reason:"Room"});alert("Thanks. We will review this.")}
-    catch(e){alert(e.message)}
-  };
-}
-
-function renderRoom(){
-  if(!R)return;
-  $("rmT").textContent=R.title||"Voice Room";
-  $("rmN").textContent=R.members.length;
-
-  const host=R.members.find(m=>m.role==="host"||m.uid===R.host);
-  const others=R.members.filter(m=>m!==host);
-  const cohosts=others.filter(m=>m.role==="speaker").slice(0,2);
-  const rest=others.filter(m=>!cohosts.includes(m));
-
-  const throne=m=>{
-    const inner=m
-      ?(m.av?`<img src="${API}/img/${esc(m.av)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:`<span style="font-size:14px">${esc((m.username||"?")[0].toUpperCase())}</span>`)
-      :"";
-    return `<div class="thr">
-      <div class="cr">&#128081;</div>
-      <div class="seat"><div class="in">${inner}<span>CO-HOST</span></div></div>
-      <span class="vip">VIP</span>
-      <div class="plat"></div>
-      <div class="nm">${m?"@"+esc(m.username):"VIP"}</div>
-    </div>`;
-  };
-
-  const hostInner=host&&host.av
-    ?`<img src="${API}/img/${esc(host.av)}" alt="">`
-    :esc(((host&&host.username)||"H")[0].toUpperCase());
-
-  const seat=(m,i)=>{
-    const speaking=!!(m&&m.tracks&&m.sid);
-    const disc=m
-      ?(m.av?`<span class="avw"><img src="${API}/img/${esc(m.av)}" alt="" loading="lazy"></span>`:`<span class="avw"><span>${esc((m.username||"?")[0].toUpperCase())}</span></span>`)
-      :`<div class="dot"></div>`;
-    return `<div class="spk ${speaking?"on":""}">
-      <div class="cr">&#128081;</div>
-      <div class="disc">${disc}</div>
-      <div class="stand"></div>
-      <div class="lb">${m?"@"+esc(m.username):""}</div>
-    </div>`;
-  };
-
-  const seatsHtml=[0,1,2,3,4,5,6,7].map(i=>seat(rest[i]||null,i)).join("");
-
-  $("rmP").innerHTML=`
-    <div class="rpod">
-      ${throne(cohosts[0])}
-      <div class="hostwrap">
-        <div class="hring"><div class="hin">${hostInner}</div></div>
-        <div class="hpill">HOST</div>
-        <div class="nm">${host?"@"+esc(host.username):""}</div>
-      </div>
-      ${throne(cohosts[1])}
-    </div>
-    <div class="sgrid">${seatsHtml}</div>`;
-  renderControls();
-}
-
-function addMsg(x){
-  const c=$("rmC");if(!c)return;
-  if(x.gift_id){
-    const g=GIFTS.find(k=>k.id===x.gift_id)||{id:"crown",name:x.gift_id};
-    showGiftFly(x.username,g);
-  }
-  const d=document.createElement("div");
-  d.innerHTML=`<b>@${esc(x.username)}:</b> ${esc(x.text||"")}`;
-  c.appendChild(d);
-  while(c.children.length>80)c.removeChild(c.firstChild);
-  c.scrollTop=c.scrollHeight;
-}
-
-async function tick(){
-  if(!R||R.busy)return;
-  R.busy=true;
-  try{
-    const curId=R.id;
-    const d=await api("/api/room/"+encodeURIComponent(curId)+"?after="+R.after);
-    if(!R||R.id!==curId)return;
-    if(d.room&&d.room.ended){alert("The room has ended.");cleanupActiveRoom(false);showLobby();return}
-    R.host=d.room&&d.room.host!=null?d.room.host:R.host;
-    R.members=d.members||[];
-    renderRoom();
-    (d.msgs||[]).forEach(x=>{R.after=Math.max(R.after,x.id);addMsg(x)});
-    const alive=new Set(R.members.map(m=>m.uid));
-    Object.keys(R.streams).forEach(u=>{
-      if(!alive.has(+u)){delete R.streams[u];const a=$("ra_"+u);if(a)a.remove()}
-    });
-    const need=[];
-    R.members.forEach(m=>{
-      if(m.uid===me.id||!m.sid||!m.tracks)return;
-      let tr=[];try{tr=JSON.parse(m.tracks)}catch{}
-      tr.forEach(t=>{
-        const k=m.sid+":"+t;
-        if(!R.pulled.has(k)){R.pulled.add(k);need.push({sessionId:m.sid,trackName:t,uid:m.uid})}
-      });
-    });
-    if(need.length)rmPull(need).catch(()=>need.forEach(n=>R&&R.pulled&&R.pulled.delete(n.sessionId+":"+n.trackName)));
-  }catch{}
-  if(R)R.busy=false;
-}
-
-async function enterRoom(id){
-  if(!id)return showLobby();
-  clearInterval(listTimer);
-  cleanupActiveRoom(true);
-  if(!window.isSecureContext||!navigator.mediaDevices||!window.RTCPeerConnection){
-    alert("Voice rooms need a secure (HTTPS) connection.");
-    return showLobby();
-  }
-  let j;
-  try{j=await post("/api/room/"+encodeURIComponent(id)+"/join")}catch(e){alert(e.message);return showLobby()}
-  history.replaceState(null,"","room.html?id="+encodeURIComponent(j.id||id));
-  $("lobby").classList.add("hidden");
-  $("rmv").classList.remove("hidden");
-  R={id:j.id||id,host:j.host,title:j.title,q:{},pulled:new Set(),midMap:{},streams:{},members:[],after:0,muted:false};
-  renderRoom();
-  try{
-    R.subSid=(await api("/api/sfu/session",{method:"POST"})).sessionId;
-    const iceServers=await getIce();
-    R.subPc=new RTCPeerConnection({iceServers,bundlePolicy:"max-bundle"});
-    R.subPc.ontrack=onRoomTrack;
-    if(j.host===me.id)await startSpeaking();
-  }catch(e){
-    alert(e.message);
-    cleanupActiveRoom(true);
-    return showLobby();
-  }
-  await tick();
-  if(R)R.timer=setInterval(tick,3000);
-}
-
-async function initPage(){
-  if(!token)return goHub();
-  try{me=(await api("/api/me")).user}catch{return goHub()}
-  const params=new URLSearchParams(location.search);
-  const id=params.get("id");
-  const wantCreate=params.get("create")==="1";
-  if(id)await enterRoom(id);
-  else{
-    await showLobby();
-    if(wantCreate)openCreateRoomSheet();
-  }
-}
-
-$("hdBack").onclick=goHub;
-$("hdGifts").onclick=openGiftSheet;
-$("lbGifts").onclick=openGiftSheet;
-$("lbNew").onclick=openCreateRoomSheet;
-$("rmRooms").onclick=showLobby;
-$("rmX").onclick=showLobby;
-$("rmFab").onclick=openGiftSheet;
-const sendComment=async()=>{
-  const i=$("rmI"),t=i.value.trim();
-  if(!t||!R)return;
-  i.value="";
-  try{await post("/api/room/"+encodeURIComponent(R.id)+"/msg",{text:t});tick()}catch(e){alert(e.message)}
+let me = null;
+let roomState = {
+  id: roomId,
+  title: "Voice Room",
+  listeners: 1,
+  host: { id: "host", username: "Host", avatar_key: "", is_vip: false, has_crown: false },
+  cohosts: [null, null],
+  seats: Array.from({ length: 8 }, (_, i) => ({ index: i + 1, user: null, speaking: false })),
+  active_theme: "",
+  messages: []
 };
-$("rmS").onclick=sendComment;
-$("rmI").onkeydown=e=>{if(e.key==="Enter")sendComment()};
+let coinsBalance = 0;
+let ownedItems = new Set();
+let micOn = false;
+let spkOn = true;
 
-initPage();
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function notify(msg) {
+  const el = $("rmToast");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = "block";
+  clearTimeout(notify._t);
+  notify._t = setTimeout(() => { el.style.display = "none"; }, 2400);
+}
+
+async function apiReq(path, opt = {}) {
+  const headers = { ...(opt.headers || {}) };
+  if (!opt.raw) headers["Content-Type"] = "application/json";
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(API + path, { ...opt, headers });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Request failed");
+  return data;
+}
+
+function renderAvatarEl(el, user, fallbackLetter) {
+  if (!el) return;
+  if (user && user.avatar_key) {
+    el.innerHTML = `<img src="${API}/img/${esc(user.avatar_key)}" alt="">`;
+  } else {
+    const ch = (user && user.username ? user.username[0] : fallbackLetter || "?").toUpperCase();
+    el.textContent = ch;
+  }
+}
+
+function applyRoomTheme(themeId) {
+  const bg = $("rmThemeBg");
+  const sh = $("rmThemeShade");
+  const item = ROOM_ITEMS.find(x => x.id === themeId);
+  if (!bg || !sh) return;
+  if (!item || !item.img) {
+    bg.style.opacity = "0";
+    bg.style.backgroundImage = "";
+    sh.style.opacity = "0";
+    return;
+  }
+  bg.style.backgroundImage = `url("${item.img}")`;
+  bg.style.opacity = "1";
+  sh.style.background = item.shade || "rgba(0,0,0,.25)";
+  sh.style.opacity = "1";
+}
+
+function syncBadges() {
+  const h = roomState.host || {};
+  $("crownHost").style.display = (h.has_crown || h.is_vip) ? "block" : "none";
+  $("vipHost").style.display = h.is_vip ? "inline-block" : "none";
+  renderAvatarEl($("avHost"), h, "H");
+
+  [0, 1].forEach(idx => {
+    const co = roomState.cohosts[idx];
+    const cr = $("crownCo" + (idx + 1));
+    const vp = $("vipCo" + (idx + 1));
+    const av = $("avCo" + (idx + 1));
+    if (co) {
+      cr.style.display = (co.has_crown || co.is_vip) ? "block" : "none";
+      vp.style.display = co.is_vip ? "inline-block" : "none";
+      renderAvatarEl(av, co, "+");
+    } else {
+      cr.style.display = "none";
+      vp.style.display = "none";
+      av.textContent = "+";
+    }
+  });
+}
+
+function renderSeats() {
+  const box = $("rmSeats");
+  box.innerHTML = "";
+  roomState.seats.forEach((seat, i) => {
+    const div = document.createElement("div");
+    div.className = "mic-seat" + (seat.speaking ? " speaking" : "");
+    const inner = seat.user
+      ? (seat.user.avatar_key ? `<img src="${API}/img/${esc(seat.user.avatar_key)}" alt="">` : esc((seat.user.username || "U")[0].toUpperCase()))
+      : `<svg width="18" height="18"><use href="#ico-mic"/></svg>`;
+    const label = seat.user ? `@${esc(seat.user.username)}` : `Seat ${i + 1}`;
+    div.innerHTML = `<div class="mic-wrap"><div class="mic-orb">${inner}</div></div><div class="mic-lbl">${label}</div>`;
+    div.onclick = () => toggleSeat(i);
+    box.appendChild(div);
+  });
+}
+
+function renderMessages() {
+  const box = $("rmChat");
+  if (!box) return;
+  box.innerHTML = roomState.messages.map(m =>
+    `<div class="rm-msg"><b>@${esc(m.username)}:</b> ${esc(m.text)}</div>`
+  ).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+function renderAll() {
+  $("coinBal").textContent = String(coinsBalance);
+  $("rmTitle").textContent = roomState.title || "Voice Room";
+  $("rmCount").textContent = `${roomState.listeners || 1} listening`;
+  applyRoomTheme(roomState.active_theme);
+  syncBadges();
+  renderSeats();
+  renderMessages();
+}
+
+async function toggleSeat(idx) {
+  if (!me) return notify("Sign in required");
+  const cur = roomState.seats[idx];
+  const taking = !cur.user;
+  roomState.seats[idx].user = taking ? { id: me.id, username: me.username, avatar_key: me.avatar_key } : null;
+  renderSeats();
+  try {
+    await apiReq(`/api/room/${encodeURIComponent(roomId)}/seat`, {
+      method: "POST",
+      body: JSON.stringify({ seat: idx + 1, action: taking ? "take" : "leave" })
+    });
+  } catch {}
+}
+
+function closeModal() {
+  $("rmModal").classList.remove("open");
+}
+
+function openShopSheet() {
+  const sh = $("rmSheet");
+  sh.innerHTML = `
+    <div class="rm-sh-top">
+      <div class="rm-sh-title">Room VIP &amp; Coin Shop (${coinsBalance} Coins)</div>
+      <button class="rm-close" id="shX"><svg width="16" height="16"><use href="#ico-close"/></svg></button>
+    </div>
+    <div class="rm-theme-grid">
+      ${ROOM_ITEMS.map(it => {
+        const owned = ownedItems.has(it.id);
+        const active = roomState.active_theme === it.id;
+        const thumbStyle = it.img ? `background-image:url("${it.img}")` : `background:linear-gradient(135deg,#fff5bf,#e6b62c)`;
+        return `
+          <div class="rm-tcard">
+            <div class="rm-tthumb" style="${thumbStyle}">
+              <span class="rm-tbadge">${esc(it.tier)}</span>
+            </div>
+            <div class="rm-tbody">
+              <div class="rm-tname">${esc(it.name)}</div>
+              <div class="rm-tprice">${owned ? "Unlocked" : `${it.coins} Coins`}</div>
+              <button class="rm-tbtn ${owned ? "sec" : ""}" data-buy="${esc(it.id)}">
+                ${active ? "Active in Room" : (owned ? "Use in Room" : `Buy (${it.coins})`)}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+  $("rmModal").classList.add("open");
+  $("shX").onclick = closeModal;
+  sh.querySelectorAll("[data-buy]").forEach(btn => {
+    btn.onclick = () => handleShopAction(btn.dataset.buy);
+  });
+}
+
+async function handleShopAction(itemId) {
+  const item = ROOM_ITEMS.find(x => x.id === itemId);
+  if (!item) return;
+
+  if (!ownedItems.has(itemId)) {
+    if (coinsBalance < item.coins) {
+      return notify("Not enough coins");
+    }
+    try {
+      const res = await apiReq("/api/room/shop/buy", {
+        method: "POST",
+        body: JSON.stringify({ item_id: itemId, room_id: roomId })
+      });
+      if (typeof res.coins === "number") coinsBalance = res.coins;
+      else coinsBalance = Math.max(0, coinsBalance - item.coins);
+    } catch {
+      coinsBalance = Math.max(0, coinsBalance - item.coins);
+    }
+    ownedItems.add(itemId);
+    localStorage.setItem("tvs_room_owned", JSON.stringify([...ownedItems]));
+    localStorage.setItem("tvs_coins_cache", String(coinsBalance));
+  }
+
+  roomState.active_theme = itemId;
+  localStorage.setItem("tvs_room_theme_" + roomId, itemId);
+  try {
+    await apiReq(`/api/room/${encodeURIComponent(roomId)}/theme`, {
+      method: "POST",
+      body: JSON.stringify({ theme_id: itemId })
+    });
+  } catch {}
+
+  renderAll();
+  openShopSheet();
+  notify(`${item.name} applied to room`);
+}
+
+function openGiftSheet() {
+  const sh = $("rmSheet");
+  sh.innerHTML = `
+    <div class="rm-sh-top">
+      <div class="rm-sh-title">Send Room Gift (${coinsBalance} Coins)</div>
+      <button class="rm-close" id="gfX"><svg width="16" height="16"><use href="#ico-close"/></svg></button>
+    </div>
+    ${GIFTS.map(g => `
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line)">
+        <div><b>${esc(g.name)}</b><div style="font-size:12px;color:var(--mut)">${g.coins} Coins</div></div>
+        <button class="rm-tbtn" style="width:auto;padding:7px 14px" data-gift="${esc(g.id)}">Send</button>
+      </div>
+    `).join("")}
+  `;
+  $("rmModal").classList.add("open");
+  $("gfX").onclick = closeModal;
+  sh.querySelectorAll("[data-gift]").forEach(btn => {
+    btn.onclick = async () => {
+      const g = GIFTS.find(x => x.id === btn.dataset.gift);
+      if (!g) return;
+      if (coinsBalance < g.coins) return notify("Not enough coins");
+      coinsBalance -= g.coins;
+      localStorage.setItem("tvs_coins_cache", String(coinsBalance));
+      roomState.messages.push({ username: me ? me.username : "You", text: `sent ${g.name}` });
+      try {
+        await apiReq(`/api/room/${encodeURIComponent(roomId)}/gift`, {
+          method: "POST",
+          body: JSON.stringify({ gift_id: g.id, coins: g.coins })
+        });
+      } catch {}
+      renderAll();
+      closeModal();
+      notify(`Sent ${g.name}`);
+    };
+  });
+}
+
+async function sendChatMsg() {
+  const inp = $("rmInp");
+  const txt = (inp.value || "").trim();
+  if (!txt) return;
+  inp.value = "";
+  roomState.messages.push({ username: me ? me.username : "You", text: txt });
+  renderMessages();
+  try {
+    await apiReq(`/api/room/${encodeURIComponent(roomId)}/chat`, {
+      method: "POST",
+      body: JSON.stringify({ text: txt })
+    });
+  } catch {}
+}
+
+async function initRoom() {
+  try {
+    const ownedArr = JSON.parse(localStorage.getItem("tvs_room_owned") || "[]");
+    if (Array.isArray(ownedArr)) ownedItems = new Set(ownedArr);
+  } catch {}
+  coinsBalance = Number(localStorage.getItem("tvs_coins_cache") || "0") || 0;
+  const savedTheme = localStorage.getItem("tvs_room_theme_" + roomId);
+  if (savedTheme) roomState.active_theme = savedTheme;
+
+  if (token) {
+    try {
+      const u = await apiReq("/api/me");
+      if (u && u.user) {
+        me = u.user;
+        if (typeof u.user.coins === "number") coinsBalance = u.user.coins;
+        roomState.host = {
+          id: me.id,
+          username: me.username,
+          avatar_key: me.avatar_key,
+          is_vip: !!(me.is_vip || me.vip),
+          has_crown: !!(me.has_crown || me.crown || me.is_vip)
+        };
+      }
+    } catch {}
+  }
+
+  try {
+    const rData = await apiReq(`/api/room/${encodeURIComponent(roomId)}`);
+    if (rData && rData.room) {
+      roomState = { ...roomState, ...rData.room };
+    }
+  } catch {}
+
+  renderAll();
+
+  $("btnShop").onclick = openShopSheet;
+  $("btnGift").onclick = openGiftSheet;
+  $("btnChatGift").onclick = openGiftSheet;
+  $("rmExit").onclick = () => { location.href = "index.html"; };
+  $("btnMic").onclick = () => {
+    micOn = !micOn;
+    $("btnMic").classList.toggle("active", micOn);
+    notify(micOn ? "Mic on" : "Mic muted");
+  };
+  $("btnSpk").onclick = () => {
+    spkOn = !spkOn;
+    $("btnSpk").classList.toggle("active", spkOn);
+    notify(spkOn ? "Speaker on" : "Speaker off");
+  };
+  $("rmInp").onkeydown = e => { if (e.key === "Enter") sendChatMsg(); };
+  $("rmModal").onclick = e => { if (e.target === $("rmModal")) closeModal(); };
+}
+
+initRoom();
 </script>
 </body>
 </html>
