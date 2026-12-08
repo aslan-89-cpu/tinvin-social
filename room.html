@@ -434,7 +434,7 @@ async function showLobby(){
   $("lobby").classList.remove("hidden");
   await loadRoomList();
   clearInterval(listTimer);
-  listTimer=setInterval(loadRoomList,4000);
+  listTimer=setInterval(loadRoomList,8000);
 }
 
 function rmEnq(fn){
