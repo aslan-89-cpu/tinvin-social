@@ -371,35 +371,59 @@ function renderRoomPeek(r){
   </div>`;
 }
 
+const LIST_LIMIT=200;
+const DETAIL_LIMIT=50;
 async function loadRoomList(){
   const box=$("rmList");if(!box)return;
   try{
-    const rooms=((await api("/api/rooms")).rooms||[]).filter(r=>(r.kind||"room")==="room");
-    if(!rooms.length){
+    const all=((await api("/api/rooms?all=1")).rooms||[])
+      .filter(r=>(r.kind||"room")==="room")
+      .slice(0,LIST_LIMIT);
+    const active=all.filter(r=>!r.ended);
+    const mine=all.filter(r=>r.ended&&r.host===me.id);
+    box.innerHTML="";
+
+    if(!active.length){
       box.innerHTML=`<div class="card" style="text-align:center"><div class="mut" style="margin-bottom:10px">No active voice rooms right now.</div><button type="button" class="btn sm" id="emptyCreate">+ Start a voice room</button></div>`;
       const eb=$("emptyCreate");if(eb)eb.onclick=openCreateRoomSheet;
-      return;
+    }else{
+      const enriched=await Promise.all(active.slice(0,DETAIL_LIMIT).map(async r=>{
+        try{
+          const detail=await api("/api/room/"+encodeURIComponent(r.id)+"?after=0");
+          return {...r,members:detail.members||r.members,msgs:detail.msgs||r.msgs};
+        }catch{return r}
+      }));
+      enriched.forEach(r=>{
+        const count=(Array.isArray(r.members)&&r.members.length)?r.members.length:(r.n||1);
+        const item=document.createElement("div");item.className="card rmitem";
+        item.innerHTML=`${av(r.username,r.av,48)}
+          <div style="min-width:0;flex:1">
+            <div class="row" style="gap:6px;margin-bottom:3px"><span class="lvb">ROOM</span><b style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title||"Voice Room")}</b><span class="mut">#${r.id}</span></div>
+            <div class="mut">${nm(r.username,r.verified)} &middot; ${count} here</div>
+            ${renderRoomPeek(r)}
+          </div>
+          <button type="button" class="btn sm">Join</button>`;
+        item.onclick=()=>enterRoom(r.id);
+        box.appendChild(item);
+      });
     }
-    const enriched=await Promise.all(rooms.map(async r=>{
-      try{
-        const detail=await api("/api/room/"+encodeURIComponent(r.id)+"?after=0");
-        return {...r,members:detail.members||r.members,msgs:detail.msgs||r.msgs};
-      }catch{return r}
-    }));
-    box.innerHTML="";
-    enriched.forEach(r=>{
-      const count=(Array.isArray(r.members)&&r.members.length)?r.members.length:(r.n||1);
-      const item=document.createElement("div");item.className="card rmitem";
-      item.innerHTML=`${av(r.username,r.av,48)}
-        <div style="min-width:0;flex:1">
-          <div class="row" style="gap:6px;margin-bottom:3px"><span class="lvb">ROOM</span><b style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title||"Voice Room")}</b><span class="mut">#${r.id}</span></div>
-          <div class="mut">${nm(r.username,r.verified)} &middot; ${count} here</div>
-          ${renderRoomPeek(r)}
-        </div>
-        <button type="button" class="btn sm">Join</button>`;
-      item.onclick=()=>enterRoom(r.id);
-      box.appendChild(item);
-    });
+
+    if(mine.length){
+      const h=document.createElement("div");
+      h.className="mut";h.style.margin="16px 4px 8px";h.style.fontWeight="800";
+      h.textContent="My closed rooms ("+mine.length+")";
+      box.appendChild(h);
+      mine.forEach(r=>{
+        const item=document.createElement("div");
+        item.className="card";item.style.opacity=".65";item.style.padding="11px 14px";
+        item.innerHTML=`<div class="row" style="gap:6px;flex-wrap:wrap">
+            <span class="mut" style="border:1px solid var(--gline);border-radius:99px;padding:2px 8px;font-size:10px;font-weight:800">CLOSED</span>
+            <b style="overflow:hidden;white-space:nowrap;text-overflow:ellipsis">${esc(r.title||"Voice Room")}</b>
+            <span class="mut">#${r.id}</span>
+          </div>`;
+        box.appendChild(item);
+      });
+    }
   }catch(e){box.textContent=e.message}
 }
 
