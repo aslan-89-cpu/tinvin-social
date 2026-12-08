@@ -29,7 +29,7 @@ function renderWorldTopBar(activeTab = "world") {
     btn.onclick = () => {
       const t = btn.dataset.ftab;
       if (t === "room") {
-        location.href = "room.html";
+        roomsPage();
         return;
       }
       if (t === "live") {
@@ -47,6 +47,70 @@ function renderWorldTopBar(activeTab = "world") {
       else if (typeof window.go === "function") window.go("home");
     };
   });
+}
+
+async function roomsPage() {
+  const view = $("view");
+  if (!view) return;
+
+  view.innerHTML = `
+    <div id="roomsLobby">
+      <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:10px">
+        <div>
+          <div style="font-weight:700;font-size:15px">Rooms</div>
+          <div class="mut" style="font-size:12px">Select a room or create Room 1</div>
+        </div>
+        <button type="button" class="btn" id="btnNewRoomFromTab" style="padding:8px 14px;font-size:12px">+ Create Room</button>
+      </div>
+      <div id="roomsListBox" class="card" style="padding:10px 14px">
+        <div class="mut">Loading rooms...</div>
+      </div>
+    </div>
+  `;
+
+  renderWorldTopBar("room");
+
+  const listBox = document.getElementById("roomsListBox");
+  let rooms = [];
+  try {
+    const res = await api("/api/rooms");
+    if (res && Array.isArray(res.rooms)) rooms = res.rooms;
+  } catch {}
+
+  if (!rooms.length) {
+    rooms = [{ id: "1", title: "Room 1", listeners: 1 }];
+  }
+
+  if (listBox) {
+    listBox.innerHTML = rooms.map((r, idx) => {
+      const rid = String(r.id || (idx === 0 ? "1" : idx + 1));
+      const title = String(r.title || ("Room " + rid));
+      const count = Number(r.listeners ?? r.count ?? 1);
+      return `
+        <div class="row" style="justify-content:space-between;padding:10px 0;${idx ? "border-top:1px solid var(--line)" : ""}">
+          <div>
+            <b>${esc(title)}</b>
+            <div class="mut" style="font-size:12px">${count} listening</div>
+          </div>
+          <button type="button" class="btn" data-enter-room="${esc(rid)}" style="padding:7px 14px;font-size:12px">Enter</button>
+        </div>
+      `;
+    }).join("");
+
+    listBox.querySelectorAll("[data-enter-room]").forEach(btn => {
+      btn.onclick = () => {
+        location.href = "room.html?id=" + encodeURIComponent(btn.dataset.enterRoom);
+      };
+    });
+  }
+
+  const createBtn = document.getElementById("btnNewRoomFromTab");
+  if (createBtn) {
+    createBtn.onclick = () => {
+      const nextId = rooms.some(x => String(x.id) === "1") ? String(rooms.length + 1) : "1";
+      location.href = "room.html?id=" + encodeURIComponent(nextId);
+    };
+  }
 }
 
 function renderWorldItem(p) {
