@@ -9,8 +9,8 @@
   :root{
     --bg1:#fdfbf5;
     --bg2:#efe6cf;
-    --glass:rgba(255,255,255,.76);
-    --line:rgba(212,167,44,.36);
+    --glass:rgba(255,255,255,.78);
+    --line:rgba(212,167,44,.38);
     --g1:#fff5bf;
     --g2:#e6b62c;
     --g3:#9c6b03;
@@ -18,14 +18,14 @@
     --mut:#7c6d4e;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  body{
-    margin:0;min-height:100dvh;
+  html,body{
+    margin:0;height:100%;min-height:100dvh;
     font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
     color:var(--ink);
     background:
       radial-gradient(circle at 50% 10%, rgba(255,228,125,.55), transparent 52%),
       linear-gradient(180deg,var(--bg1),var(--bg2));
-    display:flex;flex-direction:column;
+    display:flex;flex-direction:column;overflow:hidden;
   }
   #rmThemeBg{
     position:fixed;inset:0;z-index:-2;pointer-events:none;
@@ -37,34 +37,34 @@
     opacity:0;transition:opacity .28s ease;
   }
 
-  .rm-top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 6px}
+  .rm-top{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 4px;flex-shrink:0}
   .rm-pill-btn{
-    height:34px;padding:0 12px;border-radius:999px;
-    border:1px solid var(--line);background:rgba(255,255,255,.86);
-    color:var(--g3);font-size:12px;font-weight:800;letter-spacing:.3px;
-    display:inline-flex;align-items:center;gap:6px;cursor:pointer;
+    height:34px;padding:0 11px;border-radius:999px;
+    border:1px solid var(--line);background:rgba(255,255,255,.88);
+    color:var(--g3);font-size:12px;font-weight:800;letter-spacing:.2px;
+    display:inline-flex;align-items:center;gap:5px;cursor:pointer;
     box-shadow:0 3px 10px rgba(156,107,3,.12);
   }
   .rm-title-wrap{text-align:center;min-width:0;flex:1;padding:0 8px}
   .rm-title{margin:0;font-size:15px;font-weight:800;letter-spacing:.7px;text-transform:uppercase;color:var(--g3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .rm-count{font-size:12px;color:var(--mut);margin-top:2px;font-weight:600}
+  .rm-count{font-size:11.5px;color:var(--mut);margin-top:1px;font-weight:600}
   .rm-close{
     width:34px;height:34px;border-radius:999px;
-    border:1px solid var(--line);background:rgba(255,255,255,.86);
+    border:1px solid var(--line);background:rgba(255,255,255,.88);
     color:var(--g3);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
     box-shadow:0 3px 10px rgba(156,107,3,.12);flex-shrink:0;
   }
 
-  .rm-stage{display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:8px 14px 10px}
+  .rm-stage{display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:6px 14px 8px;flex-shrink:0}
   .seat-co,.seat-host{display:flex;flex-direction:column;align-items:center;cursor:pointer;position:relative}
   .crown-svg{margin-bottom:-4px;z-index:2;filter:drop-shadow(0 2px 5px rgba(156,107,3,.35))}
   .ring-host{
-    width:92px;height:92px;border-radius:999px;padding:4px;
+    width:88px;height:88px;border-radius:999px;padding:4px;
     background:conic-gradient(from 45deg,var(--g1),var(--g2),var(--g3),var(--g1));
-    box-shadow:0 8px 24px rgba(156,107,3,.26);
+    box-shadow:0 8px 22px rgba(156,107,3,.26);
   }
   .ring-co{
-    width:66px;height:66px;border-radius:999px;padding:3px;
+    width:64px;height:64px;border-radius:999px;padding:3px;
     background:conic-gradient(from 45deg,var(--g1),var(--g2),var(--g3),var(--g1));
     box-shadow:0 6px 16px rgba(156,107,3,.18);
   }
@@ -75,23 +75,23 @@
   }
   .av-in img{width:100%;height:100%;object-fit:cover}
   .pedestal{
-    margin-top:-6px;padding:3px 10px;border-radius:999px;
+    margin-top:-6px;padding:2px 9px;border-radius:999px;
     font-size:10px;font-weight:800;letter-spacing:.5px;
     background:linear-gradient(180deg,var(--g1),var(--g2));
     color:#2b1c00;border:1px solid rgba(156,107,3,.4);
     box-shadow:0 3px 8px rgba(156,107,3,.18);
   }
   .vip-tag{
-    margin-top:3px;padding:1px 7px;border-radius:999px;
+    margin-top:2px;padding:1px 7px;border-radius:999px;
     font-size:9px;font-weight:800;letter-spacing:.4px;
     background:#1e1a12;color:var(--g1);
   }
 
-  .rm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px;padding:8px 14px 10px}
-  .mic-seat{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer}
-  .mic-wrap{position:relative;width:54px;height:54px;display:flex;align-items:center;justify-content:center}
+  .rm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 8px;padding:4px 14px 8px;flex-shrink:0}
+  .mic-seat{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+  .mic-wrap{position:relative;width:50px;height:50px;display:flex;align-items:center;justify-content:center}
   .mic-orb{
-    width:46px;height:46px;border-radius:999px;
+    width:44px;height:44px;border-radius:999px;
     background:radial-gradient(circle at 32% 28%,var(--g1),var(--g2) 62%,var(--g3));
     display:flex;align-items:center;justify-content:center;color:#fff;
     box-shadow:0 4px 12px rgba(156,107,3,.24),inset 0 1px 2px rgba(255,255,255,.8);
@@ -101,38 +101,51 @@
   .mic-seat.speaking .mic-orb{box-shadow:0 0 0 4px rgba(230,182,44,.34),0 6px 16px rgba(156,107,3,.42)}
   .mic-lbl{font-size:10px;font-weight:700;color:var(--mut);letter-spacing:.3px;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-  .rm-chat-wrap{position:relative;flex:1;min-height:115px;max-height:220px;margin:0 14px 10px;display:flex;flex-direction:column}
+  .rm-chat-wrap{
+    position:relative;flex:1;min-height:92px;
+    margin:0 14px 8px;display:flex;flex-direction:column;overflow:hidden;
+  }
   .rm-chat{
-    flex:1;overflow-y:auto;padding:10px 46px 10px 12px;border-radius:16px;
+    flex:1;overflow-y:auto;padding:9px 44px 9px 11px;border-radius:16px;
     background:var(--glass);backdrop-filter:blur(12px);
     border:1px solid var(--line);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45);
   }
-  .rm-msg{font-size:13px;line-height:1.45;margin-bottom:6px}
+  .rm-msg{font-size:12.5px;line-height:1.42;margin-bottom:5px;word-break:break-word}
   .rm-msg b{color:var(--g3)}
   .rm-chat-gift{
-    position:absolute;right:8px;bottom:8px;width:34px;height:34px;border-radius:10px;
+    position:absolute;right:7px;bottom:7px;width:32px;height:32px;border-radius:10px;
     border:1px solid var(--line);background:linear-gradient(180deg,#fff,#f7edd2);
     color:var(--g3);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
     box-shadow:0 3px 10px rgba(156,107,3,.18);
   }
 
   .rm-bar{
-    display:flex;align-items:center;gap:8px;
-    padding:8px 12px calc(10px + env(safe-area-inset-bottom));
-    background:rgba(255,255,255,.82);backdrop-filter:blur(14px);
+    display:flex;align-items:center;gap:6px;flex-shrink:0;
+    padding:7px 10px calc(8px + env(safe-area-inset-bottom));
+    background:rgba(255,255,255,.85);backdrop-filter:blur(14px);
     border-top:1px solid var(--line);
   }
   .rm-ic{
-    width:40px;height:40px;border-radius:999px;border:1px solid var(--line);
+    position:relative;width:38px;height:38px;border-radius:999px;border:1px solid var(--line);
     background:linear-gradient(180deg,#fff,#f6ecd2);color:var(--g3);
     display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
     box-shadow:0 2px 8px rgba(156,107,3,.14);
   }
   .rm-ic.active{background:linear-gradient(180deg,var(--g1),var(--g2));color:#2b1c00}
+  .rm-ic.muted::after{
+    content:"";position:absolute;width:24px;height:2px;background:#b91c1c;
+    transform:rotate(-42deg);border-radius:2px;
+  }
   .rm-inp{
-    flex:1;min-width:0;height:40px;border-radius:999px;
-    border:1px solid var(--line);background:#fff;padding:0 14px;
-    font-size:13px;color:var(--ink);outline:none;
+    flex:1;min-width:0;height:38px;border-radius:999px;
+    border:1px solid var(--line);background:#fff;padding:0 12px;
+    font-size:12.5px;color:var(--ink);outline:none;
+  }
+  .rm-send{
+    height:38px;padding:0 12px;border-radius:999px;border:0;cursor:pointer;flex-shrink:0;
+    background:linear-gradient(180deg,var(--g1),var(--g2));color:#2b1c00;
+    font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:4px;
+    box-shadow:0 2px 8px rgba(156,107,3,.2);
   }
 
   .rm-modal{
@@ -168,7 +181,7 @@
   }
   .rm-tbtn.sec{background:#f3ebd6;color:var(--g3);border:1px solid var(--line)}
   .rm-toast{
-    position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:80;
+    position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;
     background:#1e1a12;color:#fff5bf;padding:8px 14px;border-radius:999px;
     font-size:12px;font-weight:700;display:none;
   }
@@ -198,6 +211,9 @@
       <symbol id="ico-shop" viewBox="0 0 24 24">
         <path d="M6 7h12l1 13H5L6 7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
         <path d="M9 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="ico-send" viewBox="0 0 24 24">
+        <path d="M4 12l16-8-6 16-3-7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
       </symbol>
     </defs>
   </svg>
@@ -249,15 +265,18 @@
   <div class="rm-chat-wrap">
     <div class="rm-chat" id="rmChat"></div>
     <button class="rm-chat-gift" id="btnChatGift" aria-label="Send gift">
-      <svg width="18" height="18"><use href="#ico-gift"/></svg>
+      <svg width="17" height="17"><use href="#ico-gift"/></svg>
     </button>
   </div>
 
   <div class="rm-bar">
-    <button class="rm-ic" id="btnMic" aria-label="Mic"><svg width="19" height="19"><use href="#ico-mic"/></svg></button>
-    <button class="rm-ic" id="btnSpk" aria-label="Speaker"><svg width="19" height="19"><use href="#ico-spk"/></svg></button>
+    <button class="rm-ic muted" id="btnMic" aria-label="Mic"><svg width="18" height="18"><use href="#ico-mic"/></svg></button>
+    <button class="rm-ic active" id="btnSpk" aria-label="Speaker"><svg width="18" height="18"><use href="#ico-spk"/></svg></button>
     <input class="rm-inp" id="rmInp" placeholder="Tap to chat..." autocomplete="off">
-    <button class="rm-ic" id="btnGift" aria-label="Gifts"><svg width="19" height="19"><use href="#ico-gift"/></svg></button>
+    <button class="rm-send" id="btnSend" aria-label="Send">
+      <svg width="15" height="15"><use href="#ico-send"/></svg>
+      <span>Send</span>
+    </button>
   </div>
 
   <div class="rm-modal" id="rmModal">
@@ -351,6 +370,19 @@ function applyRoomTheme(themeId) {
   sh.style.opacity = "1";
 }
 
+function syncAudioButtons() {
+  const mBtn = $("btnMic");
+  const sBtn = $("btnSpk");
+  if (mBtn) {
+    mBtn.classList.toggle("active", micOn);
+    mBtn.classList.toggle("muted", !micOn);
+  }
+  if (sBtn) {
+    sBtn.classList.toggle("active", spkOn);
+    sBtn.classList.toggle("muted", !spkOn);
+  }
+}
+
 function syncBadges() {
   const h = roomState.host || {};
   $("crownHost").style.display = (h.has_crown || h.is_vip) ? "block" : "none";
@@ -382,7 +414,7 @@ function renderSeats() {
     div.className = "mic-seat" + (seat.speaking ? " speaking" : "");
     const inner = seat.user
       ? (seat.user.avatar_key ? `<img src="${API}/img/${esc(seat.user.avatar_key)}" alt="">` : esc((seat.user.username || "U")[0].toUpperCase()))
-      : `<svg width="18" height="18"><use href="#ico-mic"/></svg>`;
+      : `<svg width="17" height="17"><use href="#ico-mic"/></svg>`;
     const label = seat.user ? `@${esc(seat.user.username)}` : `Seat ${i + 1}`;
     div.innerHTML = `<div class="mic-wrap"><div class="mic-orb">${inner}</div></div><div class="mic-lbl">${label}</div>`;
     div.onclick = () => toggleSeat(i);
@@ -404,6 +436,7 @@ function renderAll() {
   $("rmTitle").textContent = roomState.title || "Voice Room";
   $("rmCount").textContent = `${roomState.listeners || 1} listening`;
   applyRoomTheme(roomState.active_theme);
+  syncAudioButtons();
   syncBadges();
   renderSeats();
   renderMessages();
@@ -588,18 +621,18 @@ async function initRoom() {
   renderAll();
 
   $("btnShop").onclick = openShopSheet;
-  $("btnGift").onclick = openGiftSheet;
   $("btnChatGift").onclick = openGiftSheet;
+  $("btnSend").onclick = sendChatMsg;
   $("rmExit").onclick = () => { location.href = "index.html"; };
   $("btnMic").onclick = () => {
     micOn = !micOn;
-    $("btnMic").classList.toggle("active", micOn);
-    notify(micOn ? "Mic on" : "Mic muted");
+    syncAudioButtons();
+    notify(micOn ? "Mic unmuted" : "Mic muted");
   };
   $("btnSpk").onclick = () => {
     spkOn = !spkOn;
-    $("btnSpk").classList.toggle("active", spkOn);
-    notify(spkOn ? "Speaker on" : "Speaker off");
+    syncAudioButtons();
+    notify(spkOn ? "Speaker unmuted" : "Speaker muted");
   };
   $("rmInp").onkeydown = e => { if (e.key === "Enter") sendChatMsg(); };
   $("rmModal").onclick = e => { if (e.target === $("rmModal")) closeModal(); };
