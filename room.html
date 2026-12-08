@@ -14,7 +14,7 @@ html{background:var(--bg);min-height:100%}
 body{margin:0;background:transparent;color:var(--fg);font-family:Arial,sans-serif;min-height:100vh}
 body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(720px 460px at 50% -10%,var(--glow),transparent 72%),var(--bg)}
 button,input{font:inherit}button{cursor:pointer}.hidden{display:none!important}
-.mut{color:var(--mut);font-size:12px}.sp{flex:1}
+.mut{color:var(--mut);font-size:12px}
 .row{display:flex;align-items:center;gap:10px}
 .btn{background:linear-gradient(135deg,#ffe99e,#e2b338 52%,#b37e16);color:#181204;border:0;border-radius:14px;padding:10px 16px;font-weight:800;box-shadow:0 4px 18px rgba(229,182,56,.28)}
 .ghost{background:var(--surf);color:var(--fg);border:1px solid var(--gline);box-shadow:none}
@@ -34,7 +34,7 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
 .rmitem{display:flex;align-items:center;gap:12px;padding:13px 14px;margin-bottom:10px;cursor:pointer;transition:.18s}
 .rmitem:hover,.rmitem:active{border-color:var(--ac);box-shadow:0 0 20px -6px var(--glow);transform:translateY(-1px)}
 .rmpeek{margin-top:8px;padding-top:8px;border-top:1px solid rgba(229,182,56,.16);display:flex;flex-direction:column;gap:4px;font-size:11.5px;color:var(--mut)}
-.sheet{position:fixed;inset:0;background:var(--overlay);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{position:fixed;inset:0;background:var(--overlay);z-index:300;display:flex;align-items:flex-end;justify-content:center}
 .sheet>div{background:radial-gradient(circle at 50% 0%,rgba(229,182,56,.16),transparent 48%),var(--sheetbg);border:1px solid var(--gline);color:var(--fg);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:18px 14px;max-height:86vh;overflow-y:auto;box-shadow:0 -12px 46px rgba(0,0,0,.75)}
 .gtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin:10px 0}
 .gtab{padding:8px 16px;border-radius:99px;border:1px solid var(--gline);background:var(--surf);color:var(--mut);font-size:12px;font-weight:800;white-space:nowrap}
@@ -49,78 +49,71 @@ input:focus{border-color:var(--ac);box-shadow:0 0 0 3px var(--stripe)}
 .cdot{width:12px;height:12px;border-radius:50%;display:inline-block;background:radial-gradient(circle at 35% 35%,#fff6c4,#dfb035 65%,#96680e)}
 .sendpill{width:100%;padding:14px 18px;border-radius:99px;border:0;background:linear-gradient(135deg,#ffe99e,#e2b338 50%,#b37e16);color:#181204;font-weight:800;font-size:14px;letter-spacing:.5px;box-shadow:0 6px 26px rgba(229,182,56,.38)}
 .xclose{display:block;margin:10px auto 0;background:none;border:0;color:var(--mut);font-size:20px;padding:6px 14px}
-.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--sheetbg);color:var(--fg);border:1px solid var(--gline);padding:10px 16px;border-radius:99px;z-index:100;font-size:14px;max-width:86%;text-align:center}
-.gfly{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:95;pointer-events:none;text-align:center;animation:gpop 1.75s ease forwards}
+.toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--sheetbg);color:var(--fg);border:1px solid var(--gline);padding:10px 16px;border-radius:99px;z-index:400;font-size:14px;max-width:86%;text-align:center}
+.gfly{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:350;pointer-events:none;text-align:center;animation:gpop 1.75s ease forwards}
 .gfly .gbig img{width:136px;height:118px;object-fit:cover;margin:0 auto 8px;display:block;border-radius:20px;border:1px solid var(--gline);box-shadow:0 0 28px rgba(245,179,1,.75)}
 .gfly .gtxt{font-weight:800;font-size:16px;color:#fde68a;text-shadow:0 2px 12px #000}
 @keyframes gpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}80%{opacity:1;transform:translate(-50%,-60%) scale(1)}100%{opacity:0;transform:translate(-50%,-80%) scale(.9)}}
 
-/* ============ ROYAL GOLD ROOM ============ */
-.rmv{position:fixed;inset:0;display:flex;flex-direction:column;max-width:640px;margin:auto;background:radial-gradient(circle at 50% 8%,rgba(255,244,196,.9) 0%,rgba(253,251,245,.97) 48%,#f3ede0 100%);color:#2c210b}
-html[data-theme="dark"] .rmv{background:radial-gradient(circle at 50% 8%,rgba(60,46,14,.9) 0%,#0b0a07 55%,#08080a 100%);color:#f7f1e3}
-.rmh{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px}
-.royal-title{flex:1;min-width:0;text-align:center}
-.royal-title .t{font-size:13px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:#4a350c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[data-theme="dark"] .royal-title .t{color:#ffe99e}
-.royal-title .c{margin-top:2px;font-size:11.5px;font-weight:700;color:#7a5a12}
-html[data-theme="dark"] .royal-title .c{color:#e8c25a}
-.rmx{width:34px;height:34px;border-radius:999px;border:1.5px solid #d4a638;background:linear-gradient(180deg,#fffdf7,#f4e3b2);color:#5a3e08;font-weight:800;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-html[data-theme="dark"] .rmx{background:linear-gradient(180deg,#2a2212,#14110a);color:#e8c25a}
-.rmx.ghostx{font-size:18px}
-#rmP{flex:1;overflow-y:auto;display:flex;flex-direction:column;align-items:center;padding:6px 12px 8px}
-.stage{width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:10px}
-.hostrow{display:grid;grid-template-columns:1fr 1.35fr 1fr;align-items:end;gap:6px;width:100%}
-.throne{display:flex;flex-direction:column;align-items:center;text-align:center;position:relative}
-.throne .crown{font-size:16px;line-height:1;margin-bottom:-4px;z-index:1;filter:drop-shadow(0 0 4px rgba(245,179,1,.7))}
-.throne-box{width:68px;height:72px;border-radius:18px 18px 12px 12px;padding:3px;background:linear-gradient(180deg,#fff7cc 0%,#dfb037 55%,#996708 100%);box-shadow:0 6px 14px rgba(145,102,12,.22);display:flex;align-items:center;justify-content:center}
-.throne-in{width:100%;height:100%;border-radius:15px 15px 9px 9px;background:linear-gradient(180deg,#fffdf9,#f7ebd0);display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;color:#6d4a07;font-weight:800;font-size:9.5px;letter-spacing:.4px}
-.throne-in img{width:36px;height:36px;border-radius:999px;object-fit:cover;border:1.5px solid #d4a638;margin-bottom:2px}
-.vip-pill{margin-top:-6px;padding:1px 9px;border-radius:999px;background:linear-gradient(180deg,#fff9db,#e8ba43);border:1px solid #b58010;color:#4f3504;font-size:8.5px;font-weight:800;letter-spacing:.5px}
-.throne-name{margin-top:3px;font-size:10px;font-weight:700;color:#3d2b07;max-width:86px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html[data-theme="dark"] .throne-name{color:#f7f1e3}
-.hostbox{display:flex;flex-direction:column;align-items:center;text-align:center}
-.host-ring{width:100px;height:100px;border-radius:999px;padding:6px;background:conic-gradient(#fff6c9,#dfb037,#8b5d07,#f7dc88,#fff6c9);box-shadow:0 8px 24px rgba(154,108,12,.3),inset 0 1px 3px rgba(255,255,255,.9);display:flex;align-items:center;justify-content:center;position:relative}
-.host-inner{width:100%;height:100%;border-radius:999px;overflow:hidden;background:#fff9ea;border:2px solid #fffdf6;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:28px;color:#5c3e08}
-.host-inner img{width:100%;height:100%;object-fit:cover}
-.host-tag{margin-top:-9px;padding:2px 13px;border-radius:999px;background:linear-gradient(180deg,#fffdf7,#f2dca0);border:1.5px solid #c9962b;color:#533806;font-size:10px;font-weight:800;letter-spacing:.7px}
-.host-name{margin-top:4px;font-size:12px;font-weight:700;color:#3d2b07}
-html[data-theme="dark"] .host-name{color:#f7f1e3}
-.seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 6px;width:100%;margin-top:4px}
-.seat{display:flex;flex-direction:column;align-items:center;text-align:center}
-.seat .crown{font-size:11px;line-height:1;margin-bottom:2px}
-.spk{width:58px;height:58px;position:relative;display:flex;align-items:center;justify-content:center}
-.spk svg{width:58px;height:58px;display:block}
-.spk .avw{position:absolute;width:30px!important;height:30px!important;font-size:11px!important;border-width:1.5px}
-.seat.on .spk svg{filter:drop-shadow(0 0 8px rgba(245,179,1,.9))}
-.seat-label{margin-top:3px;font-size:9.5px;font-weight:800;color:#3a2907;max-width:78px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.2px}
-html[data-theme="dark"] .seat-label{color:#ffe99e}
-.chatbox{width:100%;max-width:440px;margin:6px 0 4px;padding:10px 12px;border-radius:16px;background:rgba(255,255,255,.88);border:2px solid #c9962b;outline:1px solid rgba(255,248,220,.9);outline-offset:-5px;box-shadow:0 6px 20px rgba(154,108,12,.12);flex:1;min-height:90px;max-height:150px;overflow-y:auto;font-size:12.5px;line-height:1.45}
-html[data-theme="dark"] .chatbox{background:rgba(20,17,10,.9);color:#f7f1e3}
-.chatbox b{color:#6f4b06}
-html[data-theme="dark"] .chatbox b{color:#ffe99e}
-.bottombar{display:flex;flex-direction:column;gap:8px;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));background:linear-gradient(180deg,rgba(252,248,236,.7),#f6efe0);border-top:1px solid rgba(201,150,43,.35)}
-html[data-theme="dark"] .bottombar{background:linear-gradient(180deg,rgba(20,17,10,.7),#0d0b07)}
-.inrow{display:flex;align-items:center;gap:8px}
-.inwrap{flex:1;min-width:0;display:flex;align-items:center;padding:0 12px;height:40px;border-radius:999px;background:#fffdf8;border:1.5px solid #d4a638}
-html[data-theme="dark"] .inwrap{background:#14110a}
-.inwrap input{border:none;outline:none;background:transparent;padding:0;height:100%;font-size:13px}
-.sendbtn{border:none;background:transparent;color:#8a5c07;font-weight:800;font-size:16px;cursor:pointer;padding:0 4px}
-.round{width:42px;height:42px;border-radius:999px;border:1.5px solid #d4a638;background:linear-gradient(180deg,#fffdf8,#f3e2b3);color:#6b4806;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;box-shadow:0 3px 10px rgba(145,102,12,.16);font-size:18px;padding:0}
-html[data-theme="dark"] .round{background:linear-gradient(180deg,#2a2212,#14110a);color:#e8c25a}
-.round.gold{background:linear-gradient(180deg,#fff5c4,#e5b338 60%,#b58119);color:#2a1d02;border-color:#8f6106;box-shadow:0 0 0 2px rgba(255,233,156,.5),0 6px 16px rgba(154,108,12,.35)}
-.round.gold.muted{filter:grayscale(.6) brightness(.85)}
-.endbtn{font-size:11px;font-weight:800;letter-spacing:.5px;padding:6px 12px;border-radius:999px;border:1px solid #c9962b;background:linear-gradient(180deg,#fffdf7,#f2dca0);color:#533806;cursor:pointer}
-.endbtn.no{background:#d64538;border-color:#d64538;color:#fff}
-.ctrl-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.rmv{z-index:200}
-.round svg{width:22px;height:22px;display:block}
+/* ================= ROYAL GOLD ROOM (matches the design) ================= */
+.rmv{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;max-width:640px;margin:auto;overflow:hidden;color:#3a2a08;background:radial-gradient(ellipse at 50% 0%,#fffdf5 0%,#fbf6e6 55%,#f5ecd2 100%)}
+.rtop{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 4px}
+.rbtn{width:46px;height:46px;border-radius:14px;border:2px solid #d4a638;background:linear-gradient(180deg,#fffdf7,#f3e4b5);color:#7a5608;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;box-shadow:0 3px 10px rgba(145,102,12,.18);flex-shrink:0}
+.rtitle{text-align:center;min-width:0;flex:1}
+.rtitle .t{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:22px;letter-spacing:.5px;text-transform:uppercase;background:linear-gradient(135deg,#c8960f,#8a5c07);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rtitle .c{font-size:13px;font-weight:700;color:#7a5608;margin-top:2px}
+#rmE2{margin-top:4px;display:flex;justify-content:center}
+.ebtn{padding:5px 14px;border-radius:999px;border:1.5px solid #c9962b;background:linear-gradient(180deg,#fffdf7,#f2dca0);font-size:11px;font-weight:900;color:#533806;letter-spacing:.5px}
+.ebtn.no{background:#d64538;border-color:#d64538;color:#fff}
+#rmP{flex:0 0 auto;overflow:visible}
+.rpod{display:grid;grid-template-columns:1fr 1.25fr 1fr;align-items:end;margin:6px 6px 0}
+.thr{display:flex;flex-direction:column;align-items:center;text-align:center}
+.thr .cr{font-size:22px;line-height:1;margin-bottom:-4px;z-index:2}
+.thr .seat{width:84px;height:94px;border-radius:44px 44px 14px 14px;padding:4px;background:linear-gradient(180deg,#fff7cc 0%,#dfb037 55%,#996708 100%);box-shadow:0 8px 16px rgba(145,102,12,.25)}
+.thr .in{width:100%;height:100%;border-radius:40px 40px 10px 10px;background:linear-gradient(180deg,#fffdf9,#f4e6bd);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:900;font-size:10.5px;color:#6d4a07;letter-spacing:.4px;overflow:hidden;gap:2px}
+.thr .in .avw{width:36px!important;height:36px!important;font-size:13px!important}
+.vip{margin-top:-9px;position:relative;z-index:2;padding:2px 12px;border-radius:999px;background:linear-gradient(180deg,#fff9db,#e8ba43);border:1.5px solid #b58010;font-size:10px;font-weight:900;color:#4f3504}
+.plat{width:112px;height:20px;border-radius:50%;background:linear-gradient(180deg,#fff7cc,#c9962b);margin-top:-6px;box-shadow:0 6px 12px rgba(120,82,8,.28)}
+.thr .nm{margin-top:4px;font-size:12px;font-weight:700;max-width:100px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.hostwrap{display:flex;flex-direction:column;align-items:center;text-align:center}
+.hring{width:136px;height:136px;border-radius:50%;padding:9px;background:conic-gradient(#fff3b0,#c8960f,#fff3b0,#c8960f,#fff3b0,#c8960f,#fff3b0);box-shadow:0 12px 28px rgba(145,102,12,.35)}
+.hin{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle at 50% 40%,#fffdf6,#f1e3b6);border:4px double #d4a638;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:42px;font-weight:900;color:#8a6208}
+.hin img{width:100%;height:100%;object-fit:cover;display:block}
+.hpill{margin-top:-14px;position:relative;z-index:2;padding:6px 26px;border-radius:999px;background:linear-gradient(180deg,#fffdf6,#f2dca0);border:2px solid #c9962b;font-weight:900;letter-spacing:1.2px;color:#533806;font-size:14px;box-shadow:0 4px 10px rgba(120,82,8,.22)}
+.hostwrap .nm{margin-top:4px;font-size:12.5px;font-weight:700}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;margin:14px 8px 0}
+.spk{display:flex;flex-direction:column;align-items:center}
+.spk .cr{font-size:13px;line-height:1;margin-bottom:2px}
+.disc{width:66px;height:66px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9d6 0%,#e8bd4a 45%,#9a6a0a 100%);box-shadow:0 0 0 4px rgba(229,182,56,.28),0 0 0 9px rgba(229,182,56,.12),0 6px 14px rgba(120,82,8,.32);display:flex;align-items:center;justify-content:center;position:relative}
+.disc .dot{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle,#fff6c4,#c08a18)}
+.disc .avw{width:40px!important;height:40px!important;font-size:14px!important;border-width:2px}
+.stand{width:8px;height:18px;background:linear-gradient(90deg,#c8960f,#8a5c07);border-radius:0 0 4px 4px;margin-top:-2px}
+.spk.on .disc{box-shadow:0 0 0 4px rgba(229,182,56,.65),0 0 0 12px rgba(229,182,56,.32),0 0 26px rgba(229,182,56,.95)}
+.spk .lb{margin-top:3px;font-size:9.5px;font-weight:800;color:#6d4a07;max-width:80px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.chatwrap{position:relative;margin:auto 16px 0;flex:1;min-height:0;display:flex}
+.chatfr{flex:1;min-height:110px;max-height:175px;border:3px solid #cfa548;border-radius:14px;background:rgba(255,255,255,.88);padding:12px 12px 12px;overflow-y:auto;font-size:13px;line-height:1.5;color:#2d2007;box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 6px rgba(207,165,72,.35),0 6px 18px rgba(154,108,12,.12)}
+.chatfr b{color:#6f4b06}
+.gfab{position:absolute;right:-8px;bottom:-16px;display:flex;flex-direction:column;align-items:center;cursor:pointer;z-index:3}
+.gfab svg{width:52px;height:52px;display:block;filter:drop-shadow(0 6px 10px rgba(154,108,12,.35))}
+.gfab .pill{margin-top:-6px;font-size:10px;font-weight:900;padding:2px 10px;border-radius:999px;background:#fffdf6;border:1.5px solid #c9962b;color:#5c3d04}
+.bbar{display:flex;align-items:center;gap:8px;padding:14px 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.cbtn{width:44px;height:44px;border-radius:50%;border:2px solid #d4a638;background:linear-gradient(180deg,#fffdf8,#f3e2b3);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#6b4806;padding:0}
+.cbtn svg{width:20px;height:20px;display:block}
+.cbtn.big{width:56px;height:56px;background:linear-gradient(180deg,#fff5c4,#e5b338 60%,#b58119);color:#2a1d02;box-shadow:0 0 0 3px rgba(255,233,156,.6),0 0 18px rgba(229,182,56,.9)}
+.cbtn.big svg{width:24px;height:24px}
+.cbtn.big.off{background:linear-gradient(180deg,#f7f3e6,#e3d6b0);box-shadow:none;color:#8a7a4f}
+#rmL,#rmRt{display:flex;align-items:center;gap:8px}
+.inwrap{flex:1;min-width:0;height:44px;border-radius:999px;border:2px solid #d4a638;background:#fffdf8;display:flex;align-items:center;padding:0 12px;gap:6px}
+.inwrap input{border:0;background:transparent;padding:0;height:100%;font-size:14px;color:#3a2a08;box-shadow:none}
+.inwrap input:focus{box-shadow:none;border:0}
+.inwrap .send{border:0;background:none;color:#b8860b;font-size:18px;padding:0 2px}
 </style>
 </head>
 <body>
 <header class="hdr">
-  <button class="ic" id="hdBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="ic" id="hdBack" aria-label="Back"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
   <div class="logo">TinVin Rooms</div>
-  <button class="ic" id="hdGifts" aria-label="Luxury Store"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-2.5-5-2.5-5 0s3.5 1.5 5 0c1.5-2.5 5-2.5 5 0s-3.5 1.5-5 0z"/></svg></button>
+  <button class="ic" id="hdGifts" aria-label="Luxury Store"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-2.5-5-2.5-5 0s3.5 1.5 5 0c1.5-2.5 5-2.5 5 0s-3.5 1.5-5 0z"/></svg></button>
 </header>
 
 <div id="lobby" class="wrap hidden">
@@ -140,24 +133,31 @@ html[data-theme="dark"] .round{background:linear-gradient(180deg,#2a2212,#14110a
 </div>
 
 <div id="rmv" class="rmv hidden">
-  <div class="rmh">
-    <button class="rmx ghostx" id="rmRooms" aria-label="All Rooms">&#8592;</button>
-    <div class="royal-title">
+  <div class="rtop">
+    <button class="rbtn" id="rmRooms" aria-label="All Rooms">&#8592;</button>
+    <div class="rtitle">
       <div class="t" id="rmT">Loading...</div>
       <div class="c">&#127911; <span id="rmN">0</span></div>
+      <div id="rmE2"></div>
     </div>
-    <button class="rmx" id="rmX" aria-label="Leave">&#10005;</button>
+    <button class="rbtn" id="rmX" aria-label="Leave">&#10005;</button>
   </div>
   <div id="rmP"></div>
-  <div class="bottombar">
-    <div class="chatbox" id="rmC"></div>
-    <div class="inrow">
-      <div class="inwrap">
-        <input id="rmI" maxlength="200" placeholder="Tap to chat..." autocomplete="off">
-        <button class="sendbtn" id="rmS" aria-label="Send">&#10148;</button>
-      </div>
+  <div class="chatwrap">
+    <div class="chatfr" id="rmC"></div>
+    <div class="gfab" id="rmFab" aria-label="Send Gift">
+      <svg viewBox="0 0 64 56" fill="none"><defs><linearGradient id="gb" x1="12" y1="22" x2="52" y2="52" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff0a8"/><stop offset="45%" stop-color="#e5b338"/><stop offset="100%" stop-color="#9e6d09"/></linearGradient><linearGradient id="gl" x1="10" y1="14" x2="54" y2="26" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#fff6c4"/><stop offset="50%" stop-color="#e8ba43"/><stop offset="100%" stop-color="#a8760d"/></linearGradient></defs><rect x="14" y="23" width="36" height="27" rx="5" fill="url(#gb)" stroke="#8f6106" stroke-width="1.2"/><rect x="11" y="16" width="42" height="9" rx="4" fill="url(#gl)" stroke="#8f6106" stroke-width="1.2"/><rect x="29" y="16" width="6" height="34" fill="#fff8d1" fill-opacity=".7"/><path d="M32 16C27 15 18 13 18 8.5C18 5.2 21.5 4 24.5 5.8C27.8 7.8 30.5 12.2 32 16Z" fill="#f0c349" stroke="#966608" stroke-width="1.1"/><path d="M32 16C37 15 46 13 46 8.5C46 5.2 42.5 4 39.5 5.8C36.2 7.8 33.5 12.2 32 16Z" fill="#f0c349" stroke="#966608" stroke-width="1.1"/></svg>
+      <span class="pill">GIFT</span>
     </div>
-    <div class="ctrl-row" id="rmB"></div>
+  </div>
+  <div class="bbar">
+    <div id="rmL"></div>
+    <div class="inwrap">
+      <input id="rmI" maxlength="200" placeholder="Tap to chat..." autocomplete="off">
+      <button class="send" id="rmS" aria-label="Send">&#10148;</button>
+    </div>
+    <button class="cbtn" aria-label="Sounds" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></button>
+    <div id="rmRt"></div>
   </div>
 </div>
 <div id="sheet" class="sheet hidden"></div>
@@ -174,8 +174,10 @@ const vb=v=>BADGE[v]?` <svg viewBox="0 0 100 100" width="16" height="16" style="
 const nm=(u,v)=>`<span class="${v==2?"gold":""}">@${esc(u)}</span>${vb(v)}`;
 const av=(name,key,sz=40)=>`<span class="avw" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px">${key?`<img src="${API}/img/${key}" alt="" loading="lazy">`:esc((name||"?")[0].toUpperCase())}</span>`;
 
-const SEAT_LABELS=["PLATINUM-1","DIAMOND-2","DIAMOND-3","DIAMOND-4","PLATINUM-5","DIAMOND-6","DIAMOND-7","DIAMOND-8"];
-const SPEAKER_SVG=`<svg viewBox="0 0 64 64" aria-hidden="true"><defs><radialGradient id="spkG" cx="40%" cy="35%" r="70%"><stop offset="0%" stop-color="#fff6c4"/><stop offset="50%" stop-color="#e5b338"/><stop offset="100%" stop-color="#8a5c07"/></radialGradient></defs><path d="M10 26h8l14-12v32L18 38h-8z" fill="url(#spkG)" stroke="#7a5206" stroke-width="1.2"/><path d="M42 22c3 3 3 17 0 20M48 16c5 6 5 26 0 32" fill="none" stroke="#c99a2a" stroke-width="2.4" stroke-linecap="round"/></svg>`;
+const MIC_ON=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
+const MIC_OFF=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>`;
+const SPK_SVG=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>`;
+const GIFT_SVG=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-2.5-5-2.5-5 0s3.5 1.5 5 0c1.5-2.5 5-2.5 5 0s-3.5 1.5-5 0z"/></svg>`;
 
 const GIFTS=[
   ["crown","Royal Crown",1500,"gifts"],["eagle","Golden Eagle",1000,"gifts"],["key","Master Key",2500,"gifts"],
@@ -362,7 +364,7 @@ function renderRoomPeek(r){
   const msgs=Array.isArray(r.msgs)?r.msgs:[];
   const names=members.slice(0,4).map(m=>"@"+(m.username||"user")).join(", ");
   const lastMsg=msgs.length?msgs[msgs.length-1]:null;
-  if(!names&&!lastMsg&&!r.topic&&!r.desc)return "";
+  if(!names&&!lastMsg)return "";
   return `<div class="rmpeek">
     ${names?`<div>Members: ${esc(names)}${members.length>4?" +"+(members.length-4):""}</div>`:""}
     ${lastMsg?`<div>Chat: <b>@${esc(lastMsg.username||"user")}</b> ${esc(lastMsg.text||"")}</div>`:""}
@@ -483,21 +485,17 @@ function showGiftFly(fromName,gift){
 }
 
 function renderControls(){
-  const b=$("rmB");if(!R||!b)return;
+  if(!R)return;
   const isHost=R.host===me.id;
   const micOn=!!(R.local&&!R.muted);
-  const micSvg=micOn
-    ?`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`
-    :`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M3 3l18 18"/></svg>`;
-  const spkSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>`;
-  const giftSvg=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-1.5-2.5-5-2.5-5 0s3.5 1.5 5 0c1.5-2.5 5-2.5 5 0s-3.5 1.5-5 0z"/></svg>`;
-  b.innerHTML=
-    `<button type="button" class="round gold ${micOn?"":"muted"}" id="rmM" aria-label="Mic">${micSvg}</button>`+
-    `<button type="button" class="round" id="rmSp" aria-label="Speaker">${spkSvg}</button>`+
-    `<button type="button" class="round gold" id="rmG" aria-label="Gift">${giftSvg}</button>`+
-    (isHost
-      ?`<button type="button" class="endbtn no" id="rmE">END</button>`
-      :`<button type="button" class="endbtn" id="rmR">REPORT</button>`);
+  $("rmL").innerHTML=
+    `<button type="button" class="cbtn big ${micOn?"":"off"}" id="rmM" aria-label="Mic">${micOn?MIC_ON:MIC_OFF}</button>`+
+    `<button type="button" class="cbtn" id="rmSp" aria-label="Speaker">${SPK_SVG}</button>`;
+  $("rmRt").innerHTML=`<button type="button" class="cbtn big" id="rmG" aria-label="Gift">${GIFT_SVG}</button>`;
+  $("rmE2").innerHTML=isHost
+    ?`<button type="button" class="ebtn no" id="rmE">END</button>`
+    :`<button type="button" class="ebtn" id="rmR">REPORT</button>`;
+
   $("rmM").onclick=async()=>{
     if(!R.local){
       try{await startSpeaking()}catch(e){alert(e.message);return}
@@ -526,56 +524,56 @@ function renderControls(){
 function renderRoom(){
   if(!R)return;
   $("rmT").textContent=R.title||"Voice Room";
-  $("rmN").textContent=R.members.length+" here";
+  $("rmN").textContent=R.members.length;
 
   const host=R.members.find(m=>m.role==="host"||m.uid===R.host);
   const others=R.members.filter(m=>m!==host);
   const cohosts=others.filter(m=>m.role==="speaker").slice(0,2);
   const rest=others.filter(m=>!cohosts.includes(m));
 
-  const throne=(m,label)=>{
-    const occupied=!!m;
-    const inner=occupied
-      ?(m.av?`<img src="${API}/img/${esc(m.av)}" alt="">`:`<span>${esc((m.username||"?")[0].toUpperCase())}</span>`)
-      :`<span style="font-size:16px">&#128081;</span>`;
-    return `<div class="throne">
-      <div class="crown">&#128081;</div>
-      <div class="throne-box"><div class="throne-in">${inner}<span>${label}</span></div></div>
-      <span class="vip-pill">VIP</span>
-      <div class="throne-name">${occupied?"@"+esc(m.username):"VIP"}</div>
-    </div>`;
-  };
-
-  const hostAv=host&&host.av?`<img src="${API}/img/${esc(host.av)}" alt="">`:esc(((host&&host.username)||"H")[0].toUpperCase());
-
-  const seat=(i)=>{
-    const m=rest[i]||null;
-    const speaking=!!(m&&m.tracks&&m.sid);
-    const label=SEAT_LABELS[i];
-    const avHtml=m
-      ?(m.av?`<img src="${API}/img/${esc(m.av)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">`:esc((m.username||"?")[0].toUpperCase()))
+  const throne=m=>{
+    const inner=m
+      ?(m.av?`<img src="${API}/img/${esc(m.av)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">`:`<span style="font-size:14px">${esc((m.username||"?")[0].toUpperCase())}</span>`)
       :"";
-    return `<div class="seat ${speaking?"on":""}">
-      <div class="crown">&#128081;</div>
-      <div class="spk">${SPEAKER_SVG}${m?`<span class="avw">${avHtml}</span>`:""}</div>
-      <div class="seat-label">${m?"@"+esc(m.username):label}</div>
+    return `<div class="thr">
+      <div class="cr">&#128081;</div>
+      <div class="seat"><div class="in">${inner}<span>CO-HOST</span></div></div>
+      <span class="vip">VIP</span>
+      <div class="plat"></div>
+      <div class="nm">${m?"@"+esc(m.username):"VIP"}</div>
     </div>`;
   };
 
-  const seatsHtml=[0,1,2,3,4,5,6,7].map(seat).join("");
+  const hostInner=host&&host.av
+    ?`<img src="${API}/img/${esc(host.av)}" alt="">`
+    :esc(((host&&host.username)||"H")[0].toUpperCase());
 
-  $("rmP").innerHTML=`<div class="stage">
-    <div class="hostrow">
-      ${throne(cohosts[0],"CO-HOST")}
-      <div class="hostbox">
-        <div class="host-ring"><div class="host-inner">${hostAv}</div></div>
-        <span class="host-tag">HOST</span>
-        <div class="host-name">${host?"@"+esc(host.username):""}</div>
+  const seat=(m,i)=>{
+    const speaking=!!(m&&m.tracks&&m.sid);
+    const disc=m
+      ?(m.av?`<span class="avw"><img src="${API}/img/${esc(m.av)}" alt="" loading="lazy"></span>`:`<span class="avw"><span>${esc((m.username||"?")[0].toUpperCase())}</span></span>`)
+      :`<div class="dot"></div>`;
+    return `<div class="spk ${speaking?"on":""}">
+      <div class="cr">&#128081;</div>
+      <div class="disc">${disc}</div>
+      <div class="stand"></div>
+      <div class="lb">${m?"@"+esc(m.username):""}</div>
+    </div>`;
+  };
+
+  const seatsHtml=[0,1,2,3,4,5,6,7].map(i=>seat(rest[i]||null,i)).join("");
+
+  $("rmP").innerHTML=`
+    <div class="rpod">
+      ${throne(cohosts[0])}
+      <div class="hostwrap">
+        <div class="hring"><div class="hin">${hostInner}</div></div>
+        <div class="hpill">HOST</div>
+        <div class="nm">${host?"@"+esc(host.username):""}</div>
       </div>
-      ${throne(cohosts[1],"CO-HOST")}
+      ${throne(cohosts[1])}
     </div>
-    <div class="seats">${seatsHtml}</div>
-  </div>`;
+    <div class="sgrid">${seatsHtml}</div>`;
   renderControls();
 }
 
@@ -671,6 +669,7 @@ $("lbGifts").onclick=openGiftSheet;
 $("lbNew").onclick=openCreateRoomSheet;
 $("rmRooms").onclick=showLobby;
 $("rmX").onclick=showLobby;
+$("rmFab").onclick=openGiftSheet;
 const sendComment=async()=>{
   const i=$("rmI"),t=i.value.trim();
   if(!t||!R)return;
