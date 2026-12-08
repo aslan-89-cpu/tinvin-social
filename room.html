@@ -240,7 +240,7 @@
       <span id="coinBal">0</span>
     </button>
     <div class="rm-title-wrap" id="roomLongPressZone">
-      <div class="rm-title" id="rmTitle">VOICE ROOM</div>
+      <div class="rm-title" id="rmTitle">ROOM 1</div>
       <div class="rm-count" id="rmCount">1 listening</div>
     </div>
     <button class="rm-close" id="rmExit" aria-label="Leave">
@@ -299,7 +299,9 @@
 const API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
 const token = localStorage.getItem("tvs_token") || "";
 const params = new URLSearchParams(location.search);
-const roomId = params.get("id") || "default";
+
+const OWNER_USERNAMES = ["adam_mzuri"];
+const OWNER_IDS = [];
 
 const COIN_PACKS = [
   { id: "c_1000", coins: 1000, label: "$1.99" },
@@ -308,10 +310,10 @@ const COIN_PACKS = [
 ];
 
 const ROOM_ITEMS = [
-  { id: "gold_lion", name: "Gold Royal", tier: "VIP", coins: 10000, img: "assets/room-vip-gold.jpg", grad: "linear-gradient(135deg,#fff2b2,#d4af37,#9a7208)", shade: "rgba(255,255,255,.35)" },
-  { id: "inferno_lion", name: "Inferno Obsidian", tier: "VIP", coins: 8500, img: "assets/room-vip-fire.jpg", grad: "linear-gradient(135deg,#3a2410,#191815,#d4af37)", shade: "rgba(255,255,255,.35)" },
-  { id: "crystal_lion", name: "Crystal White", tier: "VIP", coins: 7000, img: "assets/room-vip-white.jpg", grad: "linear-gradient(135deg,#ffffff,#e6e9ef,#d4af37)", shade: "rgba(255,255,255,.35)" },
-  { id: "ice_lion", name: "Ice Silver", tier: "VIP", coins: 5500, img: "assets/room-vip-ice.jpg", grad: "linear-gradient(135deg,#eef4fb,#c7d2fe,#d4af37)", shade: "rgba(255,255,255,.35)" },
+  { id: "gold_lion", name: "Gold Royal", tier: "VIP", coins: 10000, img: "assets/room-vip-gold.jpg", grad: "linear-gradient(135deg,#fff2b2,#d4af37,#9a7208)", shade: "rgba(255,255,255,.32)" },
+  { id: "inferno_lion", name: "Inferno Obsidian", tier: "VIP", coins: 8500, img: "assets/room-vip-fire.jpg", grad: "linear-gradient(135deg,#3a2410,#191815,#d4af37)", shade: "rgba(255,255,255,.32)" },
+  { id: "crystal_lion", name: "Crystal White", tier: "VIP", coins: 7000, img: "assets/room-vip-white.jpg", grad: "linear-gradient(135deg,#ffffff,#e6e9ef,#d4af37)", shade: "rgba(255,255,255,.32)" },
+  { id: "ice_lion", name: "Ice Silver", tier: "VIP", coins: 5500, img: "assets/room-vip-ice.jpg", grad: "linear-gradient(135deg,#eef4fb,#c7d2fe,#d4af37)", shade: "rgba(255,255,255,.32)" },
   { id: "champagne_silk", name: "Champagne Silk", tier: "LITE", coins: 1200, img: "", grad: "linear-gradient(135deg,#ffffff,#fff6db)", shade: "rgba(255,255,255,.2)" },
   { id: "ivory_pearl", name: "Ivory Pearl", tier: "LITE", coins: 600, img: "", grad: "linear-gradient(135deg,#ffffff,#f7f5ef)", shade: "rgba(255,255,255,.2)" }
 ];
@@ -322,10 +324,11 @@ const GIFTS = [
   { id: "crown_drop", name: "Sovereign Crown", coins: 1500 }
 ];
 
+let roomId = params.get("id") || "1";
 let me = null;
 let roomState = {
   id: roomId,
-  title: "Voice Room",
+  title: "Room " + roomId,
   listeners: 1,
   host: { id: "host", username: "Host", avatar_key: "", is_vip: false, has_crown: false },
   cohosts: [null, null],
@@ -340,6 +343,13 @@ let spkOn = true;
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function isPlatformOwner(u) {
+  if (!u) return false;
+  const uname = String(u.username || "").toLowerCase();
+  const uid = String(u.id || "");
+  return OWNER_USERNAMES.includes(uname) || (uid && OWNER_IDS.includes(uid));
+}
 
 function notify(msg) {
   const el = $("rmToast");
@@ -449,8 +459,8 @@ function renderMessages() {
 }
 
 function renderAll() {
-  $("coinBal").textContent = String(coinsBalance);
-  $("rmTitle").textContent = roomState.title || "Voice Room";
+  $("coinBal").textContent = isPlatformOwner(me) ? "FREE" : String(coinsBalance);
+  $("rmTitle").textContent = roomState.title || ("Room " + roomId);
   $("rmCount").textContent = `${roomState.listeners || 1} listening`;
   applyRoomTheme(roomState.active_theme);
   syncAudioButtons();
@@ -480,27 +490,31 @@ function closeModal() {
 async function buyCoinPack(packId) {
   const pack = COIN_PACKS.find(p => p.id === packId);
   if (!pack) return;
-  try {
-    const res = await apiReq("/api/coins/purchase", {
-      method: "POST",
-      body: JSON.stringify({ pack_id: pack.id, coins: pack.coins })
-    });
-    if (typeof res.coins === "number") coinsBalance = res.coins;
-    else coinsBalance += pack.coins;
-  } catch {
-    coinsBalance += pack.coins;
+  const freeForOwner = isPlatformOwner(me);
+  if (!freeForOwner) {
+    try {
+      const res = await apiReq("/api/coins/purchase", {
+        method: "POST",
+        body: JSON.stringify({ pack_id: pack.id, coins: pack.coins })
+      });
+      if (typeof res.coins === "number") coinsBalance = res.coins;
+      else coinsBalance += pack.coins;
+    } catch {
+      coinsBalance += pack.coins;
+    }
+    localStorage.setItem("tvs_coins_cache", String(coinsBalance));
   }
-  localStorage.setItem("tvs_coins_cache", String(coinsBalance));
   renderAll();
   openShopSheet();
-  notify(`+${pack.coins} Coins added`);
+  notify(freeForOwner ? "Free coins active for owner" : `+${pack.coins} Coins added`);
 }
 
 function openShopSheet() {
+  const owner = isPlatformOwner(me);
   const sh = $("rmSheet");
   sh.innerHTML = `
     <div class="rm-sh-top">
-      <div class="rm-sh-title">VIP &amp; Coin Shop (${coinsBalance} Coins)</div>
+      <div class="rm-sh-title">VIP &amp; Coin Shop (${owner ? "FREE" : `${coinsBalance} Coins`})</div>
       <button class="rm-close" id="shX"><svg width="16" height="16"><use href="#ico-close"/></svg></button>
     </div>
 
@@ -509,7 +523,7 @@ function openShopSheet() {
       ${COIN_PACKS.map(p => `
         <div class="rm-cbox" data-coinpack="${esc(p.id)}">
           <b>+${p.coins} Coins</b>
-          <span>${esc(p.label)}</span>
+          <span>${owner ? "FREE" : esc(p.label)}</span>
         </div>
       `).join("")}
     </div>
@@ -517,12 +531,11 @@ function openShopSheet() {
     <div class="rm-sec-lbl">Room VIP &amp; Themes</div>
     <div class="rm-theme-grid">
       ${ROOM_ITEMS.map(it => {
-        const owned = ownedItems.has(it.id);
+        const owned = owner || ownedItems.has(it.id);
         const active = roomState.active_theme === it.id;
-        const thumbStyle = `background:${it.grad}`;
         return `
           <div class="rm-tcard">
-            <div class="rm-tthumb" style="${thumbStyle}">
+            <div class="rm-tthumb" style="background:${it.grad}">
               <span class="rm-tbadge">${esc(it.tier)}</span>
             </div>
             <div class="rm-tbody">
@@ -550,8 +563,9 @@ function openShopSheet() {
 async function handleShopAction(itemId) {
   const item = ROOM_ITEMS.find(x => x.id === itemId);
   if (!item) return;
+  const owner = isPlatformOwner(me);
 
-  if (!ownedItems.has(itemId)) {
+  if (!owner && !ownedItems.has(itemId)) {
     if (coinsBalance < item.coins) {
       return notify("Not enough coins");
     }
@@ -627,15 +641,16 @@ function bindLongPress(el, cb) {
 }
 
 function openGiftSheet() {
+  const owner = isPlatformOwner(me);
   const sh = $("rmSheet");
   sh.innerHTML = `
     <div class="rm-sh-top">
-      <div class="rm-sh-title">Send Room Gift (${coinsBalance} Coins)</div>
+      <div class="rm-sh-title">Send Room Gift (${owner ? "FREE" : `${coinsBalance} Coins`})</div>
       <button class="rm-close" id="gfX"><svg width="16" height="16"><use href="#ico-close"/></svg></button>
     </div>
     ${GIFTS.map(g => `
       <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line)">
-        <div><b>${esc(g.name)}</b><div style="font-size:12px;color:var(--mut)">${g.coins} Coins</div></div>
+        <div><b>${esc(g.name)}</b><div style="font-size:12px;color:var(--mut)">${owner ? "FREE" : `${g.coins} Coins`}</div></div>
         <button class="rm-tbtn" style="width:auto;padding:7px 14px" data-gift="${esc(g.id)}">Send</button>
       </div>
     `).join("")}
@@ -646,14 +661,16 @@ function openGiftSheet() {
     btn.onclick = async () => {
       const g = GIFTS.find(x => x.id === btn.dataset.gift);
       if (!g) return;
-      if (coinsBalance < g.coins) return notify("Not enough coins");
-      coinsBalance -= g.coins;
-      localStorage.setItem("tvs_coins_cache", String(coinsBalance));
+      if (!owner) {
+        if (coinsBalance < g.coins) return notify("Not enough coins");
+        coinsBalance -= g.coins;
+        localStorage.setItem("tvs_coins_cache", String(coinsBalance));
+      }
       roomState.messages.push({ username: me ? me.username : "You", text: `sent ${g.name}` });
       try {
         await apiReq(`/api/room/${encodeURIComponent(roomId)}/gift`, {
           method: "POST",
-          body: JSON.stringify({ gift_id: g.id, coins: g.coins })
+          body: JSON.stringify({ gift_id: g.id, coins: owner ? 0 : g.coins })
         });
       } catch {}
       renderAll();
@@ -678,6 +695,25 @@ async function sendChatMsg() {
   } catch {}
 }
 
+async function ensureRoomExists() {
+  if (!params.get("id")) {
+    roomId = "1";
+    roomState.id = "1";
+    roomState.title = "Room 1";
+    try {
+      const created = await apiReq("/api/room", {
+        method: "POST",
+        body: JSON.stringify({ id: "1", kind: "voice", title: "Room 1" })
+      });
+      const cid = created && (created.id || created.roomId || (created.room && created.room.id));
+      if (cid) {
+        roomId = String(cid);
+        roomState.id = roomId;
+      }
+    } catch {}
+  }
+}
+
 async function initRoom() {
   try {
     const ownedArr = JSON.parse(localStorage.getItem("tvs_room_owned") || "[]");
@@ -693,16 +729,11 @@ async function initRoom() {
       if (u && u.user) {
         me = u.user;
         if (typeof u.user.coins === "number") coinsBalance = u.user.coins;
-        roomState.host = {
-          id: me.id,
-          username: me.username,
-          avatar_key: me.avatar_key,
-          is_vip: !!(me.is_vip || me.vip),
-          has_crown: !!(me.has_crown || me.crown || me.is_vip)
-        };
       }
     } catch {}
   }
+
+  await ensureRoomExists();
 
   try {
     const rData = await apiReq(`/api/room/${encodeURIComponent(roomId)}`);
@@ -710,6 +741,30 @@ async function initRoom() {
       roomState = { ...roomState, ...rData.room };
     }
   } catch {}
+
+  const owner = isPlatformOwner(me);
+  if (owner) {
+    coinsBalance = 999999;
+    ROOM_ITEMS.forEach(it => ownedItems.add(it.id));
+    roomState.host = {
+      ...(roomState.host || {}),
+      id: me.id,
+      username: me.username,
+      avatar_key: me.avatar_key,
+      is_vip: true,
+      has_crown: true
+    };
+    if (String(roomId) === "1" && !roomState.active_theme) {
+      roomState.active_theme = "gold_lion";
+    }
+  } else if (me) {
+    roomState.host = {
+      ...(roomState.host || {}),
+      id: me.id,
+      username: me.username,
+      avatar_key: me.avatar_key
+    };
+  }
 
   renderAll();
 
