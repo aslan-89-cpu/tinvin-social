@@ -248,6 +248,11 @@
   }
   .gift-row{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line)}
   .gift-row .mut{font-size:12px;color:var(--mut)}
+  .ebtn{
+    height:28px;padding:0 12px;border-radius:999px;border:1px solid var(--line);
+    background:var(--surf);color:var(--gt);font-size:11px;font-weight:800;cursor:pointer;
+  }
+  .ebtn.no{background:#b91c1c;color:#fff;border-color:#b91c1c}
 </style>
 </head>
 <body>
@@ -294,6 +299,7 @@
     <div class="rm-title-wrap">
       <div class="rm-title" id="rmTitle">Loading...</div>
       <div class="rm-count" id="rmCount">0 listening</div>
+      <div id="rmE2" style="margin-top:4px;display:flex;justify-content:center;gap:6px"></div>
     </div>
     <button class="rm-close" id="rmExit" aria-label="Leave">
       <svg width="16" height="16"><use href="#ico-close"/></svg>
@@ -352,7 +358,6 @@ var API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
 var token = localStorage.getItem("tvs_token") || "";
 var params = new URLSearchParams(location.search);
 
-/* ژوور بەبێ id ناکرێتەوە: دەگەڕێتەوە بۆ لیستی ژوورەکان */
 if (!params.get("id")) {
   location.replace("index.html");
 }
@@ -521,6 +526,52 @@ function renderMessages() {
   box.scrollTop = box.scrollHeight;
 }
 
+function renderControls() {
+  var isHost = !!(me && roomState.host && String(roomState.host.id) === String(me.id));
+  var box = $("rmE2");
+  if (!box) return;
+  box.innerHTML = isHost
+    ? '<button type="button" class="ebtn" id="rmRn">RENAME</button><button type="button" class="ebtn no" id="rmEnd">END</button>'
+    : '<button type="button" class="ebtn" id="rmRep">REPORT</button>';
+
+  if (isHost) {
+    $("rmRn").onclick = async function() {
+      var t = (window.prompt("New room name", roomState.title || "") || "").trim();
+      if (!t) return;
+      try {
+        await apiReq("/api/room/" + encodeURIComponent(roomId) + "/rename", {
+          method: "POST",
+          body: JSON.stringify({ title: t })
+        });
+        roomState.title = t;
+        $("rmTitle").textContent = t;
+        notify("Room renamed");
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+    $("rmEnd").onclick = async function() {
+      if (!window.confirm("End this room?")) return;
+      try {
+        await apiReq("/api/room/" + encodeURIComponent(roomId) + "/end", { method: "POST" });
+      } catch (e) {}
+      location.href = "index.html";
+    };
+  } else {
+    $("rmRep").onclick = async function() {
+      try {
+        await apiReq("/api/room/" + encodeURIComponent(roomId) + "/report", {
+          method: "POST",
+          body: JSON.stringify({ reason: "Room" })
+        });
+        notify("Thanks. We will review this.");
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+  }
+}
+
 function renderAll() {
   $("coinBal").textContent = isPlatformOwner(me) ? "FREE" : String(coinsBalance);
   $("rmTitle").textContent = roomState.title || "Room";
@@ -530,6 +581,7 @@ function renderAll() {
   syncBadges();
   renderSeats();
   renderMessages();
+  renderControls();
 }
 
 async function toggleSeat(idx) {
@@ -742,19 +794,6 @@ async function initRoom() {
   if (isPlatformOwner(me)) {
     coinsBalance = 999999;
     ROOM_ITEMS.forEach(function(it) { ownedItems.add(it.id); });
-    roomState.host = Object.assign({}, roomState.host || {}, {
-      id: me.id,
-      username: me.username,
-      avatar_key: me.avatar_key,
-      is_vip: true,
-      has_crown: true
-    });
-  } else if (me) {
-    roomState.host = Object.assign({}, roomState.host || {}, {
-      id: me.id,
-      username: me.username,
-      avatar_key: me.avatar_key
-    });
   }
 
   renderAll();
