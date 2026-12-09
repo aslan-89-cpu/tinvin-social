@@ -54,46 +54,62 @@ async function roomsPage() {
   if (!view) return;
 
   view.innerHTML =
-    '<div id="roomsLobby">' +
-      '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:10px">' +
-        '<div><b>Rooms</b><div class="mut" style="font-size:12px">Select a room or create Room 1</div></div>' +
-        '<button type="button" class="btn" id="btnNewRoomFromTab" style="padding:8px 14px;font-size:12px">+ Create Room</button>' +
-      '</div>' +
-      '<div id="roomsListBox" class="card" style="padding:10px 14px"><div class="mut">Loading rooms...</div></div>' +
-    '</div>';
+    '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:10px">' +
+      '<div><b>Rooms</b><div class="mut" style="font-size:12px">Join a live voice room or start your own</div></div>' +
+      '<button type="button" class="btn" id="btnNewRoomFromTab" style="padding:8px 14px;font-size:12px">+ Create Room</button>' +
+    '</div>' +
+    '<div id="roomsListBox" class="card" style="padding:10px 14px"><div class="mut">Loading rooms...</div></div>';
 
   renderWorldTopBar("room");
 
-  var listBox = document.getElementById("roomsListBox");
+  var box = document.getElementById("roomsListBox");
   var rooms = [];
   try {
     var res = await api("/api/rooms");
-    if (res && Array.isArray(res.rooms)) rooms = res.rooms;
-  } catch (e) {}
+    rooms = (res && Array.isArray(res.rooms)) ? res.rooms : [];
+  } catch (e) {
+    if (box) box.innerHTML = '<div class="mut">' + esc(e.message) + '</div>';
+    return;
+  }
+  if (!box) return;
 
   if (!rooms.length) {
-    rooms = [{ id: "1", title: "Room 1", listeners: 1 }];
-  }
-
-  if (listBox) {
-    listBox.innerHTML = rooms.map(function(r, idx) {
-      var rid = String(r.id || (idx === 0 ? "1" : idx + 1));
+    box.innerHTML = '<div class="mut" style="padding:8px 0">No active rooms right now. Create one!</div>';
+  } else {
+    box.innerHTML = rooms.map(function(r, idx) {
+      var rid = String(r.id);
       var title = String(r.title || ("Room " + rid));
-      var count = Number(r.listeners != null ? r.listeners : (r.count != null ? r.count : 1));
-      return (
-        '<div class="row" style="justify-content:space-between;padding:10px 0;' + (idx ? "border-top:1px solid var(--line)" : "") + '">' +
+      var count = Number(r.listeners != null ? r.listeners : (r.n != null ? r.n : 0));
+      return '<div class="row" style="justify-content:space-between;padding:10px 0;' + (idx ? "border-top:1px solid var(--line)" : "") + '">' +
           '<div><b>' + esc(title) + '</b><div class="mut" style="font-size:12px">' + count + ' listening</div></div>' +
           '<button type="button" class="btn" data-enter-room="' + esc(rid) + '" style="padding:7px 14px;font-size:12px">Enter</button>' +
-        '</div>'
-      );
+        '</div>';
     }).join("");
 
-    listBox.querySelectorAll("[data-enter-room]").forEach(function(btn) {
+    box.querySelectorAll("[data-enter-room]").forEach(function(btn) {
       btn.onclick = function() {
         location.href = "room.html?id=" + encodeURIComponent(btn.dataset.enterRoom);
       };
     });
   }
+
+  var createBtn = document.getElementById("btnNewRoomFromTab");
+  if (createBtn) createBtn.onclick = createRoomFromTab;
+}
+
+async function createRoomFromTab() {
+  var title = (window.prompt("Room name") || "").trim();
+  if (!title) return;
+  try {
+    var r = await api("/api/room", {
+      method: "POST",
+      body: JSON.stringify({ kind: "room", title: title })
+    });
+    location.href = "room.html?id=" + encodeURIComponent(r.id);
+  } catch (e) {
+    alert(e.message);
+  }
+}
 
   var createBtn = document.getElementById("btnNewRoomFromTab");
   if (createBtn) {
