@@ -5,18 +5,63 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>TinVin Room</title>
+<script>
+(function(){
+  try{
+    var p=localStorage.getItem("tvs_theme")||"auto";
+    var d=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.dataset.theme=d?"dark":"light";
+    var m=document.querySelector('meta[name="theme-color"]');
+    if(m)m.content=d?"#0b0a08":"#ffffff";
+  }catch(e){}
+})();
+</script>
 <style>
   :root{
     --bg1:#ffffff;
     --bg2:#faf7f0;
+    --surf:#ffffff;
+    --surf2:#faf8f3;
+    --sheet:#ffffff;
     --glass:rgba(255,255,255,.88);
     --line:rgba(212,175,55,.32);
     --g1:#fff2b2;
     --g2:#d4af37;
     --g3:#9a7208;
+    --gt:#9a7208;
     --ink:#191815;
     --mut:#6e6859;
+    --chipInk:#231903;
+    --dangerBg:#fee2e2;
+    --dangerInk:#991b1b;
+    --dangerLine:#fca5a5;
+    --shade:rgba(255,255,255,.32);
+    --bar:rgba(255,255,255,.94);
+    color-scheme:light;
   }
+  :root[data-theme="dark"]{
+    --bg1:#0b0a08;
+    --bg2:#15120c;
+    --surf:#16130d;
+    --surf2:#1c1810;
+    --sheet:#14110c;
+    --glass:rgba(22,19,13,.86);
+    --line:rgba(212,175,55,.38);
+    --g1:#fff2b2;
+    --g2:#d4af37;
+    --g3:#e5c15a;
+    --gt:#e8c35a;
+    --ink:#f7f1e3;
+    --mut:#a79e85;
+    --chipInk:#231903;
+    --dangerBg:#3b1212;
+    --dangerInk:#fca5a5;
+    --dangerLine:#7f1d1d;
+    --shade:rgba(0,0,0,.55);
+    --bar:rgba(15,13,9,.94);
+    color-scheme:dark;
+  }
+
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{
     margin:0;height:100%;min-height:100dvh;
@@ -43,23 +88,23 @@
   }
   .rm-pill-btn{
     height:34px;padding:0 11px;border-radius:999px;
-    border:1px solid var(--line);background:#ffffff;
-    color:var(--g3);font-size:12px;font-weight:800;letter-spacing:.2px;
+    border:1px solid var(--line);background:var(--surf);
+    color:var(--gt);font-size:12px;font-weight:800;letter-spacing:.2px;
     display:inline-flex;align-items:center;gap:5px;cursor:pointer;
-    box-shadow:0 2px 8px rgba(0,0,0,.04);
+    box-shadow:0 2px 8px rgba(0,0,0,.08);
   }
   .rm-title-wrap{text-align:center;min-width:0}
   .rm-title{
     margin:0;font-size:15px;font-weight:800;letter-spacing:.7px;
-    text-transform:uppercase;color:var(--g3);
+    text-transform:uppercase;color:var(--gt);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   }
   .rm-count{font-size:11.5px;color:var(--mut);margin-top:1px;font-weight:600}
   .rm-close{
     width:34px;height:34px;border-radius:999px;
-    border:1px solid var(--line);background:#ffffff;
-    color:var(--g3);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
-    box-shadow:0 2px 8px rgba(0,0,0,.04);flex-shrink:0;
+    border:1px solid var(--line);background:var(--surf);
+    color:var(--gt);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 2px 8px rgba(0,0,0,.08);flex-shrink:0;
   }
 
   .rm-stage{display:flex;align-items:flex-end;justify-content:center;gap:14px;padding:6px 14px 8px;flex-shrink:0}
@@ -67,30 +112,31 @@
   .crown-svg{margin-bottom:-4px;z-index:2;filter:drop-shadow(0 2px 4px rgba(154,114,8,.25))}
   .ring-host{
     width:88px;height:88px;border-radius:999px;padding:3.5px;
-    background:linear-gradient(135deg,var(--g1),var(--g2),var(--g3));
-    box-shadow:0 6px 18px rgba(154,114,8,.16);
+    background:linear-gradient(135deg,var(--g1),var(--g2),#9a7208);
+    box-shadow:0 6px 18px rgba(154,114,8,.22);
   }
   .ring-co{
     width:64px;height:64px;border-radius:999px;padding:3px;
-    background:linear-gradient(135deg,var(--g1),var(--g2),var(--g3));
-    box-shadow:0 4px 12px rgba(154,114,8,.12);
+    background:linear-gradient(135deg,var(--g1),var(--g2),#9a7208);
+    box-shadow:0 4px 12px rgba(154,114,8,.18);
   }
   .av-in{
-    width:100%;height:100%;border-radius:999px;background:#ffffff;
+    width:100%;height:100%;border-radius:999px;background:var(--surf);
     display:flex;align-items:center;justify-content:center;
-    font-weight:800;color:var(--g3);overflow:hidden;
+    font-weight:800;color:var(--gt);overflow:hidden;
   }
   .av-in img{width:100%;height:100%;object-fit:cover}
   .pedestal{
     margin-top:-6px;padding:2px 9px;border-radius:999px;
     font-size:10px;font-weight:800;letter-spacing:.5px;
     background:linear-gradient(180deg,var(--g1),var(--g2));
-    color:#231903;border:1px solid rgba(154,114,8,.35);
+    color:var(--chipInk);border:1px solid rgba(154,114,8,.35);
   }
   .vip-tag{
     margin-top:2px;padding:1px 7px;border-radius:999px;
     font-size:9px;font-weight:800;letter-spacing:.4px;
     background:#191815;color:var(--g1);
+    border:1px solid rgba(212,175,55,.4);
   }
 
   .rm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px 8px;padding:4px 14px 8px;flex-shrink:0}
@@ -98,13 +144,13 @@
   .mic-wrap{position:relative;width:50px;height:50px;display:flex;align-items:center;justify-content:center}
   .mic-orb{
     width:44px;height:44px;border-radius:999px;
-    background:radial-gradient(circle at 32% 28%,var(--g1),var(--g2) 65%,var(--g3));
+    background:radial-gradient(circle at 32% 28%,var(--g1),var(--g2) 65%,#9a7208);
     display:flex;align-items:center;justify-content:center;color:#ffffff;
-    box-shadow:0 4px 10px rgba(154,114,8,.16);
-    border:1.5px solid #ffffff;overflow:hidden;
+    box-shadow:0 4px 10px rgba(154,114,8,.22);
+    border:1.5px solid var(--surf);overflow:hidden;
   }
   .mic-orb img{width:100%;height:100%;object-fit:cover}
-  .mic-seat.speaking .mic-orb{box-shadow:0 0 0 4px rgba(212,175,55,.28),0 6px 14px rgba(154,114,8,.3)}
+  .mic-seat.speaking .mic-orb{box-shadow:0 0 0 4px rgba(212,175,55,.3),0 6px 14px rgba(154,114,8,.35)}
   .mic-lbl{font-size:10px;font-weight:700;color:var(--mut);letter-spacing:.3px;max-width:74px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
   .rm-chat-wrap{
@@ -118,67 +164,68 @@
     background:var(--glass);backdrop-filter:blur(12px);
     border:1px solid var(--line);
   }
-  .rm-msg{font-size:12.5px;line-height:1.42;margin-bottom:5px;word-break:break-word}
-  .rm-msg b{color:var(--g3)}
+  .rm-msg{font-size:12.5px;line-height:1.42;margin-bottom:5px;word-break:break-word;color:var(--ink)}
+  .rm-msg b{color:var(--gt)}
   .rm-chat-gift{
     position:absolute;right:7px;bottom:7px;width:32px;height:32px;border-radius:10px;
-    border:1px solid var(--line);background:#ffffff;
-    color:var(--g3);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
-    box-shadow:0 2px 8px rgba(0,0,0,.06);
+    border:1px solid var(--line);background:var(--surf);
+    color:var(--gt);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;
+    box-shadow:0 2px 8px rgba(0,0,0,.1);
   }
 
   .rm-bar{
     display:flex;align-items:center;gap:6px;flex-shrink:0;
     padding:7px 10px calc(8px + env(safe-area-inset-bottom));
-    background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
+    background:var(--bar);backdrop-filter:blur(14px);
     border-top:1px solid var(--line);
   }
   .rm-ic{
     position:relative;width:38px;height:38px;border-radius:999px;border:1px solid var(--line);
-    background:#ffffff;color:var(--g3);
+    background:var(--surf);color:var(--gt);
     display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
   }
-  .rm-ic.active{background:linear-gradient(180deg,var(--g1),var(--g2));color:#231903}
+  .rm-ic.active{background:linear-gradient(180deg,var(--g1),var(--g2));color:var(--chipInk)}
   .rm-ic.muted::after{
     content:"";position:absolute;width:24px;height:2px;background:#b91c1c;
     transform:rotate(-42deg);border-radius:2px;
   }
   .rm-inp{
     flex:1;min-width:0;height:38px;border-radius:999px;
-    border:1px solid var(--line);background:#ffffff;padding:0 12px;
+    border:1px solid var(--line);background:var(--surf);padding:0 12px;
     font-size:12.5px;color:var(--ink);outline:none;
   }
+  .rm-inp::placeholder{color:var(--mut)}
   .rm-send{
     height:38px;padding:0 12px;border-radius:999px;border:0;cursor:pointer;flex-shrink:0;
-    background:linear-gradient(180deg,var(--g1),var(--g2));color:#231903;
+    background:linear-gradient(180deg,var(--g1),var(--g2));color:var(--chipInk);
     font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:4px;
   }
 
   .rm-modal{
-    position:fixed;inset:0;z-index:50;background:rgba(15,14,10,.5);
+    position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);
     backdrop-filter:blur(5px);display:none;align-items:flex-end;justify-content:center;
   }
   .rm-modal.open{display:flex}
   .rm-sheet{
     width:100%;max-width:520px;max-height:84dvh;overflow-y:auto;
-    background:#ffffff;color:var(--ink);
+    background:var(--sheet);color:var(--ink);
     border-radius:22px 22px 0 0;border-top:1px solid var(--line);
     padding:16px 16px calc(20px + env(safe-area-inset-bottom));
   }
   .rm-sh-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-  .rm-sh-title{font-size:15px;font-weight:800;color:var(--g3)}
-  .rm-sec-lbl{font-size:12px;font-weight:800;color:var(--g3);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.4px}
+  .rm-sh-title{font-size:15px;font-weight:800;color:var(--gt)}
+  .rm-sec-lbl{font-size:12px;font-weight:800;color:var(--gt);margin:10px 0 6px;text-transform:uppercase;letter-spacing:.4px}
   .rm-coin-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
   .rm-cbox{
     border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center;
-    background:#faf8f3;cursor:pointer;
+    background:var(--surf2);cursor:pointer;
   }
   .rm-cbox b{display:block;font-size:13px;color:var(--ink)}
-  .rm-cbox span{display:block;font-size:11px;color:var(--g3);font-weight:800;margin-top:2px}
+  .rm-cbox span{display:block;font-size:11px;color:var(--gt);font-weight:800;margin-top:2px}
   .rm-theme-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
   .rm-tcard{
     border:1px solid var(--line);border-radius:14px;overflow:hidden;
-    background:#ffffff;display:flex;flex-direction:column;
+    background:var(--surf);display:flex;flex-direction:column;
   }
   .rm-tthumb{height:88px;background-size:cover;background-position:center;position:relative}
   .rm-tbadge{
@@ -186,20 +233,21 @@
     font-size:10px;font-weight:800;background:#191815;color:var(--g1);
   }
   .rm-tbody{padding:8px 10px}
-  .rm-tname{font-size:13px;font-weight:800;margin-bottom:2px}
+  .rm-tname{font-size:13px;font-weight:800;margin-bottom:2px;color:var(--ink)}
   .rm-tprice{font-size:11px;color:var(--mut);margin-bottom:8px;font-weight:700}
   .rm-tbtn{
     width:100%;padding:7px 8px;border-radius:10px;border:0;cursor:pointer;
     font-size:12px;font-weight:800;
-    background:linear-gradient(180deg,var(--g1),var(--g2));color:#231903;
+    background:linear-gradient(180deg,var(--g1),var(--g2));color:var(--chipInk);
   }
-  .rm-tbtn.sec{background:#f7f4ec;color:var(--g3);border:1px solid var(--line)}
-  .rm-tbtn.danger{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+  .rm-tbtn.sec{background:var(--surf2);color:var(--gt);border:1px solid var(--line)}
   .rm-toast{
     position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:80;
     background:#191815;color:var(--g1);padding:8px 14px;border-radius:999px;
-    font-size:12px;font-weight:700;display:none;
+    font-size:12px;font-weight:700;display:none;border:1px solid rgba(212,175,55,.4);
   }
+  .gift-row{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line)}
+  .gift-row .mut{font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -243,9 +291,9 @@
       <span>VIP &amp; Coins</span>
       <span id="coinBal">0</span>
     </button>
-    <div class="rm-title-wrap" id="roomLongPressZone">
-      <div class="rm-title" id="rmTitle">ROOM 1</div>
-      <div class="rm-count" id="rmCount">1 listening</div>
+    <div class="rm-title-wrap">
+      <div class="rm-title" id="rmTitle">Loading...</div>
+      <div class="rm-count" id="rmCount">0 listening</div>
     </div>
     <button class="rm-close" id="rmExit" aria-label="Leave">
       <svg width="16" height="16"><use href="#ico-close"/></svg>
@@ -304,6 +352,11 @@ var API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
 var token = localStorage.getItem("tvs_token") || "";
 var params = new URLSearchParams(location.search);
 
+/* ژوور بەبێ id ناکرێتەوە: دەگەڕێتەوە بۆ لیستی ژوورەکان */
+if (!params.get("id")) {
+  location.replace("index.html");
+}
+
 var OWNER_USERNAMES = ["adam_mzuri"];
 var OWNER_IDS = [];
 
@@ -314,12 +367,12 @@ var COIN_PACKS = [
 ];
 
 var ROOM_ITEMS = [
-  { id: "gold_lion", name: "Gold Royal", tier: "VIP", coins: 10000, img: "assets/room-vip-gold.jpg", grad: "linear-gradient(135deg,#fff2b2,#d4af37,#9a7208)", shade: "rgba(255,255,255,.32)" },
-  { id: "inferno_lion", name: "Inferno Obsidian", tier: "VIP", coins: 8500, img: "assets/room-vip-fire.jpg", grad: "linear-gradient(135deg,#3a2410,#191815,#d4af37)", shade: "rgba(255,255,255,.32)" },
-  { id: "crystal_lion", name: "Crystal White", tier: "VIP", coins: 7000, img: "assets/room-vip-white.jpg", grad: "linear-gradient(135deg,#ffffff,#e6e9ef,#d4af37)", shade: "rgba(255,255,255,.32)" },
-  { id: "ice_lion", name: "Ice Silver", tier: "VIP", coins: 5500, img: "assets/room-vip-ice.jpg", grad: "linear-gradient(135deg,#eef4fb,#c7d2fe,#d4af37)", shade: "rgba(255,255,255,.32)" },
-  { id: "champagne_silk", name: "Champagne Silk", tier: "LITE", coins: 1200, img: "", grad: "linear-gradient(135deg,#ffffff,#fff6db)", shade: "rgba(255,255,255,.2)" },
-  { id: "ivory_pearl", name: "Ivory Pearl", tier: "LITE", coins: 600, img: "", grad: "linear-gradient(135deg,#ffffff,#f7f5ef)", shade: "rgba(255,255,255,.2)" }
+  { id: "gold_lion", name: "Gold Royal", tier: "VIP", coins: 10000, img: "assets/room-vip-gold.jpg", grad: "linear-gradient(135deg,#fff2b2,#d4af37,#9a7208)" },
+  { id: "inferno_lion", name: "Inferno Obsidian", tier: "VIP", coins: 8500, img: "assets/room-vip-fire.jpg", grad: "linear-gradient(135deg,#3a2410,#191815,#d4af37)" },
+  { id: "crystal_lion", name: "Crystal White", tier: "VIP", coins: 7000, img: "assets/room-vip-white.jpg", grad: "linear-gradient(135deg,#ffffff,#e6e9ef,#d4af37)" },
+  { id: "ice_lion", name: "Ice Silver", tier: "VIP", coins: 5500, img: "assets/room-vip-ice.jpg", grad: "linear-gradient(135deg,#eef4fb,#c7d2fe,#d4af37)" },
+  { id: "champagne_silk", name: "Champagne Silk", tier: "LITE", coins: 1200, img: "", grad: "linear-gradient(135deg,#ffffff,#fff6db)" },
+  { id: "ivory_pearl", name: "Ivory Pearl", tier: "LITE", coins: 600, img: "", grad: "linear-gradient(135deg,#ffffff,#f7f5ef)" }
 ];
 
 var GIFTS = [
@@ -328,12 +381,12 @@ var GIFTS = [
   { id: "crown_drop", name: "Sovereign Crown", coins: 1500 }
 ];
 
-var roomId = params.get("id") || "1";
+var roomId = params.get("id");
 var me = null;
 var roomState = {
   id: roomId,
-  title: "Room " + roomId,
-  listeners: 1,
+  title: "Room",
+  listeners: 0,
   host: { id: "host", username: "Host", avatar_key: "", is_vip: false, has_crown: false },
   cohosts: [null, null],
   seats: Array.from({ length: 8 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; }),
@@ -351,6 +404,7 @@ function esc(s) {
     return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
   });
 }
+function isDark() { return document.documentElement.dataset.theme === "dark"; }
 
 function isPlatformOwner(u) {
   if (!u) return false;
@@ -402,7 +456,7 @@ function applyRoomTheme(themeId) {
   }
   bg.style.backgroundImage = 'url("' + item.img + '")';
   bg.style.opacity = "1";
-  sh.style.background = item.shade || "rgba(255,255,255,.3)";
+  sh.style.background = isDark() ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.32)";
   sh.style.opacity = "1";
 }
 
@@ -469,8 +523,8 @@ function renderMessages() {
 
 function renderAll() {
   $("coinBal").textContent = isPlatformOwner(me) ? "FREE" : String(coinsBalance);
-  $("rmTitle").textContent = roomState.title || ("Room " + roomId);
-  $("rmCount").textContent = (roomState.listeners || 1) + " listening";
+  $("rmTitle").textContent = roomState.title || "Room";
+  $("rmCount").textContent = (roomState.listeners || 0) + " listening";
   applyRoomTheme(roomState.active_theme);
   syncAudioButtons();
   syncBadges();
@@ -600,45 +654,6 @@ async function handleShopAction(itemId) {
   notify(item.name + " applied to room");
 }
 
-function openDeleteRoomSheet() {
-  var sh = $("rmSheet");
-  sh.innerHTML =
-    '<div class="rm-sh-top">' +
-      '<div class="rm-sh-title">Room Options</div>' +
-      '<button class="rm-close" id="dlX"><svg width="16" height="16"><use href="#ico-close"/></svg></button>' +
-    '</div>' +
-    '<p style="margin:6px 0 14px;font-size:13px;color:var(--mut)">Delete room <b>' + esc(roomState.title) + '</b>? This action removes the room.</p>' +
-    '<div style="display:flex;gap:10px">' +
-      '<button class="rm-tbtn sec" id="dlCancel">Cancel</button>' +
-      '<button class="rm-tbtn danger" id="dlConfirm">Delete Room</button>' +
-    '</div>';
-  $("rmModal").classList.add("open");
-  $("dlX").onclick = closeModal;
-  $("dlCancel").onclick = closeModal;
-  $("dlConfirm").onclick = async function() {
-    try {
-      await apiReq("/api/room/" + encodeURIComponent(roomId), { method: "DELETE" });
-    } catch (e) {}
-    localStorage.removeItem("tvs_room_theme_" + roomId);
-    notify("Room deleted");
-    setTimeout(function() { location.href = "index.html"; }, 450);
-  };
-}
-
-function bindLongPress(el, cb) {
-  if (!el) return;
-  var timer = null;
-  var start = function() {
-    clearTimeout(timer);
-    timer = setTimeout(cb, 550);
-  };
-  var cancel = function() { clearTimeout(timer); };
-  el.addEventListener("pointerdown", start);
-  el.addEventListener("pointerup", cancel);
-  el.addEventListener("pointercancel", cancel);
-  el.addEventListener("pointerleave", cancel);
-}
-
 function openGiftSheet() {
   var owner = isPlatformOwner(me);
   var sh = $("rmSheet");
@@ -648,8 +663,8 @@ function openGiftSheet() {
       '<button class="rm-close" id="gfX"><svg width="16" height="16"><use href="#ico-close"/></svg></button>' +
     '</div>' +
     GIFTS.map(function(g) {
-      return '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line)">' +
-        '<div><b>' + esc(g.name) + '</b><div style="font-size:12px;color:var(--mut)">' + (owner ? "FREE" : (g.coins + " Coins")) + '</div></div>' +
+      return '<div class="gift-row">' +
+        '<div><b>' + esc(g.name) + '</b><div class="mut">' + (owner ? "FREE" : (g.coins + " Coins")) + '</div></div>' +
         '<button class="rm-tbtn" style="width:auto;padding:7px 14px" data-gift="' + esc(g.id) + '">Send</button>' +
       '</div>';
     }).join("");
@@ -686,32 +701,15 @@ async function sendChatMsg() {
   roomState.messages.push({ username: me ? me.username : "You", text: txt });
   renderMessages();
   try {
-    await apiReq("/api/room/" + encodeURIComponent(roomId) + "/chat", {
+    await apiReq("/api/room/" + encodeURIComponent(roomId) + "/msg", {
       method: "POST",
       body: JSON.stringify({ text: txt })
     });
   } catch (e) {}
 }
 
-async function ensureRoomExists() {
-  if (!params.get("id")) {
-    roomId = "1";
-    roomState.id = "1";
-    roomState.title = "Room 1";
-    try {
-      await apiReq("/api/room", {
-        method: "POST",
-        body: JSON.stringify({ id: "1", kind: "voice", title: "Room 1" })
-      });
-    } catch (e) {}
-    roomId = "1";
-    roomState.id = "1";
-    roomState.title = "Room 1";
-    history.replaceState(null, "", "?id=1");
-  }
-}
-
 async function initRoom() {
+  if (!roomId) return;
   try {
     var ownedArr = JSON.parse(localStorage.getItem("tvs_room_owned") || "[]");
     if (Array.isArray(ownedArr)) ownedItems = new Set(ownedArr);
@@ -730,17 +728,18 @@ async function initRoom() {
     } catch (e) {}
   }
 
-  await ensureRoomExists();
-
   try {
     var rData = await apiReq("/api/room/" + encodeURIComponent(roomId));
     if (rData && rData.room) {
-      roomState = Object.assign({}, roomState, rData.room);
+      roomState = Object.assign({}, roomState, rData.room, { id: roomId });
     }
-  } catch (e) {}
+  } catch (e) {
+    notify("Room not found");
+    setTimeout(function() { location.replace("index.html"); }, 900);
+    return;
+  }
 
-  var owner = isPlatformOwner(me);
-  if (owner) {
+  if (isPlatformOwner(me)) {
     coinsBalance = 999999;
     ROOM_ITEMS.forEach(function(it) { ownedItems.add(it.id); });
     roomState.host = Object.assign({}, roomState.host || {}, {
@@ -750,9 +749,6 @@ async function initRoom() {
       is_vip: true,
       has_crown: true
     });
-    if (String(roomId) === "1" && !roomState.active_theme) {
-      roomState.active_theme = "gold_lion";
-    }
   } else if (me) {
     roomState.host = Object.assign({}, roomState.host || {}, {
       id: me.id,
@@ -762,38 +758,30 @@ async function initRoom() {
   }
 
   renderAll();
-
-  $("btnShop").onclick = openShopSheet;
-  $("btnChatGift").onclick = openGiftSheet;
-  $("btnSend").onclick = sendChatMsg;
-  $("rmExit").onclick = function() { location.href = "index.html"; };
-  bindLongPress($("roomLongPressZone"), openDeleteRoomSheet);
-  bindLongPress($("seatHost"), openDeleteRoomSheet);
-  $("btnMic").onclick = function() {
-    micOn = !micOn;
-    syncAudioButtons();
-    notify(micOn ? "Mic unmuted" : "Mic muted");
-  };
-  $("btnSpk").onclick = function() {
-    spkOn = !spkOn;
-    syncAudioButtons();
-    notify(spkOn ? "Speaker unmuted" : "Speaker muted");
-  };
-  $("rmInp").onkeydown = function(e) { if (e.key === "Enter") sendChatMsg(); };
-  $("rmModal").onclick = function(e) { if (e.target === $("rmModal")) closeModal(); };
 }
+
+$("btnShop").onclick = openShopSheet;
+$("btnChatGift").onclick = openGiftSheet;
+$("btnSend").onclick = sendChatMsg;
+$("rmExit").onclick = function() { location.href = "index.html"; };
+$("btnMic").onclick = function() {
+  micOn = !micOn;
+  syncAudioButtons();
+  notify(micOn ? "Mic unmuted" : "Mic muted");
+};
+$("btnSpk").onclick = function() {
+  spkOn = !spkOn;
+  syncAudioButtons();
+  notify(spkOn ? "Speaker unmuted" : "Speaker muted");
+};
+$("rmInp").onkeydown = function(e) { if (e.key === "Enter") sendChatMsg(); };
+$("rmModal").onclick = function(e) { if (e.target === $("rmModal")) closeModal(); };
 
 var lastTouchEnd = 0;
 document.addEventListener("touchend", function(e) {
   var now = Date.now();
-  if (now - lastTouchEnd <= 300) {
-    e.preventDefault();
-  }
+  if (now - lastTouchEnd <= 300) e.preventDefault();
   lastTouchEnd = now;
-}, { passive: false });
-
-document.addEventListener("dblclick", function(e) {
-  e.preventDefault();
 }, { passive: false });
 
 initRoom();
