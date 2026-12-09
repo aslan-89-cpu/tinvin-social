@@ -28,14 +28,8 @@ function renderWorldTopBar(activeTab) {
   bar.querySelectorAll("[data-ftab]").forEach(function(btn) {
     btn.onclick = function() {
       var t = btn.dataset.ftab;
-      if (t === "room") {
-        roomsPage();
-        return;
-      }
-      if (t === "live") {
-        location.href = "live.html";
-        return;
-      }
+      if (t === "room") { roomsPage(); return; }
+      if (t === "live") { location.href = "live.html"; return; }
       if (t === "world") {
         wState.mode = "all";
         wState.coords = null;
@@ -111,15 +105,6 @@ async function createRoomFromTab() {
   }
 }
 
-  var createBtn = document.getElementById("btnNewRoomFromTab");
-  if (createBtn) {
-    createBtn.onclick = function() {
-      var nextId = rooms.some(function(x) { return String(x.id) === "1"; }) ? String(rooms.length + 1) : "1";
-      location.href = "room.html?id=" + encodeURIComponent(nextId);
-    };
-  }
-}
-
 function renderWorldItem(p) {
   if (typeof gridTile === "function") {
     return gridTile(p, loadWorldFeed, true);
@@ -138,7 +123,6 @@ async function worldPage() {
   var view = document.getElementById("view");
   if (!view) return;
   view.innerHTML = '<div id="wfeed" class="pgrid">Loading...</div>';
-
   renderWorldTopBar("world");
   await loadWorldFeed();
 }
@@ -160,13 +144,13 @@ async function loadWorldFeed() {
     }
     posts.forEach(function(p) { box.appendChild(renderWorldItem(p)); });
   } catch (e) {
-    var postsFallback = typeof mergeWorldPosts === "function" ? mergeWorldPosts([]) : [];
+    var fallback = typeof mergeWorldPosts === "function" ? mergeWorldPosts([]) : [];
     box.innerHTML = "";
-    if (!postsFallback.length) {
+    if (!fallback.length) {
       box.innerHTML = '<p class="mut" style="grid-column:1/-1">No world posts yet.</p>';
       return;
     }
-    postsFallback.forEach(function(p) { box.appendChild(renderWorldItem(p)); });
+    fallback.forEach(function(p) { box.appendChild(renderWorldItem(p)); });
   }
 }
 
