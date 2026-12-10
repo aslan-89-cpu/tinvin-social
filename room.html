@@ -371,10 +371,10 @@ var COIN_PACKS = [
 ];
 
 var ROOM_ITEMS = [
-  { id: "gold_lion", name: "Gold Royal", tier: "VIP", coins: 10000, img: "assets/room-vip-gold.jpg", grad: "linear-gradient(135deg,#fff2b2,#d4af37,#9a7208)" },
-  { id: "inferno_lion", name: "Inferno Obsidian", tier: "VIP", coins: 8500, img: "assets/room-vip-fire.jpg", grad: "linear-gradient(135deg,#3a2410,#191815,#d4af37)" },
-  { id: "crystal_lion", name: "Crystal White", tier: "VIP", coins: 7000, img: "assets/room-vip-white.jpg", grad: "linear-gradient(135deg,#ffffff,#e6e9ef,#d4af37)" },
-  { id: "ice_lion", name: "Ice Silver", tier: "VIP", coins: 5500, img: "assets/room-vip-ice.jpg", grad: "linear-gradient(135deg,#eef4fb,#c7d2fe,#d4af37)" },
+  { id: "gold_lion", name: "Gold Royal", tier: "VIP", coins: 10000, img: "assets/room-bg-gold.jpg", grad: "linear-gradient(135deg,#fff2b2,#d4af37,#9a7208)" },
+  { id: "inferno_lion", name: "Inferno Obsidian", tier: "VIP", coins: 8500, img: "assets/room-bg-fire.jpg", grad: "linear-gradient(135deg,#3a2410,#191815,#d4af37)" },
+  { id: "crystal_lion", name: "Crystal White", tier: "VIP", coins: 7000, img: "assets/room-bg-silver.jpg", grad: "linear-gradient(135deg,#ffffff,#e6e9ef,#d4af37)" },
+  { id: "ice_lion", name: "Ice Silver", tier: "VIP", coins: 5500, img: "assets/room-bg-ice.jpg", grad: "linear-gradient(135deg,#eef4fb,#c7d2fe,#d4af37)" },
   { id: "champagne_silk", name: "Champagne Silk", tier: "LITE", coins: 1200, img: "", grad: "linear-gradient(135deg,#ffffff,#fff6db)" },
   { id: "ivory_pearl", name: "Ivory Pearl", tier: "LITE", coins: 600, img: "", grad: "linear-gradient(135deg,#ffffff,#f7f5ef)" }
 ];
@@ -452,15 +452,23 @@ function applyRoomBg(key) {
   var bg = $("rmThemeBg");
   var sh = $("rmThemeShade");
   if (!bg || !sh) return;
-  if (!key || !BG_FILES[key]) {
+  var url = "";
+  if (roomState.active_theme) {
+    var item = ROOM_ITEMS.find(function(x) { return x.id === roomState.active_theme; });
+    if (item && item.img) url = item.img;
+  }
+  if (!url && key && BG_FILES[key]) {
+    url = BG_FILES[key];
+  }
+  if (!url) {
     bg.style.opacity = "0";
     bg.style.backgroundImage = "";
     sh.style.opacity = "0";
     return;
   }
-  bg.style.backgroundImage = 'url("' + BG_FILES[key] + '")';
+  bg.style.backgroundImage = 'url("' + url + '")';
   bg.style.opacity = "1";
-  sh.style.background = isDark() ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.25)";
+  sh.style.background = isDark() ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.18)";
   sh.style.opacity = "1";
 }
 
@@ -594,7 +602,7 @@ function openBgSheet() {
       '<button class="rm-close" id="bgX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
     '<div class="rm-theme-grid">' +
       Object.keys(BG_FILES).map(function(k) {
-        var active = roomState.bg === k;
+        var active = !roomState.active_theme && roomState.bg === k;
         return '<div class="rm-tcard">' +
           '<div class="rm-tthumb" style="background-image:url(' + BG_FILES[k] + ')"></div>' +
           '<div class="rm-tbody"><button class="rm-tbtn ' + (active ? "sec" : "") + '" data-bgkey="' + k + '">' +
@@ -613,8 +621,9 @@ function openBgSheet() {
           method: "POST",
           body: JSON.stringify({ bg: key })
         });
+        roomState.active_theme = "";
+        localStorage.removeItem("tvs_room_theme_" + roomId);
         roomState.bg = key;
-        applyRoomBg(key);
         renderAll();
         closeModal();
         notify("Background updated");
@@ -627,7 +636,14 @@ function openBgSheet() {
 
 async function loadMembers() {
   var rData = await apiReq("/api/room/" + encodeURIComponent(roomId));
+  var room = rData.room || {};
   var members = rData.members || [];
+  if (room.theme_id || room.active_theme) {
+    roomState.active_theme = room.theme_id || room.active_theme;
+  }
+  if (room.bg !== undefined) {
+    roomState.bg = room.bg || null;
+  }
   roomState.seats = Array.from({ length: 8 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
   members.forEach(function(m) {
     var s = Number(m.seat);
@@ -703,7 +719,7 @@ function openShopSheet() {
         var owned = owner || ownedItems.has(it.id);
         var active = roomState.active_theme === it.id;
         return '<div class="rm-tcard">' +
-          '<div class="rm-tthumb" style="background:' + it.grad + '"><span class="rm-tbadge">' + esc(it.tier) + '</span></div>' +
+          '<div class="rm-tthumb" style="background:' + (it.img ? ('url(' + it.img + ') center/cover') : it.grad) + '"><span class="rm-tbadge">' + esc(it.tier) + '</span></div>' +
           '<div class="rm-tbody">' +
             '<div class="rm-tname">' + esc(it.name) + '</div>' +
             '<div class="rm-tprice">' + (owned ? "Unlocked" : (it.coins + " Coins")) + '</div>' +
