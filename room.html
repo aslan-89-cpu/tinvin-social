@@ -538,14 +538,16 @@ function renderMessages() {
 /* دوگمەکانی سەرەوە: هۆست RENAME / BG / END ، بەشداربوو REPORT */
 function renderControls() {
   var isHost = !!(me && roomState.host && String(roomState.host.id) === String(me.id));
+  var canBg = isHost || isPlatformOwner(me);
   var box = $("rmE2");
   if (!box) return;
 
-  box.innerHTML = isHost
-    ? '<button type="button" class="ebtn" id="rmRn">RENAME</button>' +
-      '<button type="button" class="ebtn" id="rmBg">BG</button>' +
-      '<button type="button" class="ebtn no" id="rmEnd">END</button>'
-    : '<button type="button" class="ebtn" id="rmRep">REPORT</button>';
+  var html = "";
+  if (isHost) html += '<button type="button" class="ebtn" id="rmRn">RENAME</button>';
+  if (canBg) html += '<button type="button" class="ebtn" id="rmBg">BG</button>';
+  if (isHost) html += '<button type="button" class="ebtn no" id="rmEnd">END</button>';
+  if (!isHost) html += '<button type="button" class="ebtn" id="rmRep">REPORT</button>';
+  box.innerHTML = html;
 
   if (isHost) {
     $("rmRn").onclick = async function() {
@@ -559,11 +561,8 @@ function renderControls() {
         roomState.title = t;
         $("rmTitle").textContent = t;
         notify("Room renamed");
-      } catch (e) {
-        alert(e.message);
-      }
+      } catch (e) { alert(e.message); }
     };
-    $("rmBg").onclick = openBgSheet;
     $("rmEnd").onclick = async function() {
       if (!window.confirm("End this room?")) return;
       try {
@@ -579,11 +578,11 @@ function renderControls() {
           body: JSON.stringify({ reason: "Room" })
         });
         notify("Thanks. We will review this.");
-      } catch (e) {
-        alert(e.message);
-      }
+      } catch (e) { alert(e.message); }
     };
   }
+
+  if (canBg) $("rmBg").onclick = openBgSheet;
 }
 
 function renderAll() {
