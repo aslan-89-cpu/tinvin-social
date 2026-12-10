@@ -781,13 +781,23 @@ async function initRoom() {
   }
 
   try {
+    await apiReq("/api/room/" + encodeURIComponent(roomId) + "/join", { method: "POST" });
     var rData = await apiReq("/api/room/" + encodeURIComponent(roomId));
-    if (rData && rData.room) {
-      roomState = Object.assign({}, roomState, rData.room, { id: roomId });
-    }
+    var room = rData.room || {};
+    var members = rData.members || [];
+    var hostId = room.host;
+    var hm = members.find(function(m) { return Number(m.uid) === Number(hostId); });
+    roomState = Object.assign({}, roomState, {
+      id: roomId,
+      title: room.title || "Room",
+      listeners: members.length,
+      host: hm
+        ? { id: hostId, username: hm.username, avatar_key: hm.av, is_vip: Number(hm.verified) > 0, has_crown: true }
+        : { id: hostId, username: "Host", avatar_key: "", is_vip: false, has_crown: true }
+    });
   } catch (e) {
-    notify("Room not found");
-    setTimeout(function() { location.replace("index.html"); }, 900);
+    notify(e.message || "Could not open room");
+    setTimeout(function() { location.replace("index.html"); }, 1500);
     return;
   }
 
