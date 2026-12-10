@@ -365,6 +365,14 @@ if (!params.get("id")) {
 var OWNER_USERNAMES = ["adam_mzuri"];
 var OWNER_IDS = [];
 
+/* وێنەکانی پاشبنەمای ژوور. کلیلەکە لە Worker ـیشدا هەمان ناوە */
+var BG_FILES = {
+  ice: "assets/room-bg-ice.jpg",
+  silver: "assets/room-bg-silver.jpg",
+  fire: "assets/room-bg-fire.jpg",
+  gold: "assets/room-bg-gold.jpg"
+};
+
 var COIN_PACKS = [
   { id: "c_1000", coins: 1000, label: "$1.99" },
   { id: "c_5000", coins: 5000, label: "$8.99" },
@@ -392,6 +400,7 @@ var roomState = {
   id: roomId,
   title: "Room",
   listeners: 0,
+  bg: null,
   host: { id: "host", username: "Host", avatar_key: "", is_vip: false, has_crown: false },
   cohosts: [null, null],
   seats: Array.from({ length: 8 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; }),
@@ -448,20 +457,20 @@ function renderAvatarEl(el, user, fallbackLetter) {
   }
 }
 
-function applyRoomTheme(themeId) {
+/* پاشبنەمای ژوور بەپێی کلیلی bg ی ژوورەکە */
+function applyRoomBg(key) {
   var bg = $("rmThemeBg");
   var sh = $("rmThemeShade");
-  var item = ROOM_ITEMS.find(function(x) { return x.id === themeId; });
   if (!bg || !sh) return;
-  if (!item || !item.img) {
+  if (!key || !BG_FILES[key]) {
     bg.style.opacity = "0";
     bg.style.backgroundImage = "";
     sh.style.opacity = "0";
     return;
   }
-  bg.style.backgroundImage = 'url("' + item.img + '")';
+  bg.style.backgroundImage = 'url("' + BG_FILES[key] + '")';
   bg.style.opacity = "1";
-  sh.style.background = isDark() ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.32)";
+  sh.style.background = isDark() ? "rgba(0,0,0,.55)" : "rgba(255,255,255,.25)";
   sh.style.opacity = "1";
 }
 
@@ -534,6 +543,11 @@ function renderControls() {
     ? '<button type="button" class="ebtn" id="rmRn">RENAME</button><button type="button" class="ebtn no" id="rmEnd">END</button>'
     : '<button type="button" class="ebtn" id="rmRep">REPORT</button>';
 
+  if (isHost && Number((me && me.verified) || 0) > 0) {
+    box.insertAdjacentHTML("beforeend", '<button type="button" class="ebtn" id="rmBg">BG</button>');
+    $("rmBg").onclick = openBgSheet;
+  }
+
   if (isHost) {
     $("rmRn").onclick = async function() {
       var t = (window.prompt("New room name", roomState.title || "") || "").trim();
@@ -576,12 +590,49 @@ function renderAll() {
   $("coinBal").textContent = isPlatformOwner(me) ? "FREE" : String(coinsBalance);
   $("rmTitle").textContent = roomState.title || "Room";
   $("rmCount").textContent = (roomState.listeners || 0) + " listening";
-  applyRoomTheme(roomState.active_theme);
+  applyRoomBg(roomState.bg);
   syncAudioButtons();
   syncBadges();
   renderSeats();
   renderMessages();
   renderControls();
+}
+
+function openBgSheet() {
+  var sh = $("rmSheet");
+  sh.innerHTML =
+    '<div class="rm-sh-top"><div class="rm-sh-title">Room background</div>' +
+      '<button class="rm-close" id="bgX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
+    '<div class="rm-theme-grid">' +
+      Object.keys(BG_FILES).map(function(k) {
+        var active = roomState.bg === k;
+        return '<div class="rm-tcard">' +
+          '<div class="rm-tthumb" style="background-image:url(' + BG_FILES[k] + ')"></div>' +
+          '<div class="rm-tbody"><button class="rm-tbtn ' + (active ? "sec" : "") + '" data-bgkey="' + k + '">' +
+            (active ? "Selected" : "Use this") + '</button></div>' +
+        '</div>';
+      }).join("") +
+    '</div>' +
+    '<button type="button" class="rm-tbtn sec" data-bgkey="" style="margin-top:12px">No background</button>';
+  $("rmModal").classList.add("open");
+  $("bgX").onclick = closeModal;
+  sh.querySelectorAll("[data-bgkey]").forEach(function(btn) {
+    btn.onclick = async function() {
+      var key = btn.dataset.bgkey || null;
+      try {
+        await apiReq("/api/room/" + encodeURIComponent(roomId) + "/bg", {
+          method: "POST",
+          body: JSON.stringify({ bg: key })
+        });
+        roomState.bg = key;
+        renderAll();
+        closeModal();
+        notify("Background updated");
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+  });
 }
 
 async function toggleSeat(idx) {
@@ -791,6 +842,7 @@ async function initRoom() {
       id: roomId,
       title: room.title || "Room",
       listeners: members.length,
+      bg: room.bg || null,
       host: hm
         ? { id: hostId, username: hm.username, avatar_key: hm.av, is_vip: Number(hm.verified) > 0, has_crown: true }
         : { id: hostId, username: "Host", avatar_key: "", is_vip: false, has_crown: true }
