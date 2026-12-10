@@ -346,7 +346,7 @@
 
 <script>
 "use strict";
-var API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
+var API = "https://workers.dev";
 var token = localStorage.getItem("tvs_token") || "";
 var params = new URLSearchParams(location.search);
 
@@ -357,7 +357,6 @@ if (!params.get("id")) {
 var OWNER_USERNAMES = ["adam_mzuri"];
 var OWNER_IDS = [];
 
-/* وێنەکانی پاشبنەمای ژوور. کلیلەکە لە Worker ـیشدا هەمان ناوە */
 var BG_FILES = {
   ice: "assets/room-bg-ice.jpg",
   silver: "assets/room-bg-silver.jpg",
@@ -407,7 +406,7 @@ var spkOn = true;
 function $(id) { return document.getElementById(id); }
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
-    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "'" }[c];
   });
 }
 function isDark() { return document.documentElement.dataset.theme === "dark"; }
@@ -449,7 +448,6 @@ function renderAvatarEl(el, user, fallbackLetter) {
   }
 }
 
-/* پاشبنەمای ژوور بەپێی کلیلی bg ی ژوورەکە */
 function applyRoomBg(key) {
   var bg = $("rmThemeBg");
   var sh = $("rmThemeShade");
@@ -527,7 +525,6 @@ function renderMessages() {
   box.scrollTop = box.scrollHeight;
 }
 
-/* دوگمەکانی سەرەوە: هۆست RENAME / BG / END ، بەشداربوو REPORT */
 function renderControls() {
   var isHost = !!(me && roomState.host && String(roomState.host.id) === String(me.id));
   var box = $("rmE2");
@@ -633,8 +630,9 @@ async function loadMembers() {
   var members = rData.members || [];
   roomState.seats = Array.from({ length: 8 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
   members.forEach(function(m) {
-    if (m.seat >= 1 && m.seat <= 8) {
-      roomState.seats[m.seat - 1].user = { id: m.uid, username: m.username, avatar_key: m.av };
+    var s = Number(m.seat);
+    if (s >= 1 && s <= 8) {
+      roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av };
     }
   });
   roomState.listeners = members.length;
@@ -865,7 +863,7 @@ async function initRoom() {
     ROOM_ITEMS.forEach(function(it) { ownedItems.add(it.id); });
   }
 
-  renderAll();
+  await loadMembers();
 }
 
 $("btnShop").onclick = openShopSheet;
