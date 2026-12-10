@@ -628,18 +628,32 @@ function openBgSheet() {
   });
 }
 
+async function loadMembers() {
+  var rData = await apiReq("/api/room/" + encodeURIComponent(roomId));
+  var members = rData.members || [];
+  roomState.seats = Array.from({ length: 8 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
+  members.forEach(function(m) {
+    if (m.seat >= 1 && m.seat <= 8) {
+      roomState.seats[m.seat - 1].user = { id: m.uid, username: m.username, avatar_key: m.av };
+    }
+  });
+  roomState.listeners = members.length;
+  renderAll();
+}
+
 async function toggleSeat(idx) {
   if (!me) return notify("Sign in required");
-  var cur = roomState.seats[idx];
-  var taking = !cur.user;
-  roomState.seats[idx].user = taking ? { id: me.id, username: me.username, avatar_key: me.avatar_key } : null;
-  renderSeats();
+  var mine = roomState.seats.findIndex(function(s) { return s.user && String(s.user.id) === String(me.id); });
+  var taking = mine !== idx;
   try {
     await apiReq("/api/room/" + encodeURIComponent(roomId) + "/seat", {
       method: "POST",
       body: JSON.stringify({ seat: idx + 1, action: taking ? "take" : "leave" })
     });
-  } catch (e) {}
+    await loadMembers();
+  } catch (e) {
+    notify(e.message);
+  }
 }
 
 function closeModal() {
