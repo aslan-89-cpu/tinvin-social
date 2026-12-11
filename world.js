@@ -276,3 +276,11 @@ function search() {
     if (sBox) sBox.innerHTML = hint;
   }
 }
+(function() {
+  if (localStorage.getItem("tvs_open_tab") === "room") {
+    localStorage.removeItem("tvs_open_tab");
+    setTimeout(function() {
+      if (typeof roomsPage === "function") roomsPage();
+    }, 300);
+  }
+})();
