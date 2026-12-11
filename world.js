@@ -52,7 +52,7 @@ async function roomsPage() {
       '<div><b>Rooms</b><div class="mut" style="font-size:12px">Join a live voice room or start your own</div></div>' +
       '<button type="button" class="btn" id="btnNewRoomFromTab" style="padding:8px 14px;font-size:12px">+ Create Room</button>' +
     '</div>' +
-    '<div id="roomsListBox" class="card" style="padding:10px 14px"><div class="mut">Loading rooms...</div></div>';
+    '<div id="roomsListBox" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="mut">Loading rooms...</div></div>';
 
   renderWorldTopBar("room");
 
@@ -68,21 +68,28 @@ async function roomsPage() {
   if (!box) return;
 
   if (!rooms.length) {
-    box.innerHTML = '<div class="mut" style="padding:8px 0">No active rooms right now. Create one!</div>';
+    box.innerHTML = '<div class="mut" style="grid-column:1/-1;padding:8px 0">No active rooms right now. Create one!</div>';
   } else {
-    box.innerHTML = rooms.map(function(r, idx) {
+    box.innerHTML = rooms.map(function(r) {
       var rid = String(r.id);
       var title = String(r.title || ("Room " + rid));
-      var count = Number(r.listeners != null ? r.listeners : (r.n != null ? r.n : 0));
-      return '<div class="row" style="justify-content:space-between;padding:10px 0;' + (idx ? "border-top:1px solid var(--line)" : "") + '">' +
-          '<div><b>' + esc(title) + '</b><div class="mut" style="font-size:12px">' + count + ' listening</div></div>' +
-          '<button type="button" class="btn" data-enter-room="' + esc(rid) + '" style="padding:7px 14px;font-size:12px">Enter</button>' +
+      var count = Number(r.n != null ? r.n : (r.listeners != null ? r.listeners : 0));
+      var cover = r.bg
+        ? "background:url(assets/room-bg-" + esc(r.bg) + ".jpg) center/cover"
+        : "background:linear-gradient(135deg,#2a2212,#0b0a08)";
+      return '<div data-enter-room="' + esc(rid) + '" style="position:relative;border-radius:16px;overflow:hidden;height:190px;cursor:pointer;' + cover + ';box-shadow:0 6px 18px rgba(0,0,0,.25)">' +
+          '<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.85))"></div>' +
+          '<span style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px">' + count + ' listening</span>' +
+          '<div style="position:absolute;left:10px;right:10px;bottom:10px;color:#fff">' +
+            '<div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(title) + '</div>' +
+            '<div style="font-size:11px;opacity:.85">@' + esc(r.username || "host") + ' · #' + rid + '</div>' +
+          '</div>' +
         '</div>';
     }).join("");
 
-    box.querySelectorAll("[data-enter-room]").forEach(function(btn) {
-      btn.onclick = function() {
-        location.href = "room.html?id=" + encodeURIComponent(btn.dataset.enterRoom);
+    box.querySelectorAll("[data-enter-room]").forEach(function(el) {
+      el.onclick = function() {
+        location.href = "room.html?id=" + encodeURIComponent(el.dataset.enterRoom);
       };
     });
   }
