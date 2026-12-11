@@ -87,6 +87,7 @@
 
   .rm-stage{display:flex;align-items:flex-end;justify-content:center;gap:18px;padding:8px 12px 2px;flex-shrink:0}
   .seat-co,.seat-host{display:flex;flex-direction:column;align-items:center;position:relative}
+  .seat-co{cursor:pointer}
   .crown-svg{margin-bottom:-6px;z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
   .ring-host{
     width:92px;height:92px;border-radius:50%;padding:4px;
@@ -401,6 +402,16 @@ function isPlatformOwner(u) {
   return OWNER_USERNAMES.indexOf(uname) !== -1 || (uid && OWNER_IDS.indexOf(uid) !== -1);
 }
 
+function isHostMe() {
+  return !!(me && roomState.host && String(roomState.host.id) === String(me.id));
+}
+
+function isStageUser() {
+  if (!me) return false;
+  if (isHostMe()) return true;
+  return roomState.cohosts.some(function(c) { return c && String(c.id) === String(me.id); });
+}
+
 function notify(msg) {
   var el = $("rmToast");
   if (!el) return;
@@ -533,7 +544,7 @@ function renderMessages() {
 }
 
 function renderControls() {
-  var isHost = !!(me && roomState.host && String(roomState.host.id) === String(me.id));
+  var isHost = isHostMe();
   var box = $("rmE2");
   if (!box) return;
 
@@ -648,19 +659,25 @@ async function loadMembers() {
   var rData = await apiReq("/api/room/" + encodeURIComponent(roomId));
   var room = rData.room || {};
   var members = rData.members || [];
-  if (room.theme_id || room.active_theme) {
-    roomState.active_theme = room.theme_id || room.active_theme;
-  }
-  if (room.bg !== undefined) {
-    roomState.bg = room.bg || null;
-  }
+  if (room.bg !== undefined) roomState.bg = room.bg || null;
   roomState.members = members;
+
+  var hostId = room.host;
+  var hm = members.find(function(m) { return Number(m.uid) === Number(hostId); });
+  roomState.host = hm
+    ? { id: hostId, username: hm.username, avatar_key: hm.av, is_vip: Number(hm.verified) > 0, has_crown: true }
+    : { id: hostId, username: "Host", avatar_key: "", is_vip: false, has_crown: true };
+
+  var co = members.filter(function(m) { return m.role === "cohost"; }).slice(0, 2);
+  roomState.cohosts = [0, 1].map(function(i) {
+    var c = co[i];
+    return c ? { id: c.uid, username: c.username, avatar_key: c.av, is_vip: Number(c.verified) > 0, has_crown: false } : null;
+  });
+
   roomState.seats = Array.from({ length: 8 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
   members.forEach(function(m) {
     var s = Number(m.seat);
-    if (s >= 1 && s <= 8) {
-      roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av };
-    }
+    if (s >= 1 && s <= 8) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av };
   });
   roomState.listeners = members.length;
   renderAll();
@@ -670,6 +687,7 @@ async function toggleSeat(idx) {
   if (!me) return notify("Sign in required");
   var mine = roomState.seats.findIndex(function(s) { return s.user && String(s.user.id) === String(me.id); });
   var taking = mine !== idx;
+  if (taking && !isStageUser()) return notify("Only the host and co-hosts can take a seat");
   try {
     await apiReq("/api/room/" + encodeURIComponent(roomId) + "/seat", {
       method: "POST",
@@ -679,6 +697,39 @@ async function toggleSeat(idx) {
   } catch (e) {
     notify(e.message);
   }
+}
+
+function openCohostSheet() {
+  if (!isHostMe()) return notify("Only the host can set co-hosts");
+  var sh = $("rmSheet");
+  var list = roomState.members.filter(function(m) { return String(m.uid) !== String(roomState.host.id); });
+  sh.innerHTML =
+    '<div class="rm-sh-top"><div class="rm-sh-title">Co-hosts (max 2)</div>' +
+      '<button class="rm-close" id="chX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
+    (list.length
+      ? list.map(function(m) {
+          var isCo = m.role === "cohost";
+          return '<div class="gift-row"><div><b>@' + esc(m.username) + '</b><div class="mut">' + (isCo ? "Co-host" : "Listener") + '</div></div>' +
+            '<button class="rm-tbtn ' + (isCo ? "sec" : "") + '" style="width:auto;padding:7px 14px" data-co="' + esc(m.uid) + '" data-on="' + (isCo ? "0" : "1") + '">' +
+              (isCo ? "Remove" : "Make co-host") + '</button></div>';
+        }).join("")
+      : '<div class="mut">No other members yet.</div>');
+  $("rmModal").classList.add("open");
+  $("chX").onclick = closeModal;
+  sh.querySelectorAll("[data-co]").forEach(function(btn) {
+    btn.onclick = async function() {
+      try {
+        await apiReq("/api/room/" + encodeURIComponent(roomId) + "/cohost", {
+          method: "POST",
+          body: JSON.stringify({ user_id: Number(btn.dataset.co), on: btn.dataset.on === "1" })
+        });
+        await loadMembers();
+        openCohostSheet();
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+  });
 }
 
 function closeModal() {
@@ -865,20 +916,6 @@ async function initRoom() {
 
   try {
     await apiReq("/api/room/" + encodeURIComponent(roomId) + "/join", { method: "POST" });
-    var rData = await apiReq("/api/room/" + encodeURIComponent(roomId));
-    var room = rData.room || {};
-    var members = rData.members || [];
-    var hostId = room.host;
-    var hm = members.find(function(m) { return Number(m.uid) === Number(hostId); });
-    roomState = Object.assign({}, roomState, {
-      id: roomId,
-      title: room.title || "Room",
-      listeners: members.length,
-      bg: room.bg || null,
-      host: hm
-        ? { id: hostId, username: hm.username, avatar_key: hm.av, is_vip: Number(hm.verified) > 0, has_crown: true }
-        : { id: hostId, username: "Host", avatar_key: "", is_vip: false, has_crown: true }
-    });
   } catch (e) {
     notify(e.message || "Could not open room");
     setTimeout(function() { location.replace("index.html"); }, 1500);
@@ -891,9 +928,18 @@ async function initRoom() {
   }
 
   paintLike();
-  await loadMembers();
+  try {
+    await loadMembers();
+    var rData = await apiReq("/api/room/" + encodeURIComponent(roomId));
+    roomState.title = (rData.room && rData.room.title) || "Room";
+    renderAll();
+  } catch (e) {
+    notify(e.message || "Could not load room");
+  }
 }
 
+$("seatCo1").onclick = openCohostSheet;
+$("seatCo2").onclick = openCohostSheet;
 $("btnLike").onclick = function() {
   var k = "tvs_fav_room_" + roomId;
   var on = localStorage.getItem(k) === "1";
