@@ -576,6 +576,7 @@ function renderControls() {
       try {
         await apiReq("/api/room/" + encodeURIComponent(roomId) + "/end", { method: "POST" });
       } catch (e) {}
+      localStorage.setItem("tvs_open_tab", "room");
       location.href = "index.html";
     };
   } else {
@@ -894,6 +895,19 @@ async function sendChatMsg() {
   } catch (e) {}
 }
 
+// دوگمەی X: لە ژوورەکە دەردەچێت و دەگەڕێتەوە بۆ لیستی ژوورەکان
+async function leaveRoomAndBack() {
+  try {
+    await apiReq("/api/room/" + encodeURIComponent(roomId) + "/leave", { method: "POST" });
+  } catch (e) {}
+  localStorage.setItem("tvs_open_tab", "room");
+  if (window.history.length > 1) {
+    window.history.back();
+  } else {
+    location.href = "index.html";
+  }
+}
+
 async function initRoom() {
   if (!roomId) return;
   try {
@@ -950,7 +964,7 @@ $("btnLike").onclick = function() {
 $("btnShop").onclick = openShopSheet;
 $("btnChatGift").onclick = openGiftSheet;
 $("btnSend").onclick = sendChatMsg;
-$("rmExit").onclick = function() { location.href = "index.html"; };
+$("rmExit").onclick = leaveRoomAndBack;
 $("btnMic").onclick = function() {
   micOn = !micOn;
   syncAudioButtons();
