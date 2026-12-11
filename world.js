@@ -92,17 +92,76 @@ async function roomsPage() {
 }
 
 async function createRoomFromTab() {
-  var title = (window.prompt("Room name") || "").trim();
-  if (!title) return;
-  try {
-    var r = await api("/api/room", {
-      method: "POST",
-      body: JSON.stringify({ kind: "room", title: title })
-    });
-    location.href = "room.html?id=" + encodeURIComponent(r.id);
-  } catch (e) {
-    alert(e.message);
-  }
+  var BG_CHOICES = [
+    { k: "ice", n: "Ice" },
+    { k: "silver", n: "Silver" },
+    { k: "fire", n: "Fire" },
+    { k: "gold", n: "Gold" }
+  ];
+  var chosen = "ice";
+
+  var old = document.getElementById("newRoomOverlay");
+  if (old) old.remove();
+
+  var ov = document.createElement("div");
+  ov.id = "newRoomOverlay";
+  ov.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:999;display:flex;align-items:flex-end;justify-content:center";
+  ov.innerHTML =
+    '<div style="width:100%;max-width:520px;background:#fffdf7;color:#191815;border-radius:22px 22px 0 0;padding:18px 16px 24px">' +
+      '<div style="font-weight:800;font-size:15px;margin-bottom:10px">Create a room</div>' +
+      '<input id="nrTitle" maxlength="60" placeholder="Room name" style="width:100%;height:42px;border-radius:12px;border:1px solid rgba(212,175,55,.5);padding:0 12px;font-size:14px;background:#fff;color:#191815">' +
+      '<div style="font-size:12px;font-weight:800;margin:14px 0 8px;color:#9a7208">BACKGROUND</div>' +
+      '<div id="nrBgs" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">' +
+        BG_CHOICES.map(function(b) {
+          return '<button type="button" data-bg="' + b.k + '" style="height:72px;border-radius:12px;border:2px solid ' + (b.k === chosen ? "#d4af37" : "transparent") + ';background:url(assets/room-bg-' + b.k + '.jpg) center/cover;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px">' +
+            '<span style="background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px">' + b.n + '</span>' +
+          '</button>';
+        }).join("") +
+      '</div>' +
+      '<button type="button" id="nrGo" style="width:100%;height:44px;margin-top:16px;border-radius:999px;border:0;font-weight:800;background:linear-gradient(180deg,#fff2b2,#d4af37);color:#231903;cursor:pointer">Create room</button>' +
+      '<button type="button" id="nrCancel" style="width:100%;margin-top:8px;background:none;border:0;color:#6e6859;padding:8px;cursor:pointer">Cancel</button>' +
+    '</div>';
+  document.body.appendChild(ov);
+
+  var inp = document.getElementById("nrTitle");
+  setTimeout(function() { inp.focus(); }, 50);
+
+  ov.querySelectorAll("[data-bg]").forEach(function(btn) {
+    btn.onclick = function() {
+      chosen = btn.dataset.bg;
+      ov.querySelectorAll("[data-bg]").forEach(function(b) {
+        b.style.borderColor = b.dataset.bg === chosen ? "#d4af37" : "transparent";
+      });
+    };
+  });
+
+  document.getElementById("nrCancel").onclick = function() { ov.remove(); };
+  ov.onclick = function(e) { if (e.target === ov) ov.remove(); };
+
+  document.getElementById("nrGo").onclick = async function() {
+    var title = (inp.value || "").trim();
+    if (!title) { inp.focus(); return; }
+    var btn = document.getElementById("nrGo");
+    btn.disabled = true;
+    btn.textContent = "Creating...";
+    try {
+      var r = await api("/api/room", {
+        method: "POST",
+        body: JSON.stringify({ kind: "room", title: title })
+      });
+      try {
+        await api("/api/room/" + encodeURIComponent(r.id) + "/bg", {
+          method: "POST",
+          body: JSON.stringify({ bg: chosen })
+        });
+      } catch (e) {}
+      location.href = "room.html?id=" + encodeURIComponent(r.id);
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = "Create room";
+      alert(e.message);
+    }
+  };
 }
 
 function renderWorldItem(p) {
