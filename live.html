@@ -7,15 +7,15 @@
 <title>Live - TinVin Social</title>
 <style>
 :root,html[data-theme="dark"]{
-  --bg:#0b0b0d;--card:#131211;--line:rgba(212,175,55,.36);--fg:#f4efe3;--mut:#a39a86;
-  --ac:#d9ad34;--ac-hi:#f7e08f;--gline:rgba(212,175,55,.52);--glow:rgba(212,175,55,.26);
+  --bg:#0b0b0d;--card:#131211;--line:rgba(212,175,55,.36);--fg:#f5f5f5;--mut:#9c9c9c;
+  --ac:#d4af37;--ac-hi:#e6c46e;--gline:rgba(212,175,55,.52);--glow:rgba(212,175,55,.26);
   --surf:#171512;--navbg:rgba(16,15,12,.92);--input:rgba(18,16,12,.78);--sheetbg:#15130f;
   --overlay:rgba(0,0,0,.74);--stripe:rgba(212,175,55,.15);
-  --top-band-bg:#08080a;--top-band-fg:#f4efe3;--top-band-border:rgba(212,175,55,.35)
+  --top-band-bg:#08080a;--top-band-fg:#f5f5f5;--top-band-border:rgba(212,175,55,.35)
 }
 html[data-theme="light"]{
   --bg:#fbf8f1;--card:#ffffff;--line:rgba(184,140,30,.42);--fg:#1c1810;--mut:#8b7f66;
-  --ac:#b8860b;--ac-hi:#d9ad34;--gline:rgba(184,140,30,.55);--glow:rgba(212,175,55,.30);
+  --ac:#b8860b;--ac-hi:#d4af37;--gline:rgba(184,140,30,.55);--glow:rgba(212,175,55,.30);
   --surf:#fffdf7;--navbg:rgba(255,253,247,.94);--input:rgba(255,253,247,.88);--sheetbg:#fffdf7;
   --overlay:rgba(20,16,6,.56);--stripe:rgba(184,140,30,.14);
   --top-band-bg:#fffdf7;--top-band-fg:#1c1810;--top-band-border:rgba(184,140,30,.55)
@@ -169,7 +169,7 @@ html[data-theme="light"] .coins-pill{
   background:#fff8e1;color:#9c6e06;border-color:rgba(184,140,30,.65);
 }
 html[data-theme="dark"] .coins-pill{
-  background:#08080a;color:#f7e08f;border-color:rgba(212,175,55,.5);
+  background:#08080a;color:#e6c46e;border-color:rgba(212,175,55,.5);
 }
 
 /* Gold TV Coin emblem */
@@ -237,7 +237,7 @@ html[data-theme="dark"] .coins-pill{
   font-size:13px;pointer-events:auto;
 }
 .chat-box:empty{display:none}
-.chat-line{margin:4px 0;line-height:1.38;overflow-wrap:anywhere;color:#f4efe3}
+.chat-line{margin:4px 0;line-height:1.38;overflow-wrap:anywhere;color:#f5f5f5}
 .chat-line b{color:var(--ac-hi);margin-right:4px}
 
 .side-actions{
@@ -280,7 +280,7 @@ html[data-theme="dark"] .coins-pill{
 }
 .btn{
   border:0;border-radius:14px;padding:10px 15px;font-weight:700;
-  background:linear-gradient(135deg,#f6dd8a,#d9ad34 55%,#b3821a);color:#1a1405;
+  background:linear-gradient(135deg,#e6c46e,#d4af37 55%,#a67c1a);color:#1a1405;
 }
 .ctl-strip{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-start;align-items:center}
 .ctl-chip{
@@ -291,19 +291,19 @@ html[data-theme="dark"] .coins-pill{
 
 /* Gold Mute & Gold End Live buttons */
 .ctl-chip.gold-mute-btn{
-  background:linear-gradient(135deg,#f8e498,#d9ad34 55%,#b3821a);
+  background:linear-gradient(135deg,#f8e498,#d4af37 55%,#a67c1a);
   border:1px solid rgba(250,224,143,.85);
   color:#1a1405;
   font-weight:800;
   box-shadow:0 4px 14px rgba(217,173,52,.32);
 }
 .ctl-chip.gold-mute-btn.muted-state{
-  background:linear-gradient(135deg,#d9ad34,#9e7114 70%,#785309);
+  background:linear-gradient(135deg,#d4af37,#9e7114 70%,#785309);
   border:1px solid rgba(247,224,143,.7);
   color:#fff9e6;
 }
 .ctl-chip.end-live-btn{
-  background:linear-gradient(135deg,#f8e498,#d9ad34 55%,#b3821a);
+  background:linear-gradient(135deg,#f8e498,#d4af37 55%,#a67c1a);
   border:1px solid rgba(250,224,143,.85);
   color:#1a1405;
   padding:7px 14px;border-radius:99px;font-weight:800;font-size:12px;
@@ -382,7 +382,7 @@ html[data-theme="light"] .pack-amt-row{color:#8c6004}
 }
 .send-gift-btn{
   width:100%;margin-top:14px;padding:13px;border-radius:99px;border:0;
-  font-weight:800;font-size:14px;background:linear-gradient(135deg,#f8e498,#d9ad34 52%,#a87815);color:#1a1405;
+  font-weight:800;font-size:14px;background:linear-gradient(135deg,#f8e498,#d4af37 52%,#a87815);color:#1a1405;
 }
 .send-gift-btn:disabled{opacity:.45;cursor:not-allowed}
 .toast{
@@ -548,7 +548,7 @@ const FILTERS=[
 ];
 
 const HEART_COLORS=[
-  ["#fde68a","#f59e0b"],
+  ["#e6c46e","#f59e0b"],
   ["#fef08a","#eab308"],
   ["#fed7aa","#f97316"],
   ["#fffbeb","#d97706"]
