@@ -659,6 +659,7 @@ function renderAll() {
 }
 
 function openBgSheet() {
+  if (!(me && me.room_vip > 0)) { notify("Backgrounds are for Room VIP members."); return; }
   var sh = $("rmSheet");
   sh.innerHTML =
     '<div class="rm-sh-top"><div class="rm-sh-title">Room background</div>' +
@@ -707,13 +708,13 @@ async function loadMembers() {
   var hostId = room.host;
   var hm = members.find(function(m) { return Number(m.uid) === Number(hostId); });
   roomState.host = hm
-    ? { id: hostId, username: hm.username, avatar_key: hm.av, is_vip: Number(hm.verified) > 0, has_crown: true }
+    ? { id: hostId, username: hm.username, avatar_key: hm.av, is_vip: Number(hm.rv) > 0, has_crown: true }
     : { id: hostId, username: "Host", avatar_key: "", is_vip: false, has_crown: true };
 
   var co = members.filter(function(m) { return m.role === "cohost"; }).slice(0, 2);
   roomState.cohosts = [0, 1].map(function(i) {
     var c = co[i];
-    return c ? { id: c.uid, username: c.username, avatar_key: c.av, is_vip: Number(c.verified) > 0, has_crown: false } : null;
+    return c ? { id: c.uid, username: c.username, avatar_key: c.av, is_vip: Number(c.rv) > 0, has_crown: false } : null;
   });
 
   roomState.seats = Array.from({ length: 8 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
