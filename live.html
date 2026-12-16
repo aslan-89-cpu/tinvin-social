@@ -50,7 +50,8 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .tile video.mirror{transform:scaleX(-1)}
 .tile video.bgv{transform:scale(1.25);filter:blur(28px) brightness(.5) saturate(1.2)}
 .tile video.bgv.mirror{transform:scale(-1.25,1.25)}
-#stage.n1 .tile video.main{object-fit:contain;background:transparent}
+#stage.n1 .tile.wide video.main{object-fit:contain;background:transparent}
+.tile:not(.wide) video.bgv{display:none}
 #stage.multi .tile video.bgv{display:none}
 .frow{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}
 .fb{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:62px;font-size:12px;font-weight:700;color:rgba(255,255,255,.82)}
@@ -402,7 +403,7 @@ async function startPublish() {
   try {
     PUB.stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-      video: { facingMode: PUB.facing, width: { ideal: 720 }, height: { ideal: 1280 }, aspectRatio: { ideal: 0.5625 }, frameRate: { ideal: 24, max: 30 } }
+      video: camConstraints(PUB.facing)
     });
   } catch (e) {
     PUB.starting = false;
@@ -410,6 +411,7 @@ async function startPublish() {
     return;
   }
   PUB.on = true; PUB.mic = true; PUB.cam = true;
+  await fixOrientation(PUB.stream.getVideoTracks()[0]);
   await widestZoom(PUB.stream.getVideoTracks()[0]);
   renderStage(); renderRail();
   try {
@@ -460,14 +462,17 @@ async function flipCamera() {
   if (!PUB.stream) return;
   var next = PUB.facing === "user" ? "environment" : "user";
   try {
-    var ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: next, width: { ideal: 720 }, height: { ideal: 1280 } } });
-    var nt = ns.getVideoTracks()[0];
+    // stop the old camera first (iPhone crops the new one if two are open)
     var old = PUB.stream.getVideoTracks()[0];
+    if (old) old.stop();
+    var ns = await navigator.mediaDevices.getUserMedia({ video: camConstraints(next) });
+    var nt = ns.getVideoTracks()[0];
+    await fixOrientation(nt);
     await widestZoom(nt);
     var vtx = videoSender();
     if (FX.on) { FX.vid.srcObject = new MediaStream([nt]); FX.vid.play().catch(function() {}); }
     else if (vtx) await vtx.sender.replaceTrack(nt);
-    if (old) { PUB.stream.removeTrack(old); old.stop(); }
+    if (old) PUB.stream.removeTrack(old);
     nt.enabled = PUB.cam;
     PUB.stream.addTrack(nt);
     PUB.facing = next;
@@ -491,6 +496,22 @@ function toggleCam() {
 }
 
 // ---------------- camera helpers ----------------
+function camConstraints(facing) {
+  return { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } };
+}
+// If the phone is upright but the camera gives a sideways (wide) picture, ask again the other way round
+async function fixOrientation(track) {
+  if (!track || !(innerHeight > innerWidth)) return;
+  var v = document.createElement("video");
+  v.muted = true; v.playsInline = true; v.setAttribute("playsinline", "");
+  v.srcObject = new MediaStream([track]);
+  try { await v.play(); } catch (e) {}
+  for (var i = 0; i < 30 && !(v.videoWidth > 0); i++) await new Promise(function(r) { setTimeout(r, 50); });
+  var w = v.videoWidth, h = v.videoHeight;
+  v.srcObject = null;
+  if (!(w > h * 1.05)) return;
+  try { await track.applyConstraints({ width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } }); } catch (e) {}
+}
 function videoSender() { return PUB.tx.find(function(t) { return t.sender.track && t.sender.track.kind === "video"; }) || PUB.tx[1] || null; }
 async function widestZoom(track) {
   // Show as much as the camera can see (less "zoomed in")
@@ -679,6 +700,11 @@ async function pullTracks(mb, want) {
 }
 function setTileSrc(el, stream, local) {
   var v = el.querySelector("video.main"), bg = el.querySelector("video.bgv");
+  if (!v.dataset.wired) {
+    v.dataset.wired = "1";
+    var chk = function() { if (v.videoWidth) el.classList.toggle("wide", v.videoWidth > v.videoHeight * 0.8); };
+    v.addEventListener("loadedmetadata", chk); v.addEventListener("resize", chk);
+  }
   if (v.srcObject !== stream) { v.srcObject = stream; if (local) { v.dataset.local = "1"; v.muted = true; } v.play().catch(function() {}); }
   if (bg.srcObject !== stream) { bg.srcObject = stream; bg.muted = true; bg.play().catch(function() {}); }
 }
@@ -804,7 +830,7 @@ function tickTimer() {
 // ---------------- right rail ----------------
 function renderRail() {
   var h = "";
-  if (canLike()) h += '<button type="button" class="rb like" id="likeBtn"><span class="c">' + IC.heart + '</span><span id="likeNum"></span></button>';
+  h += '<button type="button" class="rb like" id="likeBtn"><span class="c">' + IC.heart + '</span><span id="likeNum"></span></button>';
   if (amOnStage() && PUB.on) {
     h += '<button type="button" class="rb" id="fxBtn"><span class="c' + (FX.id !== "none" ? " on" : "") + '"><span class="em">✨</span></span><span>Filters</span></button>';
     h += '<button type="button" class="rb" id="flipBtn"><span class="c">' + IC.flip + '</span><span>Flip</span></button>';
@@ -818,7 +844,7 @@ function renderRail() {
     h += '<button type="button" class="rb" id="joinBtn"><span class="c ' + (S.myReq ? "on" : "") + '">' + (S.myReq ? '<span style="font-size:22px">✋</span>' : IC.join) + '</span><span>' + (S.myReq ? "Requested" : "Join") + '</span></button>';
   }
   h += '<button type="button" class="rb" id="shareBtn"><span class="c">' + IC.share + '</span><span>Share</span></button>';
-  if (recipients().length) h += '<button type="button" class="rb gift" id="giftBtn"><span class="c">' + (typeof GIFT_IMG !== "undefined" ? '<img id="giftBtnImg" alt="">' : '<span class="em" style="font-size:30px">🎁</span>') + '</span><span>Gift</span></button>';
+  h += '<button type="button" class="rb gift" id="giftBtn"><span class="c">' + (typeof GIFT_IMG !== "undefined" ? '<img id="giftBtnImg" alt="">' : '<span class="em" style="font-size:30px">🎁</span>') + '</span><span>Gift</span></button>';
   // camera tools for the host and guests on screen (bottom bar)
   var t = "";
   if (amOnStage() && PUB.on) {
@@ -839,7 +865,11 @@ function renderRail() {
   if (rail.dataset.h === h) { updateLikeNum(); return; }
   rail.dataset.h = h; rail.innerHTML = h;
   if ($("giftBtnImg")) $("giftBtnImg").src = giftSrc("g139");
-  if ($("likeBtn")) $("likeBtn").onclick = function(e) { e.stopPropagation(); like(1); var r = this.getBoundingClientRect(); for (var i = 0; i < 2; i++) floatHeart(r.left + r.width / 2, r.top); };
+  if ($("likeBtn")) $("likeBtn").onclick = function(e) {
+    e.stopPropagation();
+    if (canLike()) like(1); else popLike();
+    var r = this.getBoundingClientRect(); for (var i = 0; i < 2; i++) floatHeart(r.left + r.width / 2, r.top);
+  };
   $("shareBtn").onclick = shareLive;
   if ($("giftBtn")) $("giftBtn").onclick = openGiftSheet;
   if ($("fxBtn")) $("fxBtn").onclick = openFilters;
@@ -856,6 +886,13 @@ function updateLikeNum() {
 }
 
 // ---------------- likes + hearts ----------------
+function popLike() { var b = $("likeBtn"); if (b) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } }
+// hearts fly up when other people like
+function heartsFromOthers(n) {
+  var r = $("likeBtn") && $("likeBtn").getBoundingClientRect();
+  if (!r || n <= 0) return;
+  for (var i = 0; i < Math.min(8, n); i++) setTimeout(function() { floatHeart(r.left + r.width / 2, r.top); }, i * 140);
+}
 function like(n) {
   S.likeLocal = Math.max(S.likes, S.likeLocal) + n;
   S.likePending += n;
@@ -865,7 +902,7 @@ function like(n) {
 setInterval(async function() {
   if (!L || !S.likePending) return;
   var n = Math.min(50, S.likePending); S.likePending -= n;
-  try { var r = await post("/api/room/" + L.id + "/like", { n: n }); S.likes = Math.max(S.likes, r.likes || 0); updateLikeNum(); } catch (e) {}
+  try { var r = await post("/api/room/" + L.id + "/like", { n: n }); S.likes = Math.max(S.likes, r.likes || 0); S.likesBase = Math.max(S.likesBase || 0, r.likes || 0); updateLikeNum(); } catch (e) {}
 }, 1500);
 function heartSVG(c) { return '<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="hg' + c[0].slice(1) + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs><path fill="url(#hg' + c[0].slice(1) + ')" stroke="rgba(255,255,255,.7)" stroke-width=".8" d="M12 21s-7.5-4.6-9.6-9.5C.9 7.9 3.3 4 7.2 4c2 0 3.6 1.1 4.8 2.7C13.2 5.1 14.8 4 16.8 4c3.9 0 6.3 3.9 4.8 7.5C19.5 16.4 12 21 12 21z"/></svg>'; }
 function floatHeart(x, y) {
@@ -889,10 +926,9 @@ function tapHeart(x, y) {
 (function() {
   var last = 0, lx = 0, ly = 0;
   function onTap(x, y) {
-    if (!canLike()) return;
     var t = Date.now();
     if (t - last < 320 && Math.abs(x - lx) < 40 && Math.abs(y - ly) < 40) {
-      tapHeart(x, y); like(1);
+      tapHeart(x, y); if (canLike()) like(1); else popLike();
       var r = $("likeBtn") && $("likeBtn").getBoundingClientRect();
       if (r) floatHeart(r.left + r.width / 2, r.top);
       last = 0; return;
@@ -982,7 +1018,7 @@ function recipients() { return stageList().filter(function(m) { return !me || m.
 function openGiftSheet() {
   if (!giftList().length) { toast("Gifts are still loading…"); return; }
   var rc = recipients();
-  if (!rc.length) { toast("Gifts are sent to people on the live screen."); return; }
+  if (!rc.length) { openRanking(true); return; }
   if (!GS.to || !rc.some(function(m) { return m.uid === GS.to; })) GS.to = rc[0].uid;
   drawGiftSheet();
 }
@@ -1031,8 +1067,9 @@ async function sendGift() {
 function closeSheet() { var sh = $("sheet"); sh.classList.remove("see"); sh.classList.add("hidden"); sh.innerHTML = ""; sh.dataset.h = ""; sh.onclick = null; sheetRefresh = null; }
 
 // ---------------- ranking / viewers / guests ----------------
-function openRanking() {
+function openRanking(hostNote) {
   var h = '<div class="sh"><div class="hd"></div><h3>🏆 Top gifters<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
+  if (hostNote === true) h += '<p style="margin:0 2px 8px;color:#ffe39a;font-size:13px;font-weight:700">🎁 Viewers send you gifts. You can send gifts to guests when someone joins your LIVE.</p>';
   if (!S.top.length) h += '<div class="empty">No gifts yet.<br>Be the first to send one 🎁</div>';
   else h += '<div class="lst">' + S.top.map(function(t, i) {
     var medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
@@ -1087,7 +1124,14 @@ function showSheet(h, refresh) {
   sh.onclick = async function(e) {
     if (e.target === sh || e.target.closest("[data-x]")) { sheetRefresh = null; closeSheet(); return; }
     var b;
-    if ((b = e.target.closest("[data-f]"))) { await setFilter(b.dataset.f); openFilters(); return; }
+    if ((b = e.target.closest("[data-f]"))) {
+      var fid = b.dataset.f;
+      sh.querySelectorAll(".fb").forEach(function(x) { x.classList.toggle("on", x.dataset.f === fid); });
+      await setFilter(fid);
+      sh.querySelectorAll(".fb").forEach(function(x) { x.classList.toggle("on", x.dataset.f === FX.id); });
+      renderRail();
+      return;
+    }
     if ((b = e.target.closest("[data-add]"))) {
       b.disabled = true;
       try { await post("/api/room/" + L.id + "/stage", { user_id: +b.dataset.add, on: 1 }); toast("Added to the live"); await poll(); } catch (er) { toast(er.message); }
@@ -1292,7 +1336,12 @@ async function poll() {
     if (hm) { L.hostName = hm.username; L.hostAv = hm.av; L.hostV = hm.verified; }
     if (d.room && d.room.ended) { S.busy = false; if (!isHost()) showEnded(); return; }
     S.peak = Math.max(S.peak, S.members.length);
-    if (d.room) { S.likes = Math.max(S.likes, d.room.likes || 0); if (d.room.started) L.started = d.room.started; L.title = d.room.title; }
+    if (d.room) {
+      var lk = d.room.likes || 0;
+      if (!S.first && S.likesBase != null && lk > S.likesBase) heartsFromOthers(lk - S.likesBase);
+      S.likesBase = Math.max(S.likesBase || 0, lk);
+      S.likes = Math.max(S.likes, lk); if (d.room.started) L.started = d.room.started; L.title = d.room.title;
+    }
     S.top = d.top || [];
     S.recv = {}; (d.recv || []).forEach(function(r) { S.recv[r.uid] = r.c; });
     S.fol = !!d.fol;
