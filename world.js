@@ -105,7 +105,8 @@ async function createRoomFromTab() {
     { k: "fire", n: "Fire" },
     { k: "gold", n: "Gold" }
   ];
-  var chosen = "ice";
+  var isVip = !!(typeof me !== "undefined" && me && me.room_vip > 0);
+  var chosen = isVip ? "ice" : null;
 
   var old = document.getElementById("newRoomOverlay");
   if (old) old.remove();
@@ -117,10 +118,11 @@ async function createRoomFromTab() {
     '<div style="width:100%;max-width:520px;background:var(--sheetbg,#fff);color:var(--fg,#141414);border:1px solid var(--gline,#d4af37);border-radius:22px 22px 0 0;padding:18px 16px 24px">' +
       '<div style="font-weight:800;font-size:15px;margin-bottom:10px">Create a room</div>' +
       '<input id="nrTitle" maxlength="60" placeholder="Room name" style="width:100%;height:42px;border-radius:12px;border:1px solid rgba(212,175,55,.5);padding:0 12px;font-size:14px;background:var(--input,#f6f6f6);color:var(--fg,#141414)">' +
-      '<div style="font-size:12px;font-weight:800;margin:14px 0 8px;color:#9a7208">BACKGROUND</div>' +
+      '<div style="font-size:12px;font-weight:800;margin:14px 0 8px;color:#9a7208">BACKGROUND' + (isVip ? '' : ' &#128274; VIP') + '</div>' +
+      (isVip ? '' : '<div style="font-size:12px;color:var(--mut,#6d6d6d);margin:-4px 0 8px">Backgrounds are for Room VIP members. Once you are Room VIP, your rooms get a background automatically.</div>') +
       '<div id="nrBgs" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">' +
         BG_CHOICES.map(function(b) {
-          return '<button type="button" data-bg="' + b.k + '" style="height:72px;border-radius:12px;border:2px solid ' + (b.k === chosen ? "#d4af37" : "transparent") + ';background:url(assets/room-bg-' + b.k + '.jpg) center/cover;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px">' +
+          return '<button type="button" data-bg="' + b.k + '" style="height:72px;border-radius:12px;border:2px solid ' + (b.k === chosen ? "#d4af37" : "transparent") + ';' + (isVip ? "" : "opacity:.45;filter:grayscale(.6);") + 'background:url(assets/room-bg-' + b.k + '.jpg) center/cover;cursor:pointer;display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px">' +
             '<span style="background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:2px 9px;border-radius:999px">' + b.n + '</span>' +
           '</button>';
         }).join("") +
@@ -135,6 +137,7 @@ async function createRoomFromTab() {
 
   ov.querySelectorAll("[data-bg]").forEach(function(btn) {
     btn.onclick = function() {
+      if (!isVip) { if (typeof toast === "function") toast("Backgrounds are for Room VIP members."); return; }
       chosen = btn.dataset.bg;
       ov.querySelectorAll("[data-bg]").forEach(function(b) {
         b.style.borderColor = b.dataset.bg === chosen ? "#d4af37" : "transparent";
@@ -154,14 +157,8 @@ async function createRoomFromTab() {
     try {
       var r = await api("/api/room", {
         method: "POST",
-        body: JSON.stringify({ kind: "room", title: title })
+        body: JSON.stringify({ kind: "room", title: title, bg: chosen })
       });
-      try {
-        await api("/api/room/" + encodeURIComponent(r.id) + "/bg", {
-          method: "POST",
-          body: JSON.stringify({ bg: chosen })
-        });
-      } catch (e) {}
       location.href = "room.html?id=" + encodeURIComponent(r.id);
     } catch (e) {
       btn.disabled = false;
