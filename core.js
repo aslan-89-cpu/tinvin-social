@@ -601,6 +601,14 @@ function openMainMenu(){
 let resetTok="";
 const EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYEOFF='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
 
+// Shown for a moment while the saved login is checked (instead of flashing the login form)
+function showBootScreen(){
+  const a=$("auth"),p=$("app"),n=$("nav"),v=$("view");
+  if(a)a.classList.add("hidden");
+  if(n)n.classList.add("hidden");
+  if(p)p.classList.remove("hidden");
+  if(v)v.innerHTML=`<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:80px 0"><div style="width:42px;height:42px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ac);animation:tvSpin .8s linear infinite"></div><div class="mut" style="font-size:13px">Loading…</div></div><style>@keyframes tvSpin{to{transform:rotate(360deg)}}</style>`;
+}
 function showAuthScreen(){
   const a=$("auth"),p=$("app"),n=$("nav"),mb=$("menuBtn");
   if(a)a.classList.remove("hidden");
@@ -634,9 +642,10 @@ function initAuth(){
     try{await post("/api/forgot",{email:em});if($("aM")){$("aM").style.color="#22c55e";$("aM").textContent="If this email exists, we sent a reset link."}}catch(e){if($("aM"))$("aM").textContent=e.message}
   };
   applyLang();
-  showAuthScreen();
   const rt=(location.hash.match(/^#reset=(r_[a-f0-9]+)/)||[])[1];
-  if(rt){logout(true);resetMode(rt)}else if(token){start()}else{logout(true)}
+  if(rt){showAuthScreen();logout(true);resetMode(rt)}
+  else if(token){showBootScreen();start()}
+  else{showAuthScreen();logout(true)}
 }
 
 function resetMode(t){resetTok=t;mode="reset";if($("aT"))$("aT").textContent="Set new password";
@@ -675,7 +684,15 @@ async function start(){
   if(mb)mb.classList.remove("hidden");
   ensureTopBarActions();
   const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];
-  dl?go("user",dl):go("home");
+  const ot=safeGet("tvs_open_tab");
+  if(ot)safeDel("tvs_open_tab");
+  if(dl)go("user",dl);
+  else if((ot==="live"&&typeof livesPage==="function")||(ot==="room"&&typeof roomsPage==="function")){
+    const nav=$("nav");if(nav)nav.classList.remove("hidden");
+    document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="rooms"));
+    ot==="live"?livesPage():roomsPage();
+  }
+  else go("home");
   if(typeof pollUnread==="function"){pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000)}
   if(typeof pollSignals==="function"){sigLast=0;clearInterval(sigT);sigT=setInterval(pollSignals,2000)}
 }
