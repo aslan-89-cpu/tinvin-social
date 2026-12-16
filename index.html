@@ -55,6 +55,22 @@ window.addEventListener("unhandledrejection", function(e) {
   <div id="app" class="hidden"><div id="view"></div></div>
 </div>
 <div id="sheet" class="sheet hidden"></div>
+<style>
+/* Pop-up sheets: only the sheet scrolls, never the page behind it */
+.sheet{overscroll-behavior:contain}
+.sheet>div{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;max-height:88dvh;overflow-y:auto}
+</style>
+<script>
+(function(){
+  var s=document.getElementById("sheet");if(!s)return;
+  var y=0,locked=false;
+  function lock(){if(locked)return;locked=true;y=window.scrollY||window.pageYOffset||0;var b=document.body.style;b.position="fixed";b.top=(-y)+"px";b.left="0";b.right="0";b.width="100%";}
+  function unlock(){if(!locked)return;locked=false;var b=document.body.style;b.position="";b.top="";b.left="";b.right="";b.width="";window.scrollTo(0,y);}
+  new MutationObserver(function(){if(s.classList.contains("hidden"))unlock();else lock();}).observe(s,{attributes:true,attributeFilter:["class"]});
+  // A tap on the dark background must not scroll anything either
+  s.addEventListener("touchmove",function(e){if(e.target===s)e.preventDefault();},{passive:false});
+})();
+</script>
 <nav id="nav" class="hidden">
   <button data-v="home" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Home</span></button>
   <button data-v="rooms"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><span>World</span></button>
@@ -66,8 +82,8 @@ window.addEventListener("unhandledrejection", function(e) {
 <script src="core.js?v=35"></script>
 <script src="home.js?v=26"></script>
 <script src="subscription.js?v=5"></script>
-<script src="world.js?v=30"></script>
-<script src="chats.js?v=38"></script>
+<script src="world.js?v=31"></script>
+<script src="chats.js?v=39"></script>
 <script src="profile.js?v=22"></script>
 <script src="settings.js?v=24"></script>
 <script>
