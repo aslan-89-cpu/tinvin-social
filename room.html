@@ -360,6 +360,53 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
   @keyframes gfPop{0%{transform:scale(.2) translateY(80px);opacity:0}18%{transform:scale(1.15) translateY(0);opacity:1}30%{transform:scale(1)}80%{transform:scale(1) translateY(-10px);opacity:1}100%{transform:scale(1.2) translateY(-60px);opacity:0}}
   @keyframes gfBan{0%{opacity:0;transform:translate(-50%,-20px)}15%{opacity:1;transform:translate(-50%,0)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-10px)}}
   @keyframes gfSp{0%{opacity:0;transform:translate(0,0) scale(.3)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1.3)}}
+  /* ================= v15: compact header, host alone with crown, 12 mics ================= */
+  .rm-head{flex-shrink:0}
+  .rm-top{gap:8px;padding:calc(8px + env(safe-area-inset-top,0px)) 12px 4px}
+  .rm-chip{flex:0 1 auto;min-width:0;max-width:42%;gap:8px;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .rm-cover{width:36px;height:36px}
+  .rm-title{font-size:15px;text-shadow:0 1px 4px rgba(0,0,0,.65)}
+  .rm-id{font-size:10.5px;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+  html[data-theme="light"]:not(.hasbg) .rm-title,html[data-theme="light"]:not(.hasbg) .rm-id{text-shadow:none}
+  .rm-sp{flex:1;min-width:0}
+  .rm-top5{flex:0 1 auto;padding-left:8px}
+  .rm-av{width:28px;height:28px}
+  .rm-count{height:30px;padding:0 10px;gap:5px}
+  .rm-count svg{flex-shrink:0}
+  .rm-heart,.rm-close{width:34px;height:34px}
+  .rm-row2{padding:2px 12px 4px;flex-wrap:nowrap}
+  .rm-pill-btn{height:30px}
+  .rm-stage{padding:4px 12px 0}
+  .ring-host{width:76px;height:76px}
+  .seat-host .vip-tag{position:absolute;left:calc(50% + 32px);bottom:1px;margin:0;z-index:5}
+  .host-crown{position:relative;z-index:4;display:block;width:56px;height:56px;object-fit:contain;margin-bottom:-22px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.55)) drop-shadow(0 0 12px rgba(255,196,64,.45));animation:rmCrown 3.2s ease-in-out infinite}
+  @keyframes rmCrown{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
+  .rm-ann{margin:8px 12px 0;padding:6px 12px!important;border-radius:14px!important;font-size:11.5px;line-height:1.4;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rm-grid{gap:8px 4px;padding:8px 12px 2px}
+  .mic-seat{gap:3px}
+  .mic-wrap{width:50px;height:50px}
+  .mic-orb{width:46px;height:46px;font-size:16px}
+  .mic-lbl{font-size:10.5px;max-width:76px}
+  .rm-chat-wrap{min-height:64px;margin-top:4px}
+  @media (min-width:700px){
+    .rm-head{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 4px}
+    .rm-top,.rm-row2{display:contents}
+    .rm-chip{order:1;max-width:280px}
+    #btnShop{order:2}
+    .rm-top5{order:3}
+    .rm-count{order:4}
+    .rm-top>.rm-sp{order:5}
+    .rm-row2>.rm-sp{display:none}
+    .rm-ctrls{order:6}
+    .rm-heart{order:7}
+    .rm-close{order:8}
+    .rm-grid{grid-template-columns:repeat(6,1fr);width:100%;max-width:720px;margin:0 auto;gap:10px 6px}
+    .rm-ann{width:calc(100% - 24px);max-width:720px;margin:8px auto 0}
+    .mic-wrap{width:62px;height:62px}
+    .mic-orb{width:56px;height:56px}
+    .ring-host{width:84px;height:84px}
+    .host-crown{width:62px;height:62px;margin-bottom:-24px}
+  }
 </style>
 </head>
 <body>
@@ -403,6 +450,7 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
   <div id="rmThemeShade"></div>
   <div class="rm-toast" id="rmToast"></div>
 
+  <div class="rm-head">
   <div class="rm-top">
     <div class="rm-chip">
       <img class="rm-cover" id="rmCover" alt="">
@@ -410,8 +458,11 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
         <div class="rm-title" id="rmTitle">Loading...</div>
         <div class="rm-id" id="rmId">ID: -</div>
       </div>
-      <button class="rm-heart" id="btnLike" aria-label="Favourite">&#9829;</button>
     </div>
+    <div class="rm-top5" id="rmTop5"></div>
+    <div class="rm-count" id="rmCount">0</div>
+    <span class="rm-sp"></span>
+    <button class="rm-heart" id="btnLike" aria-label="Favourite">&#9829;</button>
     <button class="rm-close" id="rmExit" aria-label="Leave">
       <svg width="16" height="16"><use href="#ico-close"/></svg>
     </button>
@@ -423,31 +474,17 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
       <span>VIP &amp; Coins</span>
       <span id="coinBal">0</span>
     </button>
-    <div class="rm-top5" id="rmTop5"></div>
-    <div class="rm-count" id="rmCount">0 listening</div>
+    <span class="rm-sp"></span>
     <div class="rm-ctrls" id="rmE2"></div>
+  </div>
   </div>
 
   <div class="rm-stage">
-    <div class="seat-co" id="seatCo1">
-      <svg class="crown-svg" width="20" height="16" id="crownCo1" style="display:none"><use href="#ico-crown"/></svg>
-      <div class="ring-co"><div class="av-in" id="avCo1">+</div></div>
-      <span class="pedestal">CO-HOST</span>
-      <span class="vip-tag" id="vipCo1" style="display:none">VIP</span>
-    </div>
-
     <div class="seat-host" id="seatHost">
-      <svg class="crown-svg" width="26" height="20" id="crownHost" style="display:none"><use href="#ico-crown"/></svg>
+      <img class="host-crown" id="crownHost" alt="" style="display:none">
       <div class="ring-host"><div class="av-in" id="avHost">H</div></div>
       <span class="pedestal">HOST</span>
       <span class="vip-tag" id="vipHost" style="display:none">VIP</span>
-    </div>
-
-    <div class="seat-co" id="seatCo2">
-      <svg class="crown-svg" width="20" height="16" id="crownCo2" style="display:none"><use href="#ico-crown"/></svg>
-      <div class="ring-co"><div class="av-in" id="avCo2">+</div></div>
-      <span class="pedestal">CO-HOST</span>
-      <span class="vip-tag" id="vipCo2" style="display:none">VIP</span>
     </div>
   </div>
 
@@ -535,7 +572,7 @@ function giftIcon(id) {
 }
 (function() { var im = document.getElementById("btnChatGiftImg"); if (im) im.src = giftSrc("g139"); })();
 var lastMsgId = 0, firstMsgLoad = true;
-setTimeout(function() { var s = document.createElement("script"); s.src = "gifts-hd.js?v=2"; document.head.appendChild(s); }, 2500);
+setTimeout(function() { var s = document.createElement("script"); s.src = "gifts-hd.js?v=2"; s.onload = function() { if (typeof setHostCrown === "function") setHostCrown(); }; document.head.appendChild(s); }, 2500);
 function playGiftFx(who, g, qty, toName) {
   var old = document.getElementById("giftFx");
   if (old) old.remove();
@@ -596,10 +633,11 @@ function isHostMe() {
   return !!(me && roomState.host && String(roomState.host.id) === String(me.id));
 }
 
+// Who can sit on a mic: the host and the room admins (max 5, chosen by the host in MEMBERS).
 function isStageUser() {
   if (!me) return false;
   if (isHostMe()) return true;
-  return roomState.cohosts.some(function(c) { return c && String(c.id) === String(me.id); });
+  return (roomState.members || []).some(function(m) { return String(m.uid) === String(me.id) && Number(m.adm) === 1; });
 }
 
 function notify(msg) {
@@ -672,33 +710,26 @@ function syncAudioButtons() {
   }
 }
 
+// The host's crown is the royal crown gift picture (sharper HD version once gifts-hd.js has loaded).
+function setHostCrown() {
+  var c = $("crownHost");
+  if (!c) return;
+  var src = (typeof GIFT_HD !== "undefined" && GIFT_HD.v01) || (typeof GIFT_IMG !== "undefined" && GIFT_IMG.v01) || "";
+  if (src && c.getAttribute("src") !== src) c.src = src;
+  c.style.display = src ? "block" : "none";
+}
+
 function syncBadges() {
   var h = roomState.host || {};
-  $("crownHost").style.display = (h.has_crown || h.is_vip) ? "block" : "none";
+  setHostCrown();
   $("vipHost").style.display = h.is_vip ? "inline-block" : "none";
   renderAvatarEl($("avHost"), h, "H");
-
-  [0, 1].forEach(function(idx) {
-    var co = roomState.cohosts[idx];
-    var cr = $("crownCo" + (idx + 1));
-    var vp = $("vipCo" + (idx + 1));
-    var av = $("avCo" + (idx + 1));
-    if (co) {
-      cr.style.display = (co.has_crown || co.is_vip) ? "block" : "none";
-      vp.style.display = co.is_vip ? "inline-block" : "none";
-      renderAvatarEl(av, co, "+");
-    } else {
-      cr.style.display = "none";
-      vp.style.display = "none";
-      av.textContent = "+";
-    }
-  });
 }
 
 function renderTopAvatars() {
   var box = $("rmTop5");
   if (!box) return;
-  var ms = (roomState.members || []).slice(0, 5);
+  var ms = (roomState.members || []).slice(0, 3);
   box.innerHTML = ms.map(function(m) {
     var inner = m.av
       ? '<img src="' + API + '/img/' + esc(m.av) + '" alt="">'
@@ -752,29 +783,13 @@ function renderControls() {
   if (!box) return;
 
   box.innerHTML = isHost
-    ? '<button type="button" class="ebtn" id="rmRn">RENAME</button>' +
-      '<button type="button" class="ebtn" id="rmBg">BG</button>' +
+    ? '<button type="button" class="ebtn" id="rmBg">BG</button>' +
       '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>' +
       '<button type="button" class="ebtn no" id="rmEnd">END</button>'
     : (roomState.mod ? '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>' : '') + '<button type="button" class="ebtn" id="rmRep">REPORT</button>';
   if ($("rmMem")) $("rmMem").onclick = openMembersSheet;
 
   if (isHost) {
-    $("rmRn").onclick = async function() {
-      var t = String((await askText("New room name", roomState.title || "")) || "").trim();
-      if (!t) return;
-      try {
-        await apiReq("/api/room/" + encodeURIComponent(roomId) + "/rename", {
-          method: "POST",
-          body: JSON.stringify({ title: t })
-        });
-        roomState.title = t;
-        $("rmTitle").textContent = t;
-        notify("Room renamed");
-      } catch (e) {
-        notify(e.message);
-      }
-    };
     $("rmBg").onclick = openBgSheet;
     // END: the host only leaves; the room stays open. Deleting is done from the room list (long-press).
     $("rmEnd").onclick = leaveRoomAndBack;
@@ -805,8 +820,9 @@ function renderAll() {
   $("coinBal").textContent = isPlatformOwner(me) ? "FREE" : String(coinsBalance);
   $("rmTitle").textContent = roomState.title || "Room";
   $("rmId").textContent = "ID: " + roomId;
-  $("rmCount").textContent = (roomState.listeners || 0) + " listening";
-  $("rmAnn").innerHTML = "<b>" + esc(roomState.title || "Room") + "</b><br>Welcome! Please respect each other and keep the chat friendly.";
+  $("rmCount").innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>' + (roomState.listeners || 0);
+  $("rmCount").title = (roomState.listeners || 0) + " listening";
+  $("rmAnn").innerHTML = "<b>&#128226;</b> Be kind and keep the chat friendly.";
   applyRoomBg(roomState.bg);
   syncAudioButtons();
   syncBadges();
@@ -886,10 +902,10 @@ async function loadMembers() {
     return c ? { id: c.uid, username: c.username, avatar_key: c.av, is_vip: Number(c.rv) > 0, has_crown: false } : null;
   });
 
-  roomState.seats = Array.from({ length: 8 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
+  roomState.seats = Array.from({ length: 12 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
   members.forEach(function(m) {
     var s = Number(m.seat);
-    if (s >= 1 && s <= 8) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av };
+    if (s >= 1 && s <= 12) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av };
   });
   roomState.listeners = members.length;
   renderAll();
@@ -899,7 +915,7 @@ async function toggleSeat(idx) {
   if (!me) return notify("Sign in required");
   var mine = roomState.seats.findIndex(function(s) { return s.user && String(s.user.id) === String(me.id); });
   var taking = mine !== idx;
-  if (taking && !isStageUser()) return notify("Only the host and co-hosts can take a seat");
+  if (taking && !isStageUser()) return notify("Only the host and room admins can take a mic");
   try {
     await apiReq("/api/room/" + encodeURIComponent(roomId) + "/seat", {
       method: "POST",
@@ -909,39 +925,6 @@ async function toggleSeat(idx) {
   } catch (e) {
     notify(e.message);
   }
-}
-
-function openCohostSheet() {
-  if (!isHostMe()) return notify("Only the host can set co-hosts");
-  var sh = $("rmSheet");
-  var list = roomState.members.filter(function(m) { return String(m.uid) !== String(roomState.host.id); });
-  sh.innerHTML =
-    '<div class="rm-sh-top"><div class="rm-sh-title">Co-hosts (max 2)</div>' +
-      '<button class="rm-close" id="chX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
-    (list.length
-      ? list.map(function(m) {
-          var isCo = m.role === "cohost";
-          return '<div class="gift-row"><div><b>@' + esc(m.username) + '</b><div class="mut">' + (isCo ? "Co-host" : "Listener") + '</div></div>' +
-            '<button class="rm-tbtn ' + (isCo ? "sec" : "") + '" style="width:auto;padding:7px 14px" data-co="' + esc(m.uid) + '" data-on="' + (isCo ? "0" : "1") + '">' +
-              (isCo ? "Remove" : "Make co-host") + '</button></div>';
-        }).join("")
-      : '<div class="mut">No other members yet.</div>');
-  $("rmModal").classList.add("open");
-  $("chX").onclick = closeModal;
-  sh.querySelectorAll("[data-co]").forEach(function(btn) {
-    btn.onclick = async function() {
-      try {
-        await apiReq("/api/room/" + encodeURIComponent(roomId) + "/cohost", {
-          method: "POST",
-          body: JSON.stringify({ user_id: Number(btn.dataset.co), on: btn.dataset.on === "1" })
-        });
-        await loadMembers();
-        openCohostSheet();
-      } catch (e) {
-        notify(e.message);
-      }
-    };
-  });
 }
 
 async function modCall(path, body) {
@@ -1256,8 +1239,6 @@ async function initRoom() {
   }
 }
 
-$("seatCo1").onclick = openCohostSheet;
-$("seatCo2").onclick = openCohostSheet;
 $("btnLike").onclick = function() {
   var k = "tvs_fav_room_" + roomId;
   var on = localStorage.getItem(k) === "1";

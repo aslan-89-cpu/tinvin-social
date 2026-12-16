@@ -73,7 +73,7 @@ function roomLongPress(el) {
   });
   el.addEventListener("mouseup", function() { clearTimeout(t); });
   el.addEventListener("mouseleave", function() { clearTimeout(t); });
-  el.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+  el.addEventListener("contextmenu", function(e) { e.preventDefault(); if (!("ontouchstart" in window)) { clearTimeout(t); roomCardMenu(el.dataset.enterRoom); } });
 }
 
 function roomCardMenu(rid) {
@@ -81,11 +81,26 @@ function roomCardMenu(rid) {
   if (!s) return;
   s.classList.remove("hidden");
   s.innerHTML = '<div><div style="font-weight:800;padding:4px 4px 10px">Room #' + esc(rid) + '</div>' +
-    '<button class="d" data-a="del">Delete room</button><button data-a="x">Cancel</button></div>';
+    '<button data-a="ren">Rename room</button><button class="d" data-a="del">Delete room</button><button data-a="x">Cancel</button></div>';
   s.onclick = function(e) { if (e.target === s) s.classList.add("hidden"); };
   s.querySelectorAll("button").forEach(function(b) {
     b.onclick = async function() {
       s.classList.add("hidden");
+      if (b.dataset.a === "ren") {
+        var card = document.querySelector('[data-enter-room="' + rid + '"]');
+        var cur = card && card.dataset.title ? card.dataset.title : "";
+        var t = typeof ask === "function" ? await ask("New room name", cur) : window.prompt("New room name", cur);
+        t = String(t || "").trim();
+        if (!t) return;
+        try {
+          await api("/api/room/" + encodeURIComponent(rid) + "/rename", { method: "POST", body: JSON.stringify({ title: t }) });
+          if (typeof toast === "function") toast("Room renamed");
+        } catch (e) {
+          if (typeof toast === "function") toast(e.message); else alert(e.message);
+        }
+        roomsPage();
+        return;
+      }
       if (b.dataset.a !== "del") return;
       var ok = typeof sure === "function" ? await sure("Delete room #" + rid + "? It will be removed for everyone.", "Delete") : window.confirm("Delete this room?");
       if (!ok) return;
@@ -226,7 +241,7 @@ async function roomsPage() {
         ? "background:url(assets/room-bg-" + esc(r.bg) + ".jpg) center/cover"
         : "background:linear-gradient(135deg,#2a2212,#0b0a08)";
       var mine = !!(typeof me !== "undefined" && me && String(r.host) === String(me.id));
-      return '<div data-enter-room="' + esc(rid) + '"' + (mine ? ' data-mine="1"' : '') + ' style="position:relative;border-radius:16px;overflow:hidden;height:190px;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;' + cover + ';box-shadow:0 6px 18px rgba(0,0,0,.25)">' +
+      return '<div data-enter-room="' + esc(rid) + '" data-title="' + esc(title) + '"' + (mine ? ' data-mine="1"' : '') + ' style="position:relative;border-radius:16px;overflow:hidden;height:190px;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;' + cover + ';box-shadow:0 6px 18px rgba(0,0,0,.25)">' +
           '<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.85))"></div>' +
           '<span style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px">' + count + ' listening</span>' +
           '<div style="position:absolute;left:10px;right:10px;bottom:10px;color:#fff">' +
