@@ -5,10 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
+<script>
+(function(){try{var p=localStorage.getItem("tvs_theme")||"auto";var d=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="dark"}})();
+</script>
 <style>
   :root{
-    --gold1:#fff2b2;--gold2:#d4af37;--gold3:#9a7208;
-    --ink:#f7f1e3;--mut:#bdb49b;
+    --gold1:#e6c46e;--gold2:#d4af37;--gold3:#9a7208;
+    --ink:#f5f5f5;--mut:#a8a8a8;
     --glass:rgba(12,10,7,.58);--line:rgba(212,175,55,.45);
     --sheet:#15120c;--surf:#1d190f;--surf2:#120f09;
     --chipInk:#231903;
@@ -91,12 +94,12 @@
   .crown-svg{margin-bottom:-6px;z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
   .ring-host{
     width:92px;height:92px;border-radius:50%;padding:4px;
-    background:conic-gradient(#fff2b2,#d4af37,#9a7208,#fff2b2,#d4af37,#9a7208,#fff2b2);
+    background:conic-gradient(#e6c46e,#d4af37,#9a7208,#e6c46e,#d4af37,#9a7208,#e6c46e);
     box-shadow:0 8px 24px rgba(0,0,0,.5);
   }
   .ring-co{
     width:66px;height:66px;border-radius:50%;padding:3px;
-    background:conic-gradient(#fff2b2,#d4af37,#9a7208,#fff2b2);
+    background:conic-gradient(#e6c46e,#d4af37,#9a7208,#e6c46e);
     box-shadow:0 6px 16px rgba(0,0,0,.45);
   }
   .av-in{
@@ -107,7 +110,7 @@
   .av-in img{width:100%;height:100%;object-fit:cover}
   .pedestal{
     margin-top:-8px;padding:3px 10px;border-radius:999px;
-    background:linear-gradient(180deg,#fff2b2,#d4af37);color:var(--chipInk);
+    background:linear-gradient(180deg,#e6c46e,#d4af37);color:var(--chipInk);
     font-size:10px;font-weight:900;letter-spacing:.5px;
   }
   .vip-tag{
@@ -134,7 +137,7 @@
     color:var(--gold2);overflow:hidden;font-weight:800;font-size:18px;transition:box-shadow .2s;
   }
   .mic-orb img{width:100%;height:100%;object-fit:cover}
-  .mic-seat.speaking .mic-orb{box-shadow:0 0 0 3px rgba(255,215,90,.35),0 0 18px rgba(255,215,90,.7)}
+  .mic-seat.speaking .mic-orb{box-shadow:0 0 0 3px rgba(212,175,55,.35),0 0 18px rgba(212,175,55,.7)}
   .mic-lbl{
     font-size:11px;font-weight:700;color:var(--ink);max-width:82px;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 3px #000;
@@ -164,7 +167,7 @@
     border:1px solid var(--line);background:var(--glass);color:var(--gold1);
     display:inline-flex;align-items:center;justify-content:center;
   }
-  .rm-ic.active{background:linear-gradient(180deg,#fff2b2,#d4af37);color:var(--chipInk)}
+  .rm-ic.active{background:linear-gradient(180deg,#e6c46e,#d4af37);color:var(--chipInk)}
   .rm-ic.muted::after{
     content:"";position:absolute;width:26px;height:2px;background:#e11d48;
     transform:rotate(-42deg);border-radius:2px;
@@ -177,7 +180,7 @@
   .rm-inp::placeholder{color:var(--mut)}
   .rm-send{
     height:44px;padding:0 14px;border-radius:999px;border:0;flex-shrink:0;
-    background:linear-gradient(180deg,#fff2b2,#d4af37);color:var(--chipInk);
+    background:linear-gradient(180deg,#e6c46e,#d4af37);color:var(--chipInk);
     font-weight:800;font-size:12px;display:inline-flex;align-items:center;gap:5px;
   }
 
@@ -208,7 +211,7 @@
   .rm-tprice{font-size:11px;color:var(--mut);margin-bottom:8px;font-weight:700}
   .rm-tbtn{
     width:100%;padding:7px 8px;border-radius:10px;border:0;
-    font-size:12px;font-weight:800;background:linear-gradient(180deg,#fff2b2,#d4af37);color:var(--chipInk);
+    font-size:12px;font-weight:800;background:linear-gradient(180deg,#e6c46e,#d4af37);color:var(--chipInk);
   }
   .rm-tbtn.sec{background:var(--surf2);color:var(--gold1);border:1px solid var(--line)}
   .gift-row{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid var(--line)}
@@ -218,6 +221,41 @@
     background:#000;color:var(--gold1);padding:8px 14px;border-radius:999px;
     font-size:12px;font-weight:700;display:none;border:1px solid var(--line);max-width:90%;text-align:center;
   }
+
+  /* ---- v3 theme: pure black + gold (dark) / white + gold (light) ---- */
+  html[data-theme="dark"],html[data-theme="dark"] body{background:#000}
+  html[data-theme="dark"]{--glass:rgba(0,0,0,.72);--sheet:#0a0a0a;--surf:#0d0d0d;--surf2:#070707;--ink:#f5f5f5;--mut:#a09a89}
+  html[data-theme="dark"] .av-in{background:#0a0a0a}
+  html[data-theme="dark"] .mic-orb{background:radial-gradient(circle at 35% 30%,#1a1a1a,#000)}
+  html[data-theme="light"],html[data-theme="light"] body{background:#fff}
+  html[data-theme="light"]{--gold1:#8a6100;--gold2:#b8860b;--ink:#141414;--mut:#6d6d6d;--glass:rgba(255,255,255,.92);--line:rgba(184,140,30,.4);--sheet:#fff;--surf:#fff;--surf2:#f6f6f6;--chipInk:#1a1405}
+  html[data-theme="light"] .rm-title,html[data-theme="light"] .rm-msg b,html[data-theme="light"] .rm-sh-title,html[data-theme="light"] .rm-ann b{color:#8a6100}
+  html[data-theme="light"] .av-in{background:#fff;color:#8a6100}
+  html[data-theme="light"] .rm-av{background:#fff;color:#8a6100}
+  html[data-theme="light"] .rm-cover{background:#fff}
+  html[data-theme="light"] .mic-orb{background:#fff;border-color:rgba(184,140,30,.6)}
+  html[data-theme="light"] .mic-lbl,html[data-theme="light"] .rm-msg{text-shadow:none}
+  html[data-theme="light"] .rm-chat{background:#fff;border-color:rgba(184,140,30,.3)}
+  html[data-theme="light"] .rm-bar{background:#fff}
+  html[data-theme="light"] .rm-heart{background:#fff}
+  html[data-theme="light"] .rm-modal{background:rgba(0,0,0,.45)}
+  html[data-theme="light"] .vip-tag,html[data-theme="light"] .rm-tbadge{background:#fff;color:#8a6100}
+  html[data-theme="light"] .crown-svg{filter:none}
+  html[data-theme="light"] .ring-host,html[data-theme="light"] .ring-co{box-shadow:0 6px 16px rgba(0,0,0,.15)}
+  /* when a room background picture is on, keep it dark and readable */
+  html.hasbg{--gold1:#e6c46e;--gold2:#d4af37;--ink:#f5f5f5;--mut:#d8d0b8;--glass:rgba(0,0,0,.55);--line:rgba(212,175,55,.45)}
+  html.hasbg .rm-title,html.hasbg .rm-msg b,html.hasbg .rm-sh-title{color:#e6c46e}
+  html.hasbg .rm-chat{background:rgba(0,0,0,.35);border-color:rgba(212,175,55,.2)}
+  html.hasbg .rm-bar{background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.65))}
+  html.hasbg .mic-orb,html.hasbg .av-in,html.hasbg .rm-av{background:#15120c;color:#e6c46e}
+  html.hasbg .mic-lbl,html.hasbg .rm-msg{text-shadow:0 1px 3px #000}
+  html.hasbg .rm-sheet,html.hasbg .rm-modal{--sheet:#0a0a0a;--surf:#0d0d0d;--surf2:#070707}
+  #rmAsk{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;padding:20px}
+  #rmAsk.open{display:flex}
+  #rmAsk .bx{width:100%;max-width:340px;background:var(--sheet);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:16px}
+  #rmAsk input{width:100%;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);padding:0 12px;font-size:15px;margin:10px 0;outline:none}
+  #rmAsk .r{display:flex;gap:8px}#rmAsk .r button{flex:1;height:42px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:800}
+  #rmAsk .r button.go{border:0;background:linear-gradient(180deg,#e6c46e,#d4af37);color:#231903}
 </style>
 </head>
 <body>
@@ -328,8 +366,10 @@
     <div class="rm-sheet" id="rmSheet"></div>
   </div>
 
+<div id="rmAsk"><div class="bx"><b id="rmAskT"></b><input id="rmAskI" maxlength="60"><div class="r"><button type="button" id="rmAskNo">Cancel</button><button type="button" class="go" id="rmAskGo">OK</button></div></div></div>
 <script>
 "use strict";
+function askText(title,val){return new Promise(function(res){var b=document.getElementById("rmAsk"),i=document.getElementById("rmAskI");document.getElementById("rmAskT").textContent=title;i.value=val||"";b.classList.add("open");setTimeout(function(){i.focus()},50);function done(v){b.classList.remove("open");res(v)}document.getElementById("rmAskNo").onclick=function(){done(null)};document.getElementById("rmAskGo").onclick=function(){done(i.value)};});}
 var API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
 var token = localStorage.getItem("tvs_token") || "";
 var params = new URLSearchParams(location.search);
@@ -355,7 +395,7 @@ var COIN_PACKS = [
 ];
 
 var ROOM_ITEMS = [
-  { id: "gold_lion", name: "Gold Royal", tier: "VIP", coins: 10000, img: "assets/room-bg-gold.jpg", grad: "linear-gradient(135deg,#fff2b2,#d4af37,#9a7208)" },
+  { id: "gold_lion", name: "Gold Royal", tier: "VIP", coins: 10000, img: "assets/room-bg-gold.jpg", grad: "linear-gradient(135deg,#e6c46e,#d4af37,#9a7208)" },
   { id: "inferno_lion", name: "Inferno Obsidian", tier: "VIP", coins: 8500, img: "assets/room-bg-fire.jpg", grad: "linear-gradient(135deg,#3a2410,#191815,#d4af37)" },
   { id: "crystal_lion", name: "Crystal White", tier: "VIP", coins: 7000, img: "assets/room-bg-silver.jpg", grad: "linear-gradient(135deg,#ffffff,#e6e9ef,#d4af37)" },
   { id: "ice_lion", name: "Ice Silver", tier: "VIP", coins: 5500, img: "assets/room-bg-ice.jpg", grad: "linear-gradient(135deg,#eef4fb,#c7d2fe,#d4af37)" },
@@ -457,6 +497,7 @@ function applyRoomBg(key) {
     if (url) { cv.src = url; cv.style.visibility = "visible"; }
     else { cv.removeAttribute("src"); cv.style.visibility = "hidden"; }
   }
+  document.documentElement.classList.toggle("hasbg", !!url);
   if (!url) {
     bg.style.opacity = "0";
     bg.style.backgroundImage = "";
@@ -556,7 +597,7 @@ function renderControls() {
 
   if (isHost) {
     $("rmRn").onclick = async function() {
-      var t = (window.prompt("New room name", roomState.title || "") || "").trim();
+      var t = String((await askText("New room name", roomState.title || "")) || "").trim();
       if (!t) return;
       try {
         await apiReq("/api/room/" + encodeURIComponent(roomId) + "/rename", {
@@ -567,7 +608,7 @@ function renderControls() {
         $("rmTitle").textContent = t;
         notify("Room renamed");
       } catch (e) {
-        alert(e.message);
+        notify(e.message);
       }
     };
     $("rmBg").onclick = openBgSheet;
@@ -588,7 +629,7 @@ function renderControls() {
         });
         notify("Thanks. We will review this.");
       } catch (e) {
-        alert(e.message);
+        notify(e.message);
       }
     };
   }
@@ -650,7 +691,7 @@ function openBgSheet() {
         closeModal();
         notify("Background updated");
       } catch (e) {
-        alert(e.message);
+        notify(e.message);
       }
     };
   });
@@ -727,7 +768,7 @@ function openCohostSheet() {
         await loadMembers();
         openCohostSheet();
       } catch (e) {
-        alert(e.message);
+        notify(e.message);
       }
     };
   });
