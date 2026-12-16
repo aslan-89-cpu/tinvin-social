@@ -870,7 +870,7 @@ function renderTop() {
   $("hostName").innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(name) + "</span>" + vb(ver, 14);
   $("hostLikes").textContent = fmt(Math.max(S.likes, S.likeLocal)) + " likes";
   var fb = $("followBtn");
-  fb.classList.toggle("hidden", isHost() || S.fol);
+  fb.classList.toggle("hidden", isHost() || S.fol || !!S.reqSent);
   fb.textContent = "+";
   fb.setAttribute("aria-label", "Follow");
   $("vNum").textContent = fmt(S.members.length || 1);
@@ -1378,7 +1378,8 @@ async function shareLive() {
   };
 }
 $("followBtn").onclick = async function() {
-  try { await post("/api/follow/" + L.host); S.fol = !S.fol; renderTop(); if (S.fol) toast("Following @" + L.hostName); } catch (e) { toast(e.message); }
+  // A private host gets a follow request; hide the button so a second tap can't cancel it
+  try { var r = await post("/api/follow/" + L.host); if (r && r.requested) { S.reqSent = true; toast("Follow request sent to @" + L.hostName); } else { S.fol = !!(r && r.following); if (S.fol) toast("Following @" + L.hostName); } renderTop(); } catch (e) { toast(e.message); }
 };
 $("rankBtn").onclick = openRanking;
 $("giftersBtn").onclick = openRanking;
@@ -1414,11 +1415,11 @@ function showEnded() {
   var c = $("center");
   var next = S.lives.find(function(x) { return String(x.id) !== String(L.id); });
   c.innerHTML = '<div class="card"><div class="bigav"><span>' + avHTML(L.hostName, L.hostAv) + '</span></div><h2>This LIVE has ended</h2><p>@' + esc(L.hostName) + '</p>' +
-    (S.fol ? "" : '<button type="button" class="btn big" id="endFol">+ Follow @' + esc(L.hostName) + '</button>') +
+    (S.fol || S.reqSent ? "" : '<button type="button" class="btn big" id="endFol">+ Follow @' + esc(L.hostName) + '</button>') +
     (next ? '<button type="button" class="btn big" id="endNext">Watch next LIVE</button>' : "") +
     '<button type="button" class="btn ghost big" id="endBack">Back to Lives</button></div>';
   c.classList.remove("hidden");
-  if ($("endFol")) $("endFol").onclick = async function() { try { await post("/api/follow/" + L.host); this.remove(); toast("Following"); } catch (e) { toast(e.message); } };
+  if ($("endFol")) $("endFol").onclick = async function() { var b = this; try { var r = await post("/api/follow/" + L.host); b.remove(); toast(r && r.requested ? "Follow request sent" : "Following"); } catch (e) { toast(e.message); } };
   if ($("endNext")) $("endNext").onclick = function() { location.href = "live.html?id=" + encodeURIComponent(next.id); };
   $("endBack").onclick = goBack;
 }

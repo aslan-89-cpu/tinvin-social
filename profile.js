@@ -66,10 +66,16 @@ async function usersPage(title,kind,id,back){
     box.innerHTML="";
     l.forEach(u=>{
       const r=document.createElement("div");r.className="card row";r.style.padding="10px 12px";r.style.marginBottom="8px";
-      r.innerHTML=`${av(u.username,u.avatar_key,46)}<div class="sl u" style="min-width:0"><b style="color:var(--fg)">${nm(u.username,u.verified)}</b><div class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.bio||"")}</div></div>${u.id!==me.id?`<button class="btn ${u.fol?"ghost":""} sm">${u.fol?"Following":"Follow"}</button>`:""}`;
+      r.innerHTML=`${av(u.username,u.avatar_key,46)}<div class="sl u" style="min-width:0"><b style="color:var(--fg)">${nm(u.username,u.verified)}</b><div class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.bio||"")}</div></div>${u.id!==me.id?`<button class="btn ${u.fol||u.req?"ghost":""} sm">${u.fol?"Following":u.req?"Requested":"Follow"}</button>`:""}`;
       r.querySelector(".sl").onclick=()=>go("user",u.username);
       const b=r.querySelector("button");
-      if(b)b.onclick=async()=>{try{await post("/api/follow/"+u.id);usersPage(title,kind,id,back)}catch(e){alert(e.message)}};
+      if(b)b.onclick=async()=>{
+        if(u.req&&!(await sure("Cancel your follow request to @"+u.username+"?","Cancel request")))return;
+        if(u.fol&&!(await sure("Unfollow @"+u.username+"?","Unfollow")))return;
+        b.disabled=true;
+        try{const r=await post("/api/follow/"+u.id);if(r&&r.requested)toast("Follow request sent to @"+u.username)}catch(e){toast(e.message)}
+        usersPage(title,kind,id,back);
+      };
       box.appendChild(r);
     });
   }catch(e){$("ul").textContent=e.message}
@@ -123,7 +129,7 @@ async function profile(name){
     const fLabel=d.is_following?"Following":d.requested?"Requested":"Follow";
     $("view").innerHTML=`<div class="card${d.user.verified==2?" goldcard":""}">
       <div class="row" style="gap:16px">
-        <div style="position:relative">${av(d.user.username,d.user.avatar_key,84)}${own?`<button class="camb" id="pAv" aria-label="Change photo">${ic2("cam",16)}</button>`:""}</div>
+        <div style="position:relative" id="pAvWrap"><span id="pAvRing" style="display:inline-block;border-radius:50%;padding:3px;cursor:default">${av(d.user.username,d.user.avatar_key,84)}</span>${own?`<button class="camb" id="pAv" aria-label="Change photo">${ic2("cam",16)}</button>`:""}</div>
         <div class="stats sp" style="margin:0"><div><b>${d.counts.posts}</b>Posts</div><div class="u" id="fW"><b>${d.counts.followers}</b>Followers</div><div class="u" id="fG"><b>${d.counts.following}</b>Following</div></div>
       </div>
       <div class="row" style="gap:8px;margin:12px 0 2px"><h2 style="margin:0;font-size:20px">${nm(d.user.username,d.user.verified)}</h2><span class="pill">${privLabel}</span></div>
@@ -140,6 +146,17 @@ async function profile(name){
       </div>`:""}
     </div><div id="pp" class="pgrid"></div>`;
     const re=()=>profile(name);
+    // Gold ring on the photo while this person has a story; tap the photo to watch it
+    if(!isPriv&&typeof fetchStoryGroups==="function"){
+      fetchStoryGroups().then(groups=>{
+        const gi=groups.findIndex(g=>String(g.uid)===String(d.user.id));
+        const ring=$("pAvRing");if(!ring||gi<0)return;
+        ring.style.background=groups[gi].seen?"rgba(160,160,160,.5)":"conic-gradient(from 210deg,#fff3c4,#e8c765,#b8860b,#f7df8e,#fff3c4)";
+        ring.style.cursor="pointer";
+        const inner=ring.firstElementChild;if(inner)inner.style.border="3px solid var(--card,#0b0b0b)";
+        ring.onclick=()=>openStories(groups,gi);
+      }).catch(()=>{});
+    }
     const lockedToast=()=>toast("This account is private");
     $("fW").onclick=()=>isPriv?lockedToast():usersPage("Followers","followers",d.user.id,name);
     $("fG").onclick=()=>isPriv?lockedToast():usersPage("Following","following",d.user.id,name);
@@ -163,6 +180,8 @@ async function profile(name){
       }
     }else{
       $("fB").onclick=async()=>{
+        if(d.requested&&!(await sure("Cancel your follow request?","Cancel request")))return;
+        if(d.is_following&&d.user.is_private&&!(await sure("Unfollow @"+d.user.username+"? You will need to ask again to see their posts.","Unfollow")))return;
         $("fB").disabled=true;
         try{const r=await post("/api/follow/"+d.user.id);if(r&&r.requested)toast("Follow request sent")}catch(e){toast(e.message)}
         re();
@@ -203,10 +222,20 @@ async function openFollowRequests(after){
       <button class="btn sm" data-acc="${u.id}">Accept</button><button class="btn ghost sm" data-dec="${u.id}">Decline</button></div>`).join("");
     box.querySelectorAll("[data-un]").forEach(el=>el.onclick=()=>{s.classList.add("hidden");go("user",el.dataset.un)});
     box.querySelectorAll("[data-acc],[data-dec]").forEach(b=>b.onclick=async()=>{
-      b.disabled=true;
-      const uid=b.dataset.acc||b.dataset.dec;
-      try{await post("/api/requests/"+uid+"/"+(b.dataset.acc?"accept":"decline"));toast(b.dataset.acc?"Request accepted":"Request declined")}catch(e){toast(e.message)}
-      draw();
+      const row=b.closest(".row");
+      row.querySelectorAll("[data-acc],[data-dec]").forEach(x=>x.disabled=true);
+      const uid=b.dataset.acc||b.dataset.dec,u=l.find(x=>String(x.id)===String(uid))||{};
+      try{await post("/api/requests/"+uid+"/"+(b.dataset.acc?"accept":"decline"))}catch(e){toast(e.message);draw();return}
+      if(typeof refreshRequestsDot==="function")refreshRequestsDot();
+      if(!b.dataset.acc){toast("Request declined");row.remove();return}
+      toast("@"+u.username+" now follows you");
+      // After Accept: offer "Follow back" (like Instagram), unless you already follow them
+      row.querySelectorAll("[data-acc],[data-dec]").forEach(x=>x.remove());
+      const fb=document.createElement("button");fb.className="btn sm";
+      const paint=(f,r)=>{fb.textContent=f?"Following":r?"Requested":"Follow back";fb.classList.toggle("ghost",!!(f||r));fb.disabled=!!(f||r)};
+      paint(u.fol,u.req);
+      fb.onclick=async()=>{fb.disabled=true;try{const r=await post("/api/follow/"+uid);paint(r&&r.following,r&&r.requested);toast(r&&r.requested?"Follow request sent":"You follow @"+u.username+" too")}catch(e){toast(e.message);fb.disabled=false}};
+      row.appendChild(fb);
     });
   };
   draw();

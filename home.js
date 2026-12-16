@@ -86,9 +86,10 @@ async function home(){
   const oldTabs=document.getElementById("feedTopTabs");
   if(oldTabs)oldTabs.remove();
   const mode=window.__tvsFeedMode||"for-you";
-  v.innerHTML=`<div id="feed" class="rf"><div class="mut" style="padding:30px 0;text-align:center">Loading...</div></div>`;
+  v.innerHTML=`<div id="storyBar" class="stb"></div><div id="feed" class="rf"><div class="mut" style="padding:30px 0;text-align:center">Loading...</div></div>`;
   reelCss();
   document.documentElement.classList.add("rf-on");
+  loadStoryBar();
   try{
     const d=await api(mode==="following"?"/api/feed?f=1":"/api/feed");
     const box=$("feed");
@@ -411,3 +412,125 @@ function fitFirstReel(){
   fitFirstReel._mo=mo;
   setTimeout(fit,600);setTimeout(fit,1800);
 }
+
+
+/* ================= Stories: bar on Home, full-screen viewer, ring on the profile photo ================= */
+function storyCss(){
+  if(document.getElementById("storyCss"))return;
+  const st=document.createElement("style");st.id="storyCss";
+  st.textContent=`
+  .stb{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 12px;margin:0 0 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .stb::-webkit-scrollbar{display:none}
+  .stb:empty{display:none}
+  .stc{flex:0 0 auto;width:70px;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;color:var(--fg);font-size:11.5px;font-weight:600;cursor:pointer}
+  .stc .stn{max-width:70px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .str{position:relative;width:66px;height:66px;border-radius:50%;padding:3px;background:conic-gradient(from 210deg,#fff3c4,#e8c765,#b8860b,#f7df8e,#fff3c4)}
+  .str.seen{background:rgba(160,160,160,.45)}
+  .str>.in{width:100%;height:100%;border-radius:50%;border:2.5px solid var(--bg,#000);overflow:hidden;display:block}
+  .str .avw{width:100%!important;height:100%!important;font-size:24px!important}
+  .str.mine{background:rgba(160,160,160,.35)}
+  .str .plus{position:absolute;right:-1px;bottom:-1px;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#f7df8e,#d4a52c);color:#1a1405;font-weight:900;font-size:17px;line-height:19px;text-align:center;border:2.5px solid var(--bg,#000)}
+  .svw{position:fixed;inset:0;z-index:60;background:#000;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+  .svw .sbg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+  .svw .simg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+  .svw .stxt{position:absolute;left:18px;right:18px;top:50%;transform:translateY(-50%);text-align:center;font-size:24px;font-weight:800;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;text-shadow:0 2px 10px rgba(0,0,0,.7)}
+  .svw .stxt.cap{top:auto;bottom:calc(40px + env(safe-area-inset-bottom,0px));transform:none;font-size:17px;font-weight:700;background:rgba(0,0,0,.4);padding:10px 14px;border-radius:16px}
+  .svw .stxt.solo{background:none}
+  .svw .sgrad{position:absolute;left:0;right:0;top:0;height:140px;background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,0));pointer-events:none}
+  .svw .sbars{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));display:flex;gap:4px;z-index:3}
+  .svw .sbars span{flex:1;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
+  .svw .sbars i{display:block;height:100%;width:0;background:#fff}
+  .svw .shd{position:absolute;left:12px;right:8px;top:calc(22px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px;z-index:3}
+  .svw .shd .nm{font-weight:800;font-size:15px}
+  .svw .shd .tm{color:rgba(255,255,255,.75);font-size:13px;font-weight:600}
+  .svw .shd .sp{flex:1}
+  .svw .sbtn{background:rgba(0,0,0,.35);border:0;color:#fff;border-radius:999px;height:36px;min-width:36px;padding:0 12px;font-size:14px;font-weight:700}
+  .svw .sbtn.del{color:#ff8a8a}
+  .svw .stap{position:absolute;top:80px;bottom:0;z-index:2}
+  .svw .stap.l{left:0;width:33%}.svw .stap.r{right:0;width:67%}
+  `;
+  document.head.appendChild(st);
+}
+function storySeenMap(){try{return JSON.parse(safeGet("tvs_story_seen")||"{}")}catch{return{}}}
+function markStorySeen(id){const m=storySeenMap();m[id]=Math.floor(Date.now()/1000);const ks=Object.keys(m);if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>delete m[k]);safeSet("tvs_story_seen",JSON.stringify(m))}
+async function fetchStoryGroups(){
+  const all=((await api("/api/stories")).stories)||[];
+  const by=new Map();
+  all.forEach(x=>{if(!by.has(x.uid))by.set(x.uid,[]);by.get(x.uid).push(x)});
+  const seen=storySeenMap();
+  const groups=[...by.values()].map(l=>({uid:l[0].uid,username:l[0].username,av:l[0].av,verified:l[0].verified,list:l,seen:l.every(x=>seen[x.id])}));
+  // mine first, then not-seen, then newest
+  groups.sort((a,b)=>(b.uid===me.id)-(a.uid===me.id)||(a.seen-b.seen)||(b.list[b.list.length-1].id-a.list[a.list.length-1].id));
+  window.__storyGroups=groups;
+  return groups;
+}
+async function loadStoryBar(){
+  storyCss();
+  const bar=document.getElementById("storyBar");if(!bar)return;
+  let groups=[];try{groups=await fetchStoryGroups()}catch{}
+  if(!document.body.contains(bar))return;
+  const mine=groups.find(g=>g.uid===me.id);
+  let h=`<button type="button" class="stc" data-me><span class="str ${mine?(mine.seen?"seen":""):"mine"}"><span class="in">${av(me.username,me.avatar_key,60)}</span>${mine?"":`<span class="plus">+</span>`}</span><span class="stn">${mine?"Your story":"Add story"}</span></button>`;
+  groups.filter(g=>g.uid!==me.id).forEach(g=>{
+    h+=`<button type="button" class="stc" data-su="${g.uid}"><span class="str ${g.seen?"seen":""}"><span class="in">${av(g.username,g.av,60)}</span></span><span class="stn">${esc(g.username)}</span></button>`;
+  });
+  bar.innerHTML=h;
+  bar.querySelector("[data-me]").onclick=()=>{mine?openStories(groups,groups.indexOf(mine)):newStory()};
+  bar.querySelectorAll("[data-su]").forEach(b=>b.onclick=()=>{const gi=groups.findIndex(g=>String(g.uid)===b.dataset.su);if(gi>=0)openStories(groups,gi)});
+  if(typeof fitFirstReel==="function")fitFirstReel();
+}
+/* Full-screen story viewer: tap right = next, tap left = back, hold = pause; then the next person's stories */
+function openStories(groups,gi,si){
+  storyCss();
+  si=si||0;
+  const o=document.createElement("div");o.className="svw";document.body.appendChild(o);
+  const DUR=6000;let timer=null,start=0,left=DUR,paused=false,raf=0;
+  const close=()=>{clearTimeout(timer);cancelAnimationFrame(raf);o.remove();const bar=document.getElementById("storyBar");if(bar)loadStoryBar()};
+  const next=()=>{const g=groups[gi];if(si<g.list.length-1){si++;show()}else if(gi<groups.length-1){gi++;si=0;show()}else close()};
+  const prev=()=>{if(si>0){si--;show()}else if(gi>0){gi--;si=groups[gi].list.length-1;show()}else show()};
+  const tick=()=>{if(paused)return;const el=Date.now()-start;const f=o.querySelector(".sbars span.cur i");if(f)f.style.width=Math.min(100,(DUR-left+el)/DUR*100)+"%";raf=requestAnimationFrame(tick)};
+  const run=()=>{start=Date.now();clearTimeout(timer);timer=setTimeout(next,left);cancelAnimationFrame(raf);raf=requestAnimationFrame(tick)};
+  const pause=()=>{if(paused)return;paused=true;clearTimeout(timer);cancelAnimationFrame(raf);left=Math.max(0,left-(Date.now()-start))};
+  const resume=()=>{if(!paused)return;paused=false;run()};
+  const show=()=>{
+    const g=groups[gi],x=g.list[si];
+    markStorySeen(x.id);
+    const img=x.image_key?`${API}/img/${esc(x.image_key)}`:"";
+    const own=me&&x.uid===me.id;
+    o.innerHTML=(img?`<canvas class="sbg" width="18" height="32"></canvas><img class="simg" src="${img}" alt="">`:`<div class="sbg" style="background:radial-gradient(120% 80% at 30% 20%,#4a3810,#120d04 60%,#000)"></div>`)+
+      `<div class="sgrad"></div>`+
+      (x.text?`<div class="stxt ${img?"cap":"solo"}">${esc(x.text)}</div>`:"")+
+      `<div class="sbars">${g.list.map((_,k)=>`<span class="${k===si?"cur":""}"><i style="width:${k<si?100:0}%"></i></span>`).join("")}</div>
+      <div class="shd"><span data-u style="cursor:pointer">${av(g.username,g.av,36)}</span><span data-u style="cursor:pointer"><div class="nm">${nm(g.username,g.verified)}</div><div class="tm">${ago(x.created_at)}</div></span><span class="sp"></span>${own?`<button type="button" class="sbtn del" data-d>Delete</button>`:""}<button type="button" class="sbtn" data-x aria-label="Close">&#10005;</button></div>
+      <div class="stap l" data-p></div><div class="stap r" data-n></div>`;
+    const im=o.querySelector(".simg"),cv=o.querySelector("canvas.sbg");
+    if(im&&cv){const pb=()=>{try{cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height)}catch{}};if(im.complete&&im.naturalWidth)pb();else im.addEventListener("load",pb,{once:true})}
+    o.querySelector("[data-x]").onclick=e=>{e.stopPropagation();close()};
+    o.querySelectorAll("[data-u]").forEach(u=>u.onclick=e=>{e.stopPropagation();close();go("user",g.username)});
+    const dl=o.querySelector("[data-d]");
+    if(dl)dl.onclick=async e=>{
+      e.stopPropagation();pause();
+      o.style.zIndex="15";  // let the confirm box show above the story
+      const yes=await sure("Delete this story?","Delete");
+      o.style.zIndex="";
+      if(!yes){resume();return}
+      try{await api("/api/story/"+x.id,{method:"DELETE"});toast("Story deleted")}catch(err){toast(err.message);resume();return}
+      g.list.splice(si,1);
+      if(!g.list.length){groups.splice(gi,1);if(gi>=groups.length){close();return}si=0}
+      else if(si>=g.list.length)si=g.list.length-1;
+      show();
+    };
+    // tap = next/back, hold = pause
+    let downAt=0;
+    [["[data-p]",prev],["[data-n]",next]].forEach(([sel,fn])=>{
+      const z=o.querySelector(sel);
+      z.onpointerdown=()=>{downAt=Date.now();pause()};
+      z.onpointerup=()=>{const held=Date.now()-downAt>260;if(held)resume();else{paused=false;fn()}};
+      z.onpointercancel=()=>resume();
+    });
+    left=DUR;paused=false;run();
+  };
+  show();
+}
+window.openStories=openStories;
+window.fetchStoryGroups=fetchStoryGroups;
