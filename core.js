@@ -10,7 +10,7 @@ function applyTheme(){
     const dark=p==="dark"||(p==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.dataset.theme=dark?"dark":"light";
     const m=document.querySelector('meta[name="theme-color"]');
-    if(m)m.content=dark?"#0b0b0d":"#f7f8fa";
+    if(m)m.content=dark?"#000000":"#ffffff";
   }catch{}
 }
 applyTheme();
@@ -709,7 +709,7 @@ function ensureTopBarActions(){
     titleEl.style.fontWeight="800";
     titleEl.style.fontSize="22px";
     titleEl.style.letterSpacing="0.8px";
-    titleEl.style.background="linear-gradient(135deg,#fff3b0 0%,#f5c22b 48%,#b88200 100%)";
+    titleEl.style.background="linear-gradient(135deg,#e6c46e 0%,#f5c22b 48%,#b88200 100%)";
     titleEl.style.webkitBackgroundClip="text";
     titleEl.style.backgroundClip="text";
     titleEl.style.color="transparent";
