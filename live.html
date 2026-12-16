@@ -200,6 +200,64 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 #giftFx .who{position:relative;margin-top:6px;padding:7px 16px;border-radius:99px;background:var(--goldg);color:#1a1405;font-weight:900;font-size:15px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 @keyframes fxPop{0%{transform:scale(.2);opacity:0}14%{transform:scale(1.08);opacity:1}22%{transform:scale(1)}82%{transform:scale(1);opacity:1}100%{transform:scale(1.25) translateY(-40px);opacity:0}}
 
+/* ---------- animated gifts (3D) ---------- */
+#giftFx{perspective:1000px}
+#giftFx .st3{position:relative;display:flex;flex-direction:column;align-items:center;transform-style:preserve-3d;will-change:transform,opacity}
+#giftFx .gi3{position:relative;width:min(66vw,300px);height:min(66vw,300px);transform-style:preserve-3d}
+#giftFx .gi3 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 22px 26px rgba(0,0,0,.55)) drop-shadow(0 0 26px rgba(255,214,102,.5))}
+#giftFx .gi3 .shine{position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+  background:linear-gradient(112deg,transparent 38%,rgba(255,255,255,.9) 48%,rgba(255,236,180,.55) 53%,transparent 64%);background-size:320% 100%;background-position:160% 0;
+  -webkit-mask-size:contain;mask-size:contain;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;-webkit-mask-position:center;mask-position:center;animation:shine 1.3s ease-in-out .55s 2}
+@keyframes shine{from{background-position:160% 0}to{background-position:-70% 0}}
+#giftFx .gi3.bob{animation:bob3d 1.7s ease-in-out .95s infinite}
+@keyframes bob3d{50%{transform:translateY(-12px) rotateY(12deg) rotateX(5deg)}}
+#giftFx .halo{position:absolute;left:-8%;top:-8%;width:116%;height:116%;border-radius:50%;border:3px solid rgba(255,222,130,.75);
+  box-shadow:0 0 40px rgba(255,214,102,.65),inset 0 0 40px rgba(255,214,102,.35);animation:halo 1.5s ease-out .35s infinite}
+@keyframes halo{0%{transform:scale(.55);opacity:.95}100%{transform:scale(1.35);opacity:0}}
+#giftFx .sp{position:absolute;left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;
+  background:radial-gradient(circle,#fff 0,#ffe08a 35%,rgba(255,200,80,0) 70%);opacity:0;animation:spk 1.3s ease-out forwards}
+#giftFx .sp.st{border-radius:0;background:#fff8d6;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%);width:16px;height:16px;margin:-8px}
+@keyframes spk{0%{transform:translate(0,0) scale(.2);opacity:1}100%{transform:translate(var(--x),var(--y)) scale(1.25) rotate(160deg);opacity:0}}
+#giftFx .cb{margin-top:12px;display:flex;align-items:center;gap:8px;max-width:92vw;padding:8px 16px 8px 8px;border-radius:99px;background:var(--goldg);color:#1a1405;
+  font-weight:900;font-size:14px;box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 26px rgba(255,214,102,.55);white-space:nowrap;overflow:hidden;animation:cbIn .5s cubic-bezier(.2,.9,.2,1.3) .35s both}
+#giftFx .cb .av{width:30px;height:30px;border-radius:50%;overflow:hidden;background:#2a2417;color:var(--gold);display:flex;align-items:center;justify-content:center;flex:0 0 auto;border:2px solid #fff3c4}
+#giftFx .cb .av img{width:100%;height:100%;object-fit:cover;position:static;filter:none}
+#giftFx .cb .t{overflow:hidden;text-overflow:ellipsis}
+#giftFx .cb .q{font-style:italic;font-size:22px;color:#fff;text-shadow:0 2px 0 #9a7418,0 0 10px rgba(255,214,102,.9)}
+@keyframes cbIn{from{transform:translateY(20px) scale(.6);opacity:0}}
+#giftFx.lux .st3{animation:luxIn 3.5s cubic-bezier(.2,.9,.2,1) forwards}
+@keyframes luxIn{0%{transform:scale(.15) rotateY(-130deg);opacity:0}18%{transform:scale(1.12) rotateY(14deg);opacity:1}28%{transform:scale(1) rotateY(0)}82%{transform:scale(1);opacity:1}100%{transform:scale(1.28) translateY(-60px);opacity:0}}
+#giftFx .rbg{position:fixed;inset:0;background:radial-gradient(60% 45% at 50% 46%,rgba(255,196,70,.3),rgba(0,0,0,.78) 72%);animation:rbg 4.8s ease forwards}
+@keyframes rbg{0%{opacity:0}10%{opacity:1}86%{opacity:1}100%{opacity:0}}
+#giftFx.royal .st3{animation:royIn 4.8s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes royIn{0%{transform:translateY(-34vh) scale(.05) rotateX(75deg) rotateZ(-25deg);opacity:0}20%{transform:translateY(0) scale(1.18) rotateX(-10deg) rotateZ(4deg);opacity:1}
+  30%{transform:scale(.95) rotateX(0) rotateZ(0)}38%{transform:scale(1.03)}86%{transform:scale(1);opacity:1}100%{transform:scale(1.7);opacity:0}}
+#giftFx.royal .gi3{width:min(78vw,340px);height:min(78vw,340px)}
+#giftFx.royal .rays{width:560px;height:560px}
+#giftFx .rays{position:absolute;left:50%;top:min(33vw,150px);width:440px;height:440px;margin:-220px 0 0 -220px}
+#giftFx.royal .rays{top:min(39vw,170px);margin:-280px 0 0 -280px}
+/* Legend gifts (crowned lion, tiger, wolf) */
+#giftFx.legend .st3{animation:legIn 5.7s cubic-bezier(.16,1,.3,1) forwards}
+@keyframes legIn{0%{transform:translateY(75vh) scale(.55) rotateX(38deg);opacity:0}12%{opacity:1}28%{transform:translateY(-4vh) scale(1.08) rotateX(-6deg)}
+  36%{transform:translateY(0) scale(1) rotateX(0)}88%{transform:scale(1);opacity:1}100%{transform:scale(1.15) translateY(-30px);opacity:0}}
+#giftFx.legend .gi3{width:min(94vw,420px);height:min(94vw,420px)}
+#giftFx.legend .gi3.bob{animation:legBob 2.4s ease-in-out 2.1s infinite}
+@keyframes legBob{50%{transform:translateY(-8px) rotateY(8deg)}}
+#giftFx.legend .halo{display:none}
+#giftFx .spot{position:fixed;inset:0;background:radial-gradient(ellipse 42% 75% at 50% -5%,rgba(255,236,170,.55),rgba(255,214,102,.12) 55%,transparent 75%);animation:spotA 5.7s ease forwards}
+@keyframes spotA{0%{opacity:0}18%{opacity:1}88%{opacity:1}100%{opacity:0}}
+#giftFx .flash{position:fixed;inset:0;background:radial-gradient(circle at 50% 60%,rgba(255,250,225,.95),rgba(255,214,102,.35) 45%,transparent 75%);opacity:0;animation:flashA 5.7s ease forwards}
+@keyframes flashA{0%,30%{opacity:0}35%{opacity:.9}48%{opacity:0}100%{opacity:0}}
+#giftFx .shock{position:absolute;left:50%;top:72%;width:60px;height:22px;margin:-11px 0 0 -30px;border-radius:50%;border:4px solid rgba(255,226,140,.95);box-shadow:0 0 30px rgba(255,214,102,.9);opacity:0;animation:shockA 1.3s ease-out 1.95s forwards}
+@keyframes shockA{0%{transform:scale(1);opacity:1}100%{transform:scale(9,7);opacity:0}}
+#giftFx .legt{position:relative;margin-bottom:6px;font-size:clamp(22px,7vw,34px);font-weight:900;letter-spacing:.14em;
+  background:linear-gradient(180deg,#fff6cf,#f2c94c 45%,#b8891f);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 0 rgba(0,0,0,.45)) drop-shadow(0 0 14px rgba(255,214,102,.8));opacity:0;animation:legT .6s cubic-bezier(.2,.9,.2,1.4) 2s forwards}
+@keyframes legT{from{transform:scale(2.4);opacity:0}to{transform:scale(1);opacity:1}}
+#stage.shake{animation:shakeA .55s linear}
+@keyframes shakeA{10%,50%,90%{transform:translate(-6px,3px)}30%,70%{transform:translate(6px,-3px)}}
+#rainCv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9}
+
 /* ---------- sheets ---------- */
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s ease}
 @keyframes fade{from{opacity:0}}
@@ -997,16 +1055,80 @@ function giftEffect(from, gid, qty, toM) {
   box.appendChild(b);
   while (box.children.length > 2) box.firstChild.remove();
   setTimeout(function() { b.remove(); }, 3600);
-  var value = giftPrice(gid) * qty;
-  if (value >= 500 || qty >= 10 || giftPrice(gid) >= 300) bigGift(from, gid);
+  var tier = giftTier(gid, qty);
+  if (tier) bigGift(from, gid, qty, toM, tier);
 }
 var fxBusy = false, fxQ = [];
-function bigGift(from, gid) {
-  if (fxBusy) { if (fxQ.length < 4) fxQ.push([from, gid]); return; }
+function giftHD(id) { return (typeof GIFT_HD !== "undefined" && GIFT_HD[id]) || giftSrc(id); }
+// Royal = price over 3000; Luxury = 300+ or a big combo; small gifts only show the side banner
+function giftTier(gid, qty) {
+  var p = giftPrice(gid);
+  if (p >= 40000) return "legend";
+  if (p > 3000) return "royal";
+  if (p >= 300 || p * qty >= 500 || qty >= 10) return "lux";
+  return null;
+}
+function bigGift(from, gid, qty, toM, tier) {
+  if (fxBusy) { if (fxQ.length < 5) fxQ.push([from, gid, qty, toM, tier]); return; }
   fxBusy = true;
-  var fx = $("giftFx");
-  fx.innerHTML = '<div class="wrap"><div class="rays"></div><img src="' + giftSrc(gid) + '" alt=""><div class="who">' + esc(from.username) + ' sent a gift</div></div>';
-  setTimeout(function() { fx.innerHTML = ""; fxBusy = false; var n = fxQ.shift(); if (n) bigGift(n[0], n[1]); }, 3050);
+  var fx = $("giftFx"), src = giftHD(gid);
+  var sp = "";
+  var bigT = tier === "royal" || tier === "legend";
+  for (var i = 0; i < (bigT ? 28 : 16); i++) {
+    var ang = Math.random() * Math.PI * 2, dist = 110 + Math.random() * (bigT ? 200 : 120);
+    sp += '<i class="sp' + (i % 3 === 0 ? " st" : "") + '" style="--x:' + Math.round(Math.cos(ang) * dist) + 'px;--y:' + Math.round(Math.sin(ang) * dist) + 'px;animation-delay:' + ((tier === "legend" ? 1.9 : 0.35) + Math.random() * 0.9).toFixed(2) + 's"></i>';
+  }
+  fx.className = tier;
+  fx.innerHTML = (bigT ? '<div class="rbg"></div>' : "") + (tier === "legend" ? '<div class="spot"></div><div class="flash"></div>' : "") +
+    '<div class="st3">' + (tier === "legend" ? '<div class="legt">LEGEND</div>' : "") + '<div class="rays"></div><div class="gi3 bob"><div class="halo"></div><img alt=""><div class="shine"></div>' + sp + (tier === "legend" ? '<i class="shock"></i>' : "") + '</div>' +
+    '<div class="cb"><span class="av">' + avHTML(from.username, from.av) + '</span><span class="t">' + (bigT ? "👑 " : "") + esc(from.username) + ' → ' + esc(toM.username) + '</span>' + (qty > 1 ? '<span class="q">x' + qty + '</span>' : "") + '</div></div>';
+  fx.querySelector(".gi3 img").src = src;
+  var sh = fx.querySelector(".shine");
+  sh.style.webkitMaskImage = 'url("' + src + '")'; sh.style.maskImage = 'url("' + src + '")';
+  if (tier === "royal") goldRain(4300);
+  if (tier === "legend") {
+    setTimeout(function() { goldRain(3600); }, 1900);
+    setTimeout(function() { var st = $("stage"); st.classList.remove("shake"); void st.offsetWidth; st.classList.add("shake"); if (navigator.vibrate) { try { navigator.vibrate([60, 40, 90]); } catch (e) {} } }, 1950);
+  }
+  var dur = tier === "legend" ? 5750 : tier === "royal" ? 4850 : 3550;
+  setTimeout(function() { fx.innerHTML = ""; fx.className = ""; fxBusy = false; var n = fxQ.shift(); if (n) bigGift(n[0], n[1], n[2], n[3], n[4]); }, dur);
+}
+// Gold coins and sparkles falling over the whole screen (Royal gifts)
+function goldRain(ms) {
+  var cv = document.createElement("canvas");
+  cv.id = "rainCv";
+  var dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr;
+  document.body.appendChild(cv);
+  var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
+  var P = [];
+  for (var i = 0; i < 110; i++) P.push({ x: Math.random() * W, y: -Math.random() * H * 0.9 - 20, vy: 2 + Math.random() * 4, vx: Math.random() * 1.2 - 0.6,
+    r: 3 + Math.random() * 6, a: Math.random() * 6.28, va: Math.random() * 0.2 - 0.1, coin: Math.random() < 0.55 });
+  var t0 = performance.now();
+  (function frame(t) {
+    var el = t - t0;
+    ctx.clearRect(0, 0, W, H);
+    var fade = el > ms - 700 ? Math.max(0, (ms - el) / 700) : 1;
+    P.forEach(function(p) {
+      p.y += p.vy; p.x += p.vx + Math.sin((p.y + p.a * 40) / 40) * 0.6; p.a += p.va;
+      if (p.y > H + 20) { p.y = -20; p.x = Math.random() * W; }
+      ctx.save(); ctx.globalAlpha = fade; ctx.translate(p.x, p.y); ctx.rotate(p.a);
+      if (p.coin) {
+        var sx = Math.abs(Math.cos(p.a * 2)) * 0.8 + 0.2;
+        ctx.scale(sx, 1);
+        var g = ctx.createRadialGradient(-p.r * 0.3, -p.r * 0.3, 1, 0, 0, p.r);
+        g.addColorStop(0, "#fff6c8"); g.addColorStop(0.45, "#f2c94c"); g.addColorStop(1, "#a87912");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, p.r, 0, 6.283); ctx.fill();
+      } else {
+        ctx.fillStyle = "rgba(255,248,214,.95)"; ctx.shadowColor = "#ffd86b"; ctx.shadowBlur = 8;
+        ctx.beginPath();
+        for (var k = 0; k < 8; k++) { var rr = k % 2 ? p.r * 0.35 : p.r * 1.3, aa = k * Math.PI / 4; ctx.lineTo(Math.cos(aa) * rr, Math.sin(aa) * rr); }
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.restore();
+    });
+    if (el < ms) requestAnimationFrame(frame); else cv.remove();
+  })(t0);
 }
 
 // ---------------- gift sheet ----------------
@@ -1372,8 +1494,11 @@ async function poll() {
 // ---------------- start ----------------
 function loadGifts() {
   var sc = document.createElement("script");
-  sc.src = "gifts-data.js?v=8";
-  sc.onload = function() { $("rail").dataset.h = ""; if (L) renderRail(); };
+  sc.src = "gifts-data.js?v=9";
+  sc.onload = function() {
+    $("rail").dataset.h = ""; if (L) renderRail();
+    setTimeout(function() { var hd = document.createElement("script"); hd.src = "gifts-hd.js?v=1"; document.head.appendChild(hd); }, 1500);
+  };
   document.head.appendChild(sc);
 }
 async function init() {

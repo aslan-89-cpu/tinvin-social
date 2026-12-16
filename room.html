@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
-<script src="gifts-data.js?v=8"></script>
+<script src="gifts-data.js?v=9"></script>
 <script>
 (function(){try{var p=localStorage.getItem("tvs_theme")||"auto";var d=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="dark"}})();
 </script>
@@ -523,6 +523,7 @@ function giftIcon(id) {
 }
 (function() { var im = document.getElementById("btnChatGiftImg"); if (im) im.src = giftSrc("g139"); })();
 var lastMsgId = 0, firstMsgLoad = true;
+setTimeout(function() { var s = document.createElement("script"); s.src = "gifts-hd.js?v=1"; document.head.appendChild(s); }, 2500);
 function playGiftFx(who, g, qty) {
   var old = document.getElementById("giftFx");
   if (old) old.remove();
@@ -533,7 +534,8 @@ function playGiftFx(who, g, qty) {
     var a = (i / 14) * Math.PI * 2, d = 90 + Math.random() * 90;
     sp += '<i class="sp" style="left:50%;top:50%;--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' + Math.round(Math.sin(a) * d) + 'px;animation-delay:' + (0.25 + Math.random() * 0.4).toFixed(2) + 's"></i>';
   }
-  fx.innerHTML = sp + '<div class="big">' + giftIcon(g.id) + '</div><div class="ban">@' + esc(who) + ' sent ' + esc(g.name) + (qty > 1 ? ' x' + qty : '') + '</div>';
+  var hd = (typeof GIFT_HD !== "undefined" && GIFT_HD[g.id]) ? '<img src="' + GIFT_HD[g.id] + '" alt="">' : giftIcon(g.id);
+  fx.innerHTML = sp + '<div class="big">' + hd + '</div><div class="ban">@' + esc(who) + ' sent ' + esc(g.name) + (qty > 1 ? ' x' + qty : '') + '</div>';
   document.body.appendChild(fx);
   setTimeout(function() { if (fx.parentNode) fx.remove(); }, 2700);
 }
