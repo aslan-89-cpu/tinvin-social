@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
-<script src="gifts-data.js?v=9"></script>
+<script src="gifts-data.js?v=426"></script>
+<script>
+/* If an old cached gift file (without pictures) was loaded, fetch it again straight from the server. */
+if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?r=' + Date.now() + '"><\/script>');
+</script>
 <script>
 (function(){try{var p=localStorage.getItem("tvs_theme")||"auto";var d=p==="dark"||(p==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";}catch(e){document.documentElement.dataset.theme="dark"}})();
 </script>
@@ -326,6 +330,14 @@
   .gf-card img{border-radius:12px}
   .gf-card svg,.gf-card img{width:100%;max-width:64px;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
   .gf-tabs{display:flex;gap:6px;margin-bottom:10px}
+  .gf-to{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 2px 10px;margin-bottom:2px;scrollbar-width:none}
+  .gf-to::-webkit-scrollbar{display:none}
+  .gf-to button{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:4px;width:62px;padding:6px 2px;border-radius:14px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font-weight:700;font-size:10.5px}
+  .gf-to button i{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,var(--g1),var(--g3));color:#1a1405;font-style:normal;font-weight:900;font-size:15px}
+  .gf-to button i img{width:100%;height:100%;object-fit:cover}
+  .gf-to button span{max-width:58px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gf-to button.on{border-color:var(--g2);box-shadow:0 0 0 2px var(--g2) inset}
+  .gf-to-l{font-size:11px;font-weight:800;color:var(--mut);margin:0 2px 6px}
   .gf-tabs button{flex:1;height:34px;border-radius:99px;border:1px solid var(--line);background:var(--surf);color:var(--ink);font-weight:800;font-size:12px}
   .gf-tabs button.on{background:linear-gradient(135deg,var(--g1),var(--g2) 55%,var(--g3));color:#1a1405;border-color:transparent}
   .gf-scroll{max-height:42vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:2px}
@@ -523,8 +535,8 @@ function giftIcon(id) {
 }
 (function() { var im = document.getElementById("btnChatGiftImg"); if (im) im.src = giftSrc("g139"); })();
 var lastMsgId = 0, firstMsgLoad = true;
-setTimeout(function() { var s = document.createElement("script"); s.src = "gifts-hd.js?v=1"; document.head.appendChild(s); }, 2500);
-function playGiftFx(who, g, qty) {
+setTimeout(function() { var s = document.createElement("script"); s.src = "gifts-hd.js?v=2"; document.head.appendChild(s); }, 2500);
+function playGiftFx(who, g, qty, toName) {
   var old = document.getElementById("giftFx");
   if (old) old.remove();
   var fx = document.createElement("div");
@@ -535,7 +547,7 @@ function playGiftFx(who, g, qty) {
     sp += '<i class="sp" style="left:50%;top:50%;--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' + Math.round(Math.sin(a) * d) + 'px;animation-delay:' + (0.25 + Math.random() * 0.4).toFixed(2) + 's"></i>';
   }
   var hd = (typeof GIFT_HD !== "undefined" && GIFT_HD[g.id]) ? '<img src="' + GIFT_HD[g.id] + '" alt="">' : giftIcon(g.id);
-  fx.innerHTML = sp + '<div class="big">' + hd + '</div><div class="ban">@' + esc(who) + ' sent ' + esc(g.name) + (qty > 1 ? ' x' + qty : '') + '</div>';
+  fx.innerHTML = sp + '<div class="big">' + hd + '</div><div class="ban">@' + esc(who) + ' sent ' + esc(g.name) + (qty > 1 ? ' x' + qty : '') + (toName ? ' to @' + esc(toName) : '') + '</div>';
   document.body.appendChild(fx);
   setTimeout(function() { if (fx.parentNode) fx.remove(); }, 2700);
 }
@@ -571,6 +583,13 @@ function isPlatformOwner(u) {
   var uname = String(u.username || "").toLowerCase();
   var uid = String(u.id || "");
   return OWNER_USERNAMES.indexOf(uname) !== -1 || (uid && OWNER_IDS.indexOf(uid) !== -1);
+}
+
+// Name of the person who got a gift (message "gift:id:qty:uid"). Empty when it went to the host.
+function giftToName(uid) {
+  if (!uid || (roomState.host && String(uid) === String(roomState.host.id))) return "";
+  var m = (roomState.members || []).find(function(x) { return String(x.uid) === String(uid); });
+  return m ? m.username : "";
 }
 
 function isHostMe() {
@@ -714,12 +733,12 @@ function renderMessages() {
   _renderedMsgs = roomState.messages.length;
   box.innerHTML = roomState.messages.map(function(m) {
     var t = String(m.text || "");
-    var gm = /^gift:([a-z0-9_]+):(\d+)(?::\d+)?$/.exec(t);
+    var gm = /^gift:([a-z0-9_]+):(\d+)(?::(\d+))?$/.exec(t);
     if (gm) {
       var g = giftById(gm[1]);
       if (g) {
-        var q = +gm[2];
-        return '<div class="rm-msg gift" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b> sent <span class="gi">' + giftIcon(g.id) + '</span> <b>' + esc(g.name) + '</b>' + (q > 1 ? ' x' + q : '') + '</div>';
+        var q = +gm[2], toN = giftToName(gm[3]);
+        return '<div class="rm-msg gift" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b> sent <span class="gi">' + giftIcon(g.id) + '</span> <b>' + esc(g.name) + '</b>' + (q > 1 ? ' x' + q : '') + (toN ? ' to <b>@' + esc(toN) + '</b>' : '') + '</div>';
       }
     }
     return '<div class="rm-msg" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b> ' + esc(t) + '</div>';
@@ -850,8 +869,8 @@ async function loadMembers() {
     if (mm.id <= lastMsgId) return;
     lastMsgId = mm.id;
     roomState.messages.push(mm);
-    var gm = /^gift:([a-z0-9_]+):(\d+)(?::\d+)?$/.exec(String(mm.text || ""));
-    if (gm && !firstMsgLoad && me && mm.username !== me.username && giftById(gm[1])) playGiftFx(mm.username, giftById(gm[1]), +gm[2]);
+    var gm = /^gift:([a-z0-9_]+):(\d+)(?::(\d+))?$/.exec(String(mm.text || ""));
+    if (gm && !firstMsgLoad && me && mm.username !== me.username && giftById(gm[1])) playGiftFx(mm.username, giftById(gm[1]), +gm[2], giftToName(gm[3]));
   });
   firstMsgLoad = false;
 
@@ -1094,6 +1113,21 @@ function openGiftSheet() {
   var owner = isPlatformOwner(me);
   var sh = $("rmSheet");
   var sel = GIFTS[0].id, qty = 1, tab = "free";
+  // adam_mzuri can choose anyone in the room. Everyone else sends to the host.
+  var people = [];
+  if (owner) {
+    var hostId = roomState.host ? String(roomState.host.id) : "";
+    (roomState.members || []).forEach(function(m) {
+      if (me && String(m.uid) === String(me.id)) return;
+      if (String(m.uid) === hostId) people.unshift(m); else people.push(m);
+    });
+  }
+  var to = people.length ? people[0].uid : null;
+  function personChip(m) {
+    var isHost = roomState.host && String(m.uid) === String(roomState.host.id);
+    var av = m.av ? '<img src="' + API + '/img/' + esc(m.av) + '" alt="">' : esc(String(m.username || "U")[0].toUpperCase());
+    return '<button type="button" data-to="' + esc(m.uid) + '" class="' + (String(m.uid) === String(to) ? "on" : "") + '"><i>' + av + '</i><span>' + (isHost ? "Host" : "@" + esc(m.username)) + '</span></button>';
+  }
   var TABS = [["free", "Free"], ["pop", "Popular"], ["lux", "Luxury"], ["roy", "Royal"]];
   function inTab(g) {
     if (tab === "free") return g.coins === 0;
@@ -1117,6 +1151,7 @@ function openGiftSheet() {
       '<div class="gf-top"><div class="rm-sh-title">Send a gift</div>' +
       '<div style="display:flex;gap:8px;align-items:center"><span class="gf-bal">' + (owner ? "FREE" : (coinsBalance + " coins")) + '</span>' +
       '<button class="rm-close" id="gfX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div></div>' +
+      (people.length ? '<div class="gf-to-l">Send to</div><div class="gf-to">' + people.map(personChip).join("") + '</div>' : '') +
       '<div class="gf-tabs">' + TABS.map(function(t) { return '<button type="button" data-t="' + t[0] + '" class="' + (t[0] === tab ? "on" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>' +
       '<div class="gf-scroll"><div class="gf-grid">' + list.map(function(x) {
         return '<button type="button" class="gf-card' + (x.id === sel ? " on" : "") + '" data-g="' + x.id + '">' + giftIcon(x.id) + '<span>' + (x.coins === 0 ? "FREE" : (owner ? "FREE" : x.coins)) + '</span></button>';
@@ -1128,16 +1163,17 @@ function openGiftSheet() {
     sh.querySelectorAll("[data-t]").forEach(function(b) { b.onclick = function() { tab = b.dataset.t; pick(); draw(); if (sh.querySelector(".gf-scroll")) sh.querySelector(".gf-scroll").scrollTop = 0; }; });
     sh.querySelectorAll("[data-g]").forEach(function(b) { b.onclick = function() { sel = b.dataset.g; draw(); }; });
     sh.querySelectorAll("[data-q]").forEach(function(b) { b.onclick = function() { qty = +b.dataset.q; draw(); }; });
+    sh.querySelectorAll("[data-to]").forEach(function(b) { b.onclick = function() { var k = sh.querySelector(".gf-to"); var x = k ? k.scrollLeft : 0; to = +b.dataset.to; draw(); k = sh.querySelector(".gf-to"); if (k) k.scrollLeft = x; }; });
     $("gfGo").onclick = async function() {
       var btn = $("gfGo"); btn.disabled = true;
       try {
         var res = await apiReq("/api/room/" + encodeURIComponent(roomId) + "/gift", {
           method: "POST",
-          body: JSON.stringify({ gift_id: g.id, qty: qty })
+          body: JSON.stringify(to ? { gift_id: g.id, qty: qty, to: to } : { gift_id: g.id, qty: qty })
         });
         if (typeof res.coins === "number") { coinsBalance = res.coins; localStorage.setItem("tvs_coins_cache", String(coinsBalance)); }
         closeModal();
-        playGiftFx(me ? me.username : "You", g, qty);
+        playGiftFx(me ? me.username : "You", g, qty, giftToName(to));
         loadMembers().catch(function() {});
       } catch (e) {
         btn.disabled = false;

@@ -1136,7 +1136,15 @@ var GS = { tab: "free", sel: null, qty: 1, to: null };
 var GTABS = [["free", "Free"], ["popular", "Popular"], ["luxury", "Luxury"], ["royal", "Royal"]];
 function inTab(p, t) { return t === "free" ? p === 0 : t === "popular" ? p > 0 && p <= 500 : t === "luxury" ? p > 500 && p <= 3000 : p > 3000; }
 function isOwner() { return !!(me && String(me.username || "").toLowerCase() === "adam_mzuri"); }
-function recipients() { return stageList().filter(function(m) { return !me || m.uid !== me.id; }); }
+function recipients() {
+  var list = stageList().filter(function(m) { return !me || m.uid !== me.id; });
+  if (isOwner()) {
+    // adam_mzuri can send gifts to anyone watching, not only the host and guests.
+    var seen = {}; list.forEach(function(m) { seen[m.uid] = 1; });
+    (S.members || []).forEach(function(m) { if (!seen[m.uid] && (!me || m.uid !== me.id)) { seen[m.uid] = 1; list.push(m); } });
+  }
+  return list;
+}
 function openGiftSheet() {
   if (!giftList().length) { toast("Gifts are still loading…"); return; }
   var rc = recipients();
@@ -1492,13 +1500,17 @@ async function poll() {
 }
 
 // ---------------- start ----------------
-function loadGifts() {
+// The gift file has a new address (?v=426) so phones can't reuse an old cached copy.
+// If the pictures are still missing, it is loaded once more straight from the server.
+function loadGifts(retry) {
   var sc = document.createElement("script");
-  sc.src = "gifts-data.js?v=9";
+  sc.src = retry ? "gifts-data.js?r=" + Date.now() : "gifts-data.js?v=426";
   sc.onload = function() {
+    if (typeof GIFT_IMG === "undefined" && !retry) { loadGifts(true); return; }
     $("rail").dataset.h = ""; if (L) renderRail();
-    setTimeout(function() { var hd = document.createElement("script"); hd.src = "gifts-hd.js?v=1"; document.head.appendChild(hd); }, 1500);
+    setTimeout(function() { var hd = document.createElement("script"); hd.src = "gifts-hd.js?v=2"; document.head.appendChild(hd); }, 1500);
   };
+  sc.onerror = function() { if (!retry) loadGifts(true); };
   document.head.appendChild(sc);
 }
 async function init() {

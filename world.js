@@ -424,13 +424,159 @@ function search() {
     if (sBox) sBox.innerHTML = hint;
   }
 }
-(function() {
-  var t = localStorage.getItem("tvs_open_tab");
-  if (t === "room" || t === "live") {
-    localStorage.removeItem("tvs_open_tab");
-    setTimeout(function() {
-      if (t === "live") livesPage();
-      else if (typeof roomsPage === "function") roomsPage();
-    }, 300);
+// (Opening the Live / Room tab after leaving a LIVE or room is done in core.js start())
+// ================= LIVE everywhere: strip on the feed, alert banner, LIVE on profiles =================
+var LIVE_CACHE = { t: 0, list: [] };
+async function fetchLives(force) {
+  if (!force && Date.now() - LIVE_CACHE.t < 15000) return LIVE_CACHE.list;
+  try {
+    var r = await api("/api/rooms");
+    LIVE_CACHE.list = ((r && r.rooms) || []).filter(function(x) { return x.kind === "live"; });
+    LIVE_CACHE.t = Date.now();
+  } catch (e) {}
+  return LIVE_CACHE.list;
+}
+function liveCss() {
+  if (document.getElementById("tvLiveCss")) return;
+  var st = document.createElement("style");
+  st.id = "tvLiveCss";
+  st.textContent =
+    ".lvs-strip{margin:0 0 12px;padding:10px 12px 12px;border-radius:18px;border:1px solid var(--line);background:var(--card)}" +
+    ".lvs-h{display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;margin-bottom:10px}" +
+    ".lvs-dot{width:8px;height:8px;border-radius:50%;background:#e11d48;box-shadow:0 0 0 4px rgba(225,29,72,.18);animation:lvBlink2 1.2s infinite}" +
+    ".lvs-row{display:flex;gap:14px;overflow-x:auto;padding:2px 2px 4px;scrollbar-width:none}.lvs-row::-webkit-scrollbar{display:none}" +
+    ".lvs-it{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:6px;width:72px;border:0;background:none;color:inherit;padding:0;cursor:pointer}" +
+    ".lvs-ring{position:relative;display:block;width:66px;height:66px;border-radius:50%;padding:3px}" +
+    ".lvs-ring::before,.lvp-ring::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff3b6b,#e11d48,#f59e0b,#ff3b6b);animation:lvSpin 3s linear infinite}" +
+    ".lvs-ring>span{position:relative;z-index:1;display:flex;width:100%;height:100%;border-radius:50%;overflow:hidden;align-items:center;justify-content:center;background:#1b1710;color:#e8c36a;font-weight:800;font-size:22px;border:2px solid var(--card)}" +
+    ".lvs-ring>span img{width:100%;height:100%;object-fit:cover}" +
+    ".lvs-pill{z-index:2;font-style:normal;position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);padding:1px 7px;border-radius:6px;background:linear-gradient(135deg,#ff3b6b,#e11d48);color:#fff;font-size:10px;font-weight:900;letter-spacing:.05em;border:2px solid var(--card)}" +
+    ".lvs-n{max-width:72px;font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".lvb{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-140%);z-index:60;display:flex;align-items:center;gap:10px;width:min(94vw,440px);padding:9px 10px;border-radius:18px;" +
+      "background:rgba(14,12,9,.92);color:#fff;border:1px solid rgba(232,195,106,.55);box-shadow:0 14px 34px rgba(0,0,0,.4);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);transition:transform .45s cubic-bezier(.2,.9,.2,1.2)}" +
+    ".lvb.on{transform:translate(-50%,0)}" +
+    ".lvb .lvs-ring{width:46px;height:46px;padding:2px}.lvb .lvs-ring>span{font-size:16px;border-width:2px;border-color:#0e0c09}" +
+    ".lvb .t{flex:1;min-width:0;line-height:1.25}.lvb .t b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvb .t span{font-size:12px;color:rgba(255,255,255,.7);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}" +
+    ".lvb .go{border:0;border-radius:999px;padding:8px 14px;font-weight:900;font-size:13px;color:#fff;background:linear-gradient(135deg,#ff3b6b,#e11d48)}" +
+    ".lvb .x{border:0;background:none;color:rgba(255,255,255,.6);font-size:18px;padding:4px 6px}" +
+    ".lvp-ring{position:relative;display:inline-block;border-radius:50%;padding:3px;cursor:pointer}" +
+    ".lvp-ring>.avw{position:relative;z-index:1;display:flex;border:3px solid var(--card)}" +
+    ".lvp-pill{z-index:2;font-style:normal;position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);padding:2px 9px;border-radius:7px;background:linear-gradient(135deg,#ff3b6b,#e11d48);color:#fff;font-size:11px;font-weight:900;letter-spacing:.05em;border:2px solid var(--card);white-space:nowrap}" +
+    ".lvp-btn{width:100%;border:0;border-radius:14px;padding:11px 14px;margin:0 0 10px;font-weight:900;font-size:15px;color:#fff;background:linear-gradient(135deg,#ff3b6b,#e11d48);box-shadow:0 8px 20px rgba(225,29,72,.3)}" +
+    "@keyframes lvSpin{to{transform:rotate(360deg)}}" +
+    "@keyframes lvBlink2{50%{opacity:.3}}";
+  document.head.appendChild(st);
+}
+function liveFace(r) {
+  return r.av ? '<img src="' + API + "/img/" + encodeURIComponent(r.av) + '" alt="">' : esc(String(r.username || "?").charAt(0).toUpperCase());
+}
+function openLive(id) { location.href = "live.html?id=" + encodeURIComponent(id); }
+
+// "LIVE now" row at the top of the feed (Home, For You, Following)
+async function addLiveStrip() {
+  liveCss();
+  var lives = await fetchLives();
+  var view = document.getElementById("view");
+  if (!view || !document.getElementById("feed")) return;
+  var old = document.getElementById("liveStrip");
+  if (old) old.remove();
+  if (!lives.length) return;
+  var el = document.createElement("div");
+  el.id = "liveStrip";
+  el.className = "lvs-strip";
+  el.innerHTML = '<div class="lvs-h"><span class="lvs-dot"></span>LIVE now</div><div class="lvs-row">' +
+    lives.map(function(r) {
+      return '<button type="button" class="lvs-it" data-lv="' + esc(String(r.id)) + '"><span class="lvs-ring"><span>' + liveFace(r) + '</span><i class="lvs-pill">LIVE</i></span><span class="lvs-n">' + esc(r.username || "") + '</span></button>';
+    }).join("") + '</div>';
+  var tabs = document.getElementById("feedTopTabs");
+  if (tabs && tabs.parentNode === view) tabs.after(el); else view.prepend(el);
+  el.querySelectorAll("[data-lv]").forEach(function(b) { b.onclick = function() { openLive(b.dataset.lv); }; });
+}
+if (typeof window.home === "function" && !window.home.__lv) {
+  var __tvHome = window.home;
+  window.home = function() {
+    var r = __tvHome.apply(this, arguments);
+    setTimeout(addLiveStrip, 0);
+    return r;
+  };
+  window.home.__lv = true;
+}
+
+// Profile: red LIVE ring on the photo + "Watch LIVE" button while that person is live
+async function decorateProfileLive(name) {
+  liveCss();
+  var lives = await fetchLives(true);
+  var lv = lives.find(function(x) { return String(x.username || "").toLowerCase() === String(name || "").toLowerCase(); });
+  var card = document.querySelector("#view .card");
+  if (!lv || !card || card.querySelector(".lvp-ring")) return;
+  var avw = card.querySelector(".avw");
+  if (avw) {
+    var ring = document.createElement("span");
+    ring.className = "lvp-ring";
+    avw.parentNode.insertBefore(ring, avw);
+    ring.appendChild(avw);
+    var pill = document.createElement("i");
+    pill.className = "lvp-pill";
+    pill.textContent = "LIVE";
+    ring.appendChild(pill);
+    ring.onclick = function() { openLive(lv.id); };
   }
-})();
+  var btns = card.querySelector(".pbtns");
+  if (btns) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "lvp-btn";
+    b.innerHTML = "&#9679; Watch LIVE" + (lv.title ? " &middot; " + esc(lv.title) : "");
+    b.onclick = function() { openLive(lv.id); };
+    btns.parentNode.insertBefore(b, btns);
+  }
+}
+// profile.js loads after this file, so hook it once every script has loaded
+function wrapProfileLive() {
+  if (typeof window.profile !== "function" || window.profile.__lv) return;
+  var __tvProfile = window.profile;
+  window.profile = async function(name) {
+    var r = await __tvProfile.apply(this, arguments);
+    try { await decorateProfileLive(name); } catch (e) {}
+    return r;
+  };
+  window.profile.__lv = true;
+}
+wrapProfileLive();
+document.addEventListener("DOMContentLoaded", wrapProfileLive);
+
+// A banner at the top when someone starts a LIVE (once per LIVE)
+var LIVE_SEEN = {};
+try { LIVE_SEEN = JSON.parse(sessionStorage.getItem("tvs_live_seen") || "{}"); } catch (e) {}
+var lvbQueue = [], lvbBusy = false;
+function showLiveBanner(r) {
+  if (lvbBusy) { if (lvbQueue.length < 3) lvbQueue.push(r); return; }
+  lvbBusy = true;
+  liveCss();
+  var b = document.createElement("div");
+  b.className = "lvb";
+  b.innerHTML = '<span class="lvs-ring"><span>' + liveFace(r) + '</span></span><div class="t"><b>@' + esc(r.username || "") + ' is LIVE now</b><span>' + esc(r.title || "Tap to watch") + '</span></div><button type="button" class="go">Watch</button><button type="button" class="x" aria-label="Close">&#10005;</button>';
+  document.body.appendChild(b);
+  requestAnimationFrame(function() { requestAnimationFrame(function() { b.classList.add("on"); }); });
+  var done = function() {
+    b.classList.remove("on");
+    setTimeout(function() { b.remove(); lvbBusy = false; var n = lvbQueue.shift(); if (n) showLiveBanner(n); }, 450);
+  };
+  b.querySelector(".go").onclick = function() { openLive(r.id); };
+  b.querySelector(".x").onclick = done;
+  setTimeout(done, 9000);
+}
+async function liveWatch() {
+  if (document.hidden || typeof me === "undefined" || !me || !me.id) return;
+  var lives = await fetchLives(true);
+  lives.forEach(function(r) {
+    if (LIVE_SEEN[r.id]) return;
+    LIVE_SEEN[r.id] = 1;
+    if (String(r.host) !== String(me.id)) showLiveBanner(r);
+  });
+  try { sessionStorage.setItem("tvs_live_seen", JSON.stringify(LIVE_SEEN)); } catch (e) {}
+  if (document.getElementById("feed")) addLiveStrip();
+  if (document.getElementById("livesBox")) livesPage();
+}
+setTimeout(liveWatch, 3500);
+setInterval(liveWatch, 20000);
