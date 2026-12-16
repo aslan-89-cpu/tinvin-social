@@ -81,7 +81,19 @@ async function chat(id,name,avk){
           d.classList.add("pic");
           d.appendChild(im);
         }
-        else d.textContent=x.text;
+        else{
+          // A shared LIVE link becomes a card with a "Watch LIVE" button
+          const lm=/https?:\/\/social\.tin-vin\.com\/live\.html\?id=(\d+)/.exec(x.text||"");
+          if(lm){
+            const msg=String(x.text||"").replace(lm[0],"").trim();
+            d.innerHTML='<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><span style="background:linear-gradient(135deg,#ff3b6b,#e11d48);color:#fff;font-size:10px;font-weight:900;letter-spacing:.05em;padding:2px 8px;border-radius:6px">&#9679; LIVE</span></div>'+
+              '<div style="font-weight:600">'+esc(msg||"LIVE on TinVin")+'</div>'+
+              '<button type="button" data-watch="'+lm[1]+'" style="display:block;margin-top:8px;width:100%;border:0;border-radius:12px;padding:9px 12px;font-weight:800;color:#1a1405;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f)">&#9654; Watch LIVE</button>';
+            const wb=d.querySelector("[data-watch]");
+            if(wb)wb.onclick=e=>{e.stopPropagation();location.href="live.html?id="+lm[1]};
+          }
+          else d.textContent=x.text;
+        }
         if(!x.audio_key)d.onclick=()=>del(x);
         if(!mine)w.innerHTML=av(name,avk,26);
         w.appendChild(d);box.appendChild(w);
