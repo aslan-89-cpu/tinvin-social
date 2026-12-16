@@ -233,19 +233,23 @@ function reelCss(){
   .rf-bg{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(26px) brightness(.5) saturate(1.2);transform:scale(1.08)}
   .rf-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
   .rf-txtbg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:40px 70px 150px 26px;background:radial-gradient(120% 80% at 20% 10%,#3a2c0c 0%,#120d04 55%,#000 100%);font-size:clamp(20px,6vw,30px);font-weight:800;line-height:1.3;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
+  .rf-rshade{position:absolute;right:0;top:35%;bottom:0;width:120px;background:linear-gradient(270deg,rgba(0,0,0,.42),rgba(0,0,0,0));pointer-events:none}
   .rf-shade{position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.35) 40%,rgba(0,0,0,.82));pointer-events:none}
   .rf-top{position:absolute;top:10px;left:12px;right:10px;display:flex;align-items:center;gap:8px;z-index:3}
   .rf-top .sp{flex:1}
   .rf-more{width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;font-size:22px;line-height:1;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-  .rf-rail{position:absolute;right:10px;bottom:calc(96px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;z-index:3}
-  .rf-btn{width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(232,199,101,.75);background:rgba(10,8,2,.45);color:#f1d27a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:0 6px 18px rgba(0,0,0,.35);padding:0;font-size:11px;font-weight:800}
-  .rf-btn svg{width:22px;height:22px}
-  .rf-btn.on{color:#ffd45e;border-color:#ffd45e;background:rgba(80,60,10,.55)}
-  .rf-btn.like.on{color:#ff4d6d;border-color:#ff8aa0}
-  .rf-btn:active{transform:scale(.92)}
-  .rf-it.short .rf-rail{gap:7px;bottom:calc(84px + env(safe-area-inset-bottom,0px))}
-  .rf-it.short .rf-btn{width:44px;height:44px}
-  .rf-it.short .rf-btn svg{width:19px;height:19px}
+  .rf-rail{position:absolute;right:6px;bottom:calc(92px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:14px;z-index:3}
+  .rf-btn{width:58px;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;font-size:12.5px;font-weight:700;letter-spacing:.2px;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;cursor:pointer}
+  .rf-btn svg{width:34px;height:34px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5));transition:transform .15s ease,color .2s}
+  .rf-btn:active svg{transform:scale(.84)}
+  .rf-btn.on{color:#ffc93c}
+  .rf-btn.on svg{filter:drop-shadow(0 0 9px rgba(255,190,50,.6)) drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+  .rf-btn.on span{color:#ffd76a}
+  .rf-btn.pop svg{animation:rfPop .5s cubic-bezier(.2,1.7,.4,1)}
+  @keyframes rfPop{0%{transform:scale(.35)}55%{transform:scale(1.28)}100%{transform:scale(1)}}
+  .rf-it.short .rf-rail{gap:9px;bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+  .rf-it.short .rf-btn svg{width:29px;height:29px}
+  .rf-it.short .rf-btn{font-size:11.5px}
   .rf-it.short .rf-info{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   .rf-it.short .rf-cap{-webkit-line-clamp:2}
   .rf-info{position:absolute;left:14px;right:78px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:3;text-shadow:0 1px 4px rgba(0,0,0,.7)}
@@ -258,20 +262,25 @@ function reelCss(){
   .rf-cap{font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
   .rf-cap.open{-webkit-line-clamp:unset;display:block;max-height:30vh;overflow-y:auto}
   .rf-cap .tag{color:#f1d27a;font-weight:700}
-  .rf-heart{position:absolute;left:50%;top:45%;width:110px;height:110px;margin:-55px 0 0 -55px;color:#ff4d6d;z-index:4;pointer-events:none;animation:rfHeart .9s ease-out forwards;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+  .rf-heart{position:absolute;left:50%;top:45%;width:110px;height:110px;margin:-55px 0 0 -55px;color:#ffc93c;z-index:4;pointer-events:none;animation:rfHeart .9s ease-out forwards;filter:drop-shadow(0 0 18px rgba(255,190,50,.55)) drop-shadow(0 6px 18px rgba(0,0,0,.5))}
   @keyframes rfHeart{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}55%{transform:scale(.95);opacity:1}100%{transform:scale(1.3) translateY(-40px);opacity:0}}
   .rf-ad{background:rgba(0,0,0,.45);border:1px solid rgba(232,199,101,.6);color:#f1d27a;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800}
-  .rf-cm{max-height:58vh;overflow-y:auto}
+  .rf-cm{min-height:70px}
+  .rf-cm .cm-row{padding:9px 2px!important;border-bottom:1px solid rgba(255,255,255,.06);font-size:14.5px}
+  .rf-cm #cmMentions{position:static!important;max-height:170px!important;margin:0 0 8px!important}
+  .rf-cm .row input{flex:1;min-width:0}
+  .rf-cm .row .btn{flex:0 0 auto;width:auto;padding:0 22px}
+  .rf-cm-empty{text-align:center;color:var(--mut);font-size:13.5px;padding:14px 0 16px}
   `;
   document.head.appendChild(st);
 }
 const RF_IC={
-  heart:'<path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z"/>',
-  chat:'<path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4A8 8 0 1 1 20 12z"/>',
-  share:'<path d="M14 5l7 7-7 7M21 12H10a6 6 0 0 0-6 6v1"/>',
-  save:'<path d="M18 21l-6-4.5L6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2z"/>'
+  heart:'<path d="M12 21.1c-.3 0-.6-.1-.8-.3C7 17.5 2.4 13.8 2.4 9.1c0-3 2.4-5.3 5.3-5.3 1.8 0 3.3.9 4.3 2.3 1-1.4 2.5-2.3 4.3-2.3 2.9 0 5.3 2.3 5.3 5.3 0 4.7-4.6 8.4-8.8 11.7-.2.2-.5.3-.8.3z"/>',
+  chat:'<path d="M12 2.9C6.7 2.9 2.5 6.5 2.5 11c0 2.4 1.2 4.6 3.2 6.1-.2 1.4-.8 2.6-1.9 3.7 2.2-.1 4.1-.8 5.5-1.9.9.2 1.8.3 2.7.3 5.3 0 9.5-3.6 9.5-8.2S17.3 2.9 12 2.9z"/><circle cx="7.9" cy="11" r="1.3" fill="rgba(0,0,0,.5)"/><circle cx="12" cy="11" r="1.3" fill="rgba(0,0,0,.5)"/><circle cx="16.1" cy="11" r="1.3" fill="rgba(0,0,0,.5)"/>',
+  share:'<path d="M13.3 4.5c0-.8.9-1.2 1.5-.7l7 6.4c.4.4.4 1.1 0 1.5l-7 6.4c-.6.5-1.5.1-1.5-.7v-3.2c-4.5 0-7.7 1.4-10.2 4.7-.3.4-1 .1-.9-.4 1.2-5.3 4.5-9.4 11.1-10.3z"/>',
+  save:'<path d="M6.2 2.7h11.6c.8 0 1.5.7 1.5 1.5v16.5c0 .7-.8 1.1-1.3.7L12 17.6l-6 3.8c-.5.4-1.3 0-1.3-.7V4.2c0-.8.7-1.5 1.5-1.5z"/>'
 };
-const rfIcon=(n,fill)=>`<svg viewBox="0 0 24 24" fill="${fill?"currentColor":"none"}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${RF_IC[n]}</svg>`;
+const rfIcon=n=>`<svg viewBox="0 0 24 24" fill="currentColor">${RF_IC[n]}</svg>`;
 function rfCaption(t){
   return esc(t||"").replace(/(^|\s)(#[\p{L}\p{N}_]+)/gu,'$1<span class="tag">$2</span>').replace(/(^|\s)@([A-Za-z0-9_]{3,20})/g,'$1<span class="tag" data-mn="$2">@$2</span>');
 }
@@ -280,13 +289,13 @@ function reelCard(p,refresh){
   const img=p.image_key?`${API}/img/${esc(p.image_key)}`:"";
   const fmt=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1e3)+"K":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n)};
   d.innerHTML=(img?`<img class="rf-bg" src="${img}" alt="" loading="lazy" decoding="async"><img class="rf-img" src="${img}" alt="" loading="lazy" decoding="async">`:`<div class="rf-txtbg">${rfCaption(p.text)}</div>`)+
-    `<div class="rf-shade"></div>
+    `<div class="rf-shade"></div><div class="rf-rshade"></div>
     <div class="rf-top">${p.sponsored?`<span class="rf-ad">Sponsored</span>`:""}<span class="sp"></span><button type="button" class="rf-more" data-m aria-label="More">&#8943;</button></div>
     <div class="rf-rail">
-      <button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfIcon("heart",p.liked)}<span>${fmt(p.likes)}</span></button>
+      <button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfIcon("heart")}<span>${fmt(p.likes)}</span></button>
       <button type="button" class="rf-btn" data-c aria-label="Comments">${rfIcon("chat")}<span>${fmt(p.comments)}</span></button>
-      <button type="button" class="rf-btn" data-s aria-label="Share">${rfIcon("share")}</button>
-      <button type="button" class="rf-btn save-post-btn${p.saved?" on":""}" data-sv aria-label="Save">${rfIcon("save",p.saved)}</button>
+      <button type="button" class="rf-btn" data-s aria-label="Share">${rfIcon("share")}<span>Share</span></button>
+      <button type="button" class="rf-btn save-post-btn${p.saved?" on":""}" data-sv aria-label="Save">${rfIcon("save")}<span>${p.saved?"Saved":"Save"}</span></button>
     </div>
     <div class="rf-info">
       <div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,42)}</span><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">&middot; ${ago(p.created_at)}</span></div>
@@ -296,7 +305,8 @@ function reelCard(p,refresh){
   $q("[data-u]").onclick=()=>go("user",p.username);
   d.querySelectorAll("[data-mn]").forEach(x=>x.onclick=e=>{e.stopPropagation();go("user",x.dataset.mn)});
   const cap=$q(".rf-cap");if(cap)cap.onclick=()=>cap.classList.toggle("open");
-  const paintLike=()=>{const b=$q("[data-l]");b.classList.toggle("on",!!p.liked);b.innerHTML=`${rfIcon("heart",p.liked)}<span>${fmt(p.likes)}</span>`};
+  const pop=b=>{b.classList.remove("pop");void b.offsetWidth;b.classList.add("pop")};
+  const paintLike=()=>{const b=$q("[data-l]");b.classList.toggle("on",!!p.liked);b.querySelector("span").textContent=fmt(p.likes);if(p.liked)pop(b)};
   const toggleLike=async()=>{
     p.liked=!p.liked;p.likes=Math.max(0,(p.likes||0)+(p.liked?1:-1));paintLike();
     try{await post("/api/like/"+p.id)}catch{p.liked=!p.liked;p.likes=Math.max(0,(p.likes||0)+(p.liked?1:-1));paintLike()}
@@ -322,11 +332,17 @@ function reelCard(p,refresh){
     s.onclick=e=>{if(e.target===s)close()};
     $("rfCmX").onclick=close;
     const box=s.querySelector(".rf-cm");
-    const again=()=>{
-      comments(p.id,box,again);
-      api("/api/comments/"+p.id).then(r=>{p.comments=(r.comments||[]).length;const b=$q("[data-c] span");if(b)b.textContent=fmt(p.comments)}).catch(()=>{});
+    // Comments list on top, the box to write in at the bottom; "No comments yet" when empty.
+    const show=async()=>{
+      await comments(p.id,box,again);
+      const rows=box.querySelectorAll(".cm-row").length;
+      if(!rows&&box.querySelector("input")){const e=document.createElement("div");e.className="rf-cm-empty";e.textContent="No comments yet. Be the first!";box.prepend(e)}
+      p.comments=rows;const b=$q("[data-c] span");if(b)b.textContent=fmt(rows);
+      const inp=box.querySelector("input");
+      if(inp)inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const sb=box.querySelector(".btn");if(sb)sb.click()}};
     };
-    comments(p.id,box,again);
+    const again=()=>{show()};
+    show();
   };
   $q("[data-s]").onclick=()=>sharePostToUserSheet(p);
   $q("[data-m]").onclick=()=>menu(p,refresh);
@@ -338,7 +354,7 @@ function reelCard(p,refresh){
       if(typeof syncLocalSavedPost==="function")syncLocalSavedPost(p,!!p.saved);
       toast(p.saved?"Saved":"Removed from Saved");
     }catch(e){toast(e.message||"Could not save")}
-    b.classList.toggle("on",!!p.saved);b.innerHTML=rfIcon("save",p.saved);b.disabled=false;
+    b.classList.toggle("on",!!p.saved);b.querySelector("span").textContent=p.saved?"Saved":"Save";if(p.saved)pop(b);b.disabled=false;
   };
   return d;
 }
