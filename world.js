@@ -130,8 +130,44 @@ async function livesPage() {
   }
   if (!box) return;
   if (!lives.length) {
-    box.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:28px 10px" class="mut">' +
-      '<div style="font-size:40px;margin-bottom:6px">&#128250;</div>Nobody is live right now.<br>Tap <b>Go LIVE</b> to be the first!</div>';
+    if (!document.getElementById("tvLiveEmptyCss")) {
+      var st = document.createElement("style");
+      st.id = "tvLiveEmptyCss";
+      st.textContent =
+        ".lv-empty{grid-column:1/-1;position:relative;overflow:hidden;border-radius:24px;padding:30px 18px 24px;text-align:center;" +
+          "background:radial-gradient(120% 80% at 50% 0%,rgba(212,175,55,.22),transparent 60%),linear-gradient(160deg,#1b160b,#070605);" +
+          "border:1px solid rgba(212,175,55,.45);box-shadow:0 14px 34px rgba(0,0,0,.28);color:#fff}" +
+        ".lv-orb{position:relative;width:112px;height:112px;margin:0 auto 16px}" +
+        ".lv-orb i{position:absolute;inset:0;border-radius:50%;border:2px solid rgba(232,195,106,.55);animation:lvPulse 2.4s ease-out infinite}" +
+        ".lv-orb i:nth-child(2){animation-delay:.8s}.lv-orb i:nth-child(3){animation-delay:1.6s}" +
+        ".lv-core{position:absolute;inset:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;" +
+          "background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f);box-shadow:0 10px 26px rgba(212,175,55,.45),inset 0 2px 0 rgba(255,255,255,.5)}" +
+        ".lv-dot{position:absolute;top:6px;right:6px;display:flex;align-items:center;gap:4px;padding:3px 8px;border-radius:7px;" +
+          "background:linear-gradient(135deg,#ff3b6b,#e11d48);font-size:10px;font-weight:900;letter-spacing:.06em;color:#fff;box-shadow:0 4px 10px rgba(225,29,72,.45)}" +
+        ".lv-dot b{width:6px;height:6px;border-radius:50%;background:#fff;animation:lvBlink 1.2s infinite}" +
+        ".lv-empty h3{margin:0 0 6px;font-size:20px;font-weight:800;color:#fff}" +
+        ".lv-empty p{margin:0 auto 18px;max-width:280px;font-size:14px;line-height:1.45;color:rgba(255,255,255,.72)}" +
+        ".lv-go{border:0;border-radius:999px;padding:13px 26px;font-size:15px;font-weight:900;color:#1a1405;" +
+          "background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f);box-shadow:0 8px 22px rgba(212,175,55,.45)}" +
+        ".lv-perks{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:18px}" +
+        ".lv-perks span{font-size:12px;font-weight:700;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.07);border:1px solid rgba(232,195,106,.35);color:#ffe39a}" +
+        "@keyframes lvPulse{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.35);opacity:0}}" +
+        "@keyframes lvBlink{50%{opacity:.25}}";
+      document.head.appendChild(st);
+    }
+    box.innerHTML =
+      '<div class="lv-empty">' +
+        '<div class="lv-orb"><i></i><i></i><i></i>' +
+          '<div class="lv-core"><svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#1a1405" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5L21 7.5v9l-5.5-3"/></svg></div>' +
+          '<span class="lv-dot"><b></b>LIVE</span>' +
+        '</div>' +
+        '<h3>No one is LIVE right now</h3>' +
+        '<p>Start your own LIVE and be the first one people see here.</p>' +
+        '<button type="button" class="lv-go" id="lvGoBig">&#9679; Go LIVE now</button>' +
+        '<div class="lv-perks"><span>&#128101; Up to 6 people</span><span>&#127873; Gifts</span><span>&#10024; Filters</span></div>' +
+      '</div>';
+    var big = document.getElementById("lvGoBig");
+    if (big && go) big.onclick = go.onclick;
     return;
   }
   box.innerHTML = lives.map(function(r) {
