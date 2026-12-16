@@ -47,7 +47,7 @@ const TIN_VIN_BADGES = [
     badge: "gold",
     title: "Gold Badge",
     accentLight: "#b88b22",
-    accentDark: "#f5d77f",
+    accentDark: "#e0bb62",
     isGold: true,
     monthly: {
       planId: "gold_monthly",
