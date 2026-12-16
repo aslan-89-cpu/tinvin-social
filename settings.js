@@ -161,25 +161,51 @@ const BADGE_META={
   2:{name:"Gold Badge",desc:"Assigned exclusively via server for official VIP accounts, verified sponsors, partners, and featured creators."},
   3:{name:"Pink Badge",desc:"For women, and for respect and honor"}
 };
+const BDG={
+  1:{key:"blue",name:"Blue Badge",tag:"Verified creators and public accounts",perks:["Blue verified seal next to your name","Shown on your posts, comments and chats","Cancel any time"]},
+  2:{key:"gold",name:"Gold Badge",tag:"Official VIP accounts, sponsors and partners",perks:["Gold seal and gold name style everywhere","VIP status for your profile","Cancel any time"]},
+  3:{key:"pink",name:"Pink Badge",tag:"For women, and for respect and honor",perks:["Pink verified seal next to your name","Shown on your posts, comments and chats","Cancel any time"]}
+};
+function bdgPlan(tier,cycle){
+  const it=(typeof TIN_VIN_BADGES!=="undefined"?TIN_VIN_BADGES:[]).find(x=>x.badge===BDG[tier].key);
+  return it?it[cycle]:null;
+}
+function bdgFromPrice(tier){const p=bdgPlan(tier,"monthly");if(!p)return"";const v=p.firstTimePrice!==null&&p.firstTimePrice!==undefined?p.firstTimePrice:p.regularPrice;return "from "+tvFormatUSD(v)}
 function openBadgeDetail(tier){
-  const m=BADGE_META[tier];if(!m)return;
+  if(!BDG[tier])return;
+  const cur=tier;let cyc="monthly"; // only the badge that was tapped is shown
   const s=$("sheet");s.classList.remove("hidden");
-  if(typeof getTinVinVerificationHTML==="function"&&typeof renderTinVinPlans==="function"){
-    s.innerHTML=`<div>
-      ${getTinVinVerificationHTML()}
-      <button class="btn" id="bdOk" style="width:100%;margin-top:8px">Close</button>
+  const draw=()=>{
+    const m=BDG[cur],plan=bdgPlan(cur,cyc)||{regularPrice:0,firstTimePrice:null,period:"",note:""};
+    const first=plan.firstTimePrice!==null&&plan.firstTimePrice!==undefined;
+    const amount=first?plan.firstTimePrice:plan.regularPrice;
+    const note=first?`First time only, then ${tvFormatUSD(plan.regularPrice)}${plan.period}`:plan.note;
+    const active=me&&me.verified===cur;
+    s.innerHTML=`<div class="bdg-sheet">
+      <div class="bdg-hero">
+        <div class="bdg-seal">${badgeIcon(cur,64)}</div>
+        <div class="bdg-name ${cur===2?"gold":""}">${esc(m.name)}</div>
+        <div class="bdg-tag">${esc(m.tag)}</div>
+        ${active?`<span class="bdg-active">Your current badge</span>`:""}
+      </div>
+      <ul class="bdg-perks">${m.perks.map(p=>`<li>${esc(p)}</li>`).join("")}</ul>
+      <div class="bdg-seg"><button type="button" data-c="monthly" class="${cyc==="monthly"?"on":""}">Monthly</button><button type="button" data-c="yearly" class="${cyc==="yearly"?"on":""}">Yearly</button></div>
+      <div class="bdg-price">
+        <div class="bdg-amt">${tvFormatUSD(amount)}<small>${esc(plan.period)}</small></div>
+        <div class="bdg-note">${esc(note)}</div>
+      </div>
+      <button type="button" class="btn bdg-sub" id="bdSub">${active?"Current plan":"Subscribe"}</button>
+      <button type="button" class="ghost bdg-close" id="bdOk">Close</button>
     </div>`;
-    renderTinVinPlans(true);
-  }else{
-    s.innerHTML=`<div>
-      <div class="row" style="gap:10px;margin-bottom:8px">${badgeIcon(tier,24)}<b style="font-size:17px">${esc(m.name)}</b></div>
-      <p class="mut" style="font-size:13px;line-height:1.5;margin:0 0 10px">${esc(m.desc)}</p>
-      <p class="mut" style="font-size:12px;margin:0 0 12px">Server-controlled status: users cannot self-assign or edit this badge from the client.</p>
-      <button class="btn" id="bdOk">Close</button>
-    </div>`;
-  }
+    s.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{cyc=b.dataset.c;draw()});
+    $("bdSub").onclick=()=>{
+      if(typeof handleTinVinSubscribe==="function")handleTinVinSubscribe(plan.planId,amount);
+      toast("Payments are coming soon. Your badge was not changed.");
+    };
+    $("bdOk").onclick=()=>s.classList.add("hidden");
+  };
+  draw();
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
-  $("bdOk").onclick=()=>s.classList.add("hidden");
 }
 
 const IC={user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',devices:'<rect x="3" y="4" width="14" height="10" rx="2"/><path d="M8 18h4M7 21h6"/>',block:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',spark:'<path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>',ad:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15l3-6 3 6M8 13h4M15 9v6h1.5a2.5 2.5 0 0 0 0-5z"/>'};
@@ -197,18 +223,7 @@ function settings(){
   <div class="glass"><h4>TinVin</h4>
     ${R("sBad","shield","Verification Badges",`<span class="pill">3 Tiers</span>`)}
     <div id="pBad" class="spanel hidden">
-      <button type="button" class="srow binfo" data-bd="1" style="width:100%;display:block">
-        <div class="row">${badgeIcon(1,20)}<b>Blue Badge</b><span class="sp"></span><span class="ch">&rsaquo;</span></div>
-        <div class="mut" style="margin-top:4px">Assigned by server to verified creators, active community members, and public accounts.</div>
-      </button>
-      <button type="button" class="srow binfo" data-bd="2" style="width:100%;display:block">
-        <div class="row">${badgeIcon(2,20)}<b class="gold">Gold Badge</b><span class="sp"></span><span class="ch">&rsaquo;</span></div>
-        <div class="mut" style="margin-top:4px">Assigned by server to official VIP accounts, verified sponsors, partners, and featured creators.</div>
-      </button>
-      <button type="button" class="srow binfo" data-bd="3" style="width:100%;display:block">
-        <div class="row">${badgeIcon(3,20)}<b>Pink Badge</b><span class="sp"></span><span class="ch">&rsaquo;</span></div>
-        <div class="mut" style="margin-top:4px">For women, and for respect and honor</div>
-      </button>
+      ${[1,2,3].map(t=>`<button type="button" class="srow bdg-row" data-bd="${t}"><span class="bdg-rs">${badgeIcon(t,26)}</span><span class="bdg-rt"><b class="${t===2?"gold":""}">${BDG[t].name}</b><span class="mut">${BDG[t].tag}</span></span><span class="bdg-rp">${bdgFromPrice(t)}</span><span class="ch">&rsaquo;</span></button>`).join("")}
     </div>
     ${R("sMot","spark","Motivation")}
     ${R("sAds","ad","Ads",`<span class="pill">Sponsor</span>`)}
