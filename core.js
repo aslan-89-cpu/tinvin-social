@@ -61,24 +61,17 @@ function setNotifPref(k,val){
   post("/api/notifications/prefs",p).catch(()=>{});
 }
 
+// Privacy is stored on the server (users.is_private). Only your own setting is known here.
 function getProfilePrivacy(userId){
-  try{
-    const map=JSON.parse(safeGet("tvs_priv")||"{}");
-    if(userId&&map[String(userId)])return map[String(userId)];
-    return safeGet("tvs_profile_privacy")||"public";
-  }catch{return "public"}
+  if(me&&(!userId||String(userId)===String(me.id)))return me.is_private?"private":"public";
+  return "public";
 }
 async function setProfilePrivacy(val){
   const v=val==="private"?"private":"public";
   try{
-    safeSet("tvs_profile_privacy",v);
-    if(me&&me.id){
-      const map=JSON.parse(safeGet("tvs_priv")||"{}");
-      map[String(me.id)]=v;
-      safeSet("tvs_priv",JSON.stringify(map));
-    }
-  }catch{}
-  try{await post("/api/me",{private:v==="private"?1:0,is_private:v==="private"?1:0})}catch{}
+    const r=await post("/api/privacy",{privacy:v});
+    if(me)me.is_private=r&&r.is_private?1:0;
+  }catch(e){toast(e.message||"Could not change privacy");return}
   toast(v==="private"?"Profile is now Private":"Profile is now Public");
 }
 
@@ -547,6 +540,7 @@ async function newRoom(kind="room"){
 
 function go(v,arg){
   clearInterval(chatT);
+  if(v!=="create")document.documentElement.classList.remove("rf-snap");
   if(rec&&rec.mr&&typeof rec.mr.stop==="function"){rec.send=false;try{rec.mr.stop()}catch{}}
   const nav=$("nav");if(nav)nav.classList.remove("hidden");
   if(v==="create")return create();
@@ -846,11 +840,18 @@ async function openActivitySheet(){
   const dot=$("alertDot");
   if(dot)dot.classList.add("hidden");
 
+  let reqs=[];
+  try{reqs=(await api("/api/requests")).requests||[]}catch{}
   const list=await fetchActivityItems();
   const box=$("actList");
   if(!box)return;
+  const reqRow=reqs.length?`<div role="button" tabindex="0" id="actReq" style="display:flex;align-items:center;width:100%;gap:10px;padding:10px 8px;margin-bottom:8px;border-radius:14px;border:1px solid var(--line,rgba(212,175,55,.4));background:rgba(212,175,55,.08);color:var(--fg);cursor:pointer">
+      <span style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#e8c765,#b8860b);color:#1a1405;font-weight:900">${reqs.length}</span>
+      <span style="flex:1"><b>Follow requests</b><div class="mut" style="font-size:12px">${esc(reqs.slice(0,2).map(r=>"@"+r.username).join(", "))}${reqs.length>2?" and others":""}</div></span><span style="font-size:22px;color:var(--ac)">&#8250;</span></div>`:"";
+  const wireReq=()=>{const b=$("actReq");if(b)b.onclick=()=>{s.classList.add("hidden");if(typeof openFollowRequests==="function")openFollowRequests()}};
   if(!list.length){
-    box.innerHTML=`<p class="mut">No recent follows, likes, or comments yet.</p>`;
+    box.innerHTML=reqRow+(reqs.length?"":`<p class="mut">No recent follows, likes, or comments yet.</p>`);
+    wireReq();
     return;
   }
   const labelOf=it=>{
@@ -859,13 +860,14 @@ async function openActivitySheet(){
     if(it.type==="comment")return it.text||`@${it.actor} commented on your post`;
     return it.text||`@${it.actor} interacted with you`;
   };
-  box.innerHTML=list.map(it=>`<div class="row" data-actu="${esc(it.actor)}" style="padding:9px 4px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer">
+  box.innerHTML=reqRow+list.map(it=>`<div class="row" data-actu="${esc(it.actor)}" style="padding:9px 4px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer">
     ${av(it.actor,it.avatar_key,36)}
     <div style="min-width:0;flex:1">
       <div style="font-size:13px">${esc(labelOf(it))}</div>
       <div class="mut" style="font-size:11px">${it.created_at?ago(it.created_at):""}</div>
     </div>
   </div>`).join("");
+  wireReq();
   box.querySelectorAll("[data-actu]").forEach(el=>{
     el.onclick=()=>{
       s.classList.add("hidden");
@@ -886,3 +888,28 @@ async function openActivitySheet(){
     document.head.appendChild(st);
   }
 })();
+/* Gold dot on the bell while someone is waiting for you to accept their follow request */
+async function refreshRequestsDot(){
+  if(!token||!me)return;
+  try{
+    const n=((await api("/api/requests")).requests||[]).length;
+    const dot=document.getElementById("alertDot");
+    if(dot)dot.classList.toggle("hidden",!n);
+  }catch{}
+}
+setTimeout(refreshRequestsDot,4000);
+setInterval(refreshRequestsDot,60000);
+
+/* One time: privacy used to be saved only on this phone. Send a saved "Private" choice to the server. */
+setTimeout(async function migrateLocalPrivacy(){
+  try{
+    if(!token||!me||!me.id)return;
+    const map=JSON.parse(safeGet("tvs_priv")||"{}");
+    const k=String(me.id);
+    if(map[k]==="private"&&!me.is_private){
+      const r=await post("/api/privacy",{privacy:"private"});
+      me.is_private=r&&r.is_private?1:0;
+    }
+    if(k in map){delete map[k];safeSet("tvs_priv",JSON.stringify(map))}
+  }catch{}
+},5000);

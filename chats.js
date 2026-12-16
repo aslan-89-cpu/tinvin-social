@@ -322,7 +322,6 @@ function startVoiceWaveMeter(stream,barsContainer){
   if(!barsContainer)return;
   const bars=Array.from(barsContainer.querySelectorAll("span"));
   if(!bars.length)return;
-  const weights=[0.35,0.6,0.85,1,0.75,0.5,0.9,0.7,0.45,0.8,1,0.65,0.4,0.75,0.55];
   let analyser=null,dataArr=null;
   const Ctx=window.AudioContext||window.webkitAudioContext;
   if(Ctx&&stream){
@@ -330,51 +329,81 @@ function startVoiceWaveMeter(stream,barsContainer){
       voiceAudioCtx=new Ctx();
       const src=voiceAudioCtx.createMediaStreamSource(stream);
       analyser=voiceAudioCtx.createAnalyser();
-      analyser.fftSize=64;
+      analyser.fftSize=256;
       src.connect(analyser);
-      dataArr=new Uint8Array(analyser.frequencyBinCount);
+      dataArr=new Uint8Array(analyser.fftSize);
+      if(voiceAudioCtx.state==="suspended")voiceAudioCtx.resume().catch(()=>{});
     }catch{analyser=null}
   }
-  const tick=()=>{
-    let level=0.22;
-    if(analyser&&dataArr){
-      analyser.getByteFrequencyData(dataArr);
-      let sum=0;
-      for(let i=0;i<dataArr.length;i++)sum+=dataArr[i];
-      level=Math.max(0.18,Math.min(1,(sum/(dataArr.length*255))*2.2));
-    }else{
-      const t=performance.now()*0.006;
-      level=0.35+0.35*Math.sin(t);
+  // The newest sound level enters on the right and the old ones move left, like a real voice wave.
+  const hist=bars.map(()=>0.12);
+  let last=0,silent=0;
+  const tick=now=>{
+    if(now-last>70){
+      last=now;
+      let level;
+      if(analyser&&dataArr){
+        analyser.getByteTimeDomainData(dataArr);
+        let peak=0;
+        for(let i=0;i<dataArr.length;i++){const v=Math.abs(dataArr[i]-128);if(v>peak)peak=v}
+        level=Math.min(1,0.1+peak/45);
+        // No sound data at all (some phones block it): show a gentle moving wave instead
+        silent=peak<=1?silent+1:0;
+        if(silent>14)level=0.25+0.5*Math.abs(Math.sin(now*0.004))*Math.random();
+      }else{
+        level=0.25+0.55*Math.abs(Math.sin(now*0.004))*Math.random();
+      }
+      hist.shift();hist.push(level);
+      bars.forEach((b,i)=>{b.style.height=Math.max(4,Math.round(hist[i]*26))+"px";b.style.opacity=String(0.45+hist[i]*0.55)});
     }
-    bars.forEach((b,idx)=>{
-      const w=weights[idx%weights.length];
-      const h=Math.max(5,Math.min(24,Math.round(6+18*level*w)));
-      b.style.height=h+"px";
-    });
     voiceWaveRaf=requestAnimationFrame(tick);
   };
   voiceWaveRaf=requestAnimationFrame(tick);
 }
 
+/* Styles for the voice recorder bar and the voice message bubble */
+function vcCss(){
+  if(document.getElementById("vcCss"))return;
+  const st=document.createElement("style");st.id="vcCss";
+  st.textContent=`
+  #voiceRecBox{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));max-width:540px;margin:0 auto;z-index:40;align-items:center;gap:10px;padding:7px;border-radius:999px;background:linear-gradient(180deg,#1c180c,#0c0a04);border:1px solid rgba(232,199,101,.75);box-shadow:0 0 22px rgba(232,199,101,.28),inset 0 1px 0 rgba(255,255,255,.06);user-select:none;-webkit-user-select:none}
+  #voiceRecBox .vr-x{width:42px;height:42px;flex:0 0 42px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:#1a1a1a;color:#f05252;display:grid;place-items:center;padding:0}
+  #voiceRecBox .vr-wave{flex:1;display:flex;align-items:center;justify-content:center;gap:2px;height:30px;overflow:hidden;min-width:0}
+  #voiceRecBox .vr-wave span{flex:0 0 3px;width:3px;height:4px;border-radius:3px;background:linear-gradient(180deg,#ffe08a,#d4a52c);transition:height .07s linear}
+  #voiceRecBox .vr-t{color:#f1d27a;font-variant-numeric:tabular-nums;font-size:14px;font-weight:700;flex-shrink:0;min-width:34px;text-align:right}
+  #voiceRecBox .vr-rec{width:8px;height:8px;border-radius:50%;background:#f05252;flex-shrink:0;animation:vrBlink 1s ease-in-out infinite}
+  @keyframes vrBlink{50%{opacity:.25}}
+  #voiceRecBox .vr-send{width:46px;height:46px;flex:0 0 46px;border-radius:50%;border:0;background:linear-gradient(135deg,#f7df8e,#d8ab35 55%,#a87a14);color:#1a1405;display:grid;place-items:center;padding:0;box-shadow:0 6px 16px -4px rgba(232,199,101,.65)}
+  .vc{display:flex;align-items:center;gap:10px;min-width:230px;max-width:100%;padding:2px 0}
+  .vc-play{width:40px;height:40px;flex:0 0 40px;border-radius:50%;border:0;display:grid;place-items:center;padding:0;cursor:pointer}
+  .bub.me .vc-play{background:rgba(40,30,6,.82);color:#f7df8e}
+  .bub.th .vc-play{background:linear-gradient(135deg,#f7df8e,#c99a2a);color:#1a1405}
+  .vc-wave{flex:1;display:flex;align-items:center;gap:2px;height:30px;min-width:0;cursor:pointer}
+  .vc-wave i{flex:1 1 0;min-width:2px;max-width:4px;border-radius:3px;display:block}
+  .bub.me .vc-wave i{background:rgba(40,30,6,.32)}
+  .bub.me .vc-wave i.on{background:rgba(40,30,6,.88)}
+  .bub.th .vc-wave i{background:rgba(232,199,101,.32)}
+  .bub.th .vc-wave i.on{background:#e8c765}
+  .vc-dur{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;flex-shrink:0;min-width:32px;text-align:right}
+  .vc-more{background:none;border:0;color:inherit;font-size:22px;line-height:1;padding:2px 4px;cursor:pointer;flex-shrink:0;opacity:.85}
+  .bub:has(.vc){padding:8px 10px}
+  `;
+  document.head.appendChild(st);
+}
+
 function ensureVoiceRecBox(){
+  vcCss();
   let box=$("voiceRecBox");
   if(!box){
     box=document.createElement("div");
     box.id="voiceRecBox";
-    box.style.cssText=
-      "display:none;align-items:center;justify-content:space-between;gap:10px;"+
-      "margin:0 10px 8px;padding:6px 8px 6px 8px;border-radius:999px;"+
-      "background:rgba(34,27,10,0.92);border:1px solid rgba(238,176,3,0.85);"+
-      "box-shadow:0 0 16px rgba(238,176,3,0.28);color:#eeb003;font-size:13px;"+
-      "user-select:none;-webkit-user-select:none;";
-    const btnCss="background:none;border:0;padding:6px 8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:20px;line-height:1;flex-shrink:0;";
-    const waveSpans=Array.from({length:15},()=>`<span style="width:3px;height:8px;border-radius:999px;background:#eeb003;display:inline-block;transition:height 0.08s ease;"></span>`).join("");
-    const sendIcon=(typeof ic2==="function")?ic2("send",20):"&#10148;";
+    box.style.display="none";
+    const waveSpans=Array.from({length:34},()=>"<span></span>").join("");
     box.innerHTML=
-      `<button type="button" id="voiceCancelBtn" aria-label="Cancel recording" style="${btnCss}color:#f87171;">&#10005;</button>`+
-      `<div id="voiceRecWave" style="display:flex;align-items:center;justify-content:center;gap:3px;flex:1;height:26px;overflow:hidden;">${waveSpans}</div>`+
-      `<span id="voiceRecTime" style="color:#eeb003;font-variant-numeric:tabular-nums;font-size:13px;font-weight:600;flex-shrink:0;">0:00</span>`+
-      `<button type="button" id="voiceSendBtn" aria-label="Send voice message" style="${btnCss}color:#eeb003;">${sendIcon}</button>`;
+      `<button type="button" id="voiceCancelBtn" class="vr-x" aria-label="Cancel recording"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>`+
+      `<div id="voiceRecWave" class="vr-wave">${waveSpans}</div>`+
+      `<span class="vr-rec"></span><span id="voiceRecTime" class="vr-t">0:00</span>`+
+      `<button type="button" id="voiceSendBtn" class="vr-send" aria-label="Send voice message"><svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor"><path d="M3.4 20.4l17.4-7.6a.9.9 0 0 0 0-1.6L3.4 3.6a.9.9 0 0 0-1.2 1.1L4.6 12l-2.4 7.3a.9.9 0 0 0 1.2 1.1zM4.6 12h7.9"/></svg></button>`;
     const cbar=document.querySelector(".cbar");
     if(cbar&&cbar.parentNode)cbar.parentNode.insertBefore(box,cbar);
     else document.body.appendChild(box);
@@ -415,28 +444,55 @@ function setVoiceGoldUI(active,stream){
   }
 }
 
-/* A sent voice message: player + a "..." button that opens the same menu as text/photo
-   messages (Delete for everyone / Delete for me). onMenu is passed in by chat(). */
+/* A voice message: round play button, voice wave, length and a "..." menu
+   (Delete for everyone / Delete for me). onMenu is passed in by chat(). */
 function voiceEl(key,msgObj,onDeleteDone,onMenu){
+  vcCss();
   const wrap=document.createElement("div");
-  wrap.className="row";
-  wrap.style.cssText="gap:6px;align-items:center;flex-wrap:nowrap;position:relative;";
-
+  wrap.className="vc";
+  const N=30;
+  // The wave shape comes from the file name, so the same message always looks the same.
+  let h=2166136261;for(const ch of String(key))h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+  const lv=[];for(let i=0;i<N;i++){h=Math.imul(h^(h>>>13),1274126177)>>>0;const r=(h%1000)/1000;const env=0.55+0.45*Math.sin(Math.PI*(i+.5)/N);lv.push(Math.max(.18,Math.min(1,(0.25+r*0.75)*env)))}
+  const PLAY='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+  const PAUSE='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>';
+  wrap.innerHTML=`<button type="button" class="vc-play" aria-label="Play voice message">${PLAY}</button>`+
+    `<div class="vc-wave">${lv.map(v=>`<i style="height:${Math.round(6+v*22)}px"></i>`).join("")}</div>`+
+    `<span class="vc-dur">0:00</span>`+
+    `<button type="button" class="vc-more" aria-label="Voice message options">&#8943;</button>`;
+  const play=wrap.querySelector(".vc-play"),wave=wrap.querySelector(".vc-wave"),bars=[...wave.children],durEl=wrap.querySelector(".vc-dur"),more=wrap.querySelector(".vc-more");
   const aud=document.createElement("audio");
-  aud.controls=true;
   aud.preload="metadata";
   aud.src=API+"/img/"+encodeURIComponent(key);
-  aud.style.maxWidth="190px";
-
-  const more=document.createElement("button");
-  more.type="button";
-  more.setAttribute("aria-label","Voice message options");
-  more.innerHTML="&#8943;";
-  more.style.cssText="background:none;border:0;color:inherit;font-size:24px;line-height:1;padding:2px 6px;cursor:pointer;flex-shrink:0;";
+  const mm=t=>{t=Math.max(0,Math.floor(t||0));return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")};
+  let total=0,fixing=false;
+  const setTotal=()=>{if(isFinite(aud.duration)&&aud.duration>0){total=aud.duration;if(aud.paused)durEl.textContent=mm(total)}};
+  aud.addEventListener("loadedmetadata",()=>{
+    if(aud.duration===Infinity||isNaN(aud.duration)){fixing=true;try{aud.currentTime=1e101}catch{}}  // Chrome webm: find the real length
+    else setTotal();
+  });
+  aud.addEventListener("durationchange",setTotal);
+  const paint=()=>{const r=total?aud.currentTime/total:0;const k=Math.round(r*N);bars.forEach((b,i)=>b.classList.toggle("on",i<k))};
+  aud.addEventListener("timeupdate",()=>{
+    if(fixing){fixing=false;try{aud.currentTime=0}catch{};setTotal();return}
+    if(!aud.paused)durEl.textContent=mm(aud.currentTime);
+    paint();
+  });
+  aud.addEventListener("play",()=>{play.innerHTML=PAUSE;if(window.__vcNow&&window.__vcNow!==aud)window.__vcNow.pause();window.__vcNow=aud});
+  aud.addEventListener("pause",()=>{play.innerHTML=PLAY;durEl.textContent=mm(total||aud.currentTime)});
+  aud.addEventListener("ended",()=>{play.innerHTML=PLAY;try{aud.currentTime=0}catch{};paint();durEl.textContent=mm(total)});
+  play.onclick=e=>{e.stopPropagation();if(aud.paused)aud.play().catch(err=>toast((err&&err.message)||"Can't play this voice message"));else aud.pause()};
+  wave.onclick=e=>{
+    e.stopPropagation();
+    if(!total)return;
+    const r=wave.getBoundingClientRect();
+    aud.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*total;
+    paint();
+    if(aud.paused)aud.play().catch(()=>{});
+  };
   more.onclick=async e=>{
     e.stopPropagation();
     if(typeof onMenu==="function"){onMenu();return}
-    /* fallback if no menu was given: delete only for me */
     if(!msgObj||!msgObj.id)return;
     try{
       const ok=(typeof sure==="function")?await sure("Delete this voice message?","Delete"):true;
@@ -447,9 +503,7 @@ function voiceEl(key,msgObj,onDeleteDone,onMenu){
       alert(err.message||"Could not delete voice message.");
     }
   };
-
   wrap.appendChild(aud);
-  wrap.appendChild(more);
   return wrap;
 }
 window.voiceEl=voiceEl;
@@ -501,7 +555,7 @@ async function toggleRec(peerId,onSent){
     try{mr.stop()}catch{}
   };
 
-  toast("Recording... tap the arrow to send or X to cancel");
+  toast("Recording…");
 
   mr.ondataavailable=e=>{
     if(e.data&&e.data.size>0)voiceChunks.push(e.data);
