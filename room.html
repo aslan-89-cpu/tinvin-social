@@ -446,7 +446,7 @@
   <div class="rm-chat-wrap">
     <div class="rm-chat" id="rmChat"></div>
     <button class="rm-chat-gift" id="btnChatGift" aria-label="Send gift">
-      <img src="assets/gifts/g139.webp" alt="" width="40" height="40">
+      <img id="btnChatGiftImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="" width="40" height="40">
     </button>
   </div>
 
@@ -515,7 +515,9 @@ var LEGACY = {heart:"Heart",rose:"Rose",star:"Royal Star",key:"Golden Key",diamo
 var GIFTS = GIFT_LIST.map(function(a) { return { id: a[0], name: "Gift", coins: a[1] }; });
 var GIFT_MAP = {}; GIFTS.forEach(function(g) { GIFT_MAP[g.id] = g; });
 function giftById(id) { return GIFT_MAP[id] || (LEGACY[id] ? { id: id, name: LEGACY[id], coins: 0 } : null); }
-function giftIcon(id) { return GIFT_MAP[id] ? '<img src="assets/gifts/' + id + '.webp" alt="" loading="lazy" decoding="async">' : (GIFT_SVG[id] || GIFT_SVG.star); }
+function giftSrc(id) { return (typeof GIFT_IMG !== "undefined" && GIFT_IMG[id]) || ("assets/gifts/" + id + ".webp"); }
+function giftIcon(id) { return GIFT_MAP[id] ? '<img src="' + giftSrc(id) + '" alt="" decoding="async">' : (GIFT_SVG[id] || GIFT_SVG.star); }
+(function() { var im = document.getElementById("btnChatGiftImg"); if (im) im.src = giftSrc("g139"); })();
 var lastMsgId = 0, firstMsgLoad = true;
 function playGiftFx(who, g, qty) {
   var old = document.getElementById("giftFx");
