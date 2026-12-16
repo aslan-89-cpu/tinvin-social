@@ -88,6 +88,7 @@ async function home(){
   const mode=window.__tvsFeedMode||"for-you";
   v.innerHTML=`<div id="feed" class="rf"><div class="mut" style="padding:30px 0;text-align:center">Loading...</div></div>`;
   reelCss();
+  document.documentElement.classList.add("rf-on");
   try{
     const d=await api(mode==="following"?"/api/feed?f=1":"/api/feed");
     const box=$("feed");
@@ -227,23 +228,28 @@ function reelCss(){
   if(document.getElementById("reelCss"))return;
   const st=document.createElement("style");st.id="reelCss";
   st.textContent=`
-  .rf{margin:0 -12px}
-  .rf-it{content-visibility:auto;contain-intrinsic-size:auto 640px;position:relative;height:calc(100dvh - var(--hdrH,64px));min-height:330px;max-height:980px;overflow:hidden;background:#000;color:#fff;margin-bottom:4px;user-select:none;-webkit-user-select:none}
-  @media (min-width:600px){.rf-it{border-radius:22px;margin:0 12px 14px;height:calc(100dvh - var(--hdrH,64px) - 26px)}}
-  .rf-bg{position:absolute;inset:-30px;width:calc(100% + 60px);height:calc(100% + 60px);object-fit:cover;filter:blur(26px) brightness(.5) saturate(1.2);transform:scale(1.08)}
+  html.rf-on .hdr,html.rf-on nav{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  html.rf-on .hdr{background:rgba(6,6,6,.97)!important}
+  html.rf-on nav{background:rgba(10,9,6,.97)!important}
+  html.rf-on[data-theme="light"] .hdr,html.rf-on[data-theme="light"] nav{background:rgba(255,255,255,.97)!important}
+  .rf{margin:0 -6px}
+  .rf-it{position:relative;contain:layout paint;height:calc(100dvh - var(--hdrH,64px) - 26px);min-height:330px;max-height:980px;overflow:hidden;background:#000;color:#fff;margin:0 0 16px;border-radius:22px;border:1px solid rgba(232,199,101,.22);user-select:none;-webkit-user-select:none}
+  @media (min-width:600px){.rf-it{margin:0 12px 18px}}
+  .rf-bg{position:absolute;inset:0;width:100%;height:100%;opacity:.5;display:block}
   .rf-img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
-  .rf-txtbg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:40px 70px 150px 26px;background:radial-gradient(120% 80% at 20% 10%,#3a2c0c 0%,#120d04 55%,#000 100%);font-size:clamp(20px,6vw,30px);font-weight:800;line-height:1.3;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
+  .rf-txtbg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:80px 76px 120px 26px;background:radial-gradient(120% 80% at 20% 10%,#3a2c0c 0%,#120d04 55%,#000 100%);font-size:clamp(20px,6vw,30px);font-weight:800;line-height:1.3;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}
   .rf-rshade{position:absolute;right:0;top:35%;bottom:0;width:120px;background:linear-gradient(270deg,rgba(0,0,0,.42),rgba(0,0,0,0));pointer-events:none}
   .rf-shade{position:absolute;left:0;right:0;bottom:0;height:52%;background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.35) 40%,rgba(0,0,0,.82));pointer-events:none}
-  .rf-top{position:absolute;top:10px;left:12px;right:10px;display:flex;align-items:center;gap:8px;z-index:3}
+  .rf-tshade{position:absolute;left:0;right:0;top:0;height:120px;background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,0));pointer-events:none}
+  .rf-top{position:absolute;top:12px;left:12px;right:10px;display:flex;align-items:center;gap:8px;z-index:3}
   .rf-top .sp{flex:1}
-  .rf-more{width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.35);color:#fff;font-size:22px;line-height:1;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .rf-more{width:36px;height:36px;flex:0 0 36px;border-radius:50%;border:0;background:rgba(0,0,0,.42);color:#fff;font-size:22px;line-height:1}
   .rf-rail{position:absolute;right:6px;bottom:calc(92px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:14px;z-index:3}
   .rf-btn{width:58px;border:0;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;gap:2px;padding:0;font-size:12.5px;font-weight:700;letter-spacing:.2px;line-height:1.2;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 8px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent;cursor:pointer}
-  .rf-btn svg{width:34px;height:34px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.5));transition:transform .15s ease,color .2s}
+  .rf-btn svg{width:34px;height:34px;stroke:rgba(0,0,0,.45);stroke-width:.7;paint-order:stroke;transition:transform .15s ease}
   .rf-btn:active svg{transform:scale(.84)}
   .rf-btn.on{color:#ffc93c}
-  .rf-btn.on svg{filter:drop-shadow(0 0 9px rgba(255,190,50,.6)) drop-shadow(0 2px 4px rgba(0,0,0,.45))}
+  .rf-btn.on svg{stroke:rgba(90,60,0,.5)}
   .rf-btn.on span{color:#ffd76a}
   .rf-btn.pop svg{animation:rfPop .5s cubic-bezier(.2,1.7,.4,1)}
   @keyframes rfPop{0%{transform:scale(.35)}55%{transform:scale(1.28)}100%{transform:scale(1)}}
@@ -253,12 +259,14 @@ function reelCss(){
   .rf-it.short .rf-info{bottom:calc(84px + env(safe-area-inset-bottom,0px))}
   .rf-it.short .rf-cap{-webkit-line-clamp:2}
   .rf-info{position:absolute;left:14px;right:78px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:3;text-shadow:0 1px 4px rgba(0,0,0,.7)}
-  .rf-who{display:flex;align-items:center;gap:10px;margin-bottom:8px;cursor:pointer}
+  .rf-who{display:flex;align-items:center;gap:10px;cursor:pointer;min-width:0;text-shadow:0 1px 4px rgba(0,0,0,.7)}
+  .rf-who .rf-nm{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+  .rf-who .rf-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rf-av{display:inline-flex;border-radius:50%;padding:2px;background:linear-gradient(135deg,#f3d77e,#b8860b)}
   .rf-av .avw{border:2px solid #000}
   .rf-name{font-weight:800;font-size:15px;color:#fff}
   .rf-name .gold{color:#f1d27a}
-  .rf-time{color:rgba(255,255,255,.75);font-size:13px;font-weight:600}
+  .rf-time{color:rgba(255,255,255,.78);font-size:12.5px;font-weight:600}
   .rf-cap{font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
   .rf-cap.open{-webkit-line-clamp:unset;display:block;max-height:30vh;overflow-y:auto}
   .rf-cap .tag{color:#f1d27a;font-weight:700}
@@ -288,20 +296,24 @@ function reelCard(p,refresh){
   const d=document.createElement("article");d.className="rf-it";
   const img=p.image_key?`${API}/img/${esc(p.image_key)}`:"";
   const fmt=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1e3)+"K":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n)};
-  d.innerHTML=(img?`<img class="rf-bg" src="${img}" alt="" loading="lazy" decoding="async"><img class="rf-img" src="${img}" alt="" loading="lazy" decoding="async">`:`<div class="rf-txtbg">${rfCaption(p.text)}</div>`)+
-    `<div class="rf-shade"></div><div class="rf-rshade"></div>
-    <div class="rf-top">${p.sponsored?`<span class="rf-ad">Sponsored</span>`:""}<span class="sp"></span><button type="button" class="rf-more" data-m aria-label="More">&#8943;</button></div>
+  d.innerHTML=(img?`<canvas class="rf-bg" width="18" height="24"></canvas><img class="rf-img" src="${img}" alt="" loading="lazy" decoding="async">`:`<div class="rf-txtbg">${rfCaption(p.text)}</div>`)+
+    `<div class="rf-tshade"></div><div class="rf-shade"></div><div class="rf-rshade"></div>
+    <div class="rf-top">
+      <div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}</span></span></div>
+      <span class="sp"></span><button type="button" class="rf-more" data-m aria-label="More">&#8943;</button></div>
     <div class="rf-rail">
       <button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfIcon("heart")}<span>${fmt(p.likes)}</span></button>
       <button type="button" class="rf-btn" data-c aria-label="Comments">${rfIcon("chat")}<span>${fmt(p.comments)}</span></button>
       <button type="button" class="rf-btn" data-s aria-label="Share">${rfIcon("share")}<span>Share</span></button>
       <button type="button" class="rf-btn save-post-btn${p.saved?" on":""}" data-sv aria-label="Save">${rfIcon("save")}<span>${p.saved?"Saved":"Save"}</span></button>
     </div>
-    <div class="rf-info">
-      <div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,42)}</span><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">&middot; ${ago(p.created_at)}</span></div>
-      ${img&&p.text?`<div class="rf-cap">${rfCaption(p.text)}</div>`:""}
-    </div>`;
+    ${img&&p.text?`<div class="rf-info"><div class="rf-cap">${rfCaption(p.text)}</div></div>`:""}`;
   const $q=sel=>d.querySelector(sel);
+  const mainImg=$q(".rf-img"),cv=$q(".rf-bg");
+  if(mainImg&&cv){
+    const paintBg=()=>{try{cv.getContext("2d").drawImage(mainImg,0,0,cv.width,cv.height)}catch{}};
+    if(mainImg.complete&&mainImg.naturalWidth)paintBg();else mainImg.addEventListener("load",paintBg,{once:true});
+  }
   $q("[data-u]").onclick=()=>go("user",p.username);
   d.querySelectorAll("[data-mn]").forEach(x=>x.onclick=e=>{e.stopPropagation();go("user",x.dataset.mn)});
   const cap=$q(".rf-cap");if(cap)cap.onclick=()=>cap.classList.toggle("open");
@@ -364,11 +376,12 @@ window.reelCard=reelCard;
 function openPostModal(p,refresh){
   reelCss();
   const o=document.createElement("div");o.className="sv";o.style.background="#000";
-  o.innerHTML=`<button type="button" class="rf-more" data-x aria-label="Close" style="position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:12px;z-index:5;font-size:18px">&#10005;</button>`;
+  o.innerHTML=`<button type="button" class="rf-more" data-x aria-label="Close" style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:56px;z-index:5;font-size:17px">&#10005;</button>`;
   const it=reelCard(p,()=>{o.remove();if(refresh)refresh()});
-  it.style.height="100dvh";it.style.maxHeight="none";it.style.margin="0";it.style.borderRadius="0";
+  it.style.height="100dvh";it.style.maxHeight="none";it.style.margin="0";it.style.borderRadius="0";it.style.border="0";
+  it.querySelector(".rf-top").style.top="calc(12px + env(safe-area-inset-top,0px))";
   it.querySelector(".rf-rail").style.bottom="calc(28px + env(safe-area-inset-bottom,0px))";
-  it.querySelector(".rf-info").style.bottom="calc(28px + env(safe-area-inset-bottom,0px))";
+  const inf=it.querySelector(".rf-info");if(inf)inf.style.bottom="calc(28px + env(safe-area-inset-bottom,0px))";
   o.appendChild(it);
   document.body.appendChild(o);
   o.querySelector("[data-x]").onclick=()=>{o.remove();if(refresh)refresh()};
@@ -386,7 +399,7 @@ function fitFirstReel(){
     const hb=hdr?Math.round(hdr.getBoundingClientRect().height):64;
     document.documentElement.style.setProperty("--hdrH",hb+"px");
     const above=Math.max(0,Math.round(f.getBoundingClientRect().top+sy-hb));
-    first.style.height=above>12?`max(330px, calc(100dvh - ${hb+above}px))`:"";
+    first.style.height=above>12?`max(330px, calc(100dvh - ${hb+above+16}px))`:"";
     first.classList.toggle("short",first.offsetHeight<470);
   };
   fit();

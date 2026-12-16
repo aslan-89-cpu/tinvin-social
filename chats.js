@@ -84,7 +84,21 @@ async function chat(id,name,avk){
         else{
           // A shared LIVE link becomes a card with a "Watch LIVE" button
           const lm=/https?:\/\/social\.tin-vin\.com\/live\.html\?id=(\d+)/.exec(x.text||"");
-          if(lm){
+          // A shared post becomes a card; tapping it opens that same post
+          const pm=/^Shared post from @(\w+): ([\s\S]*?)(?:\s*https?:\/\/social\.tin-vin\.com\/#post=(\d+))?\s*$/.exec(x.text||"");
+          if(pm&&!lm){
+            spostCss();
+            d.classList.add("spost");
+            d.innerHTML='<div class="sp-img"></div><div class="sp-b"><div class="sp-h">'+av(pm[1],null,22)+'<b>@'+esc(pm[1])+'</b></div>'+
+              '<div class="sp-t">'+esc(pm[2]==="[Media post]"||pm[2]==="[Photo]"?"Photo":pm[2])+'</div>'+
+              '<button type="button" class="sp-go">'+(pm[3]?"View post":"View profile")+'</button></div>';
+            const open=e=>{e.stopPropagation();pm[3]?openPostById(pm[3]):go("user",pm[1])};
+            d.querySelector(".sp-go").onclick=open;
+            d.querySelector(".sp-img").onclick=open;
+            if(pm[3])spostFill(d,pm[3]);
+            else d.querySelector(".sp-img").remove();
+          }
+          else if(lm){
             const msg=String(x.text||"").replace(lm[0],"").trim();
             d.innerHTML='<div style="display:flex;align-items:center;gap:6px;margin-bottom:6px"><span style="background:linear-gradient(135deg,#ff3b6b,#e11d48);color:#fff;font-size:10px;font-weight:900;letter-spacing:.05em;padding:2px 8px;border-radius:6px">&#9679; LIVE</span></div>'+
               '<div style="font-weight:600">'+esc(msg||"LIVE on TinVin")+'</div>'+
@@ -587,3 +601,29 @@ async function toggleRec(peerId,onSent){
   mr.start();
 }
 window.toggleRec=toggleRec;
+
+/* Shared-post card in a chat: show the post's picture and the right name */
+const __spCache={};
+function spostCss(){
+  if(document.getElementById("spCss"))return;
+  const st=document.createElement("style");st.id="spCss";
+  st.textContent=`.bub.spost{padding:0!important;overflow:hidden;width:240px;max-width:78%;white-space:normal}
+  .bub.spost .sp-img{height:150px;background:#111 center/cover no-repeat;cursor:pointer}
+  .bub.spost .sp-b{padding:9px 11px 11px}
+  .bub.spost .sp-h{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:4px}
+  .bub.spost .sp-t{font-size:13.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;opacity:.92}
+  .bub.spost .sp-go{display:block;width:100%;margin-top:8px;border:0;border-radius:12px;padding:8px 10px;font-weight:800;font-size:13px;color:#1a1405;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f)}
+  .bub.th.spost .sp-go{box-shadow:0 4px 12px -6px rgba(226,189,87,.7)}`;
+  document.head.appendChild(st);
+}
+async function spostFill(el,id){
+  spostCss();
+  try{
+    if(!__spCache[id])__spCache[id]=api("/api/post/"+encodeURIComponent(id)).then(r=>r.post).catch(()=>null);
+    const p=await __spCache[id];
+    const im=el.querySelector(".sp-img");
+    if(!p){if(im)im.remove();const t=el.querySelector(".sp-t");if(t)t.textContent="This post is not available.";return}
+    if(im){if(p.image_key)im.style.backgroundImage=`url("${API}/img/${p.image_key}")`;else im.remove()}
+    const h=el.querySelector(".sp-h");if(h)h.innerHTML=av(p.username,p.av,22)+"<b>"+nm(p.username,p.verified)+"</b>";
+  }catch{}
+}

@@ -572,8 +572,16 @@ function giftIcon(id) {
 }
 (function() { var im = document.getElementById("btnChatGiftImg"); if (im) im.src = giftSrc("g139"); })();
 var lastMsgId = 0, firstMsgLoad = true;
-setTimeout(function() { var s = document.createElement("script"); s.src = "gifts-hd.js?v=2"; s.onload = function() { if (typeof setHostCrown === "function") setHostCrown(); }; document.head.appendChild(s); }, 2500);
+// The big HD gift pictures (8.5 MB) load once: when the gifts open, when a gift plays, or after 8 s.
+function loadHD() {
+  if (loadHD.started) return; loadHD.started = true;
+  var s = document.createElement("script"); s.src = "gifts-hd.js?v=2"; s.async = true;
+  s.onload = function() { if (typeof setHostCrown === "function") setHostCrown(); };
+  document.head.appendChild(s);
+}
+setTimeout(loadHD, 8000);
 function playGiftFx(who, g, qty, toName) {
+  loadHD();
   var old = document.getElementById("giftFx");
   if (old) old.remove();
   var fx = document.createElement("div");
@@ -1093,6 +1101,7 @@ async function handleShopAction(itemId) {
 }
 
 function openGiftSheet() {
+  loadHD();
   var owner = isPlatformOwner(me);
   var sh = $("rmSheet");
   var sel = GIFTS[0].id, qty = 1, tab = "free";
@@ -1147,21 +1156,23 @@ function openGiftSheet() {
     sh.querySelectorAll("[data-g]").forEach(function(b) { b.onclick = function() { sel = b.dataset.g; draw(); }; });
     sh.querySelectorAll("[data-q]").forEach(function(b) { b.onclick = function() { qty = +b.dataset.q; draw(); }; });
     sh.querySelectorAll("[data-to]").forEach(function(b) { b.onclick = function() { var k = sh.querySelector(".gf-to"); var x = k ? k.scrollLeft : 0; to = +b.dataset.to; draw(); k = sh.querySelector(".gf-to"); if (k) k.scrollLeft = x; }; });
-    $("gfGo").onclick = async function() {
-      var btn = $("gfGo"); btn.disabled = true;
-      try {
-        var res = await apiReq("/api/room/" + encodeURIComponent(roomId) + "/gift", {
-          method: "POST",
-          body: JSON.stringify(to ? { gift_id: g.id, qty: qty, to: to } : { gift_id: g.id, qty: qty })
-        });
+    // Speed: the gift plays the moment you tap Send; the server is told in the background.
+    $("gfGo").onclick = function() {
+      var cost = owner ? 0 : g.coins * qty;
+      if (cost > coinsBalance) { notify("Not enough coins"); return; }
+      coinsBalance -= cost;
+      closeModal();
+      playGiftFx(me ? me.username : "You", g, qty, giftToName(to));
+      apiReq("/api/room/" + encodeURIComponent(roomId) + "/gift", {
+        method: "POST",
+        body: JSON.stringify(to ? { gift_id: g.id, qty: qty, to: to } : { gift_id: g.id, qty: qty })
+      }).then(function(res) {
         if (typeof res.coins === "number") { coinsBalance = res.coins; localStorage.setItem("tvs_coins_cache", String(coinsBalance)); }
-        closeModal();
-        playGiftFx(me ? me.username : "You", g, qty, giftToName(to));
         loadMembers().catch(function() {});
-      } catch (e) {
-        btn.disabled = false;
+      }).catch(function(e) {
+        coinsBalance += cost;
         notify(e.message || "Could not send the gift");
-      }
+      });
     };
   }
   $("rmModal").classList.add("open");

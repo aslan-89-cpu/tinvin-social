@@ -195,7 +195,8 @@ async function sharePostToUserSheet(p){
     if($("shErr"))$("shErr").textContent="";
     const btns=s.querySelectorAll("[data-send-u]");
     btns.forEach(b=>b.disabled=true);
-    const note=`Shared post from @${p.username}: ${p.text?p.text:"[Media post]"}`;
+    // The link lets the other person open this exact post
+    const note=`Shared post from @${p.username}: ${p.text?p.text.slice(0,140):"[Photo]"}\nhttps://social.tin-vin.com/#post=${p.id}`;
     try{
       await post("/api/message/"+encodeURIComponent(targetUser.id),{text:note});
       s.classList.add("hidden");
@@ -540,7 +541,7 @@ async function newRoom(kind="room"){
 
 function go(v,arg){
   clearInterval(chatT);
-  if(v!=="create")document.documentElement.classList.remove("rf-snap");
+  if(v!=="create")document.documentElement.classList.remove("rf-on");
   if(rec&&rec.mr&&typeof rec.mr.stop==="function"){rec.send=false;try{rec.mr.stop()}catch{}}
   const nav=$("nav");if(nav)nav.classList.remove("hidden");
   if(v==="create")return create();
@@ -678,6 +679,8 @@ async function start(){
   if(mb)mb.classList.remove("hidden");
   ensureTopBarActions();
   const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];
+  const dp=(location.hash.match(/^#post=(\d+)/)||[])[1];
+  if(dp)setTimeout(()=>openPostById(dp),600);
   const ot=safeGet("tvs_open_tab");
   if(ot)safeDel("tvs_open_tab");
   if(dl)go("user",dl);
@@ -913,3 +916,12 @@ setTimeout(async function migrateLocalPrivacy(){
     if(k in map){delete map[k];safeSet("tvs_priv",JSON.stringify(map))}
   }catch{}
 },5000);
+
+/* Open one post full screen by its number (from a shared link) */
+async function openPostById(id){
+  try{
+    const r=await api("/api/post/"+encodeURIComponent(id));
+    if(r&&r.post&&typeof openPostModal==="function")openPostModal(r.post);
+  }catch(e){toast(e.message||"This post is not available")}
+}
+window.openPostById=openPostById;

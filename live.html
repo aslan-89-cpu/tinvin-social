@@ -1059,7 +1059,12 @@ function giftEffect(from, gid, qty, toM) {
   if (tier) bigGift(from, gid, qty, toM, tier);
 }
 var fxBusy = false, fxQ = [];
-function giftHD(id) { return (typeof GIFT_HD !== "undefined" && GIFT_HD[id]) || giftSrc(id); }
+function giftHD(id) { loadHD(); return (typeof GIFT_HD !== "undefined" && GIFT_HD[id]) || giftSrc(id); }
+// The big HD gift pictures (8.5 MB) load once: when you open the gifts, when a big gift arrives, or 8 s after the LIVE opens.
+function loadHD() {
+  if (loadHD.started) return; loadHD.started = true;
+  var hd = document.createElement("script"); hd.src = "gifts-hd.js?v=2"; hd.async = true; document.head.appendChild(hd);
+}
 // Royal = price over 3000; Luxury = 300+ or a big combo; small gifts only show the side banner
 function giftTier(gid, qty) {
   var p = giftPrice(gid);
@@ -1147,6 +1152,7 @@ function recipients() {
 }
 function openGiftSheet() {
   if (!giftList().length) { toast("Gifts are still loading…"); return; }
+  loadHD();
   var rc = recipients();
   if (!rc.length) { openRanking(true); return; }
   if (!GS.to || !rc.some(function(m) { return m.uid === GS.to; })) GS.to = rc[0].uid;
@@ -1178,21 +1184,26 @@ function drawGiftSheet() {
     if (e.target.closest("#gSend")) sendGift();
   };
 }
-async function sendGift() {
+// Speed: the gift animation starts the moment you tap Send; the server is told in the background.
+function sendGift() {
   if (!GS.sel || !L) return;
   var gid = GS.sel, qty = GS.qty, to = GS.to;
-  var price = giftPrice(gid) * qty;
-  if (!isOwner() && price > S.coins) { toast("Not enough coins."); return; }
-  var btn = $("gSend"); if (btn) btn.disabled = true;
-  try {
-    var r = await post("/api/room/" + L.id + "/gift", { gift_id: gid, qty: qty, to: to });
+  var price = isOwner() ? 0 : giftPrice(gid) * qty;
+  if (price > S.coins) { toast("Not enough coins."); return; }
+  S.coins -= price;
+  var k = gid + ":" + qty + ":" + to;
+  LOCAL_FX[k] = (LOCAL_FX[k] || 0) + 1;
+  var toM = S.byUid[to] || { username: to === L.host ? L.hostName : "guest" };
+  giftEffect({ username: me.username, av: me.avatar_key, verified: me.verified }, gid, qty, toM);
+  closeSheet();
+  post("/api/room/" + L.id + "/gift", { gift_id: gid, qty: qty, to: to }).then(function(r) {
     if (typeof r.coins === "number") S.coins = r.coins;
-    var k = gid + ":" + qty + ":" + to;
-    LOCAL_FX[k] = (LOCAL_FX[k] || 0) + 1;
-    var toM = S.byUid[to] || { username: to === L.host ? L.hostName : "guest" };
-    giftEffect({ username: me.username, av: me.avatar_key, verified: me.verified }, gid, qty, toM);
-    closeSheet();
-  } catch (e) { toast(e.message); if (btn) btn.disabled = false; }
+    pollSoon();
+  }).catch(function(e) {
+    S.coins += price;
+    if (LOCAL_FX[k]) { LOCAL_FX[k]--; if (!LOCAL_FX[k]) delete LOCAL_FX[k]; }
+    toast(e.message || "The gift was not sent");
+  });
 }
 function closeSheet() { var sh = $("sheet"); sh.classList.remove("see"); sh.classList.add("hidden"); sh.innerHTML = ""; sh.dataset.h = ""; sh.onclick = null; sheetRefresh = null; }
 
@@ -1454,6 +1465,7 @@ $("msg").addEventListener("keydown", function(e) { if (e.key === "Enter") sendCo
 })();
 
 // ---------------- polling ----------------
+function pollSoon() { setTimeout(function() { if (!S.busy) poll(); }, 120); }
 async function poll() {
   if (!L || S.ended || S.busy) return;
   S.busy = true;
@@ -1508,7 +1520,7 @@ function loadGifts(retry) {
   sc.onload = function() {
     if (typeof GIFT_IMG === "undefined" && !retry) { loadGifts(true); return; }
     $("rail").dataset.h = ""; if (L) renderRail();
-    setTimeout(function() { var hd = document.createElement("script"); hd.src = "gifts-hd.js?v=2"; document.head.appendChild(hd); }, 1500);
+    setTimeout(loadHD, 8000);
   };
   sc.onerror = function() { if (!retry) loadGifts(true); };
   document.head.appendChild(sc);
@@ -1538,7 +1550,7 @@ async function init() {
   addComment('<span class="cn">TinVin</span> Welcome to the LIVE! Be kind and have fun 💛', "sys");
   S.clock = setInterval(tickTimer, 1000); tickTimer();
   await poll();
-  S.timer = setInterval(poll, 2000);
+  S.timer = setInterval(poll, 1500);
   if (isHost()) startPublish();
   api("/api/rooms").then(function(r) { S.lives = (r.rooms || []).filter(function(x) { return x.kind === "live"; }); }).catch(function() {});
 }
