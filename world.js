@@ -29,16 +29,21 @@ function renderWorldTopBar(activeTab) {
     btn.onclick = function() {
       var t = btn.dataset.ftab;
       if (t === "room") { roomsPage(); return; }
-      if (t === "live") { location.href = "live.html"; return; }
+      if (t === "live") { livesPage(); return; }
       if (t === "world") {
         wState.mode = "all";
         wState.coords = null;
         worldPage();
         return;
       }
+      // For You / Following: show the feed but keep this tab bar on top (same as World, Room, Live)
       window.__tvsFeedMode = t;
-      if (typeof window.home === "function") window.home();
-      else if (typeof window.go === "function") window.go("home");
+      if (typeof window.home === "function") {
+        window.home();
+        renderWorldTopBar(t);
+        var ttl = document.querySelector("#view .card b");
+        if (ttl) ttl.textContent = t === "following" ? "Following" : "For You";
+      } else if (typeof window.go === "function") window.go("home");
     };
   });
 }
@@ -95,6 +100,60 @@ function roomCardMenu(rid) {
   });
 }
 
+// LIVE tab: people who are live now + Go LIVE button
+async function livesPage() {
+  var view = document.getElementById("view");
+  if (!view) return;
+  view.innerHTML =
+    '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;margin-bottom:10px">' +
+      '<div><b>LIVE</b><div class="mut" style="font-size:12px">Watch who is live now, or go live yourself</div></div>' +
+      '<button type="button" id="btnGoLive" style="border:0;border-radius:999px;padding:9px 16px;font-size:13px;font-weight:800;color:#fff;background:linear-gradient(135deg,#ff3b6b,#e11d48);box-shadow:0 6px 16px rgba(225,29,72,.35)">&#9679; Go LIVE</button>' +
+    '</div>' +
+    '<div id="livesBox" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="mut">Loading...</div></div>';
+  renderWorldTopBar("live");
+
+  var go = document.getElementById("btnGoLive");
+  if (go) go.onclick = async function() {
+    var t = typeof ask === "function" ? await ask("Title of your LIVE", "") : "Live";
+    if (t === null || t === undefined) return;
+    if (typeof window.openCreateLiveSheet === "function") window.openCreateLiveSheet(String(t).trim() || "Live");
+  };
+
+  var box = document.getElementById("livesBox");
+  var lives = [];
+  try {
+    var res = await api("/api/rooms");
+    lives = ((res && res.rooms) || []).filter(function(r) { return r.kind === "live"; });
+  } catch (e) {
+    if (box) box.innerHTML = '<div class="mut">' + esc(e.message) + '</div>';
+    return;
+  }
+  if (!box) return;
+  if (!lives.length) {
+    box.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:28px 10px" class="mut">' +
+      '<div style="font-size:40px;margin-bottom:6px">&#128250;</div>Nobody is live right now.<br>Tap <b>Go LIVE</b> to be the first!</div>';
+    return;
+  }
+  box.innerHTML = lives.map(function(r) {
+    var cover = r.av
+      ? "background:url(" + API + "/img/" + encodeURIComponent(r.av) + ") center/cover"
+      : "background:radial-gradient(80% 60% at 50% 30%,rgba(212,175,55,.45),transparent 70%),linear-gradient(160deg,#2a2212,#0b0a08)";
+    var n = Number(r.n || 0);
+    return '<div data-live="' + esc(String(r.id)) + '" style="position:relative;border-radius:18px;overflow:hidden;height:230px;cursor:pointer;' + cover + ';box-shadow:0 8px 20px rgba(0,0,0,.28)">' +
+        '<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,0) 35%,rgba(0,0,0,.85))"></div>' +
+        '<span style="position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#ff3b6b,#e11d48);color:#fff;font-size:11px;font-weight:900;padding:3px 9px;border-radius:7px">&#9679; LIVE</span>' +
+        '<span style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px">&#128065; ' + n + '</span>' +
+        '<div style="position:absolute;left:10px;right:10px;bottom:10px;color:#fff">' +
+          '<div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.title || "LIVE") + '</div>' +
+          '<div style="font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">@' + esc(r.username || "host") + ' &middot; &#10084; ' + Number(r.likes || 0) + '</div>' +
+        '</div>' +
+      '</div>';
+  }).join("");
+  box.querySelectorAll("[data-live]").forEach(function(el) {
+    el.onclick = function() { location.href = "live.html?id=" + encodeURIComponent(el.dataset.live); };
+  });
+}
+
 async function roomsPage() {
   var view = document.getElementById("view");
   if (!view) return;
@@ -113,6 +172,7 @@ async function roomsPage() {
   try {
     var res = await api("/api/rooms");
     rooms = (res && Array.isArray(res.rooms)) ? res.rooms : [];
+    rooms = rooms.filter(function(r) { return r.kind !== "live"; });
   } catch (e) {
     if (box) box.innerHTML = '<div class="mut">' + esc(e.message) + '</div>';
     return;
@@ -329,10 +389,12 @@ function search() {
   }
 }
 (function() {
-  if (localStorage.getItem("tvs_open_tab") === "room") {
+  var t = localStorage.getItem("tvs_open_tab");
+  if (t === "room" || t === "live") {
     localStorage.removeItem("tvs_open_tab");
     setTimeout(function() {
-      if (typeof roomsPage === "function") roomsPage();
+      if (t === "live") livesPage();
+      else if (typeof roomsPage === "function") roomsPage();
     }, 300);
   }
 })();
