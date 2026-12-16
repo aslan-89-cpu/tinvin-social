@@ -514,9 +514,13 @@ var GIFT_SVG = {
 var LEGACY = {heart:"Heart",rose:"Rose",star:"Royal Star",key:"Golden Key",diamond:"Diamond",dagger:"Dagger",crown:"Crown",eagle:"Golden Eagle"};
 var GIFTS = GIFT_LIST.map(function(a) { return { id: a[0], name: "Gift", coins: a[1] }; });
 var GIFT_MAP = {}; GIFTS.forEach(function(g) { GIFT_MAP[g.id] = g; });
-function giftById(id) { return GIFT_MAP[id] || (LEGACY[id] ? { id: id, name: LEGACY[id], coins: 0 } : null); }
+function giftById(id) { return GIFT_MAP[id] || (LEGACY[id] ? { id: id, name: LEGACY[id], coins: 0 } : (/^g\d{3}$/.test(id) ? { id: id, name: "Gift", coins: 0 } : null)); }
 function giftSrc(id) { return (typeof GIFT_IMG !== "undefined" && GIFT_IMG[id]) || ("assets/gifts/" + id + ".webp"); }
-function giftIcon(id) { return GIFT_MAP[id] ? '<img src="' + giftSrc(id) + '" alt="" decoding="async">' : (GIFT_SVG[id] || GIFT_SVG.star); }
+function giftIcon(id) {
+  if (GIFT_MAP[id]) return '<img src="' + giftSrc(id) + '" alt="" decoding="async">';
+  if (/^g\d{3}$/.test(id)) return '<img src="' + giftSrc("g139") + '" alt="" decoding="async">'; // gift removed from the list: show the gold box
+  return GIFT_SVG[id] || GIFT_SVG.star;
+}
 (function() { var im = document.getElementById("btnChatGiftImg"); if (im) im.src = giftSrc("g139"); })();
 var lastMsgId = 0, firstMsgLoad = true;
 function playGiftFx(who, g, qty) {
@@ -751,14 +755,8 @@ function renderControls() {
       }
     };
     $("rmBg").onclick = openBgSheet;
-    $("rmEnd").onclick = async function() {
-      if (!window.confirm("End this room?")) return;
-      try {
-        await apiReq("/api/room/" + encodeURIComponent(roomId) + "/end", { method: "POST" });
-      } catch (e) {}
-      localStorage.setItem("tvs_open_tab", "room");
-      location.href = "index.html";
-    };
+    // END: the host only leaves; the room stays open. Deleting is done from the room list (long-press).
+    $("rmEnd").onclick = leaveRoomAndBack;
   } else {
     $("rmRep").onclick = async function() {
       try {
