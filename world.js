@@ -43,6 +43,58 @@ function renderWorldTopBar(activeTab) {
   });
 }
 
+// Long-press (hold ~0.6s) on your own room card shows "Delete room".
+function roomLongPress(el) {
+  var t = null, sx = 0, sy = 0;
+  function reset() { clearTimeout(t); el._armed = false; el.style.transform = ""; }
+  // Touch: after holding 0.6s the card shrinks a little; when the finger is lifted the menu opens.
+  el.addEventListener("touchstart", function(e) {
+    var p = e.touches[0]; sx = p.clientX; sy = p.clientY; reset();
+    t = setTimeout(function() {
+      el._armed = true; el.style.transition = "transform .15s"; el.style.transform = "scale(.96)";
+      if (navigator.vibrate) { try { navigator.vibrate(30); } catch (x) {} }
+    }, 600);
+  }, { passive: true });
+  el.addEventListener("touchmove", function(e) { var p = e.touches[0]; if (Math.abs(p.clientX - sx) > 10 || Math.abs(p.clientY - sy) > 10) reset(); }, { passive: true });
+  el.addEventListener("touchend", function(e) {
+    var armed = el._armed; reset();
+    if (armed) { e.preventDefault(); roomCardMenu(el.dataset.enterRoom); }
+  });
+  el.addEventListener("touchcancel", reset);
+  // Mouse (laptop): hold the button 0.6s.
+  el.addEventListener("mousedown", function(e) {
+    if (e.button !== 0) return; clearTimeout(t);
+    t = setTimeout(function() { el._lp = true; roomCardMenu(el.dataset.enterRoom); }, 600);
+  });
+  el.addEventListener("mouseup", function() { clearTimeout(t); });
+  el.addEventListener("mouseleave", function() { clearTimeout(t); });
+  el.addEventListener("contextmenu", function(e) { e.preventDefault(); });
+}
+
+function roomCardMenu(rid) {
+  var s = document.getElementById("sheet");
+  if (!s) return;
+  s.classList.remove("hidden");
+  s.innerHTML = '<div><div style="font-weight:800;padding:4px 4px 10px">Room #' + esc(rid) + '</div>' +
+    '<button class="d" data-a="del">Delete room</button><button data-a="x">Cancel</button></div>';
+  s.onclick = function(e) { if (e.target === s) s.classList.add("hidden"); };
+  s.querySelectorAll("button").forEach(function(b) {
+    b.onclick = async function() {
+      s.classList.add("hidden");
+      if (b.dataset.a !== "del") return;
+      var ok = typeof sure === "function" ? await sure("Delete room #" + rid + "? It will be removed for everyone.", "Delete") : window.confirm("Delete this room?");
+      if (!ok) return;
+      try {
+        await api("/api/room/" + encodeURIComponent(rid) + "/end", { method: "POST" });
+        if (typeof toast === "function") toast("Room deleted");
+      } catch (e) {
+        if (typeof toast === "function") toast(e.message); else alert(e.message);
+      }
+      roomsPage();
+    };
+  });
+}
+
 async function roomsPage() {
   var view = document.getElementById("view");
   if (!view) return;
@@ -77,7 +129,8 @@ async function roomsPage() {
       var cover = r.bg
         ? "background:url(assets/room-bg-" + esc(r.bg) + ".jpg) center/cover"
         : "background:linear-gradient(135deg,#2a2212,#0b0a08)";
-      return '<div data-enter-room="' + esc(rid) + '" style="position:relative;border-radius:16px;overflow:hidden;height:190px;cursor:pointer;' + cover + ';box-shadow:0 6px 18px rgba(0,0,0,.25)">' +
+      var mine = !!(typeof me !== "undefined" && me && String(r.host) === String(me.id));
+      return '<div data-enter-room="' + esc(rid) + '"' + (mine ? ' data-mine="1"' : '') + ' style="position:relative;border-radius:16px;overflow:hidden;height:190px;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;' + cover + ';box-shadow:0 6px 18px rgba(0,0,0,.25)">' +
           '<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.85))"></div>' +
           '<span style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px">' + count + ' listening</span>' +
           '<div style="position:absolute;left:10px;right:10px;bottom:10px;color:#fff">' +
@@ -89,8 +142,10 @@ async function roomsPage() {
 
     box.querySelectorAll("[data-enter-room]").forEach(function(el) {
       el.onclick = function() {
+        if (el._lp) { el._lp = false; return; }
         location.href = "room.html?id=" + encodeURIComponent(el.dataset.enterRoom);
       };
+      if (el.dataset.mine) roomLongPress(el);
     });
   }
 
