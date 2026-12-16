@@ -712,7 +712,7 @@ function renderMessages() {
   _renderedMsgs = roomState.messages.length;
   box.innerHTML = roomState.messages.map(function(m) {
     var t = String(m.text || "");
-    var gm = /^gift:([a-z0-9_]+):(\d+)$/.exec(t);
+    var gm = /^gift:([a-z0-9_]+):(\d+)(?::\d+)?$/.exec(t);
     if (gm) {
       var g = giftById(gm[1]);
       if (g) {
@@ -848,7 +848,7 @@ async function loadMembers() {
     if (mm.id <= lastMsgId) return;
     lastMsgId = mm.id;
     roomState.messages.push(mm);
-    var gm = /^gift:([a-z0-9_]+):(\d+)$/.exec(String(mm.text || ""));
+    var gm = /^gift:([a-z0-9_]+):(\d+)(?::\d+)?$/.exec(String(mm.text || ""));
     if (gm && !firstMsgLoad && me && mm.username !== me.username && giftById(gm[1])) playGiftFx(mm.username, giftById(gm[1]), +gm[2]);
   });
   firstMsgLoad = false;
