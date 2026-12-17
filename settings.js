@@ -248,7 +248,7 @@ function settings(){
     ${R("sT","sun","Theme")}
     <div id="pTh" class="spanel hidden">${["auto","light","dark"].map(k=>`<button class="btn ${themePref()===k?"":"ghost"}" data-th="${k}" style="margin:3px">${{auto:"Auto",light:"Light",dark:"Dark"}[k]}</button>`).join("")}</div>
     ${R("sL","globe","Language",`<span class="pill">${Object.keys(LANGS).length}</span>`)}
-    <div id="pL" class="spanel hidden">${Object.entries(LANGS).map(([k,v])=>`<button class="btn ${k===lang?"":"ghost"}" data-lg="${k}" style="margin:3px">${v}</button>`).join("")}</div>
+    <div id="pL" class="spanel hidden" translate="no">${Object.entries(LANGS).map(([k,v])=>`<button class="btn ${k===lang||(k==="kmr"&&lang==="ku")?"":"ghost"}" data-lg="${k}" style="margin:3px">${esc((window.I18N&&I18N.native[k])||v)}</button>`).join("")}</div>
   </div>
   <div class="glass"><h4>${T("Security")}</h4>
     ${R("s2","shield","Two-factor authentication",`<span class="pill">${T("Soon")}</span>`)}
@@ -277,7 +277,11 @@ function settings(){
   $("sN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _)",me.username);if(n===null||n.trim()===me.username)return;try{await post("/api/me",{username:n});me.username=n.trim();settings()}catch(e){alert(e.message)}};
   $("eS").onclick=async()=>{const m=$("eM");m.style.color="";m.textContent="";try{const r=await post("/api/email",{email:$("eN").value,password:$("eP").value});me.email=r.email;settings()}catch(e){m.textContent=e.message}};
   $("pS").onclick=async()=>{const m=$("pM2");m.style.color="";m.textContent="";try{await post("/api/password",{current:$("pC").value,password:$("pN").value});m.style.color="#22c55e";m.textContent="OK";$("pC").value="";$("pN").value=""}catch(e){m.textContent=e.message}};
-  document.querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>{lang=b.dataset.lg;localStorage.setItem("tvs_lang",lang);applyLang();settings()});
+  document.querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>{
+    lang=b.dataset.lg;localStorage.setItem("tvs_lang",lang);
+    // the whole app is shown in the new language (reloads once)
+    if(window.I18N){b.textContent="…";I18N.setLang(lang)}else{applyLang();settings()}
+  });
   $("s2").onclick=()=>alert("Two-factor authentication is coming soon.");
   $("sA").onclick=async()=>{if(!await sure("Log out of all devices, including this one?","Log out"))return;try{await post("/api/logout-all");logout(true)}catch(e){alert(e.message)}};
   const loadBlocks=async()=>{const box=$("bl");

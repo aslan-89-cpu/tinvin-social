@@ -2,12 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>TinVin Social</title>
 <link rel="stylesheet" href="style.css?v=41">
 <script>
 window.__tvsErr = function(msg, src, line) {
+  // "Script error." with no file and no line comes from outside TinVin (a Safari extension, translator, ad blocker...):
+  // nothing to fix in the app, so people never see it.
+  if (!src || /^Script error\.?$/i.test(String(msg || "")) || /ResizeObserver loop/i.test(String(msg || ""))) return;
   var show = function() {
     var box = document.getElementById("tvsErrBox");
     if (!box) {
@@ -26,6 +29,17 @@ window.onerror = function(msg, src, line) { window.__tvsErr(msg, src, line); };
 window.addEventListener("unhandledrejection", function(e) {
   window.__tvsErr("Promise: " + (e.reason && e.reason.message ? e.reason.message : e.reason), "promise", 0);
 });
+</script>
+<style>
+/* The app never zooms: no double-tap zoom (it also removes the 300 ms tap delay) and no zoom when a text box is tapped */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+input,textarea,select{font-size:16px!important}
+</style>
+<script>
+// iPhone Safari ignores user-scalable=no for pinch zoom; stop the pinch here
+document.addEventListener("gesturestart",function(e){e.preventDefault()});
+document.addEventListener("gesturechange",function(e){e.preventDefault()});
+document.addEventListener("gestureend",function(e){e.preventDefault()});
 </script>
 </head>
 <body>
@@ -79,13 +93,13 @@ window.addEventListener("unhandledrejection", function(e) {
   <button data-v="me"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg><span>Profile</span></button>
 </nav>
 
-<script src="core.js?v=39"></script>
-<script src="home.js?v=31"></script>
+<script src="core.js?v=40"></script>
+<script src="home.js?v=32"></script>
 <script src="subscription.js?v=5"></script>
 <script src="world.js?v=34"></script>
 <script src="chats.js?v=41"></script>
-<script src="profile.js?v=24"></script>
-<script src="settings.js?v=24"></script>
+<script src="profile.js?v=25"></script>
+<script src="settings.js?v=25"></script>
 <script>
 "use strict";
 window.openCreateRoomSheet = function() {

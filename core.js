@@ -925,3 +925,50 @@ async function openPostById(id){
   }catch(e){toast(e.message||"This post is not available")}
 }
 window.openPostById=openPostById;
+
+// ---------------- levels (1-100): from the coins a person paid for gifts they sent ----------------
+// Lv1-10: 1,000 coins each (easy) | 10-20: 5,000 | 20-30: 15,000 | 30-40: 30,000 | 40-50: 60,000
+// 50-60: 120,000 | 60-70: 200,000 | 70-80: 300,000 | 80-90: 450,000 | 90-100: 700,000 (very hard)
+var LV_STEPS = [[10, 1000], [20, 5000], [30, 15000], [40, 30000], [50, 60000], [60, 120000], [70, 200000], [80, 300000], [90, 450000], [100, 700000]];
+function lvInfo(xp) {
+  xp = Math.max(0, +xp || 0);
+  var lv = 1, base = 0;
+  for (var i = 0; i < LV_STEPS.length; i++) {
+    var cap = LV_STEPS[i][0], st = LV_STEPS[i][1];
+    while (lv < cap) { if (xp >= base + st) { base += st; lv++; } else return { lv: lv, cur: xp - base, need: st, xp: xp }; }
+  }
+  return { lv: 100, cur: 0, need: 0, xp: xp };
+}
+function lvTier(lv) { return lv >= 90 ? "t7" : lv >= 70 ? "t6" : lv >= 50 ? "t5" : lv >= 30 ? "t4" : lv >= 20 ? "t3" : lv >= 10 ? "t2" : "t1"; }
+function lvBadge(xp, big) { return xp == null ? "" : lvBadgeL(lvInfo(xp).lv, big); }
+function lvBadgeL(l, big) {
+  return '<span class="tlv ' + lvTier(l) + (big ? " big" : "") + '" translate="no">' + (l >= 90 ? "<i>&#9670;</i>" : l >= 70 ? "<i>&#9819;</i>" : l >= 50 ? "<i>&#9733;</i>" : "") + "Lv" + l + "</span>";
+}
+// big "LEVEL UP" moment when my level goes up
+var LV_MINE = null;
+function lvWatch(xp) {
+  if (typeof xp !== "number") return;
+  var l = lvInfo(xp).lv;
+  if (LV_MINE != null && l > LV_MINE) lvUp(l);
+  LV_MINE = l;
+}
+function lvUp(l) {
+  var d = document.createElement("div");
+  d.className = "lvup";
+  d.innerHTML = '<div class="lvup-in"><div class="lvup-rays"></div><div class="lvup-t">LEVEL UP</div>' + lvBadgeL(l, true) + '<div class="lvup-s">You reached level ' + l + '</div></div>';
+  document.body.appendChild(d);
+  setTimeout(function() { d.classList.add("out"); }, 2300);
+  setTimeout(function() { d.remove(); }, 2800);
+}
+
+(function () {
+  var st = document.createElement("style");
+  st.textContent = "\n.tlv{display:inline-flex;align-items:center;gap:2px;height:16px;padding:0 6px;margin-left:4px;border-radius:99px;font:800 10px/16px -apple-system,system-ui,\"Segoe UI\",sans-serif;letter-spacing:.2px;color:#fff;vertical-align:middle;flex:0 0 auto;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.35);text-shadow:0 1px 1px rgba(0,0,0,.3)}\n.tlv i{font-style:normal;font-size:9px;line-height:1}\n.tlv.t1{background:linear-gradient(135deg,#5fd3a8,#1f9e75)}\n.tlv.t2{background:linear-gradient(135deg,#6cc6ff,#2d7fe0)}\n.tlv.t3{background:linear-gradient(135deg,#b18cff,#7240e0)}\n.tlv.t4{background:linear-gradient(135deg,#ff8fb1,#e0406f)}\n.tlv.t5{background:linear-gradient(135deg,#ffb36b,#e2661f)}\n.tlv.t6{background:linear-gradient(135deg,#f7e4a3,#d4af37 55%,#9a7418);color:#2a1d02;text-shadow:none}\n.tlv.t7{background:linear-gradient(135deg,#ffffff,#9be7ff 35%,#c9a7ff 65%,#ffd1f0);color:#2b1650;text-shadow:none;box-shadow:0 0 8px rgba(155,231,255,.75),inset 0 1px 0 #fff}\n.tlv.big{height:24px;padding:0 11px;font-size:13px;line-height:24px;margin-left:0}\n.tlv.big i{font-size:12px}\n.lvup{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.35),rgba(0,0,0,0) 60%);animation:lvIn .35s ease-out both}\n.lvup.out{animation:lvOut .45s ease-in both}\n.lvup-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 34px;border-radius:24px;background:linear-gradient(160deg,rgba(28,22,10,.94),rgba(10,8,5,.94));border:1.5px solid rgba(232,195,106,.7);box-shadow:0 0 40px rgba(212,175,55,.45),0 18px 50px rgba(0,0,0,.6)}\n.lvup-in .tlv.big{transform:scale(1.6);margin:10px 0 6px}\n.lvup-t{font:900 26px/1 -apple-system,system-ui,sans-serif;letter-spacing:3px;background:linear-gradient(180deg,#fff4cf,#e8c36a 55%,#b8891f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 12px rgba(232,195,106,.35)}\n.lvup-s{font:700 13px/1.3 -apple-system,system-ui,sans-serif;color:#f3e6c4}\n.lvup-rays{position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;z-index:-1;background:repeating-conic-gradient(from 0deg,rgba(232,195,106,.22) 0 10deg,transparent 10deg 30deg);animation:lvSpin 6s linear infinite;-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%)}\n@keyframes lvIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}\n@keyframes lvOut{to{opacity:0;transform:scale(1.08)}}\n@keyframes lvSpin{to{transform:rotate(360deg)}}\n\n.lvcard{display:flex;align-items:center;gap:10px;margin:2px 0 12px;padding:9px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(232,195,106,.10),rgba(232,195,106,.03));border:1px solid rgba(232,195,106,.28)}\n.lvcard .lvbar{flex:1;height:8px;border-radius:99px;background:rgba(127,127,127,.22);overflow:hidden;min-width:60px}\n.lvcard .lvbar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f7e4a3,#d4af37,#b8891f)}\n.lvcard .lvtxt{font-size:11.5px;font-weight:700;opacity:.8;white-space:nowrap}\n";
+  (document.head || document.documentElement).appendChild(st);
+})();
+// big level card for a profile (own profile also shows how far to the next level)
+function lvCard(xp, own) {
+  var i = lvInfo(xp), pct = i.need ? Math.max(3, Math.round(i.cur / i.need * 100)) : 100;
+  var txt = i.lv >= 100 ? "MAX" : own ? Math.round(i.cur).toLocaleString("en-US") + " / " + i.need.toLocaleString("en-US") : "";
+  return '<div class="lvcard" translate="no">' + lvBadgeL(i.lv, true) + '<div class="lvbar"><i style="width:' + pct + '%"></i></div>' + (txt ? '<span class="lvtxt">' + txt + '</span>' : '') + '</div>';
+}

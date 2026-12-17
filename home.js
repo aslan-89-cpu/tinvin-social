@@ -274,6 +274,19 @@ function reelCss(){
   .rf-heart{position:absolute;left:50%;top:45%;width:110px;height:110px;margin:-55px 0 0 -55px;color:#ffc93c;z-index:4;pointer-events:none;animation:rfHeart .9s ease-out forwards;filter:drop-shadow(0 0 18px rgba(255,190,50,.55)) drop-shadow(0 6px 18px rgba(0,0,0,.5))}
   @keyframes rfHeart{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}55%{transform:scale(.95);opacity:1}100%{transform:scale(1.3) translateY(-40px);opacity:0}}
   .rf-ad{background:rgba(0,0,0,.45);border:1px solid rgba(232,199,101,.6);color:#f1d27a;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800}
+  .rf-it.rf-text{height:auto!important;min-height:0;max-height:none;padding:14px 14px 10px;background:linear-gradient(160deg,#1c160a 0%,#0d0b07 60%,#080706 100%);border-color:rgba(232,199,101,.3)}
+  .rft-top{display:flex;align-items:center;gap:8px}
+  .rft-top .sp{flex:1}
+  .rft-top .rf-who{text-shadow:none}
+  .rft-body{margin:12px 2px 6px;font-size:15.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:#f4efe2}
+  .rft-body.mid{font-size:18px;font-weight:600}
+  .rft-body.big{font-size:23px;font-weight:800;line-height:1.35;padding:10px 0}
+  .rft-body .tag{color:#f1d27a;font-weight:700}
+  .rft-acts{display:flex;align-items:center;gap:20px;margin-top:8px;padding-top:10px;border-top:1px solid rgba(232,199,101,.14)}
+  .rft-acts .rf-btn{width:auto;flex-direction:row;gap:6px;font-size:14px;text-shadow:none}
+  .rft-acts .rf-btn svg{width:25px;height:25px;stroke:none}
+  .rft-acts [data-s] span,.rft-acts [data-sv] span{display:none}
+  .rft-acts [data-sv]{margin-left:auto}
   .rf-cm{min-height:70px}
   .rf-cm .cm-row{padding:9px 2px!important;border-bottom:1px solid rgba(255,255,255,.06);font-size:14.5px}
   .rf-cm #cmMentions{position:static!important;max-height:170px!important;margin:0 0 8px!important}
@@ -297,16 +310,26 @@ function reelCard(p,refresh){
   const d=document.createElement("article");d.className="rf-it";
   const img=p.image_key?`${API}/img/${esc(p.image_key)}`:"";
   const fmt=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1e3)+"K":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n)};
+  const whoHTML=`<div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}</span></span></div>`;
+  const railHTML=`<button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfIcon("heart")}<span>${fmt(p.likes)}</span></button>
+      <button type="button" class="rf-btn" data-c aria-label="Comments">${rfIcon("chat")}<span>${fmt(p.comments)}</span></button>
+      <button type="button" class="rf-btn" data-s aria-label="Share">${rfIcon("share")}<span>Share</span></button>
+      <button type="button" class="rf-btn save-post-btn${p.saved?" on":""}" data-sv aria-label="Save">${rfIcon("save")}<span>${p.saved?"Saved":"Save"}</span></button>`;
+  if(!img){
+    // A text post is a text card (its height follows the text), not a full-screen picture
+    d.classList.add("rf-text");
+    const L=String(p.text||"").length;
+    d.innerHTML=`<div class="rft-top">${whoHTML}<span class="sp"></span><button type="button" class="rf-more" data-m aria-label="More">&#8943;</button></div>
+      <div class="rft-body ${L<70?"big":L<180?"mid":""}" translate="no">${rfCaption(p.text)}</div>
+      <div class="rft-acts">${railHTML}</div>`;
+  }else
   d.innerHTML=(img?`<canvas class="rf-bg" width="18" height="24"></canvas><img class="rf-img" src="${img}" alt="" loading="lazy" decoding="async">`:`<div class="rf-txtbg">${rfCaption(p.text)}</div>`)+
     `<div class="rf-tshade"></div><div class="rf-shade"></div><div class="rf-rshade"></div>
     <div class="rf-top">
-      <div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}</span></span></div>
+      ${whoHTML}
       <span class="sp"></span><button type="button" class="rf-more" data-m aria-label="More">&#8943;</button></div>
     <div class="rf-rail">
-      <button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfIcon("heart")}<span>${fmt(p.likes)}</span></button>
-      <button type="button" class="rf-btn" data-c aria-label="Comments">${rfIcon("chat")}<span>${fmt(p.comments)}</span></button>
-      <button type="button" class="rf-btn" data-s aria-label="Share">${rfIcon("share")}<span>Share</span></button>
-      <button type="button" class="rf-btn save-post-btn${p.saved?" on":""}" data-sv aria-label="Save">${rfIcon("save")}<span>${p.saved?"Saved":"Save"}</span></button>
+      ${railHTML}
     </div>
     ${img&&p.text?`<div class="rf-info"><div class="rf-cap">${rfCaption(p.text)}</div></div>`:""}`;
   const $q=sel=>d.querySelector(sel);
@@ -379,6 +402,12 @@ function openPostModal(p,refresh){
   const o=document.createElement("div");o.className="sv";o.style.background="#000";
   o.innerHTML=`<button type="button" class="rf-more" data-x aria-label="Close" style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:56px;z-index:5;font-size:17px">&#10005;</button>`;
   const it=reelCard(p,()=>{o.remove();if(refresh)refresh()});
+  if(it.classList.contains("rf-text")){
+    o.style.justifyContent="center";o.style.padding="64px 14px 24px";o.style.overflowY="auto";
+    o.appendChild(it);document.body.appendChild(o);
+    const xb=o.querySelector("[data-x]");xb.style.right="12px";xb.onclick=()=>{o.remove();if(refresh)refresh()};
+    return;
+  }
   it.style.height="100dvh";it.style.maxHeight="none";it.style.margin="0";it.style.borderRadius="0";it.style.border="0";
   it.querySelector(".rf-top").style.top="calc(12px + env(safe-area-inset-top,0px))";
   it.querySelector(".rf-rail").style.bottom="calc(28px + env(safe-area-inset-bottom,0px))";
@@ -396,6 +425,7 @@ function fitFirstReel(){
   if(!f)return;
   const fit=()=>{
     const first=f.querySelector(".rf-it");if(!first||!document.body.contains(f))return;
+    if(first.classList.contains("rf-text")){first.style.height="";return}
     const sy=window.scrollY||0;
     const hb=hdr?Math.round(hdr.getBoundingClientRect().height):64;
     document.documentElement.style.setProperty("--hdrH",hb+"px");
@@ -434,7 +464,7 @@ function storyCss(){
   .svw .sbg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
   .svw .simg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
   .svw .stxt{position:absolute;left:18px;right:18px;top:50%;transform:translateY(-50%);text-align:center;font-size:24px;font-weight:800;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;text-shadow:0 2px 10px rgba(0,0,0,.7)}
-  .svw .stxt.cap{top:auto;bottom:calc(40px + env(safe-area-inset-bottom,0px));transform:none;font-size:17px;font-weight:700;background:rgba(0,0,0,.4);padding:10px 14px;border-radius:16px}
+  .svw .stxt.cap{top:auto;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:none;font-size:17px;font-weight:700;background:rgba(0,0,0,.4);padding:10px 14px;border-radius:16px}
   .svw .stxt.solo{background:none}
   .svw .sgrad{position:absolute;left:0;right:0;top:0;height:140px;background:linear-gradient(180deg,rgba(0,0,0,.6),rgba(0,0,0,0));pointer-events:none}
   .svw .sbars{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top,0px));display:flex;gap:4px;z-index:3}
@@ -447,6 +477,15 @@ function storyCss(){
   .svw .sbtn{background:rgba(0,0,0,.35);border:0;color:#fff;border-radius:999px;height:36px;min-width:36px;padding:0 12px;font-size:14px;font-weight:700}
   .svw .sbtn.del{color:#ff8a8a}
   .svw .stap{position:absolute;top:80px;bottom:0;z-index:2}
+  .svw .sseen{position:absolute;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700}
+  .svw .sseen svg{width:18px;height:18px}
+  .svw .svp{position:absolute;left:0;right:0;bottom:0;max-height:62%;z-index:6;background:#0c0b08;border-top:1px solid rgba(232,199,101,.45);border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;animation:svpUp .22s ease-out}
+  @keyframes svpUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+  .svw .svp .svh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;margin-bottom:8px}
+  .svw .svp .svh .sp{flex:1}
+  .svw .svp .svl{overflow-y:auto;-webkit-overflow-scrolling:touch}
+  .svw .svp .svr{display:flex;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer}
+  .svw .svp .svr .t{color:rgba(255,255,255,.6);font-size:12px;margin-left:auto}
   .svw .stap.l{left:0;width:33%}.svw .stap.r{right:0;width:67%}
   `;
   document.head.appendChild(st);
@@ -484,7 +523,7 @@ function openStories(groups,gi,si){
   storyCss();
   si=si||0;
   const o=document.createElement("div");o.className="svw";document.body.appendChild(o);
-  const DUR=6000;let timer=null,start=0,left=DUR,paused=false,raf=0;
+  const DUR=6000;let timer=null,start=0,left=DUR,paused=false,raf=0;const viewed={};
   const close=()=>{clearTimeout(timer);cancelAnimationFrame(raf);o.remove();const bar=document.getElementById("storyBar");if(bar)loadStoryBar()};
   const next=()=>{const g=groups[gi];if(si<g.list.length-1){si++;show()}else if(gi<groups.length-1){gi++;si=0;show()}else close()};
   const prev=()=>{if(si>0){si--;show()}else if(gi>0){gi--;si=groups[gi].list.length-1;show()}else show()};
@@ -497,15 +536,36 @@ function openStories(groups,gi,si){
     markStorySeen(x.id);
     const img=x.image_key?`${API}/img/${esc(x.image_key)}`:"";
     const own=me&&x.uid===me.id;
+    // Tell the server I watched it (once); the owner sees "Seen by"
+    if(!own&&!viewed[x.id]){viewed[x.id]=1;post("/api/story/"+x.id+"/view").catch(()=>{})}
     o.innerHTML=(img?`<canvas class="sbg" width="18" height="32"></canvas><img class="simg" src="${img}" alt="">`:`<div class="sbg" style="background:radial-gradient(120% 80% at 30% 20%,#4a3810,#120d04 60%,#000)"></div>`)+
       `<div class="sgrad"></div>`+
       (x.text?`<div class="stxt ${img?"cap":"solo"}">${esc(x.text)}</div>`:"")+
       `<div class="sbars">${g.list.map((_,k)=>`<span class="${k===si?"cur":""}"><i style="width:${k<si?100:0}%"></i></span>`).join("")}</div>
       <div class="shd"><span data-u style="cursor:pointer">${av(g.username,g.av,36)}</span><span data-u style="cursor:pointer"><div class="nm">${nm(g.username,g.verified)}</div><div class="tm">${ago(x.created_at)}</div></span><span class="sp"></span>${own?`<button type="button" class="sbtn del" data-d>Delete</button>`:""}<button type="button" class="sbtn" data-x aria-label="Close">&#10005;</button></div>
-      <div class="stap l" data-p></div><div class="stap r" data-n></div>`;
+      <div class="stap l" data-p></div><div class="stap r" data-n></div>`+
+      (own?`<button type="button" class="sseen" data-seen><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg><span>${+x.views||0}</span><span style="opacity:.8;font-weight:600">&middot; Seen by</span></button>`:"");
     const im=o.querySelector(".simg"),cv=o.querySelector("canvas.sbg");
     if(im&&cv){const pb=()=>{try{cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height)}catch{}};if(im.complete&&im.naturalWidth)pb();else im.addEventListener("load",pb,{once:true})}
     o.querySelector("[data-x]").onclick=e=>{e.stopPropagation();close()};
+    const sb=o.querySelector("[data-seen]");
+    if(sb)sb.onclick=async e=>{
+      e.stopPropagation();pause();
+      const pn=document.createElement("div");pn.className="svp";
+      pn.innerHTML=`<div class="svh"><span>Seen by</span><span class="sp"></span><button type="button" class="sbtn" data-cx aria-label="Close">&#10005;</button></div><div class="svl"><div style="opacity:.7;padding:10px 0">Loading...</div></div>`;
+      o.appendChild(pn);
+      const shut=()=>{pn.remove();resume()};
+      pn.querySelector("[data-cx]").onclick=ev=>{ev.stopPropagation();shut()};
+      pn.onpointerdown=ev=>ev.stopPropagation();
+      try{
+        const l=(await api("/api/story/"+x.id+"/views")).views||[];
+        x.views=l.length;const n=sb.querySelector("span");if(n)n.textContent=l.length;
+        pn.querySelector(".svh span").textContent="Seen by "+l.length;
+        const box=pn.querySelector(".svl");
+        box.innerHTML=l.length?l.map(u=>`<div class="svr" data-un="${esc(u.username)}">${av(u.username,u.avatar_key,40)}<b>${nm(u.username,u.verified)}</b><span class="t">${ago(u.created_at)}</span></div>`).join(""):`<div style="opacity:.7;padding:14px 0;text-align:center">No one has seen this story yet.</div>`;
+        box.querySelectorAll("[data-un]").forEach(r=>r.onclick=ev=>{ev.stopPropagation();close();go("user",r.dataset.un)});
+      }catch(err){pn.querySelector(".svl").textContent=err.message}
+    };
     o.querySelectorAll("[data-u]").forEach(u=>u.onclick=e=>{e.stopPropagation();close();go("user",g.username)});
     const dl=o.querySelector("[data-d]");
     if(dl)dl.onclick=async e=>{

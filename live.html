@@ -334,6 +334,32 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .soundtip{position:fixed;top:calc(var(--st) + 100px);left:50%;transform:translateX(-50%);z-index:9;padding:9px 16px;border-radius:99px;background:rgba(0,0,0,.7);border:1px solid rgba(255,255,255,.25);font-size:14px;font-weight:800}
 #toast{position:fixed;left:50%;top:44%;transform:translateX(-50%);z-index:30;padding:10px 16px;border-radius:14px;background:rgba(0,0,0,.82);font-size:14px;font-weight:600;max-width:84vw;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none}
 #toast.on{opacity:1}
+.linkbar{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 96px);z-index:30;background:rgba(0,0,0,.72);color:#f3d98b;border:1px solid rgba(232,195,106,.4);border-radius:999px;padding:6px 14px;font-size:12.5px;font-weight:700;white-space:nowrap;pointer-events:none}
+/* no live blur over the moving video: it is very heavy for iPhones and makes the video stutter */
+#stage ~ * , #stage ~ * *{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.cm{background:rgba(0,0,0,.42)}
+
+.tlv{display:inline-flex;align-items:center;gap:2px;height:16px;padding:0 6px;margin-left:4px;border-radius:99px;font:800 10px/16px -apple-system,system-ui,"Segoe UI",sans-serif;letter-spacing:.2px;color:#fff;vertical-align:middle;flex:0 0 auto;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.35);text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.tlv i{font-style:normal;font-size:9px;line-height:1}
+.tlv.t1{background:linear-gradient(135deg,#5fd3a8,#1f9e75)}
+.tlv.t2{background:linear-gradient(135deg,#6cc6ff,#2d7fe0)}
+.tlv.t3{background:linear-gradient(135deg,#b18cff,#7240e0)}
+.tlv.t4{background:linear-gradient(135deg,#ff8fb1,#e0406f)}
+.tlv.t5{background:linear-gradient(135deg,#ffb36b,#e2661f)}
+.tlv.t6{background:linear-gradient(135deg,#f7e4a3,#d4af37 55%,#9a7418);color:#2a1d02;text-shadow:none}
+.tlv.t7{background:linear-gradient(135deg,#ffffff,#9be7ff 35%,#c9a7ff 65%,#ffd1f0);color:#2b1650;text-shadow:none;box-shadow:0 0 8px rgba(155,231,255,.75),inset 0 1px 0 #fff}
+.tlv.big{height:24px;padding:0 11px;font-size:13px;line-height:24px;margin-left:0}
+.tlv.big i{font-size:12px}
+.lvup{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.35),rgba(0,0,0,0) 60%);animation:lvIn .35s ease-out both}
+.lvup.out{animation:lvOut .45s ease-in both}
+.lvup-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 34px;border-radius:24px;background:linear-gradient(160deg,rgba(28,22,10,.94),rgba(10,8,5,.94));border:1.5px solid rgba(232,195,106,.7);box-shadow:0 0 40px rgba(212,175,55,.45),0 18px 50px rgba(0,0,0,.6)}
+.lvup-in .tlv.big{transform:scale(1.6);margin:10px 0 6px}
+.lvup-t{font:900 26px/1 -apple-system,system-ui,sans-serif;letter-spacing:3px;background:linear-gradient(180deg,#fff4cf,#e8c36a 55%,#b8891f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 12px rgba(232,195,106,.35)}
+.lvup-s{font:700 13px/1.3 -apple-system,system-ui,sans-serif;color:#f3e6c4}
+.lvup-rays{position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;z-index:-1;background:repeating-conic-gradient(from 0deg,rgba(232,195,106,.22) 0 10deg,transparent 10deg 30deg);animation:lvSpin 6s linear infinite;-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%)}
+@keyframes lvIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes lvOut{to{opacity:0;transform:scale(1.08)}}
+@keyframes lvSpin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -364,6 +390,7 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
   <span class="ttl" id="title"></span>
 </div>
 <div class="setupbar hidden" id="setupBar"></div>
+<div class="linkbar hidden" id="linkBar"></div>
 
 <div class="banners" id="banners"></div>
 <div class="comments" id="comments"></div>
@@ -417,7 +444,12 @@ async function api(path, opt) {
   opt = opt || {};
   var h = { "Content-Type": "application/json" };
   if (token) h.Authorization = "Bearer " + token;
-  var r = await fetch(API + path, Object.assign({}, opt, { headers: h }));
+  var ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var tm = ac ? setTimeout(function() { ac.abort(); }, opt.wait || 9000) : 0;
+  var r;
+  try { r = await fetch(API + path, Object.assign({}, opt, { headers: h, signal: ac ? ac.signal : undefined })); }
+  catch (e) { var ne = new Error(e && e.name === "AbortError" ? "The connection is slow. Trying again…" : "No connection. Trying again…"); ne.status = 0; throw ne; }
+  finally { clearTimeout(tm); }
   var d = await r.json().catch(function() { return {}; });
   if (!r.ok) { var e = new Error(d.error || d.errorDescription || "Request failed."); e.status = r.status; throw e; }
   return d;
@@ -430,7 +462,7 @@ var me = null, L = null;
 var S = { members: [], byUid: {}, top: [], recv: {}, likes: 0, likeLocal: 0, likePending: 0, fol: false, coins: 0, after: 0, first: true,
   seen: {}, peak: 1, ended: false, myReq: false, myStage: false, invitedShown: false, sfuOff: false, lives: [] };
 var PUB = { on: false, starting: false, stream: null, pc: null, sid: null, tx: [], mic: true, cam: true, facing: "user" };
-var SUB = { pc: null, sid: null, q: Promise.resolve(), mids: {}, pulled: {}, pending: {}, tries: {}, streams: {} };
+var SUB = { pc: null, sid: null, q: Promise.resolve(), mids: {}, pulled: {}, pending: {}, tries: {}, streams: {}, wait: {}, rp: {}, gen: 0, resets: 0, lastReset: 0, up: 0, downAt: 0, step: "" };
 var SOUND = { on: false };
 var ICE = null;
 
@@ -439,7 +471,8 @@ function canLike() { return !isHost(); }
 function amOnStage() { return isHost() || S.myStage; }
 function giftList() { return typeof GIFT_LIST !== "undefined" ? GIFT_LIST : []; }
 function giftPrice(id) { var g = giftList().find(function(x) { return x[0] === id; }); return g ? g[1] : 0; }
-function giftSrc(id) { return (typeof GIFT_IMG !== "undefined" && GIFT_IMG[id]) || ("assets/gifts/" + id + ".webp"); }
+var GIFT_PH = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="32" y="46" font-size="40" text-anchor="middle">🎁</text></svg>');
+function giftSrc(id) { if (typeof GIFT_IMG === "undefined") return GIFT_PH; return GIFT_IMG[id] || GIFT_PH; }
 
 // ---------------- media: ICE ----------------
 async function iceServers() {
@@ -457,7 +490,10 @@ function setupNeeded(msg) {
 // ---------------- publishing (host + guests) ----------------
 async function startPublish() {
   if (PUB.on || PUB.starting) return;
-  PUB.starting = true;
+  PUB.starting = true; PUB.t0 = Date.now(); PUB.step = "camera";
+  // ask the server for a media session while the camera is starting
+  var sessP = post("/api/sfu/session").catch(function(e) { return { err: e }; });
+  iceServers();
   try {
     PUB.stream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
@@ -469,12 +505,26 @@ async function startPublish() {
     return;
   }
   PUB.on = true; PUB.mic = true; PUB.cam = true;
-  await fixOrientation(PUB.stream.getVideoTracks()[0]);
-  await widestZoom(PUB.stream.getVideoTracks()[0]);
   renderStage(); renderRail();
+  var vt = PUB.stream.getVideoTracks()[0];
+  fixOrientation(vt).then(function() { return widestZoom(vt); }).catch(function() {});
+  PUB.sessP = sessP;
+  await connectPublish();
+  PUB.starting = false;
+}
+// Send my camera to the video server. Run again (same camera) if the link drops or never comes up.
+async function connectPublish() {
+  if (!PUB.stream) return;
+  var mySeq = (PUB.seq = (PUB.seq || 0) + 1);
+  PUB.t0 = Date.now(); PUB.step = "server"; PUB.linked = false; showLinkState();
+  if (PUB.pc) { try { PUB.pc.close(); } catch (e) {} PUB.pc = null; }
   try {
-    var s = await post("/api/sfu/session");
+    var s = PUB.sessP ? await PUB.sessP : null; PUB.sessP = null;
+    if (!s || s.err || !s.sessionId) { if (s && s.err && s.err.status === 503) throw s.err; s = await post("/api/sfu/session"); }
+    if (mySeq !== PUB.seq || !PUB.stream) return;
+    PUB.step = "link";
     var pc = new RTCPeerConnection({ iceServers: await iceServers(), bundlePolicy: "max-bundle" });
+    watchPub(pc, mySeq);
     var tracks = PUB.stream.getTracks();
     tracks.sort(function(a, b) { return a.kind === "audio" ? -1 : 1; });
     PUB.tx = tracks.map(function(t) { return pc.addTransceiver(t, { direction: "sendonly" }); });
@@ -486,13 +536,46 @@ async function startPublish() {
     });
     if (!r.sessionDescription) throw new Error(r.errorDescription || "Could not start video.");
     await pc.setRemoteDescription(r.sessionDescription);
+    if (mySeq !== PUB.seq) { try { pc.close(); } catch (e) {} return; }
     PUB.pc = pc; PUB.sid = s.sessionId;
     await announce();
   } catch (e) {
-    if (e.status === 503) setupNeeded("Live video is not set up on the server yet. Others can't see your camera.");
-    else toast(e.message || "Could not start video.");
+    if (e.status === 503) { setupNeeded("Live video is not set up on the server yet. Others can't see your camera."); return; }
+    if (mySeq !== PUB.seq) return;
+    toast(e.message || "Could not start video.");
+    retryPublish(mySeq, 2500);
   }
-  PUB.starting = false;
+}
+function pcState(pc) { return pc.connectionState || pc.iceConnectionState || ""; }
+function watchPub(pc, seq) {
+  var on = function() {
+    if (seq !== PUB.seq) return;
+    var st = pcState(pc);
+    if (st === "connected" || st === "completed") { PUB.linked = true; PUB.step = ""; PUB.fails = 0; showLinkState(); afterVideo(); }
+    else if (st === "failed" || st === "closed") retryPublish(seq, 500);
+    else if (st === "disconnected") { PUB.linked = false; showLinkState(); retryPublish(seq, 5000, true); }
+  };
+  pc.addEventListener("connectionstatechange", on);
+  pc.addEventListener("iceconnectionstatechange", on);
+  // never wait forever: if the link is not up after 12 seconds, start it again
+  setTimeout(function() { if (seq === PUB.seq && !PUB.linked) retryPublish(seq, 0); }, 12000);
+}
+function retryPublish(seq, ms, onlyIfStillDown) {
+  setTimeout(function() {
+    if (seq !== PUB.seq || !PUB.stream || !L || S.ended) return;
+    if (onlyIfStillDown && PUB.pc && /connected|completed/.test(pcState(PUB.pc))) return;
+    PUB.fails = (PUB.fails || 0) + 1;
+    connectPublish();
+  }, ms);
+}
+// small line on my own picture while it is not reaching viewers yet
+function showLinkState() {
+  var b = $("linkBar");
+  if (!b) return;
+  if (!PUB.on || PUB.linked || S.sfuOff) { b.classList.add("hidden"); return; }
+  var sec = Math.max(0, Math.round((Date.now() - (PUB.t0 || Date.now())) / 1000));
+  b.textContent = "Connecting your video… " + sec + "s" + (PUB.fails ? " · try " + (PUB.fails + 1) : "");
+  b.classList.remove("hidden");
 }
 async function announce() {
   if (!PUB.sid || !L) return;
@@ -503,6 +586,7 @@ async function announce() {
   catch (e) { toast(e.message); }
 }
 function stopPublish() {
+  PUB.seq = (PUB.seq || 0) + 1; PUB.linked = false; showLinkState();
   fxStop();
   if (PUB.stream) PUB.stream.getTracks().forEach(function(t) { t.stop(); });
   if (PUB.pc) try { PUB.pc.close(); } catch (e) {}
@@ -702,8 +786,19 @@ function openFilters() {
 // ---------------- watching (pull everyone on screen) ----------------
 async function ensureSub() {
   if (SUB.pc) return;
+  SUB.step = "server";
   var s = await post("/api/sfu/session");
   var pc = new RTCPeerConnection({ iceServers: await iceServers(), bundlePolicy: "max-bundle" });
+  var gen = SUB.gen;
+  var on = function() {
+    if (gen !== SUB.gen) return;
+    var st = pcState(pc);
+    if (st === "connected" || st === "completed") { SUB.up = Date.now(); SUB.downAt = 0; }
+    else if (st === "failed") resetSub("failed");
+    else if (st === "disconnected") { SUB.downAt = Date.now(); }
+  };
+  pc.addEventListener("connectionstatechange", on);
+  pc.addEventListener("iceconnectionstatechange", on);
   pc.ontrack = function(e) {
     var info = SUB.mids[e.transceiver && e.transceiver.mid];
     if (!info) return;
@@ -711,6 +806,7 @@ async function ensureSub() {
     if (!st || st.sid !== info.sid) { st = { sid: info.sid, ms: new MediaStream() }; SUB.streams[info.uid] = st; }
     st.ms.getTracks().filter(function(t) { return t.kind === e.track.kind; }).forEach(function(t) { st.ms.removeTrack(t); });
     st.ms.addTrack(e.track);
+    if (e.track.kind === "video") e.track.onunmute = function() { attachRemote(info.uid); renderStage(); };
     attachRemote(info.uid);
     renderStage();
   };
@@ -731,13 +827,20 @@ function schedulePulls() {
     if (SUB.pending[key]) return;
     if (SUB.tries[key] && Date.now() - SUB.tries[key] < 2500) return;
     SUB.pending[key] = 1; SUB.tries[key] = Date.now();
-    SUB.q = SUB.q.then(function() { return pullTracks(mb, want); }).catch(function(e) {
+    if (!SUB.wait[mb.uid]) SUB.wait[mb.uid] = Date.now();
+    var gen = SUB.gen;
+    SUB.q = SUB.q.then(function() {
+      if (gen !== SUB.gen) return;
+      // a step that takes more than 15 seconds is given up, so the next try can start
+      return Promise.race([pullTracks(mb, want), new Promise(function(_, no) { setTimeout(function() { no(new Error("slow")); }, 15000); })]);
+    }).catch(function(e) {
       if (e && e.status === 503) setupNeeded();
     }).then(function() { delete SUB.pending[key]; });
   });
 }
 async function pullTracks(mb, want) {
   await ensureSub();
+  SUB.step = "picture";
   var r = await post("/api/sfu/" + encodeURIComponent(SUB.sid) + "/tracks", {
     tracks: want.map(function(n) { return { location: "remote", sessionId: mb.sid, trackName: n }; })
   });
@@ -755,6 +858,60 @@ async function pullTracks(mb, want) {
       method: "POST", body: JSON.stringify({ sessionDescription: { type: "answer", sdp: SUB.pc.localDescription.sdp } })
     });
   }
+  SUB.step = "link";
+}
+// Start watching again from zero (new link); the next check pulls everyone again
+function resetSub(why) {
+  SUB.gen++;
+  if (SUB.pc) try { SUB.pc.close(); } catch (e) {}
+  SUB.pc = null; SUB.sid = null; SUB.mids = {}; SUB.pulled = {}; SUB.pending = {}; SUB.tries = {}; SUB.q = Promise.resolve();
+  SUB.up = 0; SUB.downAt = 0; SUB.resets++; SUB.lastReset = Date.now(); SUB.wait = {}; SUB.rp = {};
+  Object.keys(SUB.streams).forEach(function(uid) { delete SUB.streams[uid]; });
+  if (L) { renderStage(); schedulePulls(); }
+}
+// ask again for one person's picture only (keeps everyone else's picture as it is)
+function repullOne(mb, t) {
+  SUB.rp[mb.uid] = (SUB.rp[mb.uid] || 0) + 1;
+  SUB.wait[mb.uid] = t;
+  ["audio", "video"].forEach(function(n) { delete SUB.pulled[mb.sid + ":" + n]; });
+  Object.keys(SUB.tries).forEach(function(k) { if (k.indexOf(mb.sid + ":") === 0) delete SUB.tries[k]; });
+  Object.keys(SUB.mids).forEach(function(mid) { if (SUB.mids[mid].sid === mb.sid) delete SUB.mids[mid]; });
+  schedulePulls();
+}
+// is a person's picture really moving on my screen?
+function tilePlaying(uid) {
+  var el = tileEls[uid], v = el && el.querySelector("video.main");
+  return !!(v && v.readyState >= 2 && v.videoWidth > 0);
+}
+// every 2 seconds: someone's picture has not appeared after 10 seconds?
+//  - other pictures are moving -> the link is fine: ask again only for that person (nobody else is disturbed)
+//  - nothing moves, or the link dropped -> rebuild the link (waits longer each time)
+function videoWatchdog() {
+  if (!L || S.ended || S.sfuOff) return;
+  showLinkState();
+  var t = Date.now(), late = [], playing = false;
+  stageList().forEach(function(mb) {
+    if (me && mb.uid === me.id) return;
+    if (!mb.sid || wantedTracks(mb).indexOf("video") < 0) { delete SUB.wait[mb.uid]; return; }
+    if (tilePlaying(mb.uid)) { delete SUB.wait[mb.uid]; delete SUB.rp[mb.uid]; playing = true; afterVideo(); return; }
+    if (!SUB.wait[mb.uid]) SUB.wait[mb.uid] = t;
+    var lim = 10000 * Math.pow(2, Math.min(SUB.rp[mb.uid] || 0, 2));
+    if (t - SUB.wait[mb.uid] > lim) late.push(mb);
+  });
+  var linkDown = SUB.downAt && t - SUB.downAt > 6000;
+  var gap = Math.min(40000, 10000 * Math.pow(2, Math.min(SUB.resets, 2)));
+  if (linkDown || (late.length && !playing)) { if (t - (SUB.lastReset || 0) > gap) resetSub("late"); }
+  else late.forEach(function(mb) { repullOne(mb, t); });
+  if (playing && !late.length && !linkDown) SUB.resets = 0;
+  document.querySelectorAll(".tile small[data-wait]").forEach(function(x) {
+    var w = SUB.wait[x.dataset.wait];
+    if (w) x.textContent = connectingText(w);
+  });
+}
+function connectingText(w) {
+  var sec = Math.max(0, Math.round((Date.now() - w) / 1000));
+  var step = { server: "server", picture: "asking for video", link: "linking" }[SUB.step] || "";
+  return "Connecting… " + sec + "s" + (step ? " · " + step : "") + (SUB.resets ? " · try " + (SUB.resets + 1) : "");
 }
 function setTileSrc(el, stream, local) {
   var v = el.querySelector("video.main"), bg = el.querySelector("video.bgv");
@@ -763,6 +920,7 @@ function setTileSrc(el, stream, local) {
     var chk = function() { if (v.videoWidth) el.classList.toggle("wide", v.videoWidth > v.videoHeight * 0.8); };
     v.addEventListener("loadedmetadata", chk); v.addEventListener("resize", chk);
   }
+  if (!v.dataset.pw) { v.dataset.pw = "1"; v.addEventListener("playing", function() { var u = el.dataset.uid; if (u) { delete SUB.wait[u]; } el.querySelector(".tav").classList.add("hidden"); if (!v.dataset.local) afterVideo(); }); }
   if (v.srcObject !== stream) { v.srcObject = stream; if (local) { v.dataset.local = "1"; v.muted = true; } v.play().catch(function() {}); }
   if (bg.srcObject !== stream) { bg.srcObject = stream; bg.muted = true; bg.play().catch(function() {}); }
 }
@@ -836,10 +994,13 @@ function renderStage() {
       else if (S.sfuOff) note = "Video is not available yet";
       else if (!mb.sid) note = mb.uid === L.host ? "Waiting for the host's camera…" : "Joining…";
       else if (tr.indexOf("video") < 0) note = "Camera is off";
-      else if (!hasVideo) note = "Connecting…";
+      else if (!hasVideo || !tilePlaying(mb.uid)) note = connectingText(SUB.wait[mb.uid] || Date.now());
       if (stx && stx.sid === mb.sid && v.srcObject !== stx.ms) attachRemote(mb.uid);
     }
-    el.querySelector(".tav").classList.toggle("hidden", !!hasVideo);
+    var playing = mine ? hasVideo : (hasVideo && tilePlaying(mb.uid));
+    el.querySelector(".tav").classList.toggle("hidden", !!playing);
+    var smEl = el.querySelector(".tav small");
+    if (!mine && !playing && mb.sid && !mb.away && !S.sfuOff && wantedTracks(mb).indexOf("video") >= 0) smEl.dataset.wait = mb.uid; else delete smEl.dataset.wait;
     var ringKey = (mb.av || "") + "|" + mb.username;
     var ring = el.querySelector(".ring>span");
     if (ring.dataset.k !== ringKey) { ring.dataset.k = ringKey; ring.innerHTML = avHTML(mb.username, mb.av); }
@@ -847,7 +1008,7 @@ function renderStage() {
     var coins = S.recv[mb.uid] || 0;
     var lab = '<span class="pill"><span class="mini">' + avHTML(mb.username, mb.av) + '</span>' +
       (mb.uid === L.host ? '<span class="host">HOST</span>' : "") +
-      '<span class="nm">' + esc(mb.username) + '</span>' + vb(mb.verified, 12) +
+      '<span class="nm">' + esc(mb.username) + '</span>' + vb(mb.verified, 12) + lvBadge(mb.xp) +
       (coins ? '<span class="coins">' + COIN + fmt(coins) + '</span>' : "") + '</span>' +
       (micOff ? '<span class="mic">' + IC.micoff.replace('<svg ', '<svg width="11" height="11" ') + '</span>' : "");
     var nm = el.querySelector(".tname");
@@ -1025,7 +1186,42 @@ $("comments").addEventListener("scroll", function() {
   if (box.scrollHeight - box.scrollTop - box.clientHeight < 48) $("newC").classList.add("hidden");
 }, { passive: true });
 function personHTML(m) { return '<span class="cav">' + avHTML(m.username, m.av) + '</span>'; }
-function nameHTML(m) { return '<span class="cn">' + esc(m.username) + vb(m.verified, 12) + '</span>'; }
+function nameHTML(m) { return '<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + '</span>'; }
+// ---------------- levels (1-100): from the coins a person paid for gifts they sent ----------------
+// Lv1-10: 1,000 coins each (easy) | 10-20: 5,000 | 20-30: 15,000 | 30-40: 30,000 | 40-50: 60,000
+// 50-60: 120,000 | 60-70: 200,000 | 70-80: 300,000 | 80-90: 450,000 | 90-100: 700,000 (very hard)
+var LV_STEPS = [[10, 1000], [20, 5000], [30, 15000], [40, 30000], [50, 60000], [60, 120000], [70, 200000], [80, 300000], [90, 450000], [100, 700000]];
+function lvInfo(xp) {
+  xp = Math.max(0, +xp || 0);
+  var lv = 1, base = 0;
+  for (var i = 0; i < LV_STEPS.length; i++) {
+    var cap = LV_STEPS[i][0], st = LV_STEPS[i][1];
+    while (lv < cap) { if (xp >= base + st) { base += st; lv++; } else return { lv: lv, cur: xp - base, need: st, xp: xp }; }
+  }
+  return { lv: 100, cur: 0, need: 0, xp: xp };
+}
+function lvTier(lv) { return lv >= 90 ? "t7" : lv >= 70 ? "t6" : lv >= 50 ? "t5" : lv >= 30 ? "t4" : lv >= 20 ? "t3" : lv >= 10 ? "t2" : "t1"; }
+function lvBadge(xp, big) { return xp == null ? "" : lvBadgeL(lvInfo(xp).lv, big); }
+function lvBadgeL(l, big) {
+  return '<span class="tlv ' + lvTier(l) + (big ? " big" : "") + '" translate="no">' + (l >= 90 ? "<i>&#9670;</i>" : l >= 70 ? "<i>&#9819;</i>" : l >= 50 ? "<i>&#9733;</i>" : "") + "Lv" + l + "</span>";
+}
+// big "LEVEL UP" moment when my level goes up
+var LV_MINE = null;
+function lvWatch(xp) {
+  if (typeof xp !== "number") return;
+  var l = lvInfo(xp).lv;
+  if (LV_MINE != null && l > LV_MINE) lvUp(l);
+  LV_MINE = l;
+}
+function lvUp(l) {
+  var d = document.createElement("div");
+  d.className = "lvup";
+  d.innerHTML = '<div class="lvup-in"><div class="lvup-rays"></div><div class="lvup-t">LEVEL UP</div>' + lvBadgeL(l, true) + '<div class="lvup-s">You reached level ' + l + '</div></div>';
+  document.body.appendChild(d);
+  setTimeout(function() { d.classList.add("out"); }, 2300);
+  setTimeout(function() { d.remove(); }, 2800);
+}
+
 var GIFT_RE = /^gift:([a-z0-9_]+):(\d+)(?::(\d+))?$/;
 function handleMsg(x, live) {
   var gm = GIFT_RE.exec(String(x.text || ""));
@@ -1033,7 +1229,7 @@ function handleMsg(x, live) {
     var to = +gm[3] || L.host;
     var toM = S.byUid[to] || (to === L.host ? { username: L.hostName } : { username: "guest" });
     var qty = +gm[2] || 1;
-    addComment(personHTML(x) + '<div>' + nameHTML(x) + '<span class="ct">sent <img class="gi" src="' + giftSrc(gm[1]) + '" alt="">' + (qty > 1 ? " x" + qty : "") + ' to @' + esc(toM.username) + '</span></div>', "gift");
+    addComment(personHTML(x) + '<div>' + nameHTML(x) + '<span class="ct">sent <img class="gi" data-g="' + esc(gm[1]) + '" src="' + giftSrc(gm[1]) + '" alt="">' + (qty > 1 ? " x" + qty : "") + ' to @' + esc(toM.username) + '</span></div>', "gift");
     if (live) {
       var k = gm[1] + ":" + qty + ":" + to;
       if (me && x.uid === me.id && LOCAL_FX[k]) { LOCAL_FX[k]--; if (!LOCAL_FX[k]) delete LOCAL_FX[k]; return; }
@@ -1050,7 +1246,7 @@ var bannerQ = [];
 function giftEffect(from, gid, qty, toM) {
   var b = document.createElement("div");
   b.className = "bn";
-  b.innerHTML = '<span class="bav">' + avHTML(from.username, from.av) + '</span><span class="bt"><b>' + esc(from.username) + '</b><span>sent to @' + esc(toM.username) + '</span></span><img class="bg" src="' + giftSrc(gid) + '" alt="">' + '<span class="bx">x' + qty + '</span>';
+  b.innerHTML = '<span class="bav">' + avHTML(from.username, from.av) + '</span><span class="bt"><b>' + esc(from.username) + '</b><span>sent to @' + esc(toM.username) + '</span></span><img class="bg" data-g="' + esc(gid) + '" src="' + giftSrc(gid) + '" alt="">' + '<span class="bx">x' + qty + '</span>';
   var box = $("banners");
   box.appendChild(b);
   while (box.children.length > 2) box.firstChild.remove();
@@ -1151,7 +1347,7 @@ function recipients() {
   return list;
 }
 function openGiftSheet() {
-  if (!giftList().length) { toast("Gifts are still loading…"); return; }
+  if (!giftList().length) { GS.wantOpen = true; loadGifts(); toast("Gifts are loading…"); return; }
   loadHD();
   var rc = recipients();
   if (!rc.length) { openRanking(true); return; }
@@ -1198,6 +1394,7 @@ function sendGift() {
   closeSheet();
   post("/api/room/" + L.id + "/gift", { gift_id: gid, qty: qty, to: to }).then(function(r) {
     if (typeof r.coins === "number") S.coins = r.coins;
+    lvWatch(r.xp);
     pollSoon();
   }).catch(function(e) {
     S.coins += price;
@@ -1214,7 +1411,7 @@ function openRanking(hostNote) {
   if (!S.top.length) h += '<div class="empty">No gifts yet.<br>Be the first to send one 🎁</div>';
   else h += '<div class="lst">' + S.top.map(function(t, i) {
     var medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
-    return '<div class="li"><span class="rk" style="font-size:' + (i < 3 ? 22 : 14) + 'px">' + medal + '</span><span class="a ' + (i < 3 ? "r" + (i + 1) : "") + '"><span>' + avHTML(t.username, t.av) + '</span></span><span class="t"><b>' + esc(t.username) + vb(t.verified, 13) + '</b></span><span class="v">' + COIN + fmt(t.c) + '</span></div>';
+    return '<div class="li"><span class="rk" style="font-size:' + (i < 3 ? 22 : 14) + 'px">' + medal + '</span><span class="a ' + (i < 3 ? "r" + (i + 1) : "") + '"><span>' + avHTML(t.username, t.av) + '</span></span><span class="t"><b>' + esc(t.username) + vb(t.verified, 13) + lvBadge(t.xp) + '</b></span><span class="v">' + COIN + fmt(t.c) + '</span></div>';
   }).join("") + '</div>';
   if (recipients().length) h += '<button type="button" class="btn big" id="rkGift">🎁 Send a gift</button>';
   h += '</div>';
@@ -1233,7 +1430,7 @@ function openViewers() {
   h += S.members.map(function(m) {
     var act = "";
     if (host && m.uid !== L.host) act = m.stage === 1 ? '<button type="button" class="btn ghost" data-rm="' + m.uid + '">Remove</button>' : '<button type="button" class="btn" data-add="' + m.uid + '">Add to live</button>';
-    return '<div class="li"><span class="a"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"><b>' + esc(m.username) + vb(m.verified, 13) + '</b><span>' + roleLabel(m) + '</span></span>' + act + '</div>';
+    return '<div class="li"><span class="a"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"><b>' + esc(m.username) + vb(m.verified, 13) + lvBadge(m.xp) + '</b><span>' + roleLabel(m) + '</span></span>' + act + '</div>';
   }).join("") + '</div></div>';
   showSheet(h, openViewers);
 }
@@ -1489,10 +1686,11 @@ async function poll() {
     S.recv = {}; (d.recv || []).forEach(function(r) { S.recv[r.uid] = r.c; });
     S.fol = !!d.fol;
     if (typeof d.coins === "number") S.coins = d.coins;
+    lvWatch(d.xp);
     // join notices
     var newcomers = [];
     S.members.forEach(function(m) { if (!S.seen[m.uid]) { S.seen[m.uid] = 1; if (!S.first && (!me || m.uid !== me.id)) newcomers.push(m); } });
-    newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + '</span> joined 👋', "sys"); });
+    newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + '</span> joined 👋', "sys"); });
     (d.msgs || []).forEach(function(x) { if (x.id <= S.after) return; S.after = Math.max(S.after, x.id); handleMsg(x, !S.first); });
     // my own status
     var mine = me && S.byUid[me.id];
@@ -1516,19 +1714,24 @@ async function poll() {
 // The gift file has a new address (?v=426) so phones can't reuse an old cached copy.
 // If the pictures are still missing, it is loaded once more straight from the server.
 function loadGifts(retry) {
+  if (!retry) { if (loadGifts.started) return; loadGifts.started = true; }
   var sc = document.createElement("script");
   sc.src = retry ? "gifts-data.js?r=" + Date.now() : "gifts-data.js?v=426";
   sc.onload = function() {
     if (typeof GIFT_IMG === "undefined" && !retry) { loadGifts(true); return; }
     $("rail").dataset.h = ""; if (L) renderRail();
-    setTimeout(loadHD, 8000);
+    document.querySelectorAll('img[src^="data:image/svg+xml"][data-g]').forEach(function(im) { if (GIFT_IMG[im.dataset.g]) im.src = GIFT_IMG[im.dataset.g]; });
+    if (GS.wantOpen) { GS.wantOpen = false; openGiftSheet(); }
   };
   sc.onerror = function() { if (!retry) loadGifts(true); };
   document.head.appendChild(sc);
 }
+// load the gift file once the video is moving (or after 15 seconds at the latest)
+function afterVideo() { if (!loadGifts.started) setTimeout(loadGifts, 1500); }
 async function init() {
-  loadGifts();
+  setTimeout(loadGifts, 15000);
   if (!token) { location.href = "index.html"; return; }
+  iceServers();
   if (!roomId) { goBack(); return; }
   try { me = (await api("/api/me")).user; } catch (e) { location.href = "index.html"; return; }
   S.coins = me.coins || 0;
@@ -1550,9 +1753,10 @@ async function init() {
   renderTop(); renderStage(); renderRail();
   addComment('<span class="cn">TinVin</span> Welcome to the LIVE! Be kind and have fun 💛', "sys");
   S.clock = setInterval(tickTimer, 1000); tickTimer();
+  if (isHost()) startPublish();
   await poll();
   S.timer = setInterval(poll, 1500);
-  if (isHost()) startPublish();
+  setInterval(videoWatchdog, 2000);
   api("/api/rooms").then(function(r) { S.lives = (r.rooms || []).filter(function(x) { return x.kind === "live"; }); }).catch(function() {});
 }
 window.addEventListener("DOMContentLoaded", init);

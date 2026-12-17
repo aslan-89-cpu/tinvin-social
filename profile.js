@@ -133,7 +133,8 @@ async function profile(name){
         <div class="stats sp" style="margin:0"><div><b>${d.counts.posts}</b>Posts</div><div class="u" id="fW"><b>${d.counts.followers}</b>Followers</div><div class="u" id="fG"><b>${d.counts.following}</b>Following</div></div>
       </div>
       <div class="row" style="gap:8px;margin:12px 0 2px"><h2 style="margin:0;font-size:20px">${nm(d.user.username,d.user.verified)}</h2><span class="pill">${privLabel}</span></div>
-      <p class="mut" style="margin:0 0 12px">${esc(d.user.bio||"")}</p>
+      <p class="mut" style="margin:0 0 12px" translate="no">${esc(d.user.bio||"")}</p>
+      ${typeof lvCard==="function"?lvCard(d.user.xp||0,own):""}
       <div class="row pbtns">${own?`<button class="btn ghost sp" id="eB">Edit bio</button><button class="btn ghost sp" id="eN">Edit name</button>`:`<button class="btn ${d.is_following||d.requested?"ghost":""} sp" id="fB">${fLabel}</button><button class="btn ghost sp" id="mB">Message</button>`}<button class="btn ghost sp" id="shB">Share</button></div>
       ${own&&d.requests>0?`<button class="btn sp" id="fReq" style="width:100%;margin-top:10px">Follow requests (${d.requests})</button>`:""}
       ${own&&!isPriv?`<div class="row" style="justify-content:space-around;border-top:1px solid var(--line);margin-top:12px;padding-top:8px">

@@ -92,6 +92,14 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
     font-size:11px;font-weight:800;
   }
   .ebtn.no{background:#b91c1c;border-color:#b91c1c;color:#fff}
+  .ebtn.req{background:linear-gradient(180deg,#f3d77f,#d4af37);color:#1a1405;border-color:#d4af37;align-items:center;gap:5px;animation:rqPulse 1.6s ease-in-out infinite}
+  .ebtn.req b{background:#1a1405;color:#f3d77f;border-radius:99px;padding:0 6px;font-size:11px}
+  @keyframes rqPulse{50%{box-shadow:0 0 0 4px rgba(212,175,55,.25)}}
+  .mb.ok{background:linear-gradient(180deg,#f3d77f,#d4af37);color:#1a1405;border-color:#d4af37}
+  .mic-seat.asked .mic-orb{border-style:dashed!important;opacity:.85;animation:rqPulse 1.6s ease-in-out infinite}
+  .seat-host.speaking .ring-host{box-shadow:0 0 0 3px rgba(212,175,55,.45),0 0 22px rgba(212,175,55,.8)}
+  .rm-hear{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:60;background:linear-gradient(180deg,#f3d77f,#d4af37);color:#1a1405;border:0;border-radius:99px;padding:10px 18px;font-weight:800;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+  .rm-hear.on{display:block}
 
   .rm-stage{display:flex;align-items:flex-end;justify-content:center;gap:18px;padding:8px 12px 2px;flex-shrink:0}
   .seat-co,.seat-host{display:flex;flex-direction:column;align-items:center;position:relative}
@@ -407,6 +415,37 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
     .ring-host{width:84px;height:84px}
     .host-crown{width:62px;height:62px;margin-bottom:-24px}
   }
+
+.tlv{display:inline-flex;align-items:center;gap:2px;height:16px;padding:0 6px;margin-left:4px;border-radius:99px;font:800 10px/16px -apple-system,system-ui,"Segoe UI",sans-serif;letter-spacing:.2px;color:#fff;vertical-align:middle;flex:0 0 auto;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 1px 3px rgba(0,0,0,.35);text-shadow:0 1px 1px rgba(0,0,0,.3)}
+.tlv i{font-style:normal;font-size:9px;line-height:1}
+.tlv.t1{background:linear-gradient(135deg,#5fd3a8,#1f9e75)}
+.tlv.t2{background:linear-gradient(135deg,#6cc6ff,#2d7fe0)}
+.tlv.t3{background:linear-gradient(135deg,#b18cff,#7240e0)}
+.tlv.t4{background:linear-gradient(135deg,#ff8fb1,#e0406f)}
+.tlv.t5{background:linear-gradient(135deg,#ffb36b,#e2661f)}
+.tlv.t6{background:linear-gradient(135deg,#f7e4a3,#d4af37 55%,#9a7418);color:#2a1d02;text-shadow:none}
+.tlv.t7{background:linear-gradient(135deg,#ffffff,#9be7ff 35%,#c9a7ff 65%,#ffd1f0);color:#2b1650;text-shadow:none;box-shadow:0 0 8px rgba(155,231,255,.75),inset 0 1px 0 #fff}
+.tlv.big{height:24px;padding:0 11px;font-size:13px;line-height:24px;margin-left:0}
+.tlv.big i{font-size:12px}
+.lvup{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(0,0,0,.35),rgba(0,0,0,0) 60%);animation:lvIn .35s ease-out both}
+.lvup.out{animation:lvOut .45s ease-in both}
+.lvup-in{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:26px 34px;border-radius:24px;background:linear-gradient(160deg,rgba(28,22,10,.94),rgba(10,8,5,.94));border:1.5px solid rgba(232,195,106,.7);box-shadow:0 0 40px rgba(212,175,55,.45),0 18px 50px rgba(0,0,0,.6)}
+.lvup-in .tlv.big{transform:scale(1.6);margin:10px 0 6px}
+.lvup-t{font:900 26px/1 -apple-system,system-ui,sans-serif;letter-spacing:3px;background:linear-gradient(180deg,#fff4cf,#e8c36a 55%,#b8891f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 12px rgba(232,195,106,.35)}
+.lvup-s{font:700 13px/1.3 -apple-system,system-ui,sans-serif;color:#f3e6c4}
+.lvup-rays{position:absolute;left:50%;top:50%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;z-index:-1;background:repeating-conic-gradient(from 0deg,rgba(232,195,106,.22) 0 10deg,transparent 10deg 30deg);animation:lvSpin 6s linear infinite;-webkit-mask:radial-gradient(circle,#000 30%,transparent 70%);mask:radial-gradient(circle,#000 30%,transparent 70%)}
+@keyframes lvIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes lvOut{to{opacity:0;transform:scale(1.08)}}
+@keyframes lvSpin{to{transform:rotate(360deg)}}
+
+  .mic-lv{margin-top:-1px;line-height:0}
+  .mic-lv .tlv{margin:0;height:14px;line-height:14px;font-size:9px;padding:0 5px}
+  .seat-host .lv-host{position:absolute;left:calc(50% + 44px);bottom:3px;white-space:nowrap}
+  .seat-host .lv-host .tlv{margin:0}
+  /* these must stay on top of the page (the rule above for page parts makes them "relative") */
+  body > .lvup{position:fixed!important;z-index:100000!important}
+  body > .rm-hear{position:fixed!important;z-index:60!important}
+  .rm-msg .tlv{margin:0 4px 0 2px}
 </style>
 </head>
 <body>
@@ -480,10 +519,11 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
   </div>
 
   <div class="rm-stage">
-    <div class="seat-host" id="seatHost">
+    <div class="seat-host" id="seatHost" data-vu="">
       <img class="host-crown" id="crownHost" alt="" style="display:none">
       <div class="ring-host"><div class="av-in" id="avHost">H</div></div>
       <span class="pedestal">HOST</span>
+      <span class="lv-host" id="lvHost"></span>
       <span class="vip-tag" id="vipHost" style="display:none">VIP</span>
     </div>
   </div>
@@ -509,6 +549,8 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
     </button>
   </div>
 
+  <div id="rmVoices" style="display:none"></div>
+  <button type="button" class="rm-hear" id="rmHear" onclick="hearNow()">&#128266; Tap to hear the voices</button>
   <div class="rm-modal" id="rmModal">
     <div class="rm-sheet" id="rmSheet"></div>
   </div>
@@ -623,6 +665,40 @@ function esc(s) {
   });
 }
 
+// ---------------- levels (1-100): from the coins a person paid for gifts they sent ----------------
+// Lv1-10: 1,000 coins each (easy) | 10-20: 5,000 | 20-30: 15,000 | 30-40: 30,000 | 40-50: 60,000
+// 50-60: 120,000 | 60-70: 200,000 | 70-80: 300,000 | 80-90: 450,000 | 90-100: 700,000 (very hard)
+var LV_STEPS = [[10, 1000], [20, 5000], [30, 15000], [40, 30000], [50, 60000], [60, 120000], [70, 200000], [80, 300000], [90, 450000], [100, 700000]];
+function lvInfo(xp) {
+  xp = Math.max(0, +xp || 0);
+  var lv = 1, base = 0;
+  for (var i = 0; i < LV_STEPS.length; i++) {
+    var cap = LV_STEPS[i][0], st = LV_STEPS[i][1];
+    while (lv < cap) { if (xp >= base + st) { base += st; lv++; } else return { lv: lv, cur: xp - base, need: st, xp: xp }; }
+  }
+  return { lv: 100, cur: 0, need: 0, xp: xp };
+}
+function lvTier(lv) { return lv >= 90 ? "t7" : lv >= 70 ? "t6" : lv >= 50 ? "t5" : lv >= 30 ? "t4" : lv >= 20 ? "t3" : lv >= 10 ? "t2" : "t1"; }
+function lvBadge(xp, big) { return xp == null ? "" : lvBadgeL(lvInfo(xp).lv, big); }
+function lvBadgeL(l, big) {
+  return '<span class="tlv ' + lvTier(l) + (big ? " big" : "") + '" translate="no">' + (l >= 90 ? "<i>&#9670;</i>" : l >= 70 ? "<i>&#9819;</i>" : l >= 50 ? "<i>&#9733;</i>" : "") + "Lv" + l + "</span>";
+}
+// big "LEVEL UP" moment when my level goes up
+var LV_MINE = null;
+function lvWatch(xp) {
+  if (typeof xp !== "number") return;
+  var l = lvInfo(xp).lv;
+  if (LV_MINE != null && l > LV_MINE) lvUp(l);
+  LV_MINE = l;
+}
+function lvUp(l) {
+  var d = document.createElement("div");
+  d.className = "lvup";
+  d.innerHTML = '<div class="lvup-in"><div class="lvup-rays"></div><div class="lvup-t">LEVEL UP</div>' + lvBadgeL(l, true) + '<div class="lvup-s">You reached level ' + l + '</div></div>';
+  document.body.appendChild(d);
+  setTimeout(function() { d.classList.add("out"); }, 2300);
+  setTimeout(function() { d.remove(); }, 2800);
+}
 function isPlatformOwner(u) {
   if (!u) return false;
   var uname = String(u.username || "").toLowerCase();
@@ -662,11 +738,230 @@ async function apiReq(path, opt) {
   var headers = Object.assign({}, opt.headers || {});
   if (!opt.raw) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = "Bearer " + token;
-  var res = await fetch(API + path, Object.assign({}, opt, { headers: headers }));
+  var ac = typeof AbortController !== "undefined" ? new AbortController() : null;
+  var tm = ac ? setTimeout(function() { ac.abort(); }, opt.wait || 9000) : 0;
+  var res;
+  try { res = await fetch(API + path, Object.assign({}, opt, { headers: headers, signal: ac ? ac.signal : undefined })); }
+  catch (e) { var ne = new Error("The connection is slow. Trying again…"); ne.status = 0; throw ne; }
+  finally { clearTimeout(tm); }
   var data = await res.json().catch(function() { return {}; });
-  if (!res.ok) throw new Error(data.error || "Request failed");
+  if (!res.ok) { var er = new Error(data.error || data.errorDescription || "Request failed"); er.status = res.status; throw er; }
   return data;
 }
+
+// ================= VOICE =================
+// The host talks from the host place. Anyone else talks from one of the 12 mics.
+// Everyone in the room hears the people on the mics (through the video/voice server, like LIVE).
+var ICE = null;
+async function iceServers() {
+  if (ICE) return ICE;
+  try { ICE = (await apiReq("/api/turn")).iceServers; } catch (e) { ICE = [{ urls: "stun:stun.cloudflare.com:3478" }]; }
+  return ICE;
+}
+function pcState(pc) { return pc.connectionState || pc.iceConnectionState || ""; }
+var VPUB = { on: false, starting: false, stream: null, pc: null, sid: null, seq: 0, linked: false };
+var VSUB = { pc: null, sid: null, q: Promise.resolve(), mids: {}, pulled: {}, pending: {}, tries: {}, audio: {}, gen: 0, lastReset: 0, resets: 0, downAt: 0, wait: {}, rp: {} };
+var voiceOff = false;
+function amSpeaker() {
+  if (!me || roomState.myMuted) return false;
+  if (isHostMe()) return true;
+  return (roomState.members || []).some(function(m) { return String(m.uid) === String(me.id) && Number(m.seat) >= 1 && Number(m.seat) <= 12; });
+}
+// keep my voice in step with my place: on a mic -> send my voice; off the mic -> stop
+function syncVoice() {
+  if (voiceOff || !me) return;
+  if (amSpeaker()) { if (!VPUB.on && !VPUB.starting && !VPUB.blocked) startVoice(); }
+  else if (VPUB.on || VPUB.starting) stopVoice();
+  pullSpeakers();
+}
+async function startVoice() {
+  VPUB.starting = true;
+  var sessP = apiReq("/api/sfu/session", { method: "POST" }).catch(function(e) { return { err: e }; });
+  iceServers();
+  try {
+    VPUB.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch (e) {
+    VPUB.starting = false; VPUB.blocked = true;
+    notify(e && e.name === "NotAllowedError" ? "Microphone is blocked. Allow it in Safari settings, then tap the mic." : "Microphone could not start. Tap the mic to try again.");
+    syncAudioButtons();
+    return;
+  }
+  if (!amSpeaker()) { VPUB.stream.getTracks().forEach(function(t) { t.stop(); }); VPUB.stream = null; VPUB.starting = false; return; }
+  VPUB.on = true; micOn = true;
+  VPUB.stream.getAudioTracks().forEach(function(t) { t.enabled = micOn; });
+  syncAudioButtons();
+  VPUB.sessP = sessP;
+  await connectVoice();
+  VPUB.starting = false;
+}
+async function connectVoice() {
+  if (!VPUB.stream) return;
+  var seq = ++VPUB.seq;
+  VPUB.linked = false;
+  if (VPUB.pc) { try { VPUB.pc.close(); } catch (e) {} VPUB.pc = null; }
+  try {
+    var s = VPUB.sessP ? await VPUB.sessP : null; VPUB.sessP = null;
+    if (!s || s.err || !s.sessionId) { if (s && s.err && s.err.status === 503) throw s.err; s = await apiReq("/api/sfu/session", { method: "POST" }); }
+    if (seq !== VPUB.seq || !VPUB.stream) return;
+    var pc = new RTCPeerConnection({ iceServers: await iceServers(), bundlePolicy: "max-bundle" });
+    var onst = function() {
+      if (seq !== VPUB.seq) return;
+      var st = pcState(pc);
+      if (st === "connected" || st === "completed") VPUB.linked = true;
+      else if (st === "failed") retryVoice(seq, 500);
+      else if (st === "disconnected") retryVoice(seq, 5000, true);
+    };
+    pc.addEventListener("connectionstatechange", onst); pc.addEventListener("iceconnectionstatechange", onst);
+    setTimeout(function() { if (seq === VPUB.seq && !VPUB.linked) retryVoice(seq, 0); }, 12000);
+    var tx = pc.addTransceiver(VPUB.stream.getAudioTracks()[0], { direction: "sendonly" });
+    var offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    var r = await apiReq("/api/sfu/" + encodeURIComponent(s.sessionId) + "/tracks", { method: "POST", body: JSON.stringify({
+      sessionDescription: { type: "offer", sdp: pc.localDescription.sdp },
+      tracks: [{ location: "local", mid: tx.mid, trackName: "audio" }]
+    }) });
+    if (!r.sessionDescription) throw new Error(r.errorDescription || "Could not start the mic.");
+    await pc.setRemoteDescription(r.sessionDescription);
+    if (seq !== VPUB.seq) { try { pc.close(); } catch (e) {} return; }
+    VPUB.pc = pc; VPUB.sid = s.sessionId;
+    await apiReq("/api/room/" + encodeURIComponent(roomId) + "/pub", { method: "POST", body: JSON.stringify({ session: s.sessionId, tracks: ["audio"] }) });
+  } catch (e) {
+    if (e.status === 503) { voiceOff = true; notify("Voice is not set up on the server yet."); return; }
+    if (e.status === 403) { notify(e.message); return; }
+    if (seq === VPUB.seq) retryVoice(seq, 2500);
+  }
+}
+function retryVoice(seq, ms, onlyIfDown) {
+  setTimeout(function() {
+    if (seq !== VPUB.seq || !VPUB.stream || !amSpeaker()) return;
+    if (onlyIfDown && VPUB.pc && /connected|completed/.test(pcState(VPUB.pc))) return;
+    connectVoice();
+  }, ms);
+}
+function stopVoice() {
+  VPUB.seq++;
+  if (VPUB.stream) VPUB.stream.getTracks().forEach(function(t) { t.stop(); });
+  if (VPUB.pc) try { VPUB.pc.close(); } catch (e) {}
+  VPUB.on = false; VPUB.starting = false; VPUB.stream = null; VPUB.pc = null; VPUB.sid = null; VPUB.linked = false;
+  micOn = false; syncAudioButtons();
+}
+// ---- hearing the people on the mics ----
+function speakers() {
+  return (roomState.members || []).filter(function(m) {
+    if (me && String(m.uid) === String(me.id)) return false;
+    if (!m.sid || m.muted) return false;
+    var t = []; try { t = JSON.parse(m.tracks || "[]"); } catch (e) {}
+    if (t.indexOf("audio") < 0) return false;
+    return String(m.uid) === String(roomState.host && roomState.host.id) || (Number(m.seat) >= 1 && Number(m.seat) <= 12);
+  });
+}
+async function ensureVSub() {
+  if (VSUB.pc) return;
+  var s = await apiReq("/api/sfu/session", { method: "POST" });
+  var pc = new RTCPeerConnection({ iceServers: await iceServers(), bundlePolicy: "max-bundle" });
+  var gen = VSUB.gen;
+  var onst = function() {
+    if (gen !== VSUB.gen) return;
+    var st = pcState(pc);
+    if (st === "connected" || st === "completed") { VSUB.downAt = 0; }
+    else if (st === "failed") resetVSub();
+    else if (st === "disconnected") VSUB.downAt = Date.now();
+  };
+  pc.addEventListener("connectionstatechange", onst); pc.addEventListener("iceconnectionstatechange", onst);
+  pc.ontrack = function(e) {
+    var info = VSUB.mids[e.transceiver && e.transceiver.mid];
+    if (!info) return;
+    var a = VSUB.audio[info.uid];
+    if (!a) {
+      a = document.createElement("audio"); a.autoplay = true; a.setAttribute("playsinline", "");
+      $("rmVoices").appendChild(a); VSUB.audio[info.uid] = a;
+    }
+    a.srcObject = new MediaStream([e.track]);
+    a.muted = !spkOn;
+    var pl = a.play(); if (pl && pl.catch) pl.catch(function() { $("rmHear").classList.add("on"); });
+    VSUB.rx = VSUB.rx || {}; VSUB.rx[info.uid] = e.receiver;
+    delete VSUB.wait[info.uid];
+  };
+  VSUB.pc = pc; VSUB.sid = s.sessionId;
+}
+function pullSpeakers() {
+  if (voiceOff || !me) return;
+  var live = {};
+  speakers().forEach(function(m) {
+    live[m.uid] = 1;
+    var key = m.sid + ":audio";
+    if (VSUB.pulled[key] || VSUB.pending[key]) return;
+    if (VSUB.tries[key] && Date.now() - VSUB.tries[key] < 2500) return;
+    VSUB.pending[key] = 1; VSUB.tries[key] = Date.now();
+    if (!VSUB.wait[m.uid]) VSUB.wait[m.uid] = Date.now();
+    var gen = VSUB.gen;
+    VSUB.q = VSUB.q.then(function() {
+      if (gen !== VSUB.gen) return;
+      return Promise.race([pullOne(m), new Promise(function(_, no) { setTimeout(function() { no(new Error("slow")); }, 15000); })]);
+    }).catch(function(e) { if (e && e.status === 503) voiceOff = true; }).then(function() { delete VSUB.pending[key]; });
+  });
+  // people who left the mic: silence them
+  Object.keys(VSUB.audio).forEach(function(uid) { if (!live[uid]) { VSUB.audio[uid].srcObject = null; VSUB.audio[uid].remove(); delete VSUB.audio[uid]; delete VSUB.wait[uid]; } });
+}
+async function pullOne(m) {
+  await ensureVSub();
+  var r = await apiReq("/api/sfu/" + encodeURIComponent(VSUB.sid) + "/tracks", { method: "POST", body: JSON.stringify({
+    tracks: [{ location: "remote", sessionId: m.sid, trackName: "audio" }]
+  }) });
+  (r.tracks || []).forEach(function(t) {
+    if (!t.errorCode && t.mid) { VSUB.mids[t.mid] = { uid: String(m.uid), sid: m.sid }; VSUB.pulled[m.sid + ":audio"] = true; }
+  });
+  if (r.requiresImmediateRenegotiation && r.sessionDescription) {
+    await VSUB.pc.setRemoteDescription(r.sessionDescription);
+    var ans = await VSUB.pc.createAnswer();
+    await VSUB.pc.setLocalDescription(ans);
+    await apiReq("/api/sfu/" + encodeURIComponent(VSUB.sid) + "/renegotiate", { method: "POST", body: JSON.stringify({ sessionDescription: { type: "answer", sdp: VSUB.pc.localDescription.sdp } }) });
+  }
+}
+function resetVSub() {
+  VSUB.gen++;
+  if (VSUB.pc) try { VSUB.pc.close(); } catch (e) {}
+  VSUB.pc = null; VSUB.sid = null; VSUB.mids = {}; VSUB.pulled = {}; VSUB.pending = {}; VSUB.tries = {}; VSUB.q = Promise.resolve();
+  VSUB.downAt = 0; VSUB.resets++; VSUB.lastReset = Date.now(); VSUB.rx = {}; VSUB.rp = {};
+  Object.keys(VSUB.audio).forEach(function(uid) { VSUB.audio[uid].srcObject = null; });
+  pullSpeakers();
+}
+// every 2 seconds: a voice that never arrives (10 s) or a dropped link (6 s)?
+//  - other voices are playing -> the link is fine: ask again only for that person
+//  - nothing plays, or the link dropped -> connect again (waits longer each time)
+setInterval(function() {
+  if (voiceOff || !me) return;
+  var t = Date.now(), late = [];
+  Object.keys(VSUB.wait).forEach(function(uid) { var lim = 10000 * Math.pow(2, Math.min(VSUB.rp[uid] || 0, 2)); if (t - VSUB.wait[uid] > lim) late.push(uid); });
+  var playing = Object.keys(VSUB.audio).some(function(uid) { var a = VSUB.audio[uid], tr = a.srcObject && a.srcObject.getAudioTracks()[0]; return !VSUB.wait[uid] && tr && tr.readyState === "live"; });
+  var linkDown = VSUB.downAt && t - VSUB.downAt > 6000;
+  var gap = Math.min(40000, 10000 * Math.pow(2, Math.min(VSUB.resets, 2)));
+  if (linkDown || (late.length && !playing)) { if (t - VSUB.lastReset > gap) resetVSub(); }
+  else late.forEach(function(uid) {
+    VSUB.rp[uid] = (VSUB.rp[uid] || 0) + 1; VSUB.wait[uid] = t;
+    var m = (roomState.members || []).find(function(x) { return String(x.uid) === String(uid); });
+    if (m && m.sid) { delete VSUB.pulled[m.sid + ":audio"]; delete VSUB.tries[m.sid + ":audio"]; }
+  });
+  if (playing && !late.length && !linkDown) VSUB.resets = 0;
+}, 2000);
+// who is talking right now: a glowing ring on their mic
+setInterval(function() {
+  var talk = {};
+  if (VSUB.rx) Object.keys(VSUB.rx).forEach(function(uid) {
+    try { var ss = VSUB.rx[uid].getSynchronizationSources ? VSUB.rx[uid].getSynchronizationSources() : []; if (ss.some(function(x) { return x.audioLevel > 0.04 && Date.now() - x.timestamp < 900; })) talk[uid] = 1; } catch (e) {}
+  });
+  var paint = function() {
+    document.querySelectorAll("[data-vu]").forEach(function(el) { el.classList.toggle("speaking", !!talk[el.dataset.vu]); });
+  };
+  if (VPUB.pc && micOn && me) {
+    VPUB.pc.getStats().then(function(st) { st.forEach(function(r) { if (r.type === "media-source" && r.kind === "audio" && r.audioLevel > 0.04) talk[String(me.id)] = 1; }); paint(); }).catch(paint);
+  } else paint();
+}, 500);
+function hearNow() {
+  $("rmHear").classList.remove("on");
+  Object.keys(VSUB.audio).forEach(function(uid) { var a = VSUB.audio[uid]; a.muted = !spkOn; a.play().catch(function() {}); });
+}
+document.addEventListener("pointerdown", function() { if ($("rmHear").classList.contains("on")) hearNow(); }, true);
 
 function renderAvatarEl(el, user, fallbackLetter) {
   if (!el) return;
@@ -729,6 +1024,8 @@ function setHostCrown() {
 
 function syncBadges() {
   var h = roomState.host || {};
+  $("seatHost").dataset.vu = String(h.id || "");
+  var lvh = lvBadge(h.xp); if ($("lvHost").innerHTML !== lvh) $("lvHost").innerHTML = lvh;
   setHostCrown();
   $("vipHost").style.display = h.is_vip ? "inline-block" : "none";
   renderAvatarEl($("avHost"), h, "H");
@@ -752,13 +1049,16 @@ function renderSeats() {
   roomState.seats.forEach(function(seat, i) {
     var div = document.createElement("div");
     div.className = "mic-seat" + (seat.speaking ? " speaking" : "");
+    if (seat.user) div.dataset.vu = String(seat.user.id);
+    var myReq = !seat.user && me && (roomState.members || []).some(function(m) { return String(m.uid) === String(me.id) && Number(m.req) === i + 1; });
+    if (myReq) div.className += " asked";
     var inner = seat.user
       ? (seat.user.avatar_key
           ? '<img src="' + API + '/img/' + esc(seat.user.avatar_key) + '" alt="">'
           : esc((seat.user.username || "U")[0].toUpperCase()))
       : '<svg width="17" height="17"><use href="#ico-mic"/></svg>';
-    var label = seat.user ? ("@" + esc(seat.user.username)) : ("Seat " + (i + 1));
-    div.innerHTML = '<div class="mic-wrap"><div class="mic-orb">' + inner + '</div></div><div class="mic-lbl">' + label + '</div>';
+    var label = seat.user ? ("@" + esc(seat.user.username)) : (myReq ? "Waiting…" : ("Seat " + (i + 1)));
+    div.innerHTML = '<div class="mic-wrap"><div class="mic-orb">' + inner + '</div></div><div class="mic-lbl">' + label + '</div>' + (seat.user ? '<div class="mic-lv">' + lvBadge(seat.user.xp) + '</div>' : '');
     div.onclick = function() { toggleSeat(i); };
     box.appendChild(div);
   });
@@ -777,10 +1077,10 @@ function renderMessages() {
       var g = giftById(gm[1]);
       if (g) {
         var q = +gm[2], toN = giftToName(gm[3]);
-        return '<div class="rm-msg gift" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b> sent <span class="gi">' + giftIcon(g.id) + '</span> <b>' + esc(g.name) + '</b>' + (q > 1 ? ' x' + q : '') + (toN ? ' to <b>@' + esc(toN) + '</b>' : '') + '</div>';
+        return '<div class="rm-msg gift" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + ' sent <span class="gi">' + giftIcon(g.id) + '</span> <b>' + esc(g.name) + '</b>' + (q > 1 ? ' x' + q : '') + (toN ? ' to <b>@' + esc(toN) + '</b>' : '') + '</div>';
       }
     }
-    return '<div class="rm-msg" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b> ' + esc(t) + '</div>';
+    return '<div class="rm-msg" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + ' ' + esc(t) + '</div>';
   }).join("");
   box.scrollTop = box.scrollHeight;
 }
@@ -790,12 +1090,14 @@ function renderControls() {
   var box = $("rmE2");
   if (!box) return;
 
-  box.innerHTML = isHost
+  var reqBtn = (isHost || roomState.mod) ? '<button type="button" class="ebtn req" id="rmReq" style="display:none">MIC <b>0</b></button>' : '';
+  box.innerHTML = reqBtn + (isHost
     ? '<button type="button" class="ebtn" id="rmBg">BG</button>' +
       '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>' +
       '<button type="button" class="ebtn no" id="rmEnd">END</button>'
-    : (roomState.mod ? '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>' : '') + '<button type="button" class="ebtn" id="rmRep">REPORT</button>';
+    : (roomState.mod ? '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>' : '') + '<button type="button" class="ebtn" id="rmRep">REPORT</button>');
   if ($("rmMem")) $("rmMem").onclick = openMembersSheet;
+  if ($("rmReq")) $("rmReq").onclick = openReqSheet;
 
   if (isHost) {
     $("rmBg").onclick = openBgSheet;
@@ -889,6 +1191,9 @@ async function loadMembers() {
   roomState.banned = rData.banned || [];
   roomState.mod = !!rData.mod;
   roomState.myMuted = !!(me && members.some(function(m) { return String(m.uid) === String(me.id) && m.muted; }));
+  // my coins (gifts I received arrive here) and my level
+  if (typeof rData.coins === "number" && !isPlatformOwner(me)) { coinsBalance = rData.coins; try { localStorage.setItem("tvs_coins_cache", String(coinsBalance)); } catch (e) {} }
+  lvWatch(rData.xp);
   (rData.msgs || []).forEach(function(mm) {
     if (mm.id <= lastMsgId) return;
     lastMsgId = mm.id;
@@ -901,7 +1206,7 @@ async function loadMembers() {
   var hostId = room.host;
   var hm = members.find(function(m) { return Number(m.uid) === Number(hostId); });
   roomState.host = hm
-    ? { id: hostId, username: hm.username, avatar_key: hm.av, is_vip: Number(hm.rv) > 0, has_crown: true }
+    ? { id: hostId, username: hm.username, avatar_key: hm.av, is_vip: Number(hm.rv) > 0, has_crown: true, xp: hm.xp }
     : { id: hostId, username: "Host", avatar_key: "", is_vip: false, has_crown: true };
 
   var co = members.filter(function(m) { return m.role === "cohost"; }).slice(0, 2);
@@ -913,26 +1218,88 @@ async function loadMembers() {
   roomState.seats = Array.from({ length: 12 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
   members.forEach(function(m) {
     var s = Number(m.seat);
-    if (s >= 1 && s <= 12) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av };
+    if (s >= 1 && s <= 12) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av, xp: m.xp };
   });
   roomState.listeners = members.length;
   renderAll();
+  paintReqBtn();
+  syncVoice();
 }
 
+function myReq() {
+  var mm = me && (roomState.members || []).find(function(m) { return String(m.uid) === String(me.id); });
+  return mm ? Number(mm.req) || 0 : 0;
+}
 async function toggleSeat(idx) {
   if (!me) return notify("Sign in required");
+  var seat = roomState.seats[idx];
+  // someone else is on this mic
+  if (seat.user && String(seat.user.id) !== String(me.id)) {
+    if (isHostMe() || roomState.mod) return openSeatSheet(seat.user);
+    return notify("@" + seat.user.username + " is on this mic");
+  }
   var mine = roomState.seats.findIndex(function(s) { return s.user && String(s.user.id) === String(me.id); });
-  var taking = mine !== idx;
-  if (taking && !isStageUser()) return notify("Only the host and room admins can take a mic");
+  var leaving = mine === idx || (myReq() === idx + 1);
+  if (!leaving && myReq()) return notify("You already asked for a mic. Please wait.");
   try {
-    await apiReq("/api/room/" + encodeURIComponent(roomId) + "/seat", {
+    var r = await apiReq("/api/room/" + encodeURIComponent(roomId) + "/seat", {
       method: "POST",
-      body: JSON.stringify({ seat: idx + 1, action: taking ? "take" : "leave" })
+      body: JSON.stringify({ seat: idx + 1, action: leaving ? "leave" : "take" })
     });
+    if (r.requested) notify("Mic request sent. The host or an admin will let you in.");
+    else if (leaving) notify(mine === idx ? "You left the mic" : "Request cancelled");
     await loadMembers();
   } catch (e) {
     notify(e.message);
   }
+}
+// host / admins: what to do with a person on a mic
+function openSeatSheet(u) {
+  var m = (roomState.members || []).find(function(x) { return String(x.uid) === String(u.id); }) || { uid: u.id, username: u.username, adm: 0, muted: 0 };
+  var sh = $("rmSheet");
+  var prot = Number(m.adm) === 1 && !isHostMe();
+  sh.innerHTML =
+    '<div class="rm-sh-top"><div class="rm-sh-title">@' + esc(u.username) + '</div><button class="rm-close" id="mmX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
+    '<div class="mm-acts" style="padding:4px 0 8px">' + (prot ? '' : '<button class="mb no" id="mmOff">Remove from mic</button>') + modBtns(m) + '</div>';
+  $("rmModal").classList.add("open");
+  $("mmX").onclick = closeModal;
+  wireMod(sh, closeModal);
+  // after wireMod (it wires every .mb button)
+  if ($("mmOff")) $("mmOff").onclick = async function() {
+    try { await modCall("mic", { user_id: Number(u.id), action: "remove" }); await loadMembers(); notify("Done"); closeModal(); } catch (e) { notify(e.message); }
+  };
+}
+// host / admins: people asking for a mic
+function micRequests() {
+  return (roomState.members || []).filter(function(m) { return Number(m.req) > 0 && !(Number(m.seat) >= 1) && (!me || String(m.uid) !== String(me.id)); });
+}
+function openReqSheet() {
+  var sh = $("rmSheet");
+  var list = micRequests();
+  sh.innerHTML =
+    '<div class="rm-sh-top"><div class="rm-sh-title">Mic requests</div><button class="rm-close" id="mmX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
+    '<div class="mm-scroll">' + (list.length ? list.map(function(m) {
+      return '<div class="mm-row"><div><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + ' <span class="mut">wants a mic</span></div><div class="mm-acts">' +
+        '<button class="mb ok" data-rq="accept" data-u="' + esc(m.uid) + '">Give mic</button><button class="mb" data-rq="decline" data-u="' + esc(m.uid) + '">Decline</button></div></div>';
+    }).join("") : '<div class="mut">No requests right now.</div>') + '</div>';
+  $("rmModal").classList.add("open");
+  $("mmX").onclick = closeModal;
+  sh.querySelectorAll("[data-rq]").forEach(function(b) {
+    b.onclick = async function() {
+      b.disabled = true;
+      try { await modCall("mic", { user_id: Number(b.dataset.u), action: b.dataset.rq }); await loadMembers(); notify(b.dataset.rq === "accept" ? "Mic given" : "Declined"); openReqSheet(); }
+      catch (e) { b.disabled = false; notify(e.message); }
+    };
+  });
+}
+var seenReq = {};
+function paintReqBtn() {
+  var b = $("rmReq");
+  if (!b) return;
+  var list = (isHostMe() || roomState.mod) ? micRequests() : [];
+  b.style.display = list.length ? "inline-flex" : "none";
+  b.querySelector("b").textContent = list.length;
+  list.forEach(function(m) { var k = m.uid + ":" + m.req; if (!seenReq[k]) { seenReq[k] = 1; notify("@" + m.username + " wants a mic"); } });
 }
 
 async function modCall(path, body) {
@@ -975,7 +1342,7 @@ function openMembersSheet() {
     '<div class="rm-sh-top"><div class="rm-sh-title">Members' + (isHostMe() ? ' (admins ' + admN + '/5)' : '') + '</div>' +
     '<button class="rm-close" id="mmX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
     '<div class="mm-scroll">' + (list.length ? list.map(function(m) {
-      return '<div class="mm-row"><div><b>@' + esc(m.username) + '</b> ' + (Number(m.adm) === 1 ? '<span class="mm-tag">ADMIN</span>' : '') + (m.muted ? '<span class="mm-tag mu">MUTED</span>' : '') + '</div><div class="mm-acts">' + modBtns(m) + '</div></div>';
+      return '<div class="mm-row"><div><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + ' ' + (Number(m.adm) === 1 ? '<span class="mm-tag">ADMIN</span>' : '') + (m.muted ? '<span class="mm-tag mu">MUTED</span>' : '') + '</div><div class="mm-acts">' + modBtns(m) + '</div></div>';
     }).join("") : '<div class="mut">No other members yet.</div>') +
     ((roomState.banned || []).length ? '<div class="rm-sec-lbl" style="margin-top:12px">Banned / removed</div>' + roomState.banned.map(function(b) {
       return '<div class="mm-row"><div><b>@' + esc(b.username) + '</b></div><div class="mm-acts"><button class="mb" data-a="unban" data-u="' + esc(b.uid) + '">Unban</button></div></div>';
@@ -1167,7 +1534,8 @@ function openGiftSheet() {
         method: "POST",
         body: JSON.stringify(to ? { gift_id: g.id, qty: qty, to: to } : { gift_id: g.id, qty: qty })
       }).then(function(res) {
-        if (typeof res.coins === "number") { coinsBalance = res.coins; localStorage.setItem("tvs_coins_cache", String(coinsBalance)); }
+        if (typeof res.coins === "number" && !isPlatformOwner(me)) { coinsBalance = res.coins; localStorage.setItem("tvs_coins_cache", String(coinsBalance)); }
+        lvWatch(res.xp);
         loadMembers().catch(function() {});
       }).catch(function(e) {
         coinsBalance += cost;
@@ -1195,6 +1563,7 @@ async function sendChatMsg() {
 
 // دوگمەی X: لە ژوورەکە دەردەچێت و دەگەڕێتەوە بۆ لیستی ژوورەکان
 async function leaveRoomAndBack() {
+  stopVoice(); voiceOff = true;
   try {
     await apiReq("/api/room/" + encodeURIComponent(roomId) + "/leave", { method: "POST" });
   } catch (e) {}
@@ -1262,12 +1631,22 @@ $("btnChatGift").onclick = openGiftSheet;
 $("btnSend").onclick = sendChatMsg;
 $("rmExit").onclick = leaveRoomAndBack;
 $("btnMic").onclick = function() {
+  if (!VPUB.on) {
+    if (amSpeaker()) { VPUB.blocked = false; syncVoice(); return; }
+    if (myReq()) return notify("You already asked for a mic. Please wait.");
+    var free = roomState.seats.findIndex(function(s) { return !s.user; });
+    if (free < 0) return notify("All mics are taken.");
+    toggleSeat(free);
+    return;
+  }
   micOn = !micOn;
+  if (VPUB.stream) VPUB.stream.getAudioTracks().forEach(function(t) { t.enabled = micOn; });
   syncAudioButtons();
   notify(micOn ? "Mic unmuted" : "Mic muted");
 };
 $("btnSpk").onclick = function() {
   spkOn = !spkOn;
+  Object.keys(VSUB.audio).forEach(function(uid) { VSUB.audio[uid].muted = !spkOn; if (spkOn) VSUB.audio[uid].play().catch(function() {}); });
   syncAudioButtons();
   notify(spkOn ? "Speaker unmuted" : "Speaker muted");
 };
