@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=2"></script>
+<script src="i18n.js?v=3"></script>
 <meta name="theme-color" content="#000000">
 <title>LIVE - TinVin</title>
 <style>
@@ -499,7 +499,7 @@ async function startPublish() {
   if (PUB.on || PUB.starting) return;
   PUB.starting = true; PUB.t0 = Date.now(); PUB.step = "camera";
   // ask the server for a media session while the camera is starting
-  var sessP = post("/api/sfu/session").catch(function(e) { return { err: e }; });
+  var sessP = api("/api/sfu/session", { method: "POST", body: "{}", wait: 20000 }).catch(function(e) { return { err: e }; });
   iceServers();
   try {
     PUB.stream = await navigator.mediaDevices.getUserMedia({
@@ -527,7 +527,7 @@ async function connectPublish() {
   if (PUB.pc) { try { PUB.pc.close(); } catch (e) {} PUB.pc = null; }
   try {
     var s = PUB.sessP ? await PUB.sessP : null; PUB.sessP = null;
-    if (!s || s.err || !s.sessionId) { if (s && s.err && s.err.status === 503) throw s.err; s = await post("/api/sfu/session"); }
+    if (!s || s.err || !s.sessionId) { if (s && s.err && s.err.status === 503) throw s.err; s = await api("/api/sfu/session", { method: "POST", body: "{}", wait: 20000 }); }
     if (mySeq !== PUB.seq || !PUB.stream) return;
     PUB.step = "link";
     var ices = await iceServers(), f = PUB.fails || 0;
@@ -551,13 +551,20 @@ async function connectPublish() {
       });
     } catch (e) {}
     var offer = await pc.createOffer();
+    // send the picture already turned upright (not "turn it on your side"): every phone then fills the tile
+    offer = { type: offer.type, sdp: noTurnInfo(offer.sdp) };
     await pc.setLocalDescription(offer);
-    var r = await post("/api/sfu/" + encodeURIComponent(s.sessionId) + "/tracks", {
+    PUB.step = "video server"; showLinkState();
+    var t0 = Date.now();
+    var r = await api("/api/sfu/" + encodeURIComponent(s.sessionId) + "/tracks", { method: "POST", wait: 25000, body: JSON.stringify({
       sessionDescription: { type: "offer", sdp: pc.localDescription.sdp },
       tracks: PUB.tx.map(function(t) { return { location: "local", mid: t.mid, trackName: t.sender.track.kind }; })
-    });
+    }) }).catch(function(e) { e.message = e.message + " (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)"; throw e; });
+    PUB.srvMs = r._ms || (Date.now() - t0);
     if (!r.sessionDescription) throw new Error(r.errorDescription || "Could not start video.");
+    PUB.step = "link";
     await pc.setRemoteDescription(r.sessionDescription);
+    armLinkWatch(pc, mySeq);
     if (mySeq !== PUB.seq) { try { pc.close(); } catch (e) {} return; }
     PUB.pc = pc; PUB.sid = s.sessionId;
     await announce();
@@ -570,6 +577,12 @@ async function connectPublish() {
   }
 }
 function pcState(pc) { return pc.connectionState || pc.iceConnectionState || ""; }
+// remove the "picture is turned" note from the offer: the phone then turns the picture itself before sending
+function noTurnInfo(sdp) {
+  var id = (sdp.match(/a=extmap:(\d+)[^\r\n]*urn:3gpp:video-orientation/) || [])[1];
+  if (!id) return sdp;
+  return sdp.replace(new RegExp("a=extmap:" + id + "[^\\r\\n]*urn:3gpp:video-orientation\\r?\\n", "g"), "");
+}
 function watchPub(pc, seq) {
   var on = function() {
     if (seq !== PUB.seq) return;
@@ -580,7 +593,9 @@ function watchPub(pc, seq) {
   };
   pc.addEventListener("connectionstatechange", on);
   pc.addEventListener("iceconnectionstatechange", on);
-  // never wait forever: if the link is not up after 12 seconds, start it again
+}
+// never wait forever: if the link is not up 12 seconds after the server answered, start it again
+function armLinkWatch(pc, seq) {
   setTimeout(function() { if (seq === PUB.seq && !PUB.linked) { PUB.err = "network: " + (pcState(pc) || "?") + " / ice " + (pc.iceConnectionState || "?") + " / " + (pc.iceGatheringState || ""); retryPublish(seq, 0); } }, 12000);
 }
 function retryPublish(seq, ms, onlyIfStillDown) {

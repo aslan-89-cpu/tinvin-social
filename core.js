@@ -25,6 +25,9 @@ const BADGE={1:"#35a6e6",2:"#eeb003",3:"#ee5c9b"};
 const badgeIcon=(v,sz=17)=>BADGE[v]?` <svg viewBox="0 0 100 100" width="${sz}" height="${sz}" style="vertical-align:middle"><path fill="${BADGE[v]}" d="${SEAL_D}"/><path d="M31.3 50.5L43.3 62.5L68.7 36.6" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
 const vb=v=>badgeIcon(v,17);
 const nm=(u,v)=>`<span class="${v==2?"gold":""}" dir="ltr">@${esc(u)}</span>${vb(v)}`; // dir=ltr: "@name" stays right in Arabic/Kurdish
+// "5s ago", "3m ago", "2h ago", "4d ago", "1w ago", "2mo ago", "1y ago"
+const agoLong=t=>{const s=Math.max(0,Math.floor(Date.now()/1000)-t);
+  return s<5?"just now":s<60?s+"s ago":s<3600?Math.floor(s/60)+"m ago":s<86400?Math.floor(s/3600)+"h ago":s<604800?Math.floor(s/86400)+"d ago":s<2592000?Math.floor(s/604800)+"w ago":s<31536000?Math.floor(s/2592000)+"mo ago":Math.floor(s/31536000)+"y ago"};
 const ago=t=>{const s=Math.floor(Date.now()/1000)-t;return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":Math.floor(s/86400)+"d"};
 
 const LANGS={
@@ -851,20 +854,21 @@ function ensureTopBarActions(){
 
 async function fetchActivityItems(){
   const items=[];
-  const endpoints=["/api/notifications","/api/activity","/api/alerts"];
+  const endpoints=["/api/activity"];
   for(const ep of endpoints){
     try{
       const d=await api(ep);
       const list=Array.isArray(d.notifications)?d.notifications:
                  Array.isArray(d.activity)?d.activity:
                  Array.isArray(d.items)?d.items:[];
-      if(list.length){
+      if(list.length||Array.isArray(d.activity)){
         return list.map(x=>({
           type:x.type||x.kind||"activity",
           actor:x.username||x.actor||x.from_username||"someone",
           avatar_key:x.avatar_key||x.av||null,
           verified:x.verified||0,
           text:x.text||x.message||"",
+          post_id:x.post_id||null,
           created_at:x.created_at||null
         })).sort((a,b)=>(b.created_at||0)-(a.created_at||0));
       }
@@ -940,17 +944,19 @@ async function openActivitySheet(){
     wireReq();
     return;
   }
+  // "@name" stays as it is; the words after it are translated
   const labelOf=it=>{
-    if(it.type==="follow")return `@${it.actor} followed you`;
-    if(it.type==="like")return it.text||`@${it.actor} liked your post`;
-    if(it.type==="comment")return it.text||`@${it.actor} commented on your post`;
-    return it.text||`@${it.actor} interacted with you`;
+    const who=`<b translate="no" dir="ltr">@${esc(it.actor)}</b> `;
+    if(it.type==="follow")return who+`<span>followed you</span>`;
+    if(it.type==="like")return it.actor===me.username?esc(it.text):who+`<span>liked your post</span>`;
+    if(it.type==="comment")return it.actor===me.username?esc(it.text):who+`<span>commented on your post</span>`+(it.text?`<div translate="no" class="mut" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">“${esc(it.text)}”</div>`:"");
+    return esc(it.text||("@"+it.actor));
   };
   box.innerHTML=reqRow+list.map(it=>`<div class="row" data-actu="${esc(it.actor)}" style="padding:9px 4px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer">
     ${av(it.actor,it.avatar_key,36)}
     <div style="min-width:0;flex:1">
-      <div style="font-size:13px">${esc(labelOf(it))}</div>
-      <div class="mut" style="font-size:11px">${it.created_at?ago(it.created_at):""}</div>
+      <div style="font-size:13px">${labelOf(it)}</div>
+      <div class="mut" style="font-size:11px">${it.created_at?agoLong(it.created_at):""}</div>
     </div>
   </div>`).join("");
   wireReq();
