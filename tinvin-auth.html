@@ -3,8 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ecd9a6">
+<meta name="theme-color" content="#000000">
 <title>TinVin Social</title>
+<meta name="description" content="TinVin Social: share photos and stories, chat, call, go live and talk in voice rooms.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TinVin Social">
+<meta property="og:title" content="TinVin Social">
+<meta property="og:description" content="Share photos and stories, chat, call, go live and talk in voice rooms.">
+<meta property="og:url" content="https://social.tin-vin.com/">
+<meta property="og:image" content="https://social.tin-vin.com/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<script src="i18n.js?v=2"></script>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem("tvs_theme")==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <style>
   /* Light theme (default) - warm gold cream */
     /* Light theme (default) - white with gold accents */
@@ -49,20 +63,20 @@
   }
   /* Dark theme when the user chose it manually */
   :root[data-theme="dark"]{
-    --bg1:#000000; --bg2:#000000;
+    --bg1:#14110a; --bg2:#000000;
     --card:#0a0a0a;
-    --field:#0d0d0d;
+    --field:#0b0b0b;
     --text:#f5f5f5;
-    --title:#f5f5f5;
-    --mut:#9c9c9c;
-    --gold:#d4a72c;
-    --gold-hi:#e6c46e;
-    --gold-lo:#b88200;
-    --line:rgba(212,167,44,.45);
-    --logo-bg1:#0a0a0a; --logo-bg2:#000000;
-    --btn-text:#2a1f00;
-    --btn-shadow:rgba(212,167,44,.35);
-    --glow:rgba(212,167,44,.25);
+    --title:#f7f1e1;
+    --mut:#8f8a80;
+    --gold:#c9a24a;
+    --gold-hi:#f0d998;
+    --gold-lo:#8c6a1f;
+    --line:rgba(201,162,74,.42);
+    --logo-bg1:#0d0d0d; --logo-bg2:#000000;
+    --btn-text:#1b1405;
+    --btn-shadow:rgba(140,106,31,.45);
+    --glow:rgba(201,162,74,.18);
     --err:#f87171;
     color-scheme:dark;
   }
@@ -124,6 +138,14 @@
     background:none;border:0;padding:6px;color:var(--mut);cursor:pointer;display:flex;
   }
   .hidden{display:none !important}
+  .lnk{background:none;border:0;padding:6px 4px;color:var(--gold);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+  .lnk:disabled{opacity:.45;cursor:default}
+  .forgot{display:flex;justify-content:flex-end;margin:-4px 4px 10px}
+  .note{color:var(--mut);font-size:14.5px;line-height:1.6;margin:-6px 6px 18px}
+  .note b{color:var(--text)}
+  .ok{color:var(--gold) !important}
+  #code{letter-spacing:10px;font-size:22px;font-weight:700;text-align:center;padding-left:0}
+  html[dir=rtl] .forgot{justify-content:flex-start}
 
   .btn{
     width:100%;height:52px;border:0;border-radius:999px;cursor:pointer;
@@ -171,6 +193,7 @@
   <div class="brand">TINVIN SOCIAL</div>
 
   <h1 id="title">Create Account</h1>
+  <p class="note hidden" id="note"></p>
 
   <!-- a real form: the iPhone / Chrome password manager saves and fills the account name AND the password -->
   <form id="authForm" method="post" action="#" novalidate>
@@ -184,12 +207,12 @@
     <input id="username" name="username" placeholder="Username" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
   </div>
 
-  <div class="field">
+  <div class="field" id="fEmail">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
     <input id="email" name="email" type="email" placeholder="Email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false">
   </div>
 
-  <div class="field">
+  <div class="field" id="fPass">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
     <input id="password" name="password" type="password" placeholder="Password" autocomplete="current-password">
     <button class="eye" type="button" id="eye" aria-label="Show password">
@@ -197,15 +220,19 @@
     </button>
   </div>
 
+  <div class="forgot hidden" id="fgRow"><button type="button" class="lnk" id="fgBtn">Forgot password?</button></div>
+
+  <div class="field hidden" id="fCode">
+    <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------" aria-label="6-digit code">
+  </div>
+
   <button class="btn" id="mainBtn" type="submit">SIGN UP</button>
   </form>
-  <div class="err" id="err"></div>
-
-  <div class="or">Or continue with</div>
-  <div class="socials">
-    <div class="soc" title="Google" onclick="soon()">G</div>
-    <div class="soc" title="Apple" onclick="soon()">&#63743;</div>
+  <div class="hidden" id="codeLinks" style="display:flex;justify-content:center;gap:18px;margin-top:12px">
+    <button type="button" class="lnk" id="reBtn">Send the code again</button>
+    <button type="button" class="lnk" id="chBtn">Change email</button>
   </div>
+  <div class="err" id="err"></div>
 
   <div class="switch">
     <span id="swText">Already have an account?</span>
@@ -228,8 +255,7 @@ function isDarkNow(){
 }
 function applySavedTheme(){
   const saved = localStorage.getItem("tvs_theme") || "auto";
-  if (saved === "auto") delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = saved;
+  document.documentElement.dataset.theme = saved === "light" ? "light" : "dark";
   updateThemeIcon();
 }
 function updateThemeIcon(){
@@ -243,75 +269,102 @@ $("themeBtn").onclick = () => {
 };
 applySavedTheme();
 
-/* ---------- social buttons (not active yet) ---------- */
-function soon(){
-  $("err").style.color = "var(--gold)";
-  $("err").textContent = "Google and Apple sign-in are coming soon.";
-}
+/* ---------- steps: signup -> code, login, forgot ---------- */
+const T = (t) => (window.I18N ? I18N.t(t) : t);
+const LANG = () => (window.I18N && I18N.lang) || localStorage.getItem("tvs_lang") || "en";
+let reTimer = null, reLeft = 0;
 
-/* ---------- form ---------- */
+function say(msg, good){ $("err").textContent = msg ? T(msg) : ""; $("err").classList.toggle("ok", !!good); }
+function show(id, on){ $(id).classList.toggle("hidden", !on); }
+
 function render(){
-  const signup = mode === "signup";
-  $("title").textContent = signup ? "Create Account" : "Welcome Back";
-  $("mainBtn").textContent = signup ? "SIGN UP" : "SIGN IN";
-  $("fName").classList.toggle("hidden", !signup);
-  $("fUser").classList.toggle("hidden", !signup);
+  const signup = mode === "signup", login = mode === "login", code = mode === "code", forgot = mode === "forgot";
+  $("title").textContent = signup ? "Create Account" : login ? "Welcome Back" : code ? "Check your email" : "Reset your password";
+  $("mainBtn").textContent = signup ? "SIGN UP" : login ? "SIGN IN" : code ? "VERIFY & CREATE ACCOUNT" : "SEND RESET LINK";
+  show("fName", signup); show("fUser", signup); show("fEmail", !code); show("fPass", signup || login);
+  show("fgRow", login); show("fCode", code); show("codeLinks", code); show("note", code || forgot);
+  $("swBtn").parentElement.classList.toggle("hidden", code);
+  if (code) $("note").innerHTML = esc(T("We sent a 6-digit code to")) + ' <b translate="no">' + esc($("email").value.trim()) + "</b>";
+  if (forgot) $("note").textContent = "Enter your email or username and we will send you a link to choose a new password.";
   $("password").autocomplete = signup ? "new-password" : "current-password";
-  // Sign in: one box for the email OR the username. It is the "username" box for the password manager,
-  // so the saved account is filled in together with the password.
+  // Sign in / forgot: one box for the email OR the username (the "username" box for the password manager)
   const em = $("email"), un = $("username");
   em.type = signup ? "email" : "text";
   em.autocomplete = signup ? "email" : "username";
   em.inputMode = "email";
   em.placeholder = signup ? "Email" : "Email or username";
   un.disabled = !signup;
-  $("swText").textContent = signup ? "Already have an account?" : "Don't have an account?";
-  $("swBtn").textContent = signup ? "Sign In" : "Create Account";
-  $("err").textContent = "";
-  $("err").style.color = "";
+  $("password").disabled = !(signup || login);
+  $("swText").textContent = signup ? "Already have an account?" : forgot ? "Remembered it?" : "Don't have an account?";
+  $("swBtn").textContent = signup ? "Sign In" : forgot ? "Back to sign in" : "Create Account";
+  say("");
 }
+function esc(t){ return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
 
-$("swBtn").onclick = () => { mode = mode === "signup" ? "login" : "signup"; render(); };
+$("swBtn").onclick = () => { mode = mode === "signup" ? "login" : (mode === "forgot" ? "login" : "signup"); render(); };
+$("fgBtn").onclick = () => { mode = "forgot"; render(); $("email").focus(); };
+$("chBtn").onclick = () => { mode = "signup"; render(); $("email").focus(); };
+$("reBtn").onclick = () => sendCode(true);
+$("eye").onclick = () => { const p = $("password"); p.type = p.type === "password" ? "text" : "password"; };
+$("code").addEventListener("input", (e) => { e.target.value = e.target.value.replace(/\D/g, "").slice(0, 6); if (e.target.value.length === 6) go(); });
 
-$("eye").onclick = () => {
-  const p = $("password");
-  p.type = p.type === "password" ? "text" : "password";
-};
+async function api(path, body){
+  const r = await fetch(API + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || "Something went wrong.");
+  return d;
+}
+function resendWait(){
+  clearInterval(reTimer); reLeft = 60;
+  const b = $("reBtn"); b.disabled = true;
+  const tick = () => { b.textContent = reLeft > 0 ? T("Send the code again") + " (" + reLeft + ")" : T("Send the code again"); b.disabled = reLeft > 0; if (reLeft-- <= 0) clearInterval(reTimer); };
+  tick(); reTimer = setInterval(tick, 1000);
+}
+async function sendCode(again){
+  const email = $("email").value.trim().toLowerCase(), username = $("username").value.trim();
+  const d = await api("/api/signup/code", { email, username, lang: LANG() });
+  if (d.skip) {   // the owner switched e-mail codes off: make the account straight away
+    const r = await api("/api/signup", { email, password: $("password").value, username });
+    localStorage.setItem("tvs_token", r.token); localStorage.setItem("tvs_known", "1"); location.href = "index.html"; return;
+  }
+  if (!again) { mode = "code"; render(); $("code").value = ""; setTimeout(() => $("code").focus(), 50); }
+  else say("Code sent again.", true);
+  resendWait();
+}
 
 $("authForm").onsubmit = (e) => { e.preventDefault(); go(); };
 async function go() {
   const btn = $("mainBtn");
   if (btn.disabled) return;
   const raw = $("email").value.trim();
-  const email = mode === "signup" ? raw.toLowerCase() : raw;
   const password = $("password").value;
   const username = $("username").value.trim();
-  $("err").style.color = "";
-  $("err").textContent = "";
-
-  if (mode === "login" && (!email || !password)) {
-    $("err").textContent = !email ? "Enter your email or username." : "Enter your password.";
-    return;
+  say("");
+  if (mode === "login" && (!raw || !password)) return say(!raw ? "Enter your email or username." : "Enter your password.");
+  if (mode === "forgot" && !raw) return say("Enter your email or username.");
+  if (mode === "signup") {
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return say("Username: 3-20 letters, numbers or _.");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(raw)) return say("Invalid email.");
+    if (password.length < 8) return say("Password must be 8+ characters.");
   }
-  if (mode === "signup" && !/^[A-Za-z0-9_]{3,20}$/.test(username)) {
-    $("err").textContent = "Username: 3-20 letters, numbers or _.";
-    return;
-  }
-
+  const code = $("code").value.trim();
+  if (mode === "code" && code.length !== 6) return say("Enter the 6-digit code.");
   btn.disabled = true;
   try {
-    const r = await fetch(API + "/api/" + (mode === "signup" ? "signup" : "login"), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, username })
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(d.error || "Something went wrong.");
+    if (mode === "signup") { await sendCode(false); return; }
+    if (mode === "forgot") {
+      await api("/api/forgot", { email: raw, lang: LANG() });
+      say("If this account exists, we sent a reset link to its email.", true);
+      return;
+    }
+    const d = mode === "code"
+      ? await api("/api/signup", { email: raw.toLowerCase(), password, username, code, name: $("fullName").value.trim() })
+      : await api("/api/login", { email: raw, password });
     localStorage.setItem("tvs_token", d.token);
     localStorage.setItem("tvs_known", "1");
     location.href = "index.html";
   } catch (e) {
-    $("err").textContent = e.message;
+    say(e.message);
   } finally {
     btn.disabled = false;
   }

@@ -1,7 +1,21 @@
-// TinVin Social service worker: phone notifications (push) and opening the right screen when one is tapped.
-// No page caching here on purpose: every update on GitHub is seen right away.
-self.addEventListener("install", function () { self.skipWaiting(); });
-self.addEventListener("activate", function (e) { e.waitUntil(self.clients.claim()); });
+// TinVin Social service worker: phone notifications (push), opening the right screen when one is tapped,
+// and a TinVin "No internet" screen. Pages are NOT cached: every update on GitHub is seen right away;
+// only offline.html is kept, and it is shown only when the internet is gone.
+var OFF = "tv-offline-1";
+self.addEventListener("install", function (e) {
+  e.waitUntil(caches.open(OFF).then(function (c) { return c.addAll(["/offline.html", "/icon-192.png"]); }).catch(function () {}).then(function () { return self.skipWaiting(); }));
+});
+self.addEventListener("activate", function (e) {
+  e.waitUntil(caches.keys().then(function (ks) {
+    return Promise.all(ks.filter(function (k) { return k.indexOf("tv-offline-") === 0 && k !== OFF; }).map(function (k) { return caches.delete(k); }));
+  }).then(function () { return self.clients.claim(); }));
+});
+self.addEventListener("fetch", function (e) {
+  if (e.request.mode !== "navigate") return;   // pictures, scripts and the API go straight to the internet
+  e.respondWith(fetch(e.request).catch(function () {
+    return caches.match("/offline.html").then(function (r) { return r || new Response("No internet connection", { status: 503, headers: { "Content-Type": "text/plain; charset=utf-8" } }); });
+  }));
+});
 
 self.addEventListener("push", function (e) {
   var d = {};

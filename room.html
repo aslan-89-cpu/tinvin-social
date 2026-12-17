@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=1"></script>
+<script src="i18n.js?v=2"></script>
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
@@ -651,7 +651,7 @@ function playGiftFx(who, g, qty, toName) {
     sp += '<i class="sp" style="left:50%;top:50%;--dx:' + Math.round(Math.cos(a) * d) + 'px;--dy:' + Math.round(Math.sin(a) * d) + 'px;animation-delay:' + (0.25 + Math.random() * 0.4).toFixed(2) + 's"></i>';
   }
   var hd = (typeof GIFT_HD !== "undefined" && GIFT_HD[g.id]) ? '<img src="' + GIFT_HD[g.id] + '" alt="">' : giftIcon(g.id);
-  fx.innerHTML = sp + '<div class="big">' + hd + '</div><div class="ban">@' + esc(who) + ' sent ' + esc(g.name) + (qty > 1 ? ' x' + qty : '') + (toName ? ' to @' + esc(toName) : '') + '</div>';
+  fx.innerHTML = sp + '<div class="big">' + hd + '</div><div class="ban">@' + esc(who) + ' ' + esc(TR("sent")) + ' ' + esc(g.name) + (qty > 1 ? ' x' + qty : '') + (toName ? ' ' + esc(TR("to")) + ' @' + esc(toName) : '') + '</div>';
   document.body.appendChild(fx);
   setTimeout(function() { if (fx.parentNode) fx.remove(); }, 2700);
 }
@@ -742,6 +742,8 @@ function isStageUser() {
   return (roomState.members || []).some(function(m) { return String(m.uid) === String(me.id) && Number(m.adm) === 1; });
 }
 
+// words inside room chat lines (the chat itself is never translated)
+function TR(t) { return window.I18N ? I18N.t(t) : t; }
 function notify(msg) {
   var el = $("rmToast");
   if (!el) return;
@@ -1094,8 +1096,8 @@ function renderMessages() {
     if (gm) {
       var g = giftById(gm[1]);
       if (g) {
-        var q = +gm[2], toN = giftToName(gm[3]);
-        return '<div class="rm-msg gift" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + ' sent <span class="gi">' + giftIcon(g.id) + '</span> <b>' + esc(g.name) + '</b>' + (q > 1 ? ' x' + q : '') + (toN ? ' to <b>@' + esc(toN) + '</b>' : '') + '</div>';
+        var q = +gm[2], toN = giftToName(gm[3]) || (m.tn && !(roomState.host && String(gm[3]) === String(roomState.host.id)) ? m.tn : "");
+        return '<div class="rm-msg gift" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + ' ' + esc(TR("sent")) + ' <span class="gi">' + giftIcon(g.id) + '</span> <b>' + esc(g.name) + '</b>' + (q > 1 ? ' x' + q : '') + (toN ? ' ' + esc(TR("to")) + ' <b>@' + esc(toN) + '</b>' : '') + '</div>';
       }
     }
     return '<div class="rm-msg" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + ' ' + esc(t) + '</div>';
@@ -1335,11 +1337,26 @@ function modBtns(m) {
   } else out += '<span class="mut">Admin (only the host can moderate)</span>';
   return out;
 }
+// a TinVin-style question box (not the phone's grey system box)
+function rmSure(msg, okLabel) {
+  var L = function (t) { return window.I18N ? I18N.t(t) : t; };
+  return new Promise(function (res) {
+    var o = document.createElement("div");
+    o.style.cssText = "position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:24px";
+    o.innerHTML = '<div style="width:100%;max-width:320px;background:#15151a;border:1px solid rgba(232,199,101,.45);border-radius:20px;padding:22px 18px 16px;text-align:center;color:#fff;font:15px system-ui,-apple-system,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.6)">' +
+      '<div style="line-height:1.55;margin-bottom:18px">' + esc(L(msg)) + '</div>' +
+      '<div style="display:flex;gap:10px"><button type="button" data-v="0" style="flex:1;padding:12px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;font-weight:700">' + esc(L("Cancel")) + '</button>' +
+      '<button type="button" data-v="1" style="flex:1;padding:12px;border-radius:999px;border:0;background:linear-gradient(135deg,#f7df8e,#d4a52c);color:#1a1405;font-weight:800">' + esc(L(okLabel || "OK")) + '</button></div></div>';
+    var done = function (v) { o.remove(); res(v); };
+    o.onclick = function (e) { if (e.target === o) done(false); var b = e.target.closest && e.target.closest("[data-v]"); if (b) done(b.dataset.v === "1"); };
+    document.body.appendChild(o);
+  });
+}
 function wireMod(sh, again) {
   sh.querySelectorAll(".mb").forEach(function(b) {
     b.onclick = async function() {
       var a = b.dataset.a, u = Number(b.dataset.u);
-      if ((a === "kick" || a === "ban") && !confirm(a === "ban" ? "Ban this user from the room permanently?" : "Kick this user for 10 minutes?")) return;
+      if ((a === "kick" || a === "ban") && !(await rmSure(a === "ban" ? "Ban this user from the room permanently?" : "Kick this user for 10 minutes?", a === "ban" ? "Ban" : "Kick"))) return;
       try {
         if (a === "admin") await modCall("admin", { user_id: u, on: b.dataset.on === "1" });
         else await modCall("mod", { user_id: u, action: a, minutes: Number(b.dataset.m || 10) });

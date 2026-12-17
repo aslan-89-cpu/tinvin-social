@@ -108,6 +108,21 @@ function toast(m){
   setTimeout(()=>{if(t&&t.parentNode)t.remove()},2800);
 }
 window.alert=m=>toast(m);
+// a TinVin bar at the top when the internet goes away (and a short "Back online")
+(function(){
+  let bar=null,tm=null;
+  const show=(on)=>{
+    if(!bar){bar=document.createElement("div");bar.id="netBar";bar.setAttribute("role","status");
+      bar.style.cssText="position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:9998;padding:9px 16px;border-radius:999px;font:700 13.5px system-ui,-apple-system,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.45);transition:opacity .3s;pointer-events:none;white-space:nowrap";
+      document.body.appendChild(bar)}
+    clearTimeout(tm);bar.style.opacity="1";
+    if(on){bar.textContent="✓ Back online";bar.style.background="#14532d";bar.style.color="#dcfce7";tm=setTimeout(()=>{bar.style.opacity="0"},2200)}
+    else{bar.textContent="⚠ No internet connection";bar.style.background="#3f1d0b";bar.style.color="#fde68a"}
+  };
+  window.addEventListener("offline",()=>show(false));
+  window.addEventListener("online",()=>show(true));
+  if(navigator.onLine===false)document.addEventListener("DOMContentLoaded",()=>show(false));
+})();
 function sure(msg,ok="Yes"){
   return new Promise(res=>{
     const s=$("sheet");
@@ -639,6 +654,7 @@ function go(v,arg){
   if(v==="settings"&&typeof settings==="function")return settings();
   if(v==="motivation"&&typeof motivationPage==="function")return motivationPage();
   if(v==="ads"&&typeof adsPage==="function")return adsPage();
+  if(v==="admin"&&typeof adminPage==="function")return adminPage();
 }
 
 function create(){

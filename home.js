@@ -459,7 +459,9 @@ function storyCss(){
   .str>.in{width:100%;height:100%;border-radius:50%;border:2.5px solid var(--bg,#000);overflow:hidden;display:block}
   .str .avw{width:100%!important;height:100%!important;font-size:24px!important}
   .str.mine{background:rgba(160,160,160,.35)}
-  .str .plus{position:absolute;right:-1px;bottom:-1px;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#f7df8e,#d4a52c);color:#1a1405;font-weight:900;font-size:17px;line-height:19px;text-align:center;border:2.5px solid var(--bg,#000)}
+  .stc>.str{overflow:visible!important;display:block!important;gap:0!important} /* the row is also called .str in style.css (it scrolls) - the ring must not cut the + */
+  .str .plus{position:absolute;right:-3px;bottom:-3px;z-index:2;width:25px;height:25px;border-radius:50%;background:linear-gradient(135deg,#fff1b8,#e8c765 45%,#c9961f);display:flex;align-items:center;justify-content:center;border:2.5px solid var(--bg,#000);box-shadow:0 2px 8px rgba(0,0,0,.55)}
+  .str .plus svg{display:block}
   .svw{position:fixed;inset:0;z-index:60;background:#000;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
   .svw .sbg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
   .svw .simg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
@@ -509,9 +511,9 @@ async function loadStoryBar(){
   let groups=[];try{groups=await fetchStoryGroups()}catch{}
   if(!document.body.contains(bar))return;
   const mine=groups.find(g=>g.uid===me.id);
-  let h=`<button type="button" class="stc" data-me><span class="str ${mine?(mine.seen?"seen":""):"mine"}"><span class="in">${av(me.username,me.avatar_key,60)}</span>${mine?"":`<span class="plus">+</span>`}</span><span class="stn">${mine?"Your story":"Add story"}</span></button>`;
+  let h=`<button type="button" class="stc" data-me><span class="str ${mine?(mine.seen?"seen":""):"mine"}"><span class="in">${av(me.username,me.avatar_key,60)}</span>${mine?"":`<span class="plus"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#1a1405" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg></span>`}</span><span class="stn" dir="auto">${mine?"Your story":"Add story"}</span></button>`;
   groups.filter(g=>g.uid!==me.id).forEach(g=>{
-    h+=`<button type="button" class="stc" data-su="${g.uid}"><span class="str ${g.seen?"seen":""}"><span class="in">${av(g.username,g.av,60)}</span></span><span class="stn">${esc(g.username)}</span></button>`;
+    h+=`<button type="button" class="stc" data-su="${g.uid}"><span class="str ${g.seen?"seen":""}"><span class="in">${av(g.username,g.av,60)}</span></span><span class="stn" dir="auto" translate="no">${esc(g.username)}</span></button>`;
   });
   bar.innerHTML=h;
   bar.querySelector("[data-me]").onclick=()=>{mine?openStories(groups,groups.indexOf(mine)):newStory()};

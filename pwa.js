@@ -63,6 +63,8 @@
   function subBody(sub) {
     var j = sub.toJSON(), np = typeof getNotifPrefs === "function" ? getNotifPrefs() : {};
     j.mute = np.message === false ? ["message"] : [];
+    // phone notifications come in the app's language
+    j.lang = (window.I18N && I18N.lang) || LS.get("tvs_lang") || "en";
     return JSON.stringify(j);
   }
   function getReg() { return reg ? Promise.resolve(reg) : navigator.serviceWorker.ready; }

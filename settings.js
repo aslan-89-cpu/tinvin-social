@@ -13,7 +13,7 @@ let qIdx=Math.floor(Math.random()*QUOTES.length);
 
 function motivationPage(){
   const dir=RTL.includes(lang)?"rtl":"ltr";
-  const cur=QUOTES[qIdx%QUOTES.length];
+  const q0=QUOTES[qIdx%QUOTES.length],L=t=>window.I18N?I18N.t(t):t,cur={q:L(q0.q),a:q0.a};
   $("view").innerHTML=`<div dir="${dir}">
     <div class="chh"><button class="ic" id="mBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:18px">${T("Motivation")}</b></div>
     <div class="card" style="text-align:center;padding:24px 18px">
@@ -224,6 +224,7 @@ function settings(){
   $("view").innerHTML=`<div dir="${dir}">
   <div class="glass" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0 6px">${av(me.username,me.avatar_key,72)}</div>
     <b style="font-size:18px">${nm(me.username,me.verified)}</b><p class="mut" style="margin:4px 0 12px">${esc(me.email)}</p></div>
+  ${isAppOwner()?`<div class="glass"><h4>Admin</h4>${R("sAdm","shield","Reports & accounts",`<span class="pill" id="admPill">…</span>`)}</div>`:""}
   <div class="glass"><h4>TinVin</h4>
     ${R("sBad","shield","Verification Badges",`<span class="pill">3 Tiers</span>`)}
     <div id="pBad" class="spanel hidden">
@@ -256,7 +257,6 @@ function settings(){
     <div id="pL" class="spanel hidden" translate="no">${langCodes().map(k=>`<button class="btn ${k===lang||(k==="kmr"&&lang==="ku")?"":"ghost"}" data-lg="${k}" style="margin:3px">${esc((window.I18N&&I18N.native[k])||LANGS[k]||k)}</button>`).join("")}</div>
   </div>
   <div class="glass"><h4>${T("Security")}</h4>
-    ${R("s2","shield","Two-factor authentication",`<span class="pill">${T("Soon")}</span>`)}
     ${R("sA","devices","Log out of all devices")}
     ${R("sK","block","Blocked accounts")}
     <div id="pK" class="spanel hidden"><div id="bl" class="mut">...</div></div>
@@ -295,9 +295,9 @@ function settings(){
   document.querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>{
     lang=b.dataset.lg;localStorage.setItem("tvs_lang",lang);
     // the whole app switches right away (no reload)
-    if(window.I18N){b.textContent="…";I18N.setLang(lang,()=>{applyLang();settings();const p=$("pL");if(p)p.classList.remove("hidden")})}else{applyLang();settings()}
+    if(window.I18N){b.textContent="…";I18N.setLang(lang,()=>{applyLang();settings();const p=$("pL");if(p)p.classList.remove("hidden");if(window.TVPWA&&TVPWA.sync)TVPWA.sync()})}else{applyLang();settings()}
   });
-  $("s2").onclick=()=>alert("Two-factor authentication is coming soon.");
+  if($("sAdm")){$("sAdm").onclick=()=>go("admin");api("/api/admin/stats").then(d=>{const p=$("admPill");if(p)p.textContent=d.reports?d.reports+" ⚠️":"0"}).catch(()=>{})}
   $("sA").onclick=async()=>{if(!await sure("Log out of all devices, including this one?","Log out"))return;try{await post("/api/logout-all");logout(true)}catch(e){alert(e.message)}};
   const loadBlocks=async()=>{const box=$("bl");
     try{const l=(await api("/api/blocks")).users;
@@ -314,4 +314,52 @@ function settings(){
     if(!await sure("Delete your account and all your content? This can't be undone.","Delete account"))return;
     try{await api("/api/me",{method:"DELETE"});logout(true)}catch(e){alert(e.message)}
   };
+}
+
+// ---------- Admin (only the app owner): reports, suspended accounts, numbers ----------
+const isAppOwner=()=>!!me&&String(me.username||"").toLowerCase()==="adam_mzuri";
+async function adminPage(){
+  if(!isAppOwner())return go("settings");
+  const dir=RTL.includes(lang)?"rtl":"ltr";
+  $("view").innerHTML=`<div dir="${dir}"><div class="chh"><button class="ic" id="aBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:18px">${T("Reports & accounts")}</b></div><div class="mut" style="padding:20px">${T("Loading...")}</div></div>`;
+  $("aBk").onclick=()=>go("settings");
+  let st={},rep=[],ban=[];
+  try{[st,rep,ban]=await Promise.all([api("/api/admin/stats"),api("/api/admin/reports").then(d=>d.reports||[]),api("/api/admin/banned").then(d=>d.users||[])])}
+  catch(e){toast(e.message);return}
+  if(!$("aBk"))return;
+  const box=(n,label,sub)=>`<div style="flex:1 1 30%;min-width:96px;background:rgba(255,255,255,.04);border:1px solid rgba(232,199,101,.25);border-radius:14px;padding:10px 8px;text-align:center"><div style="font-size:22px;font-weight:800;color:var(--ac)">${n}</div><div class="mut" style="font-size:12px">${T(label)}</div>${sub?`<div style="font-size:11px;color:#22c55e">${sub}</div>`:""}</div>`;
+  const when=t=>new Date(t*1000).toLocaleDateString();
+  const card=r=>{
+    const p=r.post,rm=r.room,who=p?p.username:rm?rm.username:"?";
+    const what=p?`${p.image_key?`<img src="${API}/img/${esc(p.image_key)}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:6px 0">`:""}${p.text?`<p translate="no" style="margin:6px 0;white-space:pre-wrap">${esc(p.text.slice(0,300))}</p>`:""}`
+      :rm?`<p style="margin:6px 0">🎙️ ${T("Room")} #${rm.id} · <span translate="no">${esc(rm.title||"")}</span>${rm.ended_at?` · <span class="mut">${T("Ended")}</span>`:""}</p>`:`<p class="mut" style="margin:6px 0">${T("Already deleted")}</p>`;
+    return `<div class="card" data-k="${r.key}" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b data-u="${esc(who)}" style="cursor:pointer" translate="no">@${esc(who)}</b><span class="pill" style="background:#7f1d1d;color:#fecaca">⚠️ ${r.n}</span></div>
+      ${what}
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0">${r.reasons.map(x=>`<span class="pill">${esc(T(x))}</span>`).join("")}</div>
+      <div class="mut" style="font-size:12px;margin-bottom:8px">${when(r.t)}</div>
+      <div class="row" style="flex-wrap:wrap;gap:8px">
+        ${p||rm?`<button class="btn sp" data-a="delete">${T(p?"Delete post":"Close room")}</button>`:""}
+        ${p||rm?`<button class="btn ghost sp" data-a="ban" data-d="7">${T("Suspend 7 days")}</button><button class="btn ghost sp" data-a="ban" data-d="0">${T("Suspend for ever")}</button>`:""}
+        <button class="btn ghost sp" data-a="dismiss">${T("Dismiss")}</button>
+      </div></div>`;
+  };
+  $("view").innerHTML=`<div dir="${dir}">
+    <div class="chh"><button class="ic" id="aBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:18px">${T("Reports & accounts")}</b></div>
+    <div style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px">
+      ${box(st.users||0,"Accounts",st.users_today?"+"+st.users_today:"")}${box(st.posts||0,"Posts",st.posts_today?"+"+st.posts_today:"")}${box(st.reports||0,"Open reports")}
+      ${box(st.rooms_open||0,"Open rooms")}${box(st.banned||0,"Suspended")}
+    </div>
+    <div class="glass"><h4>${T("Reports")}</h4>${rep.length?rep.map(card).join(""):`<p class="mut">${T("No reports. All good ✅")}</p>`}</div>
+    <div class="glass"><h4>${T("Suspended accounts")}</h4>${ban.length?ban.map(u=>`<div class="srow"><span class="sl" translate="no">@${esc(u.username)}</span><span class="mut" style="font-size:12px">${u.banned_until>4e9?T("For ever"):when(u.banned_until)}</span><button class="btn ghost sp" data-ub="${u.id}" style="margin-inline-start:8px">${T("Unsuspend")}</button></div>`).join(""):`<p class="mut">${T("Nobody is suspended.")}</p>`}</div>
+  </div>`;
+  $("aBk").onclick=()=>go("settings");
+  document.querySelectorAll("#view [data-u]").forEach(el=>el.onclick=()=>go("user",el.dataset.u));
+  document.querySelectorAll("#view [data-k] [data-a]").forEach(b=>b.onclick=async()=>{
+    const k=+b.closest("[data-k]").dataset.k,a=b.dataset.a,d=+(b.dataset.d||0);
+    const q=a==="delete"?(k>0?"Delete this post for everyone?":"Close this room for everyone?"):a==="ban"?(d?"Suspend this account for 7 days? They are signed out at once.":"Suspend this account for ever? They are signed out at once."):null;
+    if(q&&!(await sure(T(q),T(a==="delete"?"Delete":"Suspend"))))return;
+    try{await post("/api/admin/act",{key:k,action:a,days:d});toast(T("Done"));adminPage()}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("#view [data-ub]").forEach(b=>b.onclick=async()=>{try{await post("/api/admin/unban",{user_id:+b.dataset.ub});toast(T("Done"));adminPage()}catch(e){toast(e.message)}});
 }
