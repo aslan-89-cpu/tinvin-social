@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
-<script src="gifts-data.js?v=426"></script>
+<script src="gifts-data.js?v=427"></script>
 <script>
 /* If an old cached gift file (without pictures) was loaded, fetch it again straight from the server. */
 if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?r=' + Date.now() + '"><\/script>');
@@ -617,7 +617,7 @@ var lastMsgId = 0, firstMsgLoad = true;
 // The big HD gift pictures (8.5 MB) load once: when the gifts open, when a gift plays, or after 8 s.
 function loadHD() {
   if (loadHD.started) return; loadHD.started = true;
-  var s = document.createElement("script"); s.src = "gifts-hd.js?v=2"; s.async = true;
+  var s = document.createElement("script"); s.src = "gifts-hd.js?v=3"; s.async = true;
   s.onload = function() { if (typeof setHostCrown === "function") setHostCrown(); };
   document.head.appendChild(s);
 }

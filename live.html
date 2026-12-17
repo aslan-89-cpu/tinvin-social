@@ -1259,7 +1259,7 @@ function giftHD(id) { loadHD(); return (typeof GIFT_HD !== "undefined" && GIFT_H
 // The big HD gift pictures (8.5 MB) load once: when you open the gifts, when a big gift arrives, or 8 s after the LIVE opens.
 function loadHD() {
   if (loadHD.started) return; loadHD.started = true;
-  var hd = document.createElement("script"); hd.src = "gifts-hd.js?v=2"; hd.async = true; document.head.appendChild(hd);
+  var hd = document.createElement("script"); hd.src = "gifts-hd.js?v=3"; hd.async = true; document.head.appendChild(hd);
 }
 // Royal = price over 3000; Luxury = 300+ or a big combo; small gifts only show the side banner
 function giftTier(gid, qty) {
@@ -1374,7 +1374,7 @@ function drawGiftSheet() {
     if (e.target === sh || e.target.closest("[data-x]")) { closeSheet(); return; }
     var b;
     if ((b = e.target.closest("[data-tab]"))) { GS.tab = b.dataset.tab; GS.sel = null; drawGiftSheet(); sh.querySelector(".ggrid").scrollTop = 0; return; }
-    if ((b = e.target.closest("[data-g]"))) { GS.sel = b.dataset.g; drawGiftSheet(); return; }
+    if ((b = e.target.closest("[data-g]"))) { GS.sel = b.dataset.g; drawGiftSheet(); var hu = typeof GIFT_HD !== "undefined" && GIFT_HD[GS.sel]; if (hu && hu.indexOf("data:") !== 0) new Image().src = hu; return; }
     if ((b = e.target.closest("[data-q]"))) { GS.qty = +b.dataset.q; drawGiftSheet(); return; }
     if ((b = e.target.closest("[data-to]"))) { GS.to = +b.dataset.to; drawGiftSheet(); return; }
     if (e.target.closest("#gSend")) sendGift();
@@ -1716,7 +1716,7 @@ async function poll() {
 function loadGifts(retry) {
   if (!retry) { if (loadGifts.started) return; loadGifts.started = true; }
   var sc = document.createElement("script");
-  sc.src = retry ? "gifts-data.js?r=" + Date.now() : "gifts-data.js?v=426";
+  sc.src = retry ? "gifts-data.js?r=" + Date.now() : "gifts-data.js?v=427";
   sc.onload = function() {
     if (typeof GIFT_IMG === "undefined" && !retry) { loadGifts(true); return; }
     $("rail").dataset.h = ""; if (L) renderRail();
