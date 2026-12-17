@@ -92,6 +92,8 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
     font-size:11px;font-weight:800;
   }
   .ebtn.no{background:#b91c1c;border-color:#b91c1c;color:#fff}
+  .gf-to button{position:relative}
+  .gf-to .gf-mic{position:absolute;left:calc(50% + 9px);top:30px;min-width:16px;height:16px;border-radius:99px;background:linear-gradient(180deg,#f3d77f,#d4af37);color:#1a1405;font:800 9.5px/16px -apple-system,system-ui,sans-serif;text-align:center;font-style:normal;box-shadow:0 0 0 2px rgba(0,0,0,.6)}
   .ebtn.req{background:linear-gradient(180deg,#f3d77f,#d4af37)!important;color:#1a1405!important;border-color:#d4af37!important;align-items:center;gap:5px;animation:rqPulse 1.6s ease-in-out infinite}
   .ebtn.req b{background:#1a1405;color:#f3d77f;border-radius:99px;padding:0 6px;font-size:11px}
   @keyframes rqPulse{50%{box-shadow:0 0 0 4px rgba(212,175,55,.25)}}
@@ -1239,7 +1241,7 @@ async function toggleSeat(idx) {
   // someone else is on this mic
   if (seat.user && String(seat.user.id) !== String(me.id)) {
     if (isHostMe() || roomState.mod) return openSeatSheet(seat.user);
-    return notify("@" + seat.user.username + " is on this mic");
+    return openGiftSheet(seat.user.id);
   }
   var mine = roomState.seats.findIndex(function(s) { return s.user && String(s.user.id) === String(me.id); });
   var leaving = mine === idx || (myReq() === idx + 1);
@@ -1263,11 +1265,12 @@ function openSeatSheet(u) {
   var prot = Number(m.adm) === 1 && !isHostMe();
   sh.innerHTML =
     '<div class="rm-sh-top"><div class="rm-sh-title">@' + esc(u.username) + '</div><button class="rm-close" id="mmX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
-    '<div class="mm-acts" style="padding:4px 0 8px">' + (prot ? '' : '<button class="mb no" id="mmOff">Remove from mic</button>') + modBtns(m) + '</div>';
+    '<div class="mm-acts" style="padding:4px 0 8px"><button class="mb ok" id="mmGift">&#127873; Send gift</button>' + (prot ? '' : '<button class="mb no" id="mmOff">Remove from mic</button>') + modBtns(m) + '</div>';
   $("rmModal").classList.add("open");
   $("mmX").onclick = closeModal;
   wireMod(sh, closeModal);
   // after wireMod (it wires every .mb button)
+  $("mmGift").onclick = function() { closeModal(); openGiftSheet(u.id); };
   if ($("mmOff")) $("mmOff").onclick = async function() {
     try { await modCall("mic", { user_id: Number(u.id), action: "remove" }); await loadMembers(); notify("Done"); closeModal(); } catch (e) { notify(e.message); }
   };
@@ -1470,25 +1473,29 @@ async function handleShopAction(itemId) {
   notify(item.name + " applied to room");
 }
 
-function openGiftSheet() {
+function openGiftSheet(preTo) {
   loadHD();
   var owner = isPlatformOwner(me);
   var sh = $("rmSheet");
   var sel = GIFTS[0].id, qty = 1, tab = "free";
-  // adam_mzuri can choose anyone in the room. Everyone else sends to the host.
-  var people = [];
-  if (owner) {
-    var hostId = roomState.host ? String(roomState.host.id) : "";
-    (roomState.members || []).forEach(function(m) {
-      if (me && String(m.uid) === String(me.id)) return;
-      if (String(m.uid) === hostId) people.unshift(m); else people.push(m);
-    });
-  }
-  var to = people.length ? people[0].uid : null;
+  // Who can get a gift: the host (the room) and everyone on the 12 mics. adam_mzuri can also choose anyone in the room.
+  var people = [], hostM = null;
+  var hostId = roomState.host ? String(roomState.host.id) : "";
+  (roomState.members || []).forEach(function(m) {
+    if (me && String(m.uid) === String(me.id)) return;
+    if (String(m.uid) === hostId) { hostM = m; return; }
+    var onMic = Number(m.seat) >= 1 && Number(m.seat) <= 12;
+    if (onMic || owner) people.push(m);
+  });
+  people.sort(function(a, b) { return (Number(a.seat) || 99) - (Number(b.seat) || 99); });
+  if (hostId && !(me && String(me.id) === hostId)) people.unshift(hostM || { uid: +hostId, username: roomState.host.username, av: roomState.host.avatar_key });
+  if (!people.length) { notify("Nobody is on a mic yet. Gifts go to the people on the mics."); return; }
+  var to = preTo != null && people.some(function(p) { return String(p.uid) === String(preTo); }) ? +preTo : +people[0].uid;
   function personChip(m) {
     var isHost = roomState.host && String(m.uid) === String(roomState.host.id);
     var av = m.av ? '<img src="' + API + '/img/' + esc(m.av) + '" alt="">' : esc(String(m.username || "U")[0].toUpperCase());
-    return '<button type="button" data-to="' + esc(m.uid) + '" class="' + (String(m.uid) === String(to) ? "on" : "") + '"><i>' + av + '</i><span>' + (isHost ? "Host" : "@" + esc(m.username)) + '</span></button>';
+    var mic = Number(m.seat) >= 1 && Number(m.seat) <= 12 ? '<b class="gf-mic">' + Number(m.seat) + '</b>' : '';
+    return '<button type="button" data-to="' + esc(m.uid) + '" class="' + (String(m.uid) === String(to) ? "on" : "") + '"><i>' + av + '</i>' + mic + '<span>' + (isHost ? "Host" : "@" + esc(m.username)) + '</span></button>';
   }
   var TABS = [["free", "Free"], ["pop", "Popular"], ["lux", "Luxury"], ["roy", "Royal"]];
   function inTab(g) {
@@ -1630,7 +1637,7 @@ $("btnLike").onclick = function() {
   notify(on ? "Removed from favourites" : "Added to favourites");
 };
 $("btnShop").onclick = openShopSheet;
-$("btnChatGift").onclick = openGiftSheet;
+$("btnChatGift").onclick = function() { openGiftSheet(); };
 $("btnSend").onclick = sendChatMsg;
 $("rmExit").onclick = leaveRoomAndBack;
 $("btnMic").onclick = function() {
