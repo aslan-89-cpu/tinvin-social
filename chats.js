@@ -14,6 +14,7 @@ async function chats(){
 }
 
 async function chat(id,name,avk){
+  window.__chatArgs=[id,name,avk];
   clearInterval(chatT);$("nav").classList.add("hidden");
   $("view").innerHTML=`<div class="chh"><button class="ic" id="cBk" aria-label="Back">${ic2("back",26)}</button>
     <div class="row u" id="cWho" style="gap:10px;flex:1;min-width:0">${av(name,avk,40)}<b>${esc(name)}</b></div>
@@ -250,7 +251,7 @@ async function startCall(id,name,avk,video){
     await c.pc.setLocalDescription(off);
     await sent;
   }catch(e){alert(e.message);endCall(false);return}
-  c.to=setTimeout(()=>{if(call===c&&!c.connected){alert("No answer.");endCall(true)}},45000);
+  c.to=setTimeout(()=>{if(call===c&&!c.connected){alert("No answer.");endCall(true)}},60000);
 }
 window.startCall=startCall;
 
@@ -286,7 +287,7 @@ async function onSignal(x){
   let m={};try{m=x.data?JSON.parse(x.data):{}}catch{}
   const d=m.d;
   if(x.kind==="offer"){
-    if(x.age>40)return;
+    if(x.age>55)return;
     if(call||window.rm){sendSig(x.from_id,"end",null,m.c).catch(()=>{});return}
     const c=call={peer:x.from_id,name:x.username,av:x.av,video:!!m.v,role:"callee",cid:m.c,pend:[],offer:d,ringing:true,status:m.v?"Incoming video call":"Incoming voice call"};
     callUI();
@@ -309,11 +310,19 @@ async function pollSignals(){
   pollSignals.busy=true;
   try{
     const r=(await api("/api/signals?after="+sigLast)).signals;
-    for(const x of r){sigLast=Math.max(sigLast,x.id);await onSignal(x)}
+    // a call that already ended before this phone looked (opened late from the notification): don't ring
+    const ended=new Set(r.filter(x=>x.kind==="end").map(x=>{try{return x.from_id+":"+JSON.parse(x.data).c}catch{return""}}));
+    for(const x of r){
+      sigLast=Math.max(sigLast,x.id);
+      if(x.kind==="offer"){let c="";try{c=JSON.parse(x.data).c}catch{}if(ended.has(x.from_id+":"+c))continue}
+      await onSignal(x);
+    }
   }catch{}
   pollSignals.busy=false;
 }
 if(!sigT)sigT=setInterval(pollSignals,2000);
+// coming back to the app (e.g. from a call notification): look for the call right away
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&typeof me!=="undefined"&&me)setTimeout(pollSignals,50)});
 
 /* VOICE MESSAGES (RECORD & PLAY) */
 let voiceRec=null, voiceChunks=[], voiceTimerId=null, voiceStartMs=0, voiceWaveRaf=null, voiceAudioCtx=null;

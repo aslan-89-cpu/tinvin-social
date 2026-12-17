@@ -389,7 +389,7 @@ async function comments(id,box,refresh){
       const delHtml=(cid&&canDel(x))
         ?`<button type="button" class="ic cm-del-btn" data-del-cm="${esc(cid)}" aria-label="Delete comment" title="Delete comment" style="margin-left:auto;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:var(--mut,#9ca3af);opacity:.82">${TRASH_SVG}</button>`
         :"";
-      return `<div class="row cm-row" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b>${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span></div>${delHtml}</div>`;
+      return `<div class="row cm-row" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b class="cm-u" data-cu="${esc(x.username)}" style="cursor:pointer">${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span></div>${delHtml}</div>`;
     }).join("")+
       `<div style="position:relative;margin-top:8px">
         <div id="cmMentions" class="hidden" style="position:absolute;bottom:100%;left:0;right:0;max-height:150px;overflow-y:auto;background:var(--card,#141418);border:1px solid var(--line,#2a2a32);border-radius:10px;padding:4px;z-index:25;margin-bottom:4px"></div>
@@ -399,6 +399,8 @@ async function comments(id,box,refresh){
         </div>
       </div>`;
 
+    // the writer's name opens their profile (Back comes back to this post)
+    box.querySelectorAll("[data-cu]").forEach(el=>el.onclick=e=>{e.stopPropagation();go("user",el.dataset.cu)});
     box.querySelectorAll("[data-del-cm]").forEach(btn=>{
       btn.onclick=async e=>{
         e.stopPropagation();
@@ -539,7 +541,72 @@ async function newRoom(kind="room"){
   }
 }
 
+/* ---------- going to someone's profile and coming back to the same place ----------
+   Tapping a name anywhere opens that person's profile. The screen you were on (feed position, an open post,
+   a chat, a list) is kept aside, and Back (the arrow, the phone's back gesture or the browser's back) puts it back exactly. */
+const NAVS=[];let navSkip=0;
+function navPush(){
+  const view=$("view");if(!view)return;
+  const empty=!view.firstElementChild; // nothing shown yet (only "Loading...")
+  // a post opened full screen stays where it was, hidden for now
+  const layers=[...document.querySelectorAll("body > .sv")].filter(x=>x.style.display!=="none");
+  if(empty&&!layers.length)return;
+  layers.forEach(x=>x.style.display="none");
+  const sh=$("sheet");if(sh)sh.classList.add("hidden");
+  const sc=[];view.querySelectorAll("*").forEach(el=>{if(el.scrollTop||el.scrollLeft)sc.push([el,el.scrollTop,el.scrollLeft])});
+  const nav=$("nav"),onB=document.querySelector("nav button.on");
+  const e={frag:document.createDocumentFragment(),sc,y:window.scrollY||0,layers,cls:document.documentElement.className,
+    navHidden:!!(nav&&nav.classList.contains("hidden")),on:onB?onB.dataset.v:null,chat:$("cWho")&&window.__chatArgs?window.__chatArgs.slice():null};
+  if(e.chat){if(typeof cancelVoice==="function")cancelVoice()}
+  while(view.firstChild)e.frag.appendChild(view.firstChild);
+  NAVS.push(e);
+  if(NAVS.length>15){const old=NAVS.shift();old.layers.forEach(x=>x.remove())}
+  try{
+    if(!history.state||typeof history.state.tvnav!=="number")history.replaceState({...(history.state||{}),tvnav:0},"");
+    history.pushState({tvnav:NAVS.length},"");
+  }catch{}
+}
+function navRestore(){
+  const e=NAVS.pop();if(!e)return false;
+  window.__tvsActiveNavSeq=++__navSeq;clearInterval(chatT);
+  document.querySelectorAll("body > .sv").forEach(x=>{if(x.style.display!=="none")x.remove()});
+  const sh=$("sheet");if(sh)sh.classList.add("hidden");
+  const nav=$("nav");
+  document.documentElement.className=e.cls;
+  if(nav)nav.classList.toggle("hidden",e.navHidden);
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===e.on));
+  if(e.chat&&typeof chat==="function"){chat(...e.chat);return true}
+  const view=$("view");view.replaceChildren(e.frag);
+  e.layers.forEach(x=>x.style.display="");
+  window.scrollTo(0,e.y);
+  e.sc.forEach(([el,t,l])=>{el.scrollTop=t;el.scrollLeft=l});
+  requestAnimationFrame(()=>{window.scrollTo(0,e.y);e.sc.forEach(([el,t,l])=>{el.scrollTop=t;el.scrollLeft=l})});
+  return true;
+}
+// forget the kept screens (a tab in the bottom bar starts fresh)
+function navReset(){
+  if(!NAVS.length)return;
+  const n=NAVS.length;
+  NAVS.splice(0).forEach(e=>e.layers.forEach(x=>x.remove()));
+  try{if(history.state&&history.state.tvnav===n){navSkip++;history.go(-n)}}catch{}
+}
+function navCanBack(){return NAVS.length>0}
+function navGoBack(){
+  if(!NAVS.length)return go("home");
+  try{if(history.state&&history.state.tvnav===NAVS.length)return history.back()}catch{}
+  navRestore();
+}
+window.addEventListener("popstate",ev=>{
+  if(navSkip){navSkip--;return}
+  const st=ev.state;if(!st||typeof st.tvnav!=="number")return;
+  if(NAVS.length<=st.tvnav)return;
+  while(NAVS.length>st.tvnav+1){const old=NAVS.pop();old.layers.forEach(x=>x.remove())}
+  navRestore();
+});
+window.navGoBack=navGoBack;window.navCanBack=navCanBack;
+
 function go(v,arg){
+  if(v==="user")navPush();else if(v!=="create")navReset();
   clearInterval(chatT);
   if(v!=="create")document.documentElement.classList.remove("rf-on");
   if(rec&&rec.mr&&typeof rec.mr.stop==="function"){rec.send=false;try{rec.mr.stop()}catch{}}

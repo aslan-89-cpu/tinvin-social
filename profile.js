@@ -120,14 +120,18 @@ async function renderProfileGrid(tabName, posts, re){
 
 async function profile(name){
   $("view").innerHTML="Loading...";
+  const seq=window.__tvsActiveNavSeq;
   try{
     const d=await api("/api/user/"+encodeURIComponent(name)),own=d.user.id===me.id;
+    if(seq!==window.__tvsActiveNavSeq)return; // you already went somewhere else
+    // someone else's profile (or yours, opened from a name) has a Back arrow to the place you came from
+    const canBack=typeof navCanBack==="function"&&(navCanBack()||!own);
     // Privacy comes from the server: a private account shows its posts only to the owner and followers.
     const isPriv=!!d.locked;
     const privOn=own?!!(me.is_private||d.user.is_private):!!d.user.is_private;
     const privLabel=privOn?"&#128274; Private":"Public";
     const fLabel=d.is_following?"Following":d.requested?"Requested":"Follow";
-    $("view").innerHTML=`<div class="card${d.user.verified==2?" goldcard":""}">
+    $("view").innerHTML=`${canBack?`<div class="chh pbk"><button class="ic" id="pBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">@${esc(d.user.username)}</b></div>`:""}<div class="card${d.user.verified==2?" goldcard":""}">
       <div class="row" style="gap:16px">
         <div style="position:relative" id="pAvWrap"><span id="pAvRing" style="display:inline-block;border-radius:50%;padding:3px;cursor:default">${av(d.user.username,d.user.avatar_key,84)}</span>${own?`<button class="camb" id="pAv" aria-label="Change photo">${ic2("cam",16)}</button>`:""}</div>
         <div class="stats sp" style="margin:0"><div><b>${d.counts.posts}</b>Posts</div><div class="u" id="fW"><b>${d.counts.followers}</b>Followers</div><div class="u" id="fG"><b>${d.counts.following}</b>Following</div></div>
@@ -145,6 +149,7 @@ async function profile(name){
         </button>
       </div>`:""}
     </div><div id="pp" class="pgrid"></div>`;
+    const pbk=$("pBk");if(pbk)pbk.onclick=()=>navGoBack();
     const re=()=>profile(name);
     // Gold ring on the photo while this person has a story; tap the photo to watch it
     if(!isPriv&&typeof fetchStoryGroups==="function"){
