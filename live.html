@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script src="i18n.js?v=1"></script>
 <meta name="theme-color" content="#000000">
 <title>LIVE - TinVin</title>
 <style>
@@ -580,7 +581,7 @@ function showLinkState() {
   if (!b) return;
   if (!PUB.on || PUB.linked || S.sfuOff) { b.classList.add("hidden"); return; }
   var sec = Math.max(0, Math.round((Date.now() - (PUB.t0 || Date.now())) / 1000));
-  b.textContent = "Connecting your video… " + sec + "s" + (PUB.fails ? " · try " + (PUB.fails + 1) : "");
+  b.textContent = L18("Connecting your video…") + " " + sec + "s" + (PUB.fails ? " · " + L18("try") + " " + (PUB.fails + 1) : "");
   b.classList.remove("hidden");
 }
 async function announce() {
@@ -917,7 +918,10 @@ function videoWatchdog() {
 function connectingText(w) {
   var sec = Math.max(0, Math.round((Date.now() - w) / 1000));
   var step = { server: "server", picture: "asking for video", link: "linking" }[SUB.step] || "";
-  return "Connecting… " + sec + "s" + (step ? " · " + step : "") + (SUB.resets ? " · try " + (SUB.resets + 1) : "");
+  return L18("Connecting…") + " " + sec + "s" + (step ? " · " + L18(step) : "") + (SUB.resets ? " · " + L18("try") + " " + (SUB.resets + 1) : "");
+}
+// words built in code (and words inside the chat, which is never translated as a whole) go through the language engine
+function L18(s) { return window.I18N ? I18N.t(s) : s;
 }
 function setTileSrc(el, stream, local) {
   var v = el.querySelector("video.main"), bg = el.querySelector("video.bgv");
@@ -1697,7 +1701,7 @@ async function poll() {
     // join notices
     var newcomers = [];
     S.members.forEach(function(m) { if (!S.seen[m.uid]) { S.seen[m.uid] = 1; if (!S.first && (!me || m.uid !== me.id)) newcomers.push(m); } });
-    newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + '</span> joined 👋', "sys"); });
+    newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + '</span> ' + esc(L18("joined")) + ' 👋', "sys"); });
     (d.msgs || []).forEach(function(x) { if (x.id <= S.after) return; S.after = Math.max(S.after, x.id); handleMsg(x, !S.first); });
     // my own status
     var mine = me && S.byUid[me.id];
@@ -1758,7 +1762,7 @@ async function init() {
   if (j.hostName) { L.hostName = j.hostName; L.hostAv = j.hostAv; L.hostV = j.hostV; }
   if (isHost()) { L.hostName = me.username; L.hostAv = me.avatar_key; L.hostV = me.verified; }
   renderTop(); renderStage(); renderRail();
-  addComment('<span class="cn">TinVin</span> Welcome to the LIVE! Be kind and have fun 💛', "sys");
+  addComment('<span class="cn">TinVin</span> ' + esc(L18("Welcome to the LIVE! Be kind and have fun")) + ' 💛', "sys");
   S.clock = setInterval(tickTimer, 1000); tickTimer();
   if (isHost()) startPublish();
   await poll();

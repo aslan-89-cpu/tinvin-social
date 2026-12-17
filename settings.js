@@ -211,6 +211,8 @@ function openBadgeDetail(tier){
 const IC={user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',devices:'<rect x="3" y="4" width="14" height="10" rx="2"/><path d="M8 18h4M7 21h6"/>',block:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',spark:'<path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>',ad:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15l3-6 3 6M8 13h4M15 9v6h1.5a2.5 2.5 0 0 0 0-5z"/>'};
 const ico=n=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 // the label on the "Phone notifications" button
+// languages: English first, then the others in alphabetical order of their English names (a neutral list)
+const langCodes=()=>(window.I18N&&I18N.order)||Object.keys(LANGS).filter(k=>k!=="ku");
 const pushLabel=()=>{const st=window.TVPWA?TVPWA.state():"unsupported";return T({on:"On",off:"Off",blocked:"Blocked",install:"Install first",unsupported:"—"}[st])};
 const R=(id,ic,label,extra="",cls="")=>`<button class="srow ${cls}" id="${id}"><span class="si">${ico(ic)}</span><span class="sl">${T(label)}</span>${extra}<span class="ch">&rsaquo;</span></button>`;
 const LK=(href,label)=>`<a class="srow" href="${href}" style="text-decoration:none"><span class="si">${ico("doc")}</span><span class="sl">${T(label)}</span><span class="ch">&rsaquo;</span></a>`;
@@ -250,8 +252,8 @@ function settings(){
     </div>
     ${R("sT","sun","Theme")}
     <div id="pTh" class="spanel hidden">${["auto","light","dark"].map(k=>`<button class="btn ${themePref()===k?"":"ghost"}" data-th="${k}" style="margin:3px">${{auto:"Auto",light:"Light",dark:"Dark"}[k]}</button>`).join("")}</div>
-    ${R("sL","globe","Language",`<span class="pill">${Object.keys(LANGS).length}</span>`)}
-    <div id="pL" class="spanel hidden" translate="no">${Object.entries(LANGS).map(([k,v])=>`<button class="btn ${k===lang||(k==="kmr"&&lang==="ku")?"":"ghost"}" data-lg="${k}" style="margin:3px">${esc((window.I18N&&I18N.native[k])||v)}</button>`).join("")}</div>
+    ${R("sL","globe","Language",`<span class="pill">${langCodes().length}</span>`)}
+    <div id="pL" class="spanel hidden" translate="no">${langCodes().map(k=>`<button class="btn ${k===lang||(k==="kmr"&&lang==="ku")?"":"ghost"}" data-lg="${k}" style="margin:3px">${esc((window.I18N&&I18N.native[k])||LANGS[k]||k)}</button>`).join("")}</div>
   </div>
   <div class="glass"><h4>${T("Security")}</h4>
     ${R("s2","shield","Two-factor authentication",`<span class="pill">${T("Soon")}</span>`)}
@@ -292,8 +294,8 @@ function settings(){
   $("pS").onclick=async()=>{const m=$("pM2");m.style.color="";m.textContent="";try{await post("/api/password",{current:$("pC").value,password:$("pN").value});m.style.color="#22c55e";m.textContent="OK";$("pC").value="";$("pN").value=""}catch(e){m.textContent=e.message}};
   document.querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>{
     lang=b.dataset.lg;localStorage.setItem("tvs_lang",lang);
-    // the whole app is shown in the new language (reloads once)
-    if(window.I18N){b.textContent="…";I18N.setLang(lang)}else{applyLang();settings()}
+    // the whole app switches right away (no reload)
+    if(window.I18N){b.textContent="…";I18N.setLang(lang,()=>{applyLang();settings();const p=$("pL");if(p)p.classList.remove("hidden")})}else{applyLang();settings()}
   });
   $("s2").onclick=()=>alert("Two-factor authentication is coming soon.");
   $("sA").onclick=async()=>{if(!await sure("Log out of all devices, including this one?","Log out"))return;try{await post("/api/logout-all");logout(true)}catch(e){alert(e.message)}};

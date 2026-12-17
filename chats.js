@@ -179,14 +179,19 @@ function callUI(){
   let v=$("clv");
   if(!v){
     v=document.createElement("div");v.id="clv";v.className="cl";
-    v.innerHTML=`<video id="rVid" class="rv hidden" autoplay playsinline></video><video id="lVid" class="lv hidden" autoplay playsinline muted></video><div class="ci" id="clI"></div><div class="cbtns row" id="clB" style="gap:14px;margin-top:34px"></div>`;
+    // the other person's picture plays MUTED (an iPhone always lets a muted video start by itself);
+    // their voice plays from a separate <audio>. A tap anywhere on the call screen restarts anything the phone paused.
+    v.innerHTML=`<video id="rVid" class="rv hidden" autoplay playsinline muted></video><video id="lVid" class="lv hidden" autoplay playsinline muted></video><div class="ci" id="clI"></div><div class="cbtns row" id="clB" style="gap:14px;margin-top:34px"></div><button type="button" id="clTap" class="hidden" style="position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);z-index:6;padding:12px 20px;border-radius:999px;border:1px solid rgba(241,210,122,.6);background:rgba(0,0,0,.72);color:#f1d27a;font:700 15px system-ui">&#128263; Tap for sound</button>`;
     document.body.appendChild(v);
+    v.addEventListener("click",()=>kickMedia(),true);
+    $("rVid").muted=true;$("lVid").muted=true;
+    pipDrag($("lVid"));
   }
   const c=call;
   v.classList.toggle("vid",!!(c.video&&c.connected));
   $("rVid").classList.toggle("hidden",!c.video);
   const lv=$("lVid");
-  if(c.video&&c.stream){lv.classList.remove("hidden");if(lv.srcObject!==c.stream)lv.srcObject=c.stream}
+  if(c.video&&c.stream){lv.classList.remove("hidden");if(lv.srcObject!==c.stream){lv.srcObject=c.stream;lv.play().catch(()=>{})}}
   $("clI").innerHTML=`${av(c.name,c.av,96)}<b style="font-size:22px">@${esc(c.name)}</b><div class="mut" id="clS" style="font-size:16px">${esc(c.status||"")}</div>`;
   $("clB").innerHTML=c.ringing?`<button class="cb ok" id="clA">Accept</button><button class="cb no" id="clD">Decline</button>`:`<button class="cb" id="clM">${c.muted?"Unmute":"Mute"}</button><button class="cb" id="clR">${c.ear?"Speaker":"Earpiece"}</button>${c.video?`<button class="cb" id="clC">${c.camOff?"Camera on":"Camera off"}</button>`:""}<button class="cb no" id="clD">End</button>`;
   $("clD").onclick=()=>endCall(true);
@@ -205,8 +210,9 @@ async function makePC(){
   c.stream.getTracks().forEach(t=>pc.addTrack(t,c.stream));
   pc.onicecandidate=e=>{if(e.candidate)qSig(c,"ice",e.candidate.toJSON()).catch(()=>{})};
   pc.ontrack=e=>{
-    if(c.video){const rv=$("rVid");if(rv){rv.srcObject=e.streams[0];rv.play().catch(()=>{})}}
-    else{let a=$("rAud");if(!a){a=document.createElement("audio");a.id="rAud";a.autoplay=true;a.setAttribute("playsinline","");document.body.appendChild(a)}a.srcObject=e.streams[0];a.play().catch(()=>{})}
+    let ms=e.streams&&e.streams[0];
+    if(!ms){ms=c.rs||(c.rs=new MediaStream());if(!ms.getTracks().includes(e.track))ms.addTrack(e.track)}
+    c.remote=ms;attachRemote(c);
   };
   pc.oniceconnectionstatechange=()=>{
     if(call!==c||c.connected)return;
@@ -226,9 +232,72 @@ async function makePC(){
   };
 }
 
+// my small camera picture: drag it anywhere; let go and it moves to the nearest corner (remembered for next time)
+function pipDrag(el){
+  if(!el||el.dataset.drag)return;el.dataset.drag="1";
+  el.style.touchAction="none";el.style.cursor="grab";
+  const M=14;
+  const spot=(corner,anim)=>{
+    const w=el.offsetWidth||104,h=el.offsetHeight||140,W=window.innerWidth,H=window.innerHeight;
+    const cb=document.getElementById("clB"),bt=cb&&cb.offsetHeight?cb.getBoundingClientRect().top:H-200;
+    const topY=70,botY=Math.max(topY,Math.min(H-h-M,bt-h-12)); // bottom corners sit just above the buttons
+    const x=/r/.test(corner)?W-w-M:M,y=/b/.test(corner)?botY:topY;
+    el.style.transition=anim?"left .22s ease,top .22s ease":"none";
+    el.style.right="auto";el.style.left=x+"px";el.style.top=y+"px";
+  };
+  let saved="tr";try{saved=localStorage.getItem("tvs_pip")||"tr"}catch{}
+  requestAnimationFrame(()=>spot(saved,false));
+  let st=null;
+  el.addEventListener("pointerdown",e=>{
+    const r=el.getBoundingClientRect();
+    st={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,x0:e.clientX,y0:e.clientY};
+    try{el.setPointerCapture(e.pointerId)}catch{}
+    el.style.transition="none";e.preventDefault();e.stopPropagation();
+  });
+  el.addEventListener("pointermove",e=>{
+    if(!st||e.pointerId!==st.id)return;
+    const W=window.innerWidth,H=window.innerHeight,w=el.offsetWidth,h=el.offsetHeight;
+    const x=Math.min(Math.max(4,e.clientX-st.dx),W-w-4),y=Math.min(Math.max(4,e.clientY-st.dy),H-h-4);
+    el.style.right="auto";el.style.left=x+"px";el.style.top=y+"px";
+  });
+  const end=e=>{
+    if(!st||e.pointerId!==st.id)return;st=null;
+    const r=el.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+    const corner=(cy>window.innerHeight/2?"b":"t")+(cx>window.innerWidth/2?"r":"l");
+    try{localStorage.setItem("tvs_pip",corner)}catch{}
+    spot(corner,true);
+  };
+  el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+  window.addEventListener("resize",()=>{if(document.body.contains(el)){let c="tr";try{c=localStorage.getItem("tvs_pip")||"tr"}catch{}spot(c,false)}});
+}
+
+// the other person's voice -> <audio>, their picture -> muted <video>
+function attachRemote(c){
+  if(call!==c||!c.remote)return;
+  let a=$("rAud");
+  if(!a){a=document.createElement("audio");a.id="rAud";a.autoplay=true;a.setAttribute("playsinline","");document.body.appendChild(a)}
+  if(a.srcObject!==c.remote)a.srcObject=c.remote;
+  a.play().catch(()=>{});
+  if(c.video){const rv=$("rVid");if(rv){rv.muted=true;if(rv.srcObject!==c.remote)rv.srcObject=c.remote;rv.play().catch(()=>{})}}
+  clearTimeout(c.chk);c.chk=setTimeout(()=>checkMedia(c),1500);
+}
+// if the phone did not let the sound or the picture start, show "Tap for sound" (one tap starts everything)
+function checkMedia(c){
+  if(call!==c)return;
+  const a=$("rAud"),rv=$("rVid"),t=$("clTap");
+  const stuck=(a&&a.srcObject&&a.paused)||(c.video&&rv&&rv.srcObject&&rv.paused);
+  if(t)t.classList.toggle("hidden",!stuck);
+  if(stuck){c.chk=setTimeout(()=>checkMedia(c),2000)}
+}
+function kickMedia(){
+  const c=call;if(!c)return;
+  ["rAud","rVid","lVid"].forEach(id=>{const el=$(id);if(el&&el.srcObject)el.play().catch(()=>{})});
+  setTimeout(()=>checkMedia(c),400);
+}
+
 async function pickRoute(){
   const c=call;if(!c)return;
-  const el=c.video?$("rVid"):$("rAud");
+  const el=$("rAud");
   if(!el||!el.setSinkId){alert("This browser does not support switching earpiece/speaker directly.");return}
   try{
     const devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="audiooutput");
@@ -274,7 +343,7 @@ async function acceptCall(){
 function endCall(notify){
   if(!call)return;
   const c=call;call=null;
-  clearTimeout(c.to);clearInterval(c.tick);
+  clearTimeout(c.to);clearInterval(c.tick);clearTimeout(c.chk);
   if(notify)qSig(c,"end").catch(()=>{});
   try{c.pc&&c.pc.close()}catch{}
   if(c.stream)c.stream.getTracks().forEach(t=>t.stop());

@@ -172,30 +172,33 @@
 
   <h1 id="title">Create Account</h1>
 
+  <!-- a real form: the iPhone / Chrome password manager saves and fills the account name AND the password -->
+  <form id="authForm" method="post" action="#" novalidate>
   <div class="field" id="fName">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-    <input id="fullName" placeholder="Full Name" autocomplete="name">
+    <input id="fullName" name="name" placeholder="Full Name" autocomplete="name">
   </div>
 
   <div class="field" id="fUser">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-    <input id="username" placeholder="Username" maxlength="20" autocomplete="username">
+    <input id="username" name="username" placeholder="Username" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
   </div>
 
   <div class="field">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-    <input id="email" type="email" placeholder="Email" autocomplete="email">
+    <input id="email" name="email" type="email" placeholder="Email" autocomplete="email" autocapitalize="none" autocorrect="off" spellcheck="false">
   </div>
 
   <div class="field">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
-    <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+    <input id="password" name="password" type="password" placeholder="Password" autocomplete="current-password">
     <button class="eye" type="button" id="eye" aria-label="Show password">
       <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
     </button>
   </div>
 
-  <button class="btn" id="mainBtn">SIGN UP</button>
+  <button class="btn" id="mainBtn" type="submit">SIGN UP</button>
+  </form>
   <div class="err" id="err"></div>
 
   <div class="or">Or continue with</div>
@@ -212,7 +215,8 @@
 
 <script>
 const API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
-let mode = "signup";
+// someone who has signed in on this phone before sees "Sign In" first
+let mode = localStorage.getItem("tvs_known") ? "login" : "signup";
 const $ = id => document.getElementById(id);
 
 /* ---------- theme ---------- */
@@ -253,6 +257,14 @@ function render(){
   $("fName").classList.toggle("hidden", !signup);
   $("fUser").classList.toggle("hidden", !signup);
   $("password").autocomplete = signup ? "new-password" : "current-password";
+  // Sign in: one box for the email OR the username. It is the "username" box for the password manager,
+  // so the saved account is filled in together with the password.
+  const em = $("email"), un = $("username");
+  em.type = signup ? "email" : "text";
+  em.autocomplete = signup ? "email" : "username";
+  em.inputMode = "email";
+  em.placeholder = signup ? "Email" : "Email or username";
+  un.disabled = !signup;
   $("swText").textContent = signup ? "Already have an account?" : "Don't have an account?";
   $("swBtn").textContent = signup ? "Sign In" : "Create Account";
   $("err").textContent = "";
@@ -266,14 +278,21 @@ $("eye").onclick = () => {
   p.type = p.type === "password" ? "text" : "password";
 };
 
-$("mainBtn").onclick = async () => {
+$("authForm").onsubmit = (e) => { e.preventDefault(); go(); };
+async function go() {
   const btn = $("mainBtn");
-  const email = $("email").value.trim().toLowerCase();
+  if (btn.disabled) return;
+  const raw = $("email").value.trim();
+  const email = mode === "signup" ? raw.toLowerCase() : raw;
   const password = $("password").value;
   const username = $("username").value.trim();
   $("err").style.color = "";
   $("err").textContent = "";
 
+  if (mode === "login" && (!email || !password)) {
+    $("err").textContent = !email ? "Enter your email or username." : "Enter your password.";
+    return;
+  }
   if (mode === "signup" && !/^[A-Za-z0-9_]{3,20}$/.test(username)) {
     $("err").textContent = "Username: 3-20 letters, numbers or _.";
     return;
@@ -289,13 +308,14 @@ $("mainBtn").onclick = async () => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(d.error || "Something went wrong.");
     localStorage.setItem("tvs_token", d.token);
+    localStorage.setItem("tvs_known", "1");
     location.href = "index.html";
   } catch (e) {
     $("err").textContent = e.message;
   } finally {
     btn.disabled = false;
   }
-};
+}
 
 render();
 </script>

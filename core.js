@@ -24,7 +24,7 @@ const SEAL_D="M98.0 50.0L97.9 51.0L97.8 52.1L97.5 53.1L97.1 54.1L96.6 55.1L96.0 
 const BADGE={1:"#35a6e6",2:"#eeb003",3:"#ee5c9b"};
 const badgeIcon=(v,sz=17)=>BADGE[v]?` <svg viewBox="0 0 100 100" width="${sz}" height="${sz}" style="vertical-align:middle"><path fill="${BADGE[v]}" d="${SEAL_D}"/><path d="M31.3 50.5L43.3 62.5L68.7 36.6" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
 const vb=v=>badgeIcon(v,17);
-const nm=(u,v)=>`<span class="${v==2?"gold":""}">@${esc(u)}</span>${vb(v)}`;
+const nm=(u,v)=>`<span class="${v==2?"gold":""}" dir="ltr">@${esc(u)}</span>${vb(v)}`; // dir=ltr: "@name" stays right in Arabic/Kurdish
 const ago=t=>{const s=Math.floor(Date.now()/1000)-t;return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":Math.floor(s/86400)+"d"};
 
 const LANGS={
