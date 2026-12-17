@@ -92,7 +92,7 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
     font-size:11px;font-weight:800;
   }
   .ebtn.no{background:#b91c1c;border-color:#b91c1c;color:#fff}
-  .ebtn.req{background:linear-gradient(180deg,#f3d77f,#d4af37);color:#1a1405;border-color:#d4af37;align-items:center;gap:5px;animation:rqPulse 1.6s ease-in-out infinite}
+  .ebtn.req{background:linear-gradient(180deg,#f3d77f,#d4af37)!important;color:#1a1405!important;border-color:#d4af37!important;align-items:center;gap:5px;animation:rqPulse 1.6s ease-in-out infinite}
   .ebtn.req b{background:#1a1405;color:#f3d77f;border-radius:99px;padding:0 6px;font-size:11px}
   @keyframes rqPulse{50%{box-shadow:0 0 0 4px rgba(212,175,55,.25)}}
   .mb.ok{background:linear-gradient(180deg,#f3d77f,#d4af37);color:#1a1405;border-color:#d4af37}
@@ -383,6 +383,9 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
   .rm-count svg{flex-shrink:0}
   .rm-heart,.rm-close{width:34px;height:34px}
   .rm-row2{padding:2px 12px 4px;flex-wrap:nowrap}
+  .rm-top .rm-ctrls{gap:5px;flex-shrink:0}
+  .rm-top .ebtn{padding:0 9px}
+  @media (max-width:699px){ .rm-top5{display:none} .rm-top{gap:6px} }
   .rm-pill-btn{height:30px}
   .rm-stage{padding:4px 12px 0}
   .ring-host{width:76px;height:76px}
@@ -406,6 +409,7 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
     .rm-top>.rm-sp{order:5}
     .rm-row2>.rm-sp{display:none}
     .rm-ctrls{order:6}
+    #rmE3{order:6}
     .rm-heart{order:7}
     .rm-close{order:8}
     .rm-grid{grid-template-columns:repeat(6,1fr);width:100%;max-width:720px;margin:0 auto;gap:10px 6px}
@@ -440,7 +444,7 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
 
   .mic-lv{margin-top:-1px;line-height:0}
   .mic-lv .tlv{margin:0;height:14px;line-height:14px;font-size:9px;padding:0 5px}
-  .seat-host .lv-host{position:absolute;left:calc(50% + 44px);bottom:3px;white-space:nowrap}
+  .seat-host .lv-host{position:absolute;right:calc(50% + 32px);bottom:1px;white-space:nowrap;z-index:5}
   .seat-host .lv-host .tlv{margin:0}
   /* these must stay on top of the page (the rule above for page parts makes them "relative") */
   body > .lvup{position:fixed!important;z-index:100000!important}
@@ -501,6 +505,7 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
     <div class="rm-top5" id="rmTop5"></div>
     <div class="rm-count" id="rmCount">0</div>
     <span class="rm-sp"></span>
+    <div class="rm-ctrls" id="rmE2"></div>
     <button class="rm-heart" id="btnLike" aria-label="Favourite">&#9829;</button>
     <button class="rm-close" id="rmExit" aria-label="Leave">
       <svg width="16" height="16"><use href="#ico-close"/></svg>
@@ -514,7 +519,7 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
       <span id="coinBal">0</span>
     </button>
     <span class="rm-sp"></span>
-    <div class="rm-ctrls" id="rmE2"></div>
+    <div class="rm-ctrls" id="rmE3"></div>
   </div>
   </div>
 
@@ -1090,19 +1095,17 @@ function renderControls() {
   var box = $("rmE2");
   if (!box) return;
 
-  var reqBtn = (isHost || roomState.mod) ? '<button type="button" class="ebtn req" id="rmReq" style="display:none">MIC <b>0</b></button>' : '';
-  box.innerHTML = reqBtn + (isHost
+  // MIC requests sit in row 2 (they come and go); BG / MEMBERS / REPORT are in the top row. END was the same as X, so it was removed.
+  $("rmE3").innerHTML = (isHost || roomState.mod) ? '<button type="button" class="ebtn req" id="rmReq" style="display:none">MIC <b>0</b></button>' : '';
+  box.innerHTML = isHost
     ? '<button type="button" class="ebtn" id="rmBg">BG</button>' +
-      '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>' +
-      '<button type="button" class="ebtn no" id="rmEnd">END</button>'
-    : (roomState.mod ? '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>' : '') + '<button type="button" class="ebtn" id="rmRep">REPORT</button>');
+      '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>'
+    : (roomState.mod ? '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>' : '') + '<button type="button" class="ebtn" id="rmRep">REPORT</button>';
   if ($("rmMem")) $("rmMem").onclick = openMembersSheet;
   if ($("rmReq")) $("rmReq").onclick = openReqSheet;
 
   if (isHost) {
     $("rmBg").onclick = openBgSheet;
-    // END: the host only leaves; the room stays open. Deleting is done from the room list (long-press).
-    $("rmEnd").onclick = leaveRoomAndBack;
   } else {
     $("rmRep").onclick = async function() {
       try {
