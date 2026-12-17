@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>TinVin Social</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="TinVin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="stylesheet" href="style.css?v=41">
 <script>
 window.__tvsErr = function(msg, src, line) {
@@ -94,12 +101,13 @@ document.addEventListener("gestureend",function(e){e.preventDefault()});
 </nav>
 
 <script src="core.js?v=40"></script>
+<script src="pwa.js?v=1"></script>
 <script src="home.js?v=32"></script>
 <script src="subscription.js?v=5"></script>
 <script src="world.js?v=34"></script>
 <script src="chats.js?v=41"></script>
 <script src="profile.js?v=26"></script>
-<script src="settings.js?v=25"></script>
+<script src="settings.js?v=26"></script>
 <script>
 "use strict";
 window.openCreateRoomSheet = function() {
