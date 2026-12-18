@@ -778,10 +778,12 @@ async function widestZoom(track) {
 // The filters live in fx.js (also used for photos and stories). Face filters download the face model once (with a % on the button).
 var FX = { id: "none", on: false, eng: null, vid: null, track: null, viewMs: null, color: 0, busy: false };
 function fxLoad() {
+  // iPhone: the face model runs on the CPU (the GPU one opens a second WebGL context and the tab can run out of memory)
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) window.TVFX_CPU = true;
   if (window.TVFX) return Promise.resolve();
   if (fxLoad.p) return fxLoad.p;
   fxLoad.p = new Promise(function(res, rej) {
-    var sc = document.createElement("script"); sc.src = "fx.js?v=1";
+    var sc = document.createElement("script"); sc.src = "fx.js?v=2";
     sc.onload = function() { window.TVFX ? res() : rej(new Error("fx")); };
     sc.onerror = function() { fxLoad.p = null; sc.remove(); rej(new Error("fx")); };
     document.head.appendChild(sc);
@@ -800,13 +802,12 @@ async function setFilter(id, progress) {
     FX.id = "none";
     if (FX.on) { FX.on = false; if (vtx) await vtx.sender.replaceTrack(raw); }
     if (FX.eng) FX.eng.stop();
-    if (window.TVFX) TVFX.release();
     var el = tileEls[me.id]; if (el) setTileSrc(el, PUB.stream, true);
     return;
   }
   try { await fxLoad(); } catch (e) { toast(L18("Filters could not load. Check your internet and try again.")); return; }
   if (!FX.eng) {
-    try { FX.eng = new TVFX.Engine(); } catch (e) { toast(L18("Filters are not supported on this phone.")); return; }
+    try { FX.eng = new TVFX.Engine({ cap: 960 }); } catch (e) { toast(L18("Filters are not supported on this phone.")); return; }
     if (!FX.eng.canvas.captureStream) { FX.eng = null; toast(L18("Filters are not supported on this phone.")); return; }
     var vid = document.createElement("video");
     vid.muted = true; vid.autoplay = true; vid.playsInline = true; vid.setAttribute("playsinline", "");

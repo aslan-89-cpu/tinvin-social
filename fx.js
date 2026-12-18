@@ -338,7 +338,8 @@ var FS_OV = HEAD + [
   "gl_FragColor=vec4(clamp(c,0.0,1.0),a*u_op*v_i);}"
 ].join("\n");
 
-function Engine() {
+function Engine(opts) {
+  opts = opts || {};
   css();
   var cv = document.createElement("canvas"); cv.width = 720; cv.height = 1280;
   var gl = cv.getContext("webgl", { premultipliedAlpha: false, preserveDrawingBuffer: true, antialias: false, alpha: false });
@@ -379,7 +380,7 @@ function Engine() {
   function srcSize(s) { return s.videoWidth ? [s.videoWidth, s.videoHeight] : [s.naturalWidth || s.width, s.naturalHeight || s.height]; }
   function fitSize() {
     var z = srcSize(E.src); if (!z[0] || !z[1]) return false;
-    var cap = E.still ? 1600 : 1280, sc = Math.min(1, cap / Math.max(z[0], z[1]));
+    var cap = E.still ? 1600 : (opts.cap || 1280), sc = Math.min(1, cap / Math.max(z[0], z[1]));
     var w = Math.round(z[0] * sc), h = Math.round(z[1] * sc);
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     W = w; H = h; return true;
