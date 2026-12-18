@@ -20,6 +20,7 @@ function renderWorldTopBar(activeTab) {
     '<button type="button" class="ic ' + (activeTab === "for-you" ? "on" : "") + '" data-ftab="for-you" style="padding:4px 6px;font-weight:600">For You</button>' +
     '<button type="button" class="ic ' + (activeTab === "following" ? "on" : "") + '" data-ftab="following" style="padding:4px 6px;font-weight:600">Following</button>' +
     '<button type="button" class="ic ' + (activeTab === "world" ? "on" : "") + '" data-ftab="world" style="padding:4px 6px;font-weight:600">World</button>' +
+    '<button type="button" class="ic ' + (activeTab === "nearby" ? "on" : "") + '" data-ftab="nearby" style="padding:4px 6px;font-weight:600">Nearby</button>' +
     '<button type="button" class="ic ' + (activeTab === "room" ? "on" : "") + '" data-ftab="room" style="padding:4px 6px;font-weight:600">Room</button>' +
     '<button type="button" class="ic ' + (activeTab === "live" ? "on" : "") + '" data-ftab="live" style="padding:4px 6px;font-weight:600">Live</button>';
 
@@ -30,6 +31,7 @@ function renderWorldTopBar(activeTab) {
       var t = btn.dataset.ftab;
       if (t === "room") { roomsPage(); return; }
       if (t === "live") { livesPage(); return; }
+      if (t === "nearby") { if (typeof go === "function") go("nearby"); return; }
       if (t === "world") {
         wState.mode = "all";
         wState.coords = null;
@@ -360,9 +362,7 @@ async function loadWorldFeed() {
   var box = document.getElementById("wfeed");
   if (!box) return;
   try {
-    var url = wState.mode === "near" && wState.coords
-      ? "/api/feed?f=0&lat=" + encodeURIComponent(wState.coords.lat) + "&lon=" + encodeURIComponent(wState.coords.lon)
-      : "/api/feed?f=0";
+    var url = "/api/feed?f=0";
     var res = await api(url);
     var raw = (res && res.posts) || [];
     var posts = typeof mergeWorldPosts === "function" ? mergeWorldPosts(raw) : raw;

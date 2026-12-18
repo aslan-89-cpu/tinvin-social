@@ -214,6 +214,7 @@ const ico=n=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke
 // languages: English first, then the others in alphabetical order of their English names (a neutral list)
 const langCodes=()=>(window.I18N&&I18N.order)||Object.keys(LANGS).filter(k=>k!=="ku");
 const pushLabel=()=>{const st=window.TVPWA?TVPWA.state():"unsupported";return T({on:"On",off:"Off",blocked:"Blocked",install:"Install first",unsupported:"—"}[st])};
+if(typeof IC==="object"&&!IC.pin)IC.pin='<path d="M12 21.5s-7-6.3-7-11.7a7 7 0 0 1 14 0c0 5.4-7 11.7-7 11.7z"/><circle cx="12" cy="9.6" r="2.6"/>';
 const R=(id,ic,label,extra="",cls="")=>`<button class="srow ${cls}" id="${id}"><span class="si">${ico(ic)}</span><span class="sl">${T(label)}</span>${extra}<span class="ch">&rsaquo;</span></button>`;
 const LK=(href,label)=>`<a class="srow" href="${href}" style="text-decoration:none"><span class="si">${ico("doc")}</span><span class="sl">${T(label)}</span><span class="ch">&rsaquo;</span></a>`;
 
@@ -247,6 +248,7 @@ function settings(){
     ${R("sP","lock","Change password")}
     <div id="pf" class="spanel hidden"><input id="pC" type="password" placeholder="${T("Current password")}" autocomplete="current-password"><input id="pN" type="password" placeholder="${T("New password (8+ characters)")}" autocomplete="new-password"><button class="btn" id="pS">${T("Save")}</button><div class="err" id="pM2"></div></div>
     ${R("sPr","lock","Profile Privacy",`<span class="pill">${priv==="private"?"Private":"Public"}</span>`)}
+    ${R("sNb","pin","People nearby",`<span class="pill" id="nbPill">…</span>`)}
     <div id="pPr" class="spanel hidden">
       <button class="btn ${priv==="public"?"":"ghost"}" data-pr="public" style="margin:3px">Public</button>
       <button class="btn ${priv==="private"?"":"ghost"}" data-pr="private" style="margin:3px">Private</button>
@@ -288,6 +290,8 @@ function settings(){
   });
   tg("sE","pE");tg("sP","pf");tg("sPr","pPr");tg("sL","pL");tg("sT","pTh");
   document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=async()=>{await setProfilePrivacy(b.dataset.pr);settings()});
+  // People nearby: Visible / Hidden (switched on its own page, where it is explained)
+  if($("sNb")){$("sNb").onclick=()=>go("nearby");api("/api/nearby").then(r=>{const p=$("nbPill");if(p)p.textContent=r.visible?"Visible":"Hidden"}).catch(()=>{})}
   document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("tvs_theme",b.dataset.th)}catch{}applyTheme();if(typeof tvRefreshThemePlans==="function")tvRefreshThemePlans();settings()});
   $("sN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _)",me.username);if(n===null||n.trim()===me.username)return;try{await post("/api/me",{username:n});me.username=n.trim();settings()}catch(e){alert(e.message)}};
   $("eS").onclick=async()=>{const m=$("eM");m.style.color="";m.textContent="";try{const r=await post("/api/email",{email:$("eN").value,password:$("eP").value});me.email=r.email;settings()}catch(e){m.textContent=e.message}};
@@ -330,9 +334,10 @@ async function adminPage(){
   const box=(n,label,sub)=>`<div style="flex:1 1 30%;min-width:96px;background:rgba(255,255,255,.04);border:1px solid rgba(232,199,101,.25);border-radius:14px;padding:10px 8px;text-align:center"><div style="font-size:22px;font-weight:800;color:var(--ac)">${n}</div><div class="mut" style="font-size:12px">${T(label)}</div>${sub?`<div style="font-size:11px;color:#22c55e">${sub}</div>`:""}</div>`;
   const when=t=>new Date(t*1000).toLocaleDateString();
   const card=r=>{
-    const p=r.post,rm=r.room,who=p?p.username:rm?rm.username:"?";
+    const p=r.post,rm=r.room,us=r.user,who=p?p.username:rm?rm.username:us?us.username:"?";
     const what=p?`${p.image_key?`<img src="${API}/img/${esc(p.image_key)}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:6px 0">`:""}${p.text?`<p translate="no" style="margin:6px 0;white-space:pre-wrap">${esc(p.text.slice(0,300))}</p>`:""}`
-      :rm?`<p style="margin:6px 0">🎙️ ${T("Room")} #${rm.id} · <span translate="no">${esc(rm.title||"")}</span>${rm.ended_at?` · <span class="mut">${T("Ended")}</span>`:""}</p>`:`<p class="mut" style="margin:6px 0">${T("Already deleted")}</p>`;
+      :rm?`<p style="margin:6px 0">🎙️ ${T("Room")} #${rm.id} · <span translate="no">${esc(rm.title||"")}</span>${rm.ended_at?` · <span class="mut">${T("Ended")}</span>`:""}</p>`
+      :us?`<p style="margin:6px 0;display:flex;align-items:center;gap:8px">${av(us.username,us.avatar_key,34)}<span>${T("Account")}</span></p>`:`<p class="mut" style="margin:6px 0">${T("Already deleted")}</p>`;
     return `<div class="card" data-k="${r.key}" style="margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b data-u="${esc(who)}" style="cursor:pointer" translate="no">@${esc(who)}</b><span class="pill" style="background:#7f1d1d;color:#fecaca">⚠️ ${r.n}</span></div>
       ${what}
@@ -340,7 +345,7 @@ async function adminPage(){
       <div class="mut" style="font-size:12px;margin-bottom:8px">${when(r.t)}</div>
       <div class="row" style="flex-wrap:wrap;gap:8px">
         ${p||rm?`<button class="btn sp" data-a="delete">${T(p?"Delete post":"Close room")}</button>`:""}
-        ${p||rm?`<button class="btn ghost sp" data-a="ban" data-d="7">${T("Suspend 7 days")}</button><button class="btn ghost sp" data-a="ban" data-d="0">${T("Suspend for ever")}</button>`:""}
+        ${p||rm||us?`<button class="btn ghost sp" data-a="ban" data-d="7">${T("Suspend 7 days")}</button><button class="btn ghost sp" data-a="ban" data-d="0">${T("Suspend for ever")}</button>`:""}
         <button class="btn ghost sp" data-a="dismiss">${T("Dismiss")}</button>
       </div></div>`;
   };

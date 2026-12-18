@@ -159,17 +159,61 @@ const PP_IC={
   cam:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8h-3.2l-1.6-2.4H8.8L7.2 8H4a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 4 19h16a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 20 8z"/><circle cx="12" cy="13" r="3.6"/></svg>',
   gal:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg>',
   fx:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20L15 9"/><path d="M13.5 7.5l3 3"/><path d="M18 2.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor" stroke="none"/><path d="M9 3l.5 1.4L11 5l-1.5.5L9 7l-.5-1.5L7 5l1.5-.6z" fill="currentColor" stroke="none"/></svg>',
-  x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  pin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21.5s-7-6.3-7-11.7a7 7 0 0 1 14 0c0 5.4-7 11.7-7 11.7z"/><circle cx="12" cy="9.6" r="2.6"/></svg>'
 };
+// ---------- "Add location" on a post: only a place NAME is saved (picked or typed), never the exact spot ----------
+function placeCss(){
+  if(document.getElementById("plcCss"))return;
+  const st=document.createElement("style");st.id="plcCss";
+  st.textContent=`.plc{margin-top:10px;width:100%}.plc .hidden{display:none!important}
+.sheet .plc-add,.plc-add{display:flex;align-items:center;gap:8px;width:auto;height:42px;padding:0 14px;border-radius:14px;border:1px dashed rgba(232,195,106,.55);background:transparent;color:#e8c36a;font-weight:800;font-size:14px;cursor:pointer}
+.plc-in{display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;height:44px;padding:0 6px 0 12px;border-radius:14px;border:1px solid rgba(232,195,106,.55);background:rgba(232,195,106,.07);color:#e8c36a}
+.plc-in input{flex:1 1 auto;width:100%;min-width:0;border:0!important;background:transparent!important;color:var(--fg,#fff);font-size:15px;outline:none;padding:0!important;margin:0!important;height:40px}
+.sheet .plc-x,.plc-x{flex:0 0 32px;width:32px;height:32px;padding:0;border-radius:50%;border:0;background:rgba(255,255,255,.08);color:var(--fg,#fff);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.plc-sug{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.sheet .plc-s,.plc-s{display:inline-flex;align-items:center;width:auto;height:32px;padding:0 12px;border-radius:99px;border:1px solid rgba(232,195,106,.4);background:rgba(232,195,106,.08);color:var(--fg,#fff);font-size:13px;font-weight:700;cursor:pointer}
+.sheet .plc-s.on,.plc-s.on{background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f);color:#1a1405;border-color:transparent}
+.plc-osm{margin-top:6px;font-size:10px;opacity:.55}
+.rf-plc{display:inline-flex;align-items:center;gap:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom}
+.rf-plc svg{width:12px;height:12px;flex:0 0 auto}`;
+  document.head.appendChild(st);
+}
+function placePicker(id){
+  placeCss();
+  return `<div class="plc" id="${id}">
+    <button type="button" class="plc-add">${PP_IC.pin}<span>Add location</span></button>
+    <div class="plc-box hidden"><div class="plc-in">${PP_IC.pin}<input maxlength="60" placeholder="Type a place name" autocomplete="off"><button type="button" class="plc-x" aria-label="Remove">${PP_IC.x}</button></div>
+    <div class="plc-sug"></div><div class="plc-osm hidden" translate="no">© OpenStreetMap</div></div>
+  </div>`;
+}
+function bindPlace(id){
+  const box=$(id),add=box.querySelector(".plc-add"),panel=box.querySelector(".plc-box"),inp=panel.querySelector("input"),sug=panel.querySelector(".plc-sug"),osm=panel.querySelector(".plc-osm");
+  const lg=encodeURIComponent((window.I18N&&I18N.lang)||safeGet("tvs_lang")||"en");
+  add.onclick=async()=>{
+    add.classList.add("hidden");panel.classList.remove("hidden");inp.focus();
+    sug.innerHTML=`<span class="mut" style="font-size:13px">Finding your location…</span>`;
+    let q=null;try{q=await getPos()}catch(e){toast(e.message)}
+    try{
+      const r=await api("/api/place?lang="+lg+(q?"&lat="+q.lat.toFixed(5)+"&lng="+q.lng.toFixed(5):""));
+      sug.innerHTML=(r.names||[]).map(n=>`<button type="button" class="plc-s" translate="no">${esc(n)}</button>`).join("");
+      osm.classList.toggle("hidden",!r.osm);
+    }catch(e){sug.innerHTML=""}
+  };
+  sug.onclick=e=>{const b=e.target.closest(".plc-s");if(!b)return;inp.value=b.textContent;sug.querySelectorAll(".plc-s").forEach(x=>x.classList.toggle("on",x===b))};
+  inp.oninput=()=>sug.querySelectorAll(".plc-s").forEach(x=>x.classList.toggle("on",x.textContent===inp.value));
+  panel.querySelector(".plc-x").onclick=()=>{inp.value="";sug.innerHTML="";osm.classList.add("hidden");panel.classList.add("hidden");add.classList.remove("hidden")};
+  return {get place(){return panel.classList.contains("hidden")?"":inp.value.trim().slice(0,60)}};
+}
 function ppCss(){
   if(document.getElementById("ppCss"))return;
   const st=document.createElement("style");st.id="ppCss";
   st.textContent=`.pp{margin-top:10px}.pp-row{display:flex;gap:10px}.pp-row.hidden,.pp-prev.hidden{display:none}
-.pp-b{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:14px;border:1px solid rgba(232,195,106,.45);background:linear-gradient(180deg,rgba(232,195,106,.14),rgba(232,195,106,.04));color:#e8c36a;font-weight:800;font-size:14px;cursor:pointer}
+.sheet .pp-b,.pp-b{flex:1;width:auto;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:14px;border:1px solid rgba(232,195,106,.45);background:linear-gradient(180deg,rgba(232,195,106,.14),rgba(232,195,106,.04));color:#e8c36a;font-weight:800;font-size:14px;cursor:pointer}
 .pp-prev{position:relative;border-radius:16px;overflow:hidden;background:#000;max-height:300px;display:flex;justify-content:center}
 .pp-prev img{max-width:100%;max-height:300px;object-fit:contain;display:block}
-.pp-fx{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:99px;border:0;color:#1a1405;font-weight:800;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f);box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer}
-.pp-x{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}`;
+.sheet .pp-fx,.pp-fx{width:auto;position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:99px;border:0;color:#1a1405;font-weight:800;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f);box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer}
+.sheet .pp-x,.pp-x{padding:0;position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}`;
   document.head.appendChild(st);
 }
 function photoPicker(id){
@@ -206,13 +250,14 @@ function newPost(){
     <b style="font-size:16px">New Post</b>
     <textarea id="npT" rows="3" placeholder="What's on your mind?" maxlength="600" style="margin-top:8px"></textarea>
     ${photoPicker("npP")}
+    ${placePicker("npL")}
     <div class="err" id="npE"></div>
     <button class="btn" id="npS" style="margin-top:8px">Publish</button>
     <button id="npC">Cancel</button>
   </div>`;
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   $("npC").onclick=()=>s.classList.add("hidden");
-  const pick=bindPicker("npP");
+  const pick=bindPicker("npP"),loc=bindPlace("npL");
   $("npS").onclick=async()=>{
     const text=($("npT")?$("npT").value:"").trim();
     const file=pick.file;
@@ -226,7 +271,7 @@ function newPost(){
         const up=await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":small.type||file.type||"image/jpeg"},body:small});
         image_key=up.key||null;
       }
-      await post("/api/post",{text,image:image_key});
+      await post("/api/post",{text,image:image_key,place:loc.place||undefined});
       s.classList.add("hidden");
       toast("Post published");
       go("home");
@@ -360,10 +405,11 @@ function rfCaption(t){
   return esc(t||"").replace(/(^|\s)(#[\p{L}\p{N}_]+)/gu,'$1<span class="tag">$2</span>').replace(/(^|\s)@([A-Za-z0-9_]{3,20})/g,'$1<span class="tag" data-mn="$2">@$2</span>');
 }
 function reelCard(p,refresh){
+  if(p.place)placeCss();
   const d=document.createElement("article");d.className="rf-it";
   const img=p.image_key?`${API}/img/${esc(p.image_key)}`:"";
   const fmt=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1e3)+"K":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n)};
-  const whoHTML=`<div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}</span></span></div>`;
+  const whoHTML=`<div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}${p.place?` &middot; <span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""}</span></span></div>`;
   const railHTML=`<button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfIcon("heart")}<span>${fmt(p.likes)}</span></button>
       <button type="button" class="rf-btn" data-c aria-label="Comments">${rfIcon("chat")}<span>${fmt(p.comments)}</span></button>
       <button type="button" class="rf-btn" data-s aria-label="Share">${rfIcon("share")}<span>Share</span></button>

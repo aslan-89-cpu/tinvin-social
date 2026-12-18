@@ -6,7 +6,7 @@ async function chats(){
     box.innerHTML="";
     l.forEach(c=>{
       const r=document.createElement("button");r.className="srow";
-      const pv=c.audio_key?"Voice message":c.image_key?"Photo":esc((c.text||"").slice(0,40));
+      const pv=c.audio_key?"Voice message":c.image_key?"Photo":LOC_RE.test(c.text||"")?'📍 <span>Location</span>':esc((c.text||"").slice(0,40));
       r.innerHTML=`${av(c.username,c.avatar_key,46)}<span class="sl"><b style="color:var(--fg)">${nm(c.username,c.verified)}</b><br><span class="mut">${c.from_id===me.id?"You: ":""}${pv}</span></span><span class="mut">${ago(c.created_at)}</span>${c.unread?`<span class="pill">${c.unread}</span>`:""}`;
       r.onclick=()=>chat(c.id,c.username,c.avatar_key);box.appendChild(r);
     });
@@ -28,7 +28,7 @@ async function chat(id,name,avk){
       <button type="button" class="btn" id="imgSendBtn" style="padding:7px 14px">Send</button>
       <button type="button" class="ic" id="imgCancelBtn" aria-label="Cancel photo">&#10005;</button>
     </div>
-    <div class="cbar"><div class="cpill"><input id="mI" maxlength="1000" placeholder="Message..." autocomplete="off"><button class="ic" id="mR" aria-label="Voice message">${ic2("mic")}</button><button class="ic" id="mP" aria-label="Photo">${ic2("img")}</button><button class="ic cs hidden" id="mS" aria-label="Send">${ic2("send")}</button></div></div>
+    <div class="cbar"><div class="cpill"><input id="mI" maxlength="1000" placeholder="Message..." autocomplete="off"><button class="ic" id="mR" aria-label="Voice message">${ic2("mic")}</button><button class="ic" id="mP" aria-label="Photo">${ic2("img")}</button><button class="ic" id="mL" aria-label="Location">${ic2("pin")}</button><button class="ic cs hidden" id="mS" aria-label="Send">${ic2("send")}</button></div></div>
     <input type="file" id="mF" accept="image/*" hidden>`;
   let sig="", pendingPhotoFile=null, pendingPhotoUrl="";
   const clearPhotoPreview=()=>{
@@ -87,7 +87,17 @@ async function chat(id,name,avk){
           const lm=/https?:\/\/social\.tin-vin\.com\/live\.html\?id=(\d+)(?:&via=(\d+))?/.exec(x.text||"");
           // A shared post becomes a card; tapping it opens that same post
           const pm=/^Shared post from @(\w+): ([\s\S]*?)(?:\s*https?:\/\/social\.tin-vin\.com\/#post=(\d+))?\s*$/.exec(x.text||"");
-          if(pm&&!lm){
+          // A shared location becomes a small map card; "Open in Maps" opens Apple Maps (iPhone) or Google Maps
+          const gm=LOC_RE.exec(x.text||"");
+          if(gm){
+            locCss();
+            d.classList.add("locc");
+            const LT=t=>window.I18N&&I18N.t?I18N.t(t):t;   // (chat bubbles are not translated by the page, so the card does it)
+            d.innerHTML='<div class="loc-map"><i class="loc-ring"></i>'+LOC_PIN+'</div><div class="loc-b"><b>'+esc(LT("Location"))+'</b><button type="button" class="loc-go">'+esc(LT("Open in Maps"))+'</button></div>';
+            const om=e=>{e.stopPropagation();openMaps(gm[1],gm[2])};
+            d.querySelector(".loc-go").onclick=om;d.querySelector(".loc-map").onclick=om;
+          }
+          else if(pm&&!lm){
             spostCss();
             d.classList.add("spost");
             d.innerHTML='<div class="sp-img"></div><div class="sp-b"><div class="sp-h">'+av(pm[1],null,22)+'<b>@'+esc(pm[1])+'</b></div>'+
@@ -121,6 +131,13 @@ async function chat(id,name,avk){
   $("mI").oninput=()=>{const has=!!$("mI").value.trim();$("mS").classList.toggle("hidden",!has);$("mR").classList.toggle("hidden",has);$("mP").classList.toggle("hidden",has)};
   $("cBk").onclick=()=>{cancelVoice();clearPhotoPreview();go("chats")};
   $("cWho").onclick=()=>{cancelVoice();clearPhotoPreview();go("user",name)};
+  // Send my location (asked first; only this person gets it)
+  $("mL").onclick=async()=>{
+    if(!await sure("Send your location to this person?","Send"))return;
+    toast("Finding your location…");
+    try{const q=await getPos();await post("/api/message/"+id,{text:"📍 https://maps.google.com/?q="+q.lat.toFixed(5)+","+q.lng.toFixed(5)});draw()}
+    catch(e){toast(e.message)}
+  };
   $("mS").onclick=send;$("mI").onkeydown=e=>{if(e.key==="Enter")send()};
   $("mR").onclick=()=>{
     const fn=(typeof toggleRec==="function")?toggleRec:((typeof window.toggleRec==="function")?window.toggleRec:null);
@@ -682,6 +699,25 @@ window.toggleRec=toggleRec;
 
 /* Shared-post card in a chat: show the post's picture and the right name */
 const __spCache={};
+const LOC_PIN='<svg class="loc-pin" viewBox="0 0 24 24" width="38" height="38"><path d="M12 22.5s-7.5-6.7-7.5-12.4a7.5 7.5 0 0 1 15 0c0 5.7-7.5 12.4-7.5 12.4z" fill="url(#lpg)" stroke="#5a3e06" stroke-width=".8"/><circle cx="12" cy="10" r="2.8" fill="#1a1405"/><defs><linearGradient id="lpg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".5" stop-color="#e2bd57"/><stop offset="1" stop-color="#a87912"/></linearGradient></defs></svg>';
+function locCss(){
+  if(document.getElementById("locCss"))return;
+  const st=document.createElement("style");st.id="locCss";
+  st.textContent=`.locc{padding:0!important;overflow:hidden;width:230px;max-width:72vw;background:#14110b!important;border:1px solid rgba(232,195,106,.45)!important;color:#fff}
+.loc-map{position:relative;height:118px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+background:radial-gradient(60% 70% at 50% 55%,rgba(232,195,106,.18),transparent 70%),
+linear-gradient(115deg,transparent 46%,rgba(120,170,200,.35) 47%,rgba(120,170,200,.35) 53%,transparent 54%),
+repeating-linear-gradient(0deg,transparent 0 22px,rgba(255,255,255,.07) 22px 24px),
+repeating-linear-gradient(90deg,transparent 0 30px,rgba(255,255,255,.07) 30px 32px),
+linear-gradient(160deg,#2a2519,#16130d)}
+.loc-pin{position:relative;z-index:1;filter:drop-shadow(0 4px 6px rgba(0,0,0,.6));transform:translateY(-8px)}
+.loc-ring{position:absolute;left:50%;top:50%;width:22px;height:9px;margin:9px 0 0 -11px;border-radius:50%;background:rgba(232,195,106,.45);animation:locP 1.8s ease-out infinite}
+@keyframes locP{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.4);opacity:0}}
+.loc-b{display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px}
+.loc-b b{font-size:14px;color:#ffe39a}
+.loc-go{height:36px;border-radius:12px;border:0;font-weight:800;color:#1a1405;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f);cursor:pointer}`;
+  document.head.appendChild(st);
+}
 function spostCss(){
   if(document.getElementById("spCss"))return;
   const st=document.createElement("style");st.id="spCss";

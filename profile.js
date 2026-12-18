@@ -131,7 +131,7 @@ async function profile(name){
     const privOn=own?!!(me.is_private||d.user.is_private):!!d.user.is_private;
     const privLabel=privOn?"&#128274; Private":"Public";
     const fLabel=d.is_following?"Following":d.requested?"Requested":"Follow";
-    $("view").innerHTML=`${canBack?`<div class="chh pbk"><button class="ic" id="pBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">@${esc(d.user.username)}</b></div>`:""}<div class="card${d.user.verified==2?" goldcard":""}">
+    $("view").innerHTML=`${canBack?`<div class="chh pbk"><button class="ic" id="pBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">@${esc(d.user.username)}</b>${own?"":`<button class="ic pmore" id="pMore" aria-label="More">${PM_IC.dots}</button>`}</div>`:""}<div class="card${d.user.verified==2?" goldcard":""}">
       <div class="row" style="gap:16px">
         <div style="position:relative" id="pAvWrap"><span id="pAvRing" style="display:inline-block;border-radius:50%;padding:3px;cursor:default">${av(d.user.username,d.user.avatar_key,84)}</span>${own?`<button class="camb" id="pAv" aria-label="Change photo">${ic2("cam",16)}</button>`:""}</div>
         <div class="stats sp" style="margin:0"><div><b>${d.counts.posts}</b>Posts</div><div class="u" id="fW"><b>${d.counts.followers}</b>Followers</div><div class="u" id="fG"><b>${d.counts.following}</b>Following</div></div>
@@ -194,6 +194,7 @@ async function profile(name){
       $("mB").onclick=()=>chat(d.user.id,d.user.username,d.user.avatar_key);
     }
     $("shB").onclick=()=>shareIt("@"+d.user.username+" on TinVin Social",SITE_URL()+"#user="+encodeURIComponent(d.user.username));
+    if($("pMore"))$("pMore").onclick=()=>profileMenu(d,re);
     const pp=$("pp");
     if(isPriv){
       pp.className="card";
@@ -246,3 +247,89 @@ async function openFollowRequests(after){
   draw();
 }
 window.openFollowRequests=openFollowRequests;
+
+// ---------- ⋯ on someone's profile: About this account, link, share, unfollow, block, report ----------
+const PM_IC={
+  dots:'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/>',
+  link:'<path d="M10 14a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.5 1.5"/><path d="M14 10a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.5-1.5"/>',
+  share:'<path d="M12 15V3"/><path d="M7.5 7.5L12 3l4.5 4.5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+  unf:'<circle cx="10" cy="8" r="4"/><path d="M2.5 21a7.5 7.5 0 0 1 15 0"/><path d="M16.5 11h6"/>',
+  block:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',
+  report:'<path d="M12 3a9 9 0 0 1 0 18H4.5l1.6-2.6A9 9 0 0 1 12 3z"/><path d="M12 8v5"/><circle cx="12" cy="16.2" r=".6" fill="currentColor"/>'
+};
+function pmCss(){
+  if(document.getElementById("pmCss"))return;
+  const st=document.createElement("style");st.id="pmCss";
+  st.textContent=`.pmore{margin-inline-start:auto;color:var(--fg)}
+.pm-bg{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,.35)}
+.pm{position:fixed;z-index:401;inset-inline-end:12px;width:min(290px,calc(100vw - 24px));padding:6px;border-radius:22px;background:var(--card,#131211);color:var(--fg,#f5f5f5);border:1px solid var(--line,rgba(212,175,55,.36));box-shadow:0 22px 60px rgba(0,0,0,.55);animation:pmIn .16s ease-out;transform-origin:top right}
+[dir=rtl] .pm{transform-origin:top left}
+@keyframes pmIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.pm-i{display:flex;align-items:center;gap:14px;width:100%;padding:13px 14px;border:0;border-radius:15px;background:none;color:inherit;font-size:16px;font-weight:600;text-align:start;cursor:pointer}
+.pm-i:active{background:rgba(127,127,127,.14)}
+.pm-i svg{flex:0 0 24px}
+.pm-i.red{color:#ef4444}
+.pm-sep{height:1px;margin:4px 12px;background:var(--line,rgba(255,255,255,.1))}
+.ab-h{display:flex;flex-direction:column;align-items:center;gap:8px;padding:6px 0 12px}
+.ab-r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 4px;border-bottom:1px solid var(--line)}
+.ab-r span:first-child{color:var(--mut)}`;
+  document.head.appendChild(st);
+}
+function profileMenu(d,re){
+  pmCss();
+  const u=d.user,url=SITE_URL()+"#user="+encodeURIComponent(u.username);
+  const close=()=>{bg.remove();m.remove()};
+  const items=[
+    ["info","About this account",()=>aboutAccount(d)],
+    ["link","Copy profile link",async()=>{try{await navigator.clipboard.writeText(url);toast("Link copied")}catch(e){toast(url)}}],
+    ["share","Share this profile",()=>shareIt("@"+u.username+" on TinVin Social",url)],
+    d.is_following||d.requested?["unf",d.is_following?"Unfollow":"Cancel request",async()=>{
+      if(!(await sure(d.is_following?"Unfollow @"+u.username+"?":"Cancel your follow request?",d.is_following?"Unfollow":"Cancel request")))return;
+      try{await post("/api/follow/"+u.id)}catch(e){toast(e.message)}re();
+    }]:null,
+    "-",
+    ["block","Block",async()=>{
+      if(!(await sure("Block @"+u.username+"?","Block")))return;
+      try{await post("/api/block/"+u.id);toast("Blocked");if(typeof navGoBack==="function")navGoBack();else go("home")}catch(e){toast(e.message)}
+    },"red"],
+    ["report","Report",()=>reportAccount(u),"red"]
+  ].filter(Boolean);
+  const bg=document.createElement("div");bg.className="pm-bg";bg.onclick=close;
+  const m=document.createElement("div");m.className="pm";m.setAttribute("role","menu");
+  m.innerHTML=items.map((x,i)=>x==="-"?'<div class="pm-sep"></div>':`<button type="button" class="pm-i ${x[3]||""}" data-i="${i}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${PM_IC[x[0]]}</svg><span>${x[1]}</span></button>`).join("");
+  const b=$("pMore"),r=b?b.getBoundingClientRect():{bottom:60};
+  m.style.top=Math.round(r.bottom+6)+"px";
+  if(document.documentElement.dir==="rtl"||getComputedStyle(document.body).direction==="rtl")m.setAttribute("dir","rtl");
+  m.onclick=e=>{const t=e.target.closest("[data-i]");if(!t)return;close();items[+t.dataset.i][2]()};
+  document.body.appendChild(bg);document.body.appendChild(m);
+}
+// About this account: when they joined (month and year), public or private, verified
+function aboutAccount(d){
+  pmCss();
+  const u=d.user,s=$("sheet");if(!s)return;
+  let joined="—";
+  try{if(u.created_at)joined=new Date(u.created_at*1000).toLocaleDateString((window.I18N&&I18N.lang)||undefined,{month:"long",year:"numeric"})}catch(e){}
+  s.classList.remove("hidden");
+  s.innerHTML=`<div><div class="ab-h">${av(u.username,u.avatar_key,84)}<b style="font-size:17px">${nm(u.username,u.verified)}</b><b>About this account</b></div>
+    <div class="ab-r"><span>Date joined</span><b translate="no">${esc(joined)}</b></div>
+    <div class="ab-r"><span>Account</span><b>${u.is_private?"Private":"Public"}</b></div>
+    <div class="ab-r"><span>Verified</span><b>${u.verified?vb(u.verified):"—"}</b></div>
+    <button id="abX" style="margin-top:8px">Close</button></div>`;
+  s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
+  $("abX").onclick=()=>s.classList.add("hidden");
+}
+// Report an account: pick a reason (one report per day per account)
+function reportAccount(u){
+  const s=$("sheet");if(!s)return;
+  const R=[["Spam","Report: spam"],["Fake account","Report: fake account"],["Harassment or hate","Report: harassment or hate"],["Nudity or violence","Report: nudity or violence"],["False information","Report: false information"]];
+  s.classList.remove("hidden");
+  s.innerHTML=`<div><b style="display:block;margin:4px 0 8px" translate="no">@${esc(u.username)}</b>${R.map(r=>`<button data-r="${r[0]}">${r[1]}</button>`).join("")}<button data-x="1">Cancel</button></div>`;
+  s.onclick=async e=>{
+    if(e.target===s){s.classList.add("hidden");return}
+    const b=e.target.closest("button");if(!b)return;
+    s.classList.add("hidden");
+    if(!b.dataset.r)return;
+    try{await post("/api/report/user/"+u.id,{reason:b.dataset.r});toast("Thanks. We will review this account.")}catch(er){toast(er.message)}
+  };
+}
