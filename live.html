@@ -96,6 +96,11 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .hmeta{display:flex;flex-direction:column;min-width:0;line-height:1.15}
 .hmeta b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:3px}
 .hmeta span{font-size:11px;color:rgba(255,255,255,.78);white-space:nowrap}
+.hsub{display:flex;align-items:center;gap:7px}
+.hmeta .hc{display:inline-flex;align-items:center;gap:3px;color:#ffe39a;font-weight:800;font-variant-numeric:tabular-nums}
+.hmeta .hc .coin{width:12px;height:12px}
+.bump{animation:bumpA .6s ease}
+@keyframes bumpA{0%{transform:scale(1)}35%{transform:scale(1.35);filter:brightness(1.5)}100%{transform:scale(1)}}
 .fol{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#ff3b6b,#e11d48);font-weight:900;font-size:20px;line-height:30px;margin-left:2px;margin-right:2px;box-shadow:0 3px 10px rgba(225,29,72,.5)}
 .topr{margin-left:auto;display:flex;align-items:center;gap:6px}
 .gifters{display:flex;align-items:center}
@@ -284,6 +289,8 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .to{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:700;min-width:58px;opacity:.7}
 .to .a{width:44px;height:44px;border-radius:50%;overflow:hidden;background:#2a2417;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--gold);border:2px solid transparent}
 .to .a img{width:100%;height:100%;object-fit:cover}
+.to .tc{display:flex;align-items:center;gap:2px;color:#ffe39a;font-size:10px;font-weight:800}
+.to .tc .coin{width:10px;height:10px}
 .to.on{opacity:1}.to.on .a{border-color:var(--gold);box-shadow:0 0 12px rgba(232,195,106,.6)}
 .gfoot{display:flex;align-items:center;gap:6px;margin-top:12px}
 .qty{display:flex;gap:4px;flex:1}
@@ -377,7 +384,7 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 <header class="top">
   <div class="hostcard">
     <span class="hav" id="hostAv"><span></span></span>
-    <div class="hmeta"><b id="hostName">@…</b><span id="hostLikes">0 likes</span></div>
+    <div class="hmeta"><b id="hostName">@…</b><span class="hsub"><span id="hostLikes">0 likes</span><span id="hostCoins" class="hc hidden"></span></span></div>
     <button type="button" class="fol hidden" id="followBtn" aria-label="Follow">+</button>
   </div>
   <div class="topr">
@@ -424,6 +431,8 @@ var API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
 var token = "";
 try { token = localStorage.getItem("tvs_token") || ""; } catch (e) {}
 var roomId = new URLSearchParams(location.search).get("id");
+// Like TikTok: the person whose link (or notification) brought me here gets my gifts by default
+var VIA = +(new URLSearchParams(location.search).get("via")) || 0;
 var $ = function(id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 var SEAL_D = "M98.0 50.0L97.9 51.0L97.8 52.1L97.5 53.1L97.1 54.1L96.6 55.1L96.0 56.1L95.3 57.0L94.6 57.9L93.7 58.7L92.9 59.5L92.0 60.3L91.0 61.0L91.5 62.1L91.9 63.2L92.2 64.3L92.5 65.5L92.7 66.6L92.9 67.8L92.9 68.9L92.8 70.0L92.7 71.0L92.4 72.1L92.0 73.1L91.6 74.0L91.0 74.9L90.3 75.7L89.6 76.4L88.7 77.1L87.8 77.7L86.8 78.2L85.8 78.7L84.7 79.1L83.5 79.4L82.4 79.7L81.2 79.9L80.0 80.0L79.9 81.2L79.7 82.4L79.4 83.5L79.1 84.7L78.7 85.8L78.2 86.8L77.7 87.8L77.1 88.7L76.4 89.6L75.7 90.3L74.9 91.0L74.0 91.6L73.1 92.0L72.1 92.4L71.0 92.7L70.0 92.8L68.9 92.9L67.8 92.9L66.6 92.7L65.5 92.5L64.3 92.2L63.2 91.9L62.1 91.5L61.0 91.0L60.3 92.0L59.5 92.9L58.7 93.7L57.9 94.6L57.0 95.3L56.1 96.0L55.1 96.6L54.1 97.1L53.1 97.5L52.1 97.8L51.0 97.9L50.0 98.0L49.0 97.9L47.9 97.8L46.9 97.5L45.9 97.1L44.9 96.6L43.9 96.0L43.0 95.3L42.1 94.6L41.3 93.7L40.5 92.9L39.7 92.0L39.0 91.0L37.9 91.5L36.8 91.9L35.7 92.2L34.5 92.5L33.4 92.7L32.2 92.9L31.1 92.9L30.0 92.8L29.0 92.7L27.9 92.4L26.9 92.0L26.0 91.6L25.1 91.0L24.3 90.3L23.6 89.6L22.9 88.7L22.3 87.8L21.8 86.8L21.3 85.8L20.9 84.7L20.6 83.5L20.3 82.4L20.1 81.2L20.0 80.0L18.8 79.9L17.6 79.7L16.5 79.4L15.3 79.1L14.2 78.7L13.2 78.2L12.2 77.7L11.3 77.1L10.4 76.4L9.7 75.7L9.0 74.9L8.4 74.0L8.0 73.1L7.6 72.1L7.3 71.0L7.2 70.0L7.1 68.9L7.1 67.8L7.3 66.6L7.5 65.5L7.8 64.3L8.1 63.2L8.5 62.1L9.0 61.0L8.0 60.3L7.1 59.5L6.3 58.7L5.4 57.9L4.7 57.0L4.0 56.1L3.4 55.1L2.9 54.1L2.5 53.1L2.2 52.1L2.1 51.0L2.0 50.0L2.1 49.0L2.2 47.9L2.5 46.9L2.9 45.9L3.4 44.9L4.0 43.9L4.7 43.0L5.4 42.1L6.3 41.3L7.1 40.5L8.0 39.7L9.0 39.0L8.5 37.9L8.1 36.8L7.8 35.7L7.5 34.5L7.3 33.4L7.1 32.2L7.1 31.1L7.2 30.0L7.3 29.0L7.6 27.9L8.0 26.9L8.4 26.0L9.0 25.1L9.7 24.3L10.4 23.6L11.3 22.9L12.2 22.3L13.2 21.8L14.2 21.3L15.3 20.9L16.5 20.6L17.6 20.3L18.8 20.1L20.0 20.0L20.1 18.8L20.3 17.6L20.6 16.5L20.9 15.3L21.3 14.2L21.8 13.2L22.3 12.2L22.9 11.3L23.6 10.4L24.3 9.7L25.1 9.0L26.0 8.4L26.9 8.0L27.9 7.6L29.0 7.3L30.0 7.2L31.1 7.1L32.2 7.1L33.4 7.3L34.5 7.5L35.7 7.8L36.8 8.1L37.9 8.5L39.0 9.0L39.7 8.0L40.5 7.1L41.3 6.3L42.1 5.4L43.0 4.7L43.9 4.0L44.9 3.4L45.9 2.9L46.9 2.5L47.9 2.2L49.0 2.1L50.0 2.0L51.0 2.1L52.1 2.2L53.1 2.5L54.1 2.9L55.1 3.4L56.1 4.0L57.0 4.7L57.9 5.4L58.7 6.3L59.5 7.1L60.3 8.0L61.0 9.0L62.1 8.5L63.2 8.1L64.3 7.8L65.5 7.5L66.6 7.3L67.8 7.1L68.9 7.1L70.0 7.2L71.0 7.3L72.1 7.6L73.1 8.0L74.0 8.4L74.9 9.0L75.7 9.7L76.4 10.4L77.1 11.3L77.7 12.2L78.2 13.2L78.7 14.2L79.1 15.3L79.4 16.5L79.7 17.6L79.9 18.8L80.0 20.0L81.2 20.1L82.4 20.3L83.5 20.6L84.7 20.9L85.8 21.3L86.8 21.8L87.8 22.3L88.7 22.9L89.6 23.6L90.3 24.3L91.0 25.1L91.6 26.0L92.0 26.9L92.4 27.9L92.7 29.0L92.8 30.0L92.9 31.1L92.9 32.2L92.7 33.4L92.5 34.5L92.2 35.7L91.9 36.8L91.5 37.9L91.0 39.0L92.0 39.7L92.9 40.5L93.7 41.3L94.6 42.1L95.3 43.0L96.0 43.9L96.6 44.9L97.1 45.9L97.5 46.9L97.8 47.9L97.9 49.0Z";
@@ -479,7 +488,35 @@ function amOnStage() { return isHost() || S.myStage; }
 function giftList() { return typeof GIFT_LIST !== "undefined" ? GIFT_LIST : []; }
 function giftPrice(id) { var g = giftList().find(function(x) { return x[0] === id; }); return g ? g[1] : 0; }
 var GIFT_PH = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="32" y="46" font-size="40" text-anchor="middle">🎁</text></svg>');
-function giftSrc(id) { if (typeof GIFT_IMG === "undefined") return GIFT_PH; return GIFT_IMG[id] || GIFT_PH; }
+// Speed: gift pictures come in small parts (gift-ic-NN.js ~250 KB, gift-hd-NN.js ~400 KB).
+// A LIVE only downloads the part it needs, so the video keeps the phone's internet.
+var GIFT_IMG = {}, GIFT_HD = {}, GCH = [{}, {}];
+function GIFT_PUT(kind, o) {
+  var t = kind ? GIFT_HD : GIFT_IMG;
+  for (var k in o) t[k] = o[k];
+  if (!kind) giftImgsRefresh();
+  else document.querySelectorAll("#giftFx img[data-hd]").forEach(function(im) { var u = o[im.dataset.hd]; if (u) { im.src = u; var sh = $("giftFx").querySelector(".shine"); if (sh) { sh.style.webkitMaskImage = 'url("' + u + '")'; sh.style.maskImage = 'url("' + u + '")'; } } });
+}
+function giftImgsRefresh() {
+  document.querySelectorAll("img[data-g]").forEach(function(im) { var u = GIFT_IMG[im.dataset.g]; if (u && im.getAttribute("src") !== u) im.src = u; });
+}
+// kind 0 = small pictures, 1 = HD. Parts load one after another (the first rows show first). Tries again if the internet drops.
+function loadChunk(kind, n, high) {
+  if (!n || GCH[kind][n]) return;
+  GCH[kind][n] = 1;
+  var tries = 0;
+  (function go() {
+    var sc = document.createElement("script");
+    sc.src = "gift-" + (kind ? "hd" : "ic") + "-" + (n < 10 ? "0" : "") + n + ".js?v=1" + (tries ? "&r=" + tries : "");
+    sc.async = true;
+    try { sc.fetchPriority = high ? "high" : "low"; } catch (e) {}
+    sc.onload = function() { GCH[kind][n] = 2; };
+    sc.onerror = function() { sc.remove(); if (++tries < 4) setTimeout(go, tries * 2500); else GCH[kind][n] = 0; };
+    document.head.appendChild(sc);
+  })();
+}
+function giftChunk(id, kind) { var c = typeof GIFT_CH !== "undefined" && GIFT_CH[id]; return c ? c[kind] : 0; }
+function giftSrc(id) { if (GIFT_IMG[id]) return GIFT_IMG[id]; loadChunk(0, giftChunk(id, 0), true); return GIFT_PH; }
 
 // ---------------- media: ICE ----------------
 async function iceServers() {
@@ -1054,10 +1091,13 @@ function renderStage() {
     var lab = '<span class="pill"><span class="mini">' + avHTML(mb.username, mb.av) + '</span>' +
       (mb.uid === L.host ? '<span class="host">HOST</span>' : "") +
       '<span class="nm">' + esc(mb.username) + '</span>' + vb(mb.verified, 12) + lvBadge(mb.xp) +
-      (coins ? '<span class="coins">' + COIN + fmt(coins) + '</span>' : "") + '</span>' +
+      (coins ? '<span class="coins" data-u="' + mb.uid + '">' + COIN + '<b>' + fmt(coins) + '</b></span>' : "") + '</span>' +
       (micOff ? '<span class="mic">' + IC.micoff.replace('<svg ', '<svg width="11" height="11" ') + '</span>' : "");
     var nm = el.querySelector(".tname");
-    if (nm.dataset.h !== lab) { nm.dataset.h = lab; nm.innerHTML = lab; }
+    var labKey = lab.replace(/(<span class="coins" data-u="\d+">[\s\S]*?<b>)[^<]*(<\/b>)/, "$1$2");
+    if (nm.dataset.h !== labKey) { nm.dataset.h = labKey; nm.innerHTML = lab; }
+    var cEl = nm.querySelector(".coins");
+    if (cEl) { if (!cEl.dataset.n) cEl.dataset.n = coins; countUp(cEl, coins); }
   });
   Object.keys(tileEls).forEach(function(uid) {
     if (!keep[uid]) { tileEls[uid].querySelectorAll("video").forEach(function(v) { v.srcObject = null; }); tileEls[uid].remove(); delete tileEls[uid]; }
@@ -1075,6 +1115,8 @@ function renderTop() {
   if ($("hostAv").dataset.k !== hk) { $("hostAv").dataset.k = hk; $("hostAv").innerHTML = "<span>" + avHTML(name, avk) + "</span>"; }
   $("hostName").innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(name) + "</span>" + vb(ver, 14);
   $("hostLikes").textContent = fmt(Math.max(S.likes, S.likeLocal)) + " likes";
+  var hc = $("hostCoins"), hv = S.recv[L.host] || 0;
+  if (hv > 0) { if (!hc.firstChild) hc.innerHTML = COIN + "<b></b>"; hc.classList.remove("hidden"); countUp(hc, hv); }
   var fb = $("followBtn");
   fb.classList.toggle("hidden", isHost() || S.fol || !!S.reqSent);
   fb.textContent = "+";
@@ -1083,6 +1125,27 @@ function renderTop() {
   $("title").textContent = L.title || "";
   var g = S.top.slice(0, 3).map(function(t, i) { return '<span class="g r' + (i + 1) + '"><span>' + avHTML(t.username, t.av) + '</span><i>' + (i + 1) + '</i></span>'; }).join("");
   if ($("giftersBtn").dataset.h !== g) { $("giftersBtn").dataset.h = g; $("giftersBtn").innerHTML = g; }
+}
+// numbers that go up smoothly (coins)
+function countUp(el, to) {
+  var from = +(el.dataset.n || 0);
+  el.dataset.n = to;
+  var span = el.querySelector("b") || el;
+  if (from === to) { span.textContent = fmt(to); return; }
+  if (to > from && from > 0) { el.classList.remove("bump"); void el.offsetWidth; el.classList.add("bump"); }
+  var t0 = performance.now(), d = 700;
+  (function step(t) {
+    var k = Math.min(1, (t - t0) / d); k = 1 - Math.pow(1 - k, 3);
+    if (+el.dataset.n !== to) return;
+    span.textContent = fmt(Math.round(from + (to - from) * k));
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
+}
+var RECV_HOLD = {};
+function applyRecv(list) {
+  S.recv = {}; (list || []).forEach(function(r) { S.recv[r.uid] = r.c; });
+  var t = Date.now();
+  Object.keys(RECV_HOLD).forEach(function(u) { var h = RECV_HOLD[u]; if (h.until < t) delete RECV_HOLD[u]; else if ((S.recv[u] || 0) < h.min) S.recv[u] = h.min; });
 }
 function tickTimer() {
   if (!L || !L.started) return;
@@ -1108,7 +1171,7 @@ function renderRail() {
     h += '<button type="button" class="rb" id="joinBtn"><span class="c ' + (S.myReq ? "on" : "") + '">' + (S.myReq ? '<span style="font-size:22px">✋</span>' : IC.join) + '</span><span>' + (S.myReq ? "Requested" : "Join") + '</span></button>';
   }
   h += '<button type="button" class="rb" id="shareBtn"><span class="c">' + IC.share + '</span><span>Share</span></button>';
-  h += '<button type="button" class="rb gift" id="giftBtn"><span class="c">' + (typeof GIFT_IMG !== "undefined" ? '<img id="giftBtnImg" alt="">' : '<span class="em" style="font-size:30px">🎁</span>') + '</span><span>Gift</span></button>';
+  h += '<button type="button" class="rb gift" id="giftBtn"><span class="c">' + '<img id="giftBtnImg" data-g="g139" alt="">' + '</span><span>Gift</span></button>';
   // camera tools for the host and guests on screen (bottom bar)
   var t = "";
   if (amOnStage() && PUB.on) {
@@ -1128,7 +1191,7 @@ function renderRail() {
   var rail = $("rail");
   if (rail.dataset.h === h) { updateLikeNum(); return; }
   rail.dataset.h = h; rail.innerHTML = h;
-  if ($("giftBtnImg")) $("giftBtnImg").src = giftSrc("g139");
+  if ($("giftBtnImg")) $("giftBtnImg").src = GIFT_IMG.g139 || GIFT_PH;
   if ($("likeBtn")) $("likeBtn").onclick = function(e) {
     e.stopPropagation();
     if (canLike()) like(1); else popLike();
@@ -1188,9 +1251,10 @@ function tapHeart(x, y) {
   setTimeout(function() { h.remove(); }, 950);
 }
 (function() {
-  var last = 0, lx = 0, ly = 0;
-  function onTap(x, y) {
+  var last = 0, lx = 0, ly = 0, oneT = 0;
+  function onTap(x, y, tg) {
     var t = Date.now();
+    clearTimeout(oneT);
     if (t - last < 320 && Math.abs(x - lx) < 40 && Math.abs(y - ly) < 40) {
       tapHeart(x, y); if (canLike()) like(1); else popLike();
       var r = $("likeBtn") && $("likeBtn").getBoundingClientRect();
@@ -1198,9 +1262,13 @@ function tapHeart(x, y) {
       last = 0; return;
     }
     last = t; lx = x; ly = y;
+    // 2-6 people on screen: one tap on someone (not me) = send that person a gift
+    var tile = tg && tg.closest && tg.closest("#stage.multi .tile");
+    var uid = tile ? +tile.dataset.uid : 0;
+    if (uid && (!me || uid !== me.id)) oneT = setTimeout(function() { if (last === t) giftTo(uid); }, 330);
   }
   ["stage", "bgGlow"].forEach(function(id) {
-    $(id).addEventListener("click", function(e) { onTap(e.clientX, e.clientY); });
+    $(id).addEventListener("click", function(e) { onTap(e.clientX, e.clientY, e.target); });
   });
 })();
 $("quickHeart").onclick = function() {
@@ -1301,11 +1369,12 @@ function giftEffect(from, gid, qty, toM) {
   if (tier) bigGift(from, gid, qty, toM, tier);
 }
 var fxBusy = false, fxQ = [];
-function giftHD(id) { loadHD(); return (typeof GIFT_HD !== "undefined" && GIFT_HD[id]) || giftSrc(id); }
-// The big HD gift pictures (8.5 MB) load once: when you open the gifts, when a big gift arrives, or 8 s after the LIVE opens.
-function loadHD() {
-  if (loadHD.started) return; loadHD.started = true;
-  var hd = document.createElement("script"); hd.src = "gifts-hd.js?v=3"; hd.async = true; document.head.appendChild(hd);
+// HD picture of one gift: only its own part is downloaded (the small picture shows until it arrives)
+function giftHD(id) {
+  if (typeof GIFT_HD0 !== "undefined" && GIFT_HD0[id]) return GIFT_HD0[id];
+  if (GIFT_HD[id]) return GIFT_HD[id];
+  loadChunk(1, giftChunk(id, 1), true);
+  return giftSrc(id);
 }
 // Royal = price over 3000; Luxury = 300+ or a big combo; small gifts only show the side banner
 function giftTier(gid, qty) {
@@ -1329,7 +1398,9 @@ function bigGift(from, gid, qty, toM, tier) {
   fx.innerHTML = (bigT ? '<div class="rbg"></div>' : "") + (tier === "legend" ? '<div class="spot"></div><div class="flash"></div>' : "") +
     '<div class="st3">' + (tier === "legend" ? '<div class="legt">LEGEND</div>' : "") + '<div class="rays"></div><div class="gi3 bob"><div class="halo"></div><img alt=""><div class="shine"></div>' + sp + (tier === "legend" ? '<i class="shock"></i>' : "") + '</div>' +
     '<div class="cb"><span class="av">' + avHTML(from.username, from.av) + '</span><span class="t">' + (bigT ? "👑 " : "") + esc(from.username) + ' → ' + esc(toM.username) + '</span>' + (qty > 1 ? '<span class="q">x' + qty + '</span>' : "") + '</div></div>';
-  fx.querySelector(".gi3 img").src = src;
+  var fim = fx.querySelector(".gi3 img"); fim.src = src;
+  if (src.indexOf("data:image/svg") === 0) fim.dataset.g = gid;
+  if (!GIFT_HD[gid] && !(typeof GIFT_HD0 !== "undefined" && GIFT_HD0[gid])) fim.dataset.hd = gid;
   var sh = fx.querySelector(".shine");
   sh.style.webkitMaskImage = 'url("' + src + '")'; sh.style.maskImage = 'url("' + src + '")';
   if (tier === "royal") goldRain(4300);
@@ -1392,24 +1463,29 @@ function recipients() {
   }
   return list;
 }
+function giftTo(uid) {
+  if (!recipients().some(function(m) { return m.uid === uid; })) return;
+  GS.to = uid; GS.picked = true; openGiftSheet();
+}
 function openGiftSheet() {
   if (!giftList().length) { GS.wantOpen = true; loadGifts(); toast("Gifts are loading…"); return; }
-  loadHD();
   var rc = recipients();
   if (!rc.length) { openRanking(true); return; }
-  if (!GS.to || !rc.some(function(m) { return m.uid === GS.to; })) GS.to = rc[0].uid;
+  if (!GS.picked && VIA && rc.some(function(m) { return m.uid === VIA; })) GS.to = VIA;
+  else if (!GS.to || !rc.some(function(m) { return m.uid === GS.to; })) GS.to = rc[0].uid;
   drawGiftSheet();
 }
 function drawGiftSheet() {
   var rc = recipients();
   var owner = isOwner();
   var items = giftList().filter(function(g) { return inTab(g[1], GS.tab); });
+  items.forEach(function(g) { if (!GIFT_IMG[g[0]]) loadChunk(0, giftChunk(g[0], 0), true); });
   var h = '<div class="sh"><div class="hd"></div><h3>Send a gift<span class="sp"></span><span class="coinpill">' + COIN + (owner ? "FREE" : fmt(S.coins)) + '</span><button type="button" class="x" data-x="1">✕</button></h3>';
   if (rc.length > 1) {
-    h += '<div class="torow">' + rc.map(function(m) { return '<button type="button" class="to' + (m.uid === GS.to ? " on" : "") + '" data-to="' + m.uid + '"><span class="a">' + avHTML(m.username, m.av) + '</span>' + esc(m.uid === L.host ? "Host" : m.username) + '</button>'; }).join("") + '</div>';
+    h += '<div class="torow">' + rc.map(function(m) { return '<button type="button" class="to' + (m.uid === GS.to ? " on" : "") + '" data-to="' + m.uid + '"><span class="a">' + avHTML(m.username, m.av) + '</span>' + esc(m.uid === L.host ? "Host" : m.username) + (S.recv[m.uid] ? '<small class="tc">' + COIN + fmt(S.recv[m.uid]) + '</small>' : "") + '</button>'; }).join("") + '</div>';
   }
   h += '<div class="tabs">' + GTABS.map(function(t) { return '<button type="button" data-tab="' + t[0] + '" class="' + (GS.tab === t[0] ? "on" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>';
-  h += '<div class="ggrid">' + items.map(function(g) { return '<button type="button" class="gc' + (GS.sel === g[0] ? " on" : "") + '" data-g="' + g[0] + '"><img src="' + giftSrc(g[0]) + '" alt="" decoding="async"><span>' + (g[1] === 0 || owner ? "FREE" : COIN + fmt(g[1])) + '</span></button>'; }).join("") + '</div>';
+  h += '<div class="ggrid">' + items.map(function(g) { return '<button type="button" class="gc' + (GS.sel === g[0] ? " on" : "") + '" data-g="' + g[0] + '"><img data-g="' + g[0] + '" src="' + giftSrc(g[0]) + '" alt="" decoding="async"><span>' + (g[1] === 0 || owner ? "FREE" : COIN + fmt(g[1])) + '</span></button>'; }).join("") + '</div>';
   h += '<div class="gfoot"><div class="qty">' + [1, 5, 10, 30].map(function(q) { return '<button type="button" data-q="' + q + '" class="' + (GS.qty === q ? "on" : "") + '">x' + q + '</button>'; }).join("") + '</div><button type="button" class="sendg" id="gSend"' + (GS.sel ? "" : " disabled") + '>Send</button></div></div>';
   var sh = $("sheet");
   var keepScroll = sh.querySelector(".ggrid") ? sh.querySelector(".ggrid").scrollTop : 0;
@@ -1420,9 +1496,9 @@ function drawGiftSheet() {
     if (e.target === sh || e.target.closest("[data-x]")) { closeSheet(); return; }
     var b;
     if ((b = e.target.closest("[data-tab]"))) { GS.tab = b.dataset.tab; GS.sel = null; drawGiftSheet(); sh.querySelector(".ggrid").scrollTop = 0; return; }
-    if ((b = e.target.closest("[data-g]"))) { GS.sel = b.dataset.g; drawGiftSheet(); var hu = typeof GIFT_HD !== "undefined" && GIFT_HD[GS.sel]; if (hu && hu.indexOf("data:") !== 0) new Image().src = hu; return; }
+    if ((b = e.target.closest(".gc[data-g]"))) { GS.sel = b.dataset.g; drawGiftSheet(); var hu = giftHD(GS.sel); if (hu && hu.indexOf("data:") !== 0) new Image().src = hu; return; }
     if ((b = e.target.closest("[data-q]"))) { GS.qty = +b.dataset.q; drawGiftSheet(); return; }
-    if ((b = e.target.closest("[data-to]"))) { GS.to = +b.dataset.to; drawGiftSheet(); return; }
+    if ((b = e.target.closest("[data-to]"))) { GS.to = +b.dataset.to; GS.picked = true; drawGiftSheet(); return; }
     if (e.target.closest("#gSend")) sendGift();
   };
 }
@@ -1437,6 +1513,8 @@ function sendGift() {
   LOCAL_FX[k] = (LOCAL_FX[k] || 0) + 1;
   var toM = S.byUid[to] || { username: to === L.host ? L.hostName : "guest" };
   giftEffect({ username: me.username, av: me.avatar_key, verified: me.verified }, gid, qty, toM);
+  var credit = Math.floor(giftPrice(gid) * qty * 0.7);
+  if (credit > 0) { S.recv[to] = (S.recv[to] || 0) + credit; RECV_HOLD[to] = { min: S.recv[to], until: Date.now() + 8000 }; renderTop(); renderStage(); }
   closeSheet();
   post("/api/room/" + L.id + "/gift", { gift_id: gid, qty: qty, to: to }).then(function(r) {
     if (typeof r.coins === "number") S.coins = r.coins;
@@ -1444,6 +1522,7 @@ function sendGift() {
     pollSoon();
   }).catch(function(e) {
     S.coins += price;
+    if (credit > 0) { delete RECV_HOLD[to]; S.recv[to] = Math.max(0, (S.recv[to] || 0) - credit); renderTop(); renderStage(); }
     if (LOCAL_FX[k]) { LOCAL_FX[k]--; if (!LOCAL_FX[k]) delete LOCAL_FX[k]; }
     toast(e.message || "The gift was not sent");
   });
@@ -1518,11 +1597,11 @@ function showSheet(h, refresh) {
     }
     if ((b = e.target.closest("[data-add]"))) {
       b.disabled = true;
-      try { await post("/api/room/" + L.id + "/stage", { user_id: +b.dataset.add, on: 1 }); toast("Added to the live"); await poll(); } catch (er) { toast(er.message); }
+      try { await post("/api/room/" + L.id + "/stage", { user_id: +b.dataset.add, on: 1 }); toast("Added to the live"); await poll(true); } catch (er) { toast(er.message); }
       if (sheetRefresh) sheetRefresh();
     } else if ((b = e.target.closest("[data-rm]"))) {
       b.disabled = true;
-      try { await post("/api/room/" + L.id + "/stage", { user_id: +b.dataset.rm, on: 0 }); await poll(); } catch (er) { toast(er.message); }
+      try { await post("/api/room/" + L.id + "/stage", { user_id: +b.dataset.rm, on: 0 }); await poll(true); } catch (er) { toast(er.message); }
       if (sheetRefresh) sheetRefresh();
     }
   };
@@ -1550,7 +1629,10 @@ function showInvite() {
 }
 
 // ---------------- share / follow / close ----------------
-function liveUrl() { return location.origin + location.pathname + "?id=" + encodeURIComponent(L.id); }
+// a guest on screen shares a link with "via" = the guest: people who come through it gift the guest
+function amGuest() { return !!(me && L && me.id !== L.host && S.myStage); }
+function liveUrl() { return location.origin + location.pathname + "?id=" + encodeURIComponent(L.id) + (amGuest() ? "&via=" + me.id : ""); }
+function shareTitle() { return amGuest() ? "🔴 @" + me.username + " is LIVE with @" + (L.hostName || "") : "🔴 @" + (L.hostName || "") + " is LIVE now"; }
 var SHARE = { list: null, sent: {} };
 async function loadFriends() {
   if (SHARE.list) return SHARE.list;
@@ -1586,7 +1668,7 @@ async function shareLive() {
     if (b) {
       var id = +b.dataset.send;
       b.disabled = true; b.textContent = "…";
-      var text = "🔴 @" + (L.hostName || "") + " is LIVE now" + (L.title ? ": " + L.title : "") + "\n" + liveUrl();
+      var text = shareTitle() + (L.title ? ": " + L.title : "") + "\n" + liveUrl();
       try { await post("/api/message/" + id, { text: text }); SHARE.sent[id] = 1; b.textContent = "Sent ✓"; b.classList.add("done"); }
       catch (er) { toast(er.message); b.disabled = false; b.textContent = "Send"; }
       return;
@@ -1596,7 +1678,7 @@ async function shareLive() {
       return;
     }
     if (e.target.closest("#shMore")) {
-      var title = "@" + (L.hostName || "") + " is LIVE on TinVin";
+      var title = shareTitle().replace("🔴 ", "") + " · TinVin";
       try { if (navigator.share) { await navigator.share({ title: title, text: title, url: liveUrl() }); return; } } catch (er) { if (er && er.name === "AbortError") return; }
       try { await navigator.clipboard.writeText(liveUrl()); toast("Link copied"); } catch (er) { toast(liveUrl()); }
     }
@@ -1687,7 +1769,7 @@ async function sendComment() {
   var inp = $("msg"), t = inp.value.trim();
   if (!t || !L) return;
   inp.value = "";
-  try { await post("/api/room/" + L.id + "/msg", { text: t }); await poll(); }
+  try { await post("/api/room/" + L.id + "/msg", { text: t }); await poll(true); }
   catch (e) { toast(e.message); inp.value = t; }
 }
 $("sendBtn").onclick = sendComment;
@@ -1709,9 +1791,11 @@ $("msg").addEventListener("keydown", function(e) { if (e.key === "Enter") sendCo
 })();
 
 // ---------------- polling ----------------
-function pollSoon() { setTimeout(function() { if (!S.busy) poll(); }, 120); }
-async function poll() {
-  if (!L || S.ended || S.busy) return;
+function pollSoon() { setTimeout(function() { poll(true); }, 120); }
+async function poll(force) {
+  if (!L || S.ended) return;
+  // a poll is already on its way: ask again right after it (so a new guest or gift shows at once)
+  if (S.busy) { if (force) S.again = true; return; }
   S.busy = true;
   try {
     var d = await api("/api/room/" + L.id + "?after=" + S.after);
@@ -1729,7 +1813,7 @@ async function poll() {
       S.likes = Math.max(S.likes, lk); if (d.room.started) L.started = d.room.started; L.title = d.room.title;
     }
     S.top = d.top || [];
-    S.recv = {}; (d.recv || []).forEach(function(r) { S.recv[r.uid] = r.c; });
+    applyRecv(d.recv);
     S.fol = !!d.fol;
     if (typeof d.coins === "number") S.coins = d.coins;
     lvWatch(d.xp);
@@ -1756,38 +1840,51 @@ async function poll() {
     if (e.status === 403) { toast(e.message); setTimeout(goBack, 1200); }
   }
   S.busy = false;
+  if (S.again) { S.again = false; setTimeout(function() { poll(); }, 60); }
 }
 
 // ---------------- start ----------------
-// The gift file has a new address (?v=426) so phones can't reuse an old cached copy.
-// If the pictures are still missing, it is loaded once more straight from the server.
+// The gift list (names, prices, which part has each picture) is small (12 KB) and loads at once.
+// Pictures load later, part by part, only when they are shown.
 function loadGifts(retry) {
   if (!retry) { if (loadGifts.started) return; loadGifts.started = true; }
-  if (typeof GIFT_IMG !== "undefined") return;
+  if (typeof GIFT_LIST !== "undefined") return;
   var n = loadGifts.tries = (loadGifts.tries || 0) + 1;
   var sc = document.createElement("script");
-  sc.src = retry ? "gifts-data.js?v=427&r=" + n : "gifts-data.js?v=427";
-  var again = function() { if (typeof GIFT_IMG === "undefined" && n < 5) setTimeout(function() { loadGifts(true); }, n * 4000); };
+  sc.src = "gifts-list.js?v=1" + (retry ? "&r=" + n : "");
+  var again = function() { if (typeof GIFT_LIST === "undefined" && n < 6) setTimeout(function() { loadGifts(true); }, n * 3000); };
   sc.onload = function() {
-    if (typeof GIFT_IMG === "undefined") { again(); return; }
+    if (typeof GIFT_LIST === "undefined") { again(); return; }
     $("rail").dataset.h = ""; if (L) renderRail();
-    document.querySelectorAll('img[src^="data:image/svg+xml"][data-g]').forEach(function(im) { if (GIFT_IMG[im.dataset.g]) im.src = GIFT_IMG[im.dataset.g]; });
     if (GS.wantOpen) { GS.wantOpen = false; openGiftSheet(); }
   };
   sc.onerror = again;
   document.head.appendChild(sc);
 }
-// load the gift file once the video is moving (or after 15 seconds at the latest)
-function afterVideo() { if (!loadGifts.started) setTimeout(loadGifts, 1500); }
+// once the video is moving: get the pictures of the first gift tab ready, quietly (low priority)
+function afterVideo() {
+  if (afterVideo.done) return; afterVideo.done = true;
+  clearTimeout(afterVideo.t);
+  setTimeout(function() {
+    if (typeof GIFT_LIST === "undefined") return;
+    loadChunk(0, giftChunk("g139", 0), false);
+    var first = giftList().find(function(g) { return inTab(g[1], GS.tab); });
+    if (first) loadChunk(0, giftChunk(first[0], 0), false);
+  }, 3000);
+}
 async function init() {
-  setTimeout(loadGifts, 15000);
+  loadGifts();
+  afterVideo.t = setTimeout(afterVideo, 9000);
   if (!token) { location.href = "index.html"; return; }
   iceServers();
   if (!roomId) { goBack(); return; }
-  try { me = (await api("/api/me")).user; } catch (e) { location.href = "index.html"; return; }
+  // Speed: who I am + joining the LIVE are asked at the same time (one wait instead of two)
+  var meP = api("/api/me"), joinP = post("/api/room/" + encodeURIComponent(roomId) + "/join");
+  joinP.catch(function() {});
+  try { me = (await meP).user; } catch (e) { location.href = "index.html"; return; }
   S.coins = me.coins || 0;
   var j;
-  try { j = await post("/api/room/" + encodeURIComponent(roomId) + "/join"); }
+  try { j = await joinP; }
   catch (e) {
     var c = $("center");
     c.innerHTML = '<div class="card"><div style="font-size:42px">📺</div><h2>' + (e.status === 410 ? "This LIVE has ended" : "Could not open this LIVE") + '</h2><p>' + esc(e.status === 410 ? "The host has finished this LIVE." : e.message) + '</p><button type="button" class="btn big" id="bk">Back to Lives</button></div>';
@@ -1806,7 +1903,7 @@ async function init() {
   S.clock = setInterval(tickTimer, 1000); tickTimer();
   if (isHost()) startPublish();
   await poll();
-  S.timer = setInterval(poll, 1500);
+  S.timer = setInterval(function() { poll(); }, 1500);
   setInterval(videoWatchdog, 2000);
   api("/api/rooms").then(function(r) { S.lives = (r.rooms || []).filter(function(x) { return x.kind === "live"; }); }).catch(function() {});
 }

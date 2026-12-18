@@ -84,7 +84,7 @@ async function chat(id,name,avk){
         }
         else{
           // A shared LIVE link becomes a card with a "Watch LIVE" button
-          const lm=/https?:\/\/social\.tin-vin\.com\/live\.html\?id=(\d+)/.exec(x.text||"");
+          const lm=/https?:\/\/social\.tin-vin\.com\/live\.html\?id=(\d+)(?:&via=(\d+))?/.exec(x.text||"");
           // A shared post becomes a card; tapping it opens that same post
           const pm=/^Shared post from @(\w+): ([\s\S]*?)(?:\s*https?:\/\/social\.tin-vin\.com\/#post=(\d+))?\s*$/.exec(x.text||"");
           if(pm&&!lm){
@@ -105,7 +105,7 @@ async function chat(id,name,avk){
               '<div style="font-weight:600">'+esc(msg||"LIVE on TinVin")+'</div>'+
               '<button type="button" data-watch="'+lm[1]+'" style="display:block;margin-top:8px;width:100%;border:0;border-radius:12px;padding:9px 12px;font-weight:800;color:#1a1405;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f)">&#9654; Watch LIVE</button>';
             const wb=d.querySelector("[data-watch]");
-            if(wb)wb.onclick=e=>{e.stopPropagation();location.href="live.html?id="+lm[1]};
+            if(wb)wb.onclick=e=>{e.stopPropagation();location.href="live.html?id="+lm[1]+(lm[2]?"&via="+lm[2]:"")};
           }
           else d.textContent=x.text;
         }
