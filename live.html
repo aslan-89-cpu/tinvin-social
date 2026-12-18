@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
 <meta name="theme-color" content="#000000">
 <title>LIVE - TinVin</title>
 <style>
@@ -54,12 +54,9 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 #stage.n1 .tile.wide video.main{object-fit:contain;background:transparent}
 .tile:not(.wide) video.bgv{display:none}
 #stage.multi .tile video.bgv{display:none}
-.frow{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 10px;-webkit-overflow-scrolling:touch}
-.fb{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:62px;font-size:12px;font-weight:700;color:rgba(255,255,255,.82)}
-.fb .fi{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.2)}
-.fb.on{color:#ffe39a}.fb.on .fi{border-color:var(--gold);background:rgba(232,195,106,.2);box-shadow:0 0 16px rgba(232,195,106,.6)}
 .sheet.see{background:transparent}
 .sheet.see .sh{background:linear-gradient(180deg,rgba(20,17,10,.62),rgba(8,7,5,.82));-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.sheet.see .sh.fxsh{background:linear-gradient(180deg,rgba(14,12,8,.9),rgba(6,5,4,.97));padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
 .fnote{margin:2px 2px 0;font-size:12px;color:rgba(255,255,255,.6)}
 .rb .c .em{font-size:24px;line-height:1}
 .tav{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
@@ -374,6 +371,7 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 @keyframes lvIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
 @keyframes lvOut{to{opacity:0;transform:scale(1.08)}}
 @keyframes lvSpin{to{transform:rotate(360deg)}}
+img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 </style>
 </head>
 <body>
@@ -438,10 +436,11 @@ function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function
 var SEAL_D = "M98.0 50.0L97.9 51.0L97.8 52.1L97.5 53.1L97.1 54.1L96.6 55.1L96.0 56.1L95.3 57.0L94.6 57.9L93.7 58.7L92.9 59.5L92.0 60.3L91.0 61.0L91.5 62.1L91.9 63.2L92.2 64.3L92.5 65.5L92.7 66.6L92.9 67.8L92.9 68.9L92.8 70.0L92.7 71.0L92.4 72.1L92.0 73.1L91.6 74.0L91.0 74.9L90.3 75.7L89.6 76.4L88.7 77.1L87.8 77.7L86.8 78.2L85.8 78.7L84.7 79.1L83.5 79.4L82.4 79.7L81.2 79.9L80.0 80.0L79.9 81.2L79.7 82.4L79.4 83.5L79.1 84.7L78.7 85.8L78.2 86.8L77.7 87.8L77.1 88.7L76.4 89.6L75.7 90.3L74.9 91.0L74.0 91.6L73.1 92.0L72.1 92.4L71.0 92.7L70.0 92.8L68.9 92.9L67.8 92.9L66.6 92.7L65.5 92.5L64.3 92.2L63.2 91.9L62.1 91.5L61.0 91.0L60.3 92.0L59.5 92.9L58.7 93.7L57.9 94.6L57.0 95.3L56.1 96.0L55.1 96.6L54.1 97.1L53.1 97.5L52.1 97.8L51.0 97.9L50.0 98.0L49.0 97.9L47.9 97.8L46.9 97.5L45.9 97.1L44.9 96.6L43.9 96.0L43.0 95.3L42.1 94.6L41.3 93.7L40.5 92.9L39.7 92.0L39.0 91.0L37.9 91.5L36.8 91.9L35.7 92.2L34.5 92.5L33.4 92.7L32.2 92.9L31.1 92.9L30.0 92.8L29.0 92.7L27.9 92.4L26.9 92.0L26.0 91.6L25.1 91.0L24.3 90.3L23.6 89.6L22.9 88.7L22.3 87.8L21.8 86.8L21.3 85.8L20.9 84.7L20.6 83.5L20.3 82.4L20.1 81.2L20.0 80.0L18.8 79.9L17.6 79.7L16.5 79.4L15.3 79.1L14.2 78.7L13.2 78.2L12.2 77.7L11.3 77.1L10.4 76.4L9.7 75.7L9.0 74.9L8.4 74.0L8.0 73.1L7.6 72.1L7.3 71.0L7.2 70.0L7.1 68.9L7.1 67.8L7.3 66.6L7.5 65.5L7.8 64.3L8.1 63.2L8.5 62.1L9.0 61.0L8.0 60.3L7.1 59.5L6.3 58.7L5.4 57.9L4.7 57.0L4.0 56.1L3.4 55.1L2.9 54.1L2.5 53.1L2.2 52.1L2.1 51.0L2.0 50.0L2.1 49.0L2.2 47.9L2.5 46.9L2.9 45.9L3.4 44.9L4.0 43.9L4.7 43.0L5.4 42.1L6.3 41.3L7.1 40.5L8.0 39.7L9.0 39.0L8.5 37.9L8.1 36.8L7.8 35.7L7.5 34.5L7.3 33.4L7.1 32.2L7.1 31.1L7.2 30.0L7.3 29.0L7.6 27.9L8.0 26.9L8.4 26.0L9.0 25.1L9.7 24.3L10.4 23.6L11.3 22.9L12.2 22.3L13.2 21.8L14.2 21.3L15.3 20.9L16.5 20.6L17.6 20.3L18.8 20.1L20.0 20.0L20.1 18.8L20.3 17.6L20.6 16.5L20.9 15.3L21.3 14.2L21.8 13.2L22.3 12.2L22.9 11.3L23.6 10.4L24.3 9.7L25.1 9.0L26.0 8.4L26.9 8.0L27.9 7.6L29.0 7.3L30.0 7.2L31.1 7.1L32.2 7.1L33.4 7.3L34.5 7.5L35.7 7.8L36.8 8.1L37.9 8.5L39.0 9.0L39.7 8.0L40.5 7.1L41.3 6.3L42.1 5.4L43.0 4.7L43.9 4.0L44.9 3.4L45.9 2.9L46.9 2.5L47.9 2.2L49.0 2.1L50.0 2.0L51.0 2.1L52.1 2.2L53.1 2.5L54.1 2.9L55.1 3.4L56.1 4.0L57.0 4.7L57.9 5.4L58.7 6.3L59.5 7.1L60.3 8.0L61.0 9.0L62.1 8.5L63.2 8.1L64.3 7.8L65.5 7.5L66.6 7.3L67.8 7.1L68.9 7.1L70.0 7.2L71.0 7.3L72.1 7.6L73.1 8.0L74.0 8.4L74.9 9.0L75.7 9.7L76.4 10.4L77.1 11.3L77.7 12.2L78.2 13.2L78.7 14.2L79.1 15.3L79.4 16.5L79.7 17.6L79.9 18.8L80.0 20.0L81.2 20.1L82.4 20.3L83.5 20.6L84.7 20.9L85.8 21.3L86.8 21.8L87.8 22.3L88.7 22.9L89.6 23.6L90.3 24.3L91.0 25.1L91.6 26.0L92.0 26.9L92.4 27.9L92.7 29.0L92.8 30.0L92.9 31.1L92.9 32.2L92.7 33.4L92.5 34.5L92.2 35.7L91.9 36.8L91.5 37.9L91.0 39.0L92.0 39.7L92.9 40.5L93.7 41.3L94.6 42.1L95.3 43.0L96.0 43.9L96.6 44.9L97.1 45.9L97.5 46.9L97.8 47.9L97.9 49.0Z";
 var BADGE = { 1: "#35a6e6", 2: "#eeb003", 3: "#ee5c9b" };
 function vb(v, s) { s = s || 13; return BADGE[v] ? '<svg viewBox="0 0 100 100" width="' + s + '" height="' + s + '" style="flex:0 0 auto"><path fill="' + BADGE[v] + '" d="' + SEAL_D + '"/><path d="M31.3 50.5L43.3 62.5L68.7 36.6" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""; }
-function avHTML(name, key) { return key ? '<img src="' + API + "/img/" + esc(key) + '" alt="">' : esc(String(name || "?").charAt(0).toUpperCase()); }
+function avHTML(name, key) { return key ? '<img src="' + API + "/img/" + esc(key) + '" alt="" draggable="false" class="avimg">' : esc(String(name || "?").charAt(0).toUpperCase()); }
 function fmt(n) { n = Number(n) || 0; if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M"; if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, "") + "K"; return String(n); }
 var COIN = '<i class="coin"></i>';
 var IC = {
+  wand: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20L15 9"/><path d="M13.5 7.5l3 3"/><path d="M18 2.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="#fff" stroke="none"/><path d="M9 3l.5 1.4L11 5l-1.5.5L9 7l-.5-1.5L7 5l1.5-.6z" fill="#fff" stroke="none"/><path d="M20 12l.5 1.4 1.5.6-1.5.5-.5 1.5-.5-1.5L18 14l1.5-.6z" fill="#fff" stroke="none"/></svg>',
   heart: '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 21s-7.5-4.6-9.6-9.5C.9 7.9 3.3 4 7.2 4c2 0 3.6 1.1 4.8 2.7C13.2 5.1 14.8 4 16.8 4c3.9 0 6.3 3.9 4.8 7.5C19.5 16.4 12 21 12 21z"/></svg>',
   share: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l7 7-7 7"/><path d="M21 11H10a6 6 0 0 0-6 6v3"/></svg>',
   join: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5L21 7.5v9l-5.5-3"/></svg>',
@@ -743,123 +742,99 @@ async function widestZoom(track) {
 }
 
 // ---------------- filters (everyone watching sees them) ----------------
-var FILTERS = [
-  { id: "none", name: "Natural", ic: "🤍" },
-  { id: "beauty", name: "Beauty", ic: "✨", br: 0.05, ct: 0.97, sat: 1.06, warm: 0.02, sm: 0.6 },
-  { id: "bright", name: "Bright", ic: "☀️", br: 0.09, ct: 1.03, sat: 1.06, sm: 0.25 },
-  { id: "warm", name: "Warm", ic: "🌅", br: 0.02, sat: 1.1, warm: 0.07 },
-  { id: "cool", name: "Cool", ic: "❄️", br: 0.02, sat: 1.02, warm: -0.07 },
-  { id: "gold", name: "Gold", ic: "👑", ct: 1.06, sat: 1.12, warm: 0.06, tint: [1.05, 1.0, 0.84] },
-  { id: "rose", name: "Rose", ic: "🌹", br: 0.04, sat: 1.05, tint: [1.07, 0.95, 1.0], sm: 0.35 },
-  { id: "vivid", name: "Vivid", ic: "🌈", ct: 1.1, sat: 1.4 },
-  { id: "film", name: "Film", ic: "🎞️", ct: 0.92, sat: 0.82, warm: 0.04, fade: 0.1 },
-  { id: "bw", name: "B&W", ic: "🖤", ct: 1.12, sat: 0 }
-];
-var FX = { id: "none", f: FILTERS[0], on: false, gl: null, cv: null, vid: null, track: null, viewMs: null, u: {} };
-var FX_VS = "attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}";
-var FX_FS = [
-  "precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 px;",
-  "uniform float br,ct,sat,warm,fade,sm;uniform vec3 tint;",
-  "void main(){vec3 c=texture2D(t,v).rgb;",
-  "if(sm>0.0){vec3 acc=c;float ws=1.0;",
-  " for(int i=0;i<8;i++){float a=float(i)*0.785398;vec2 o=vec2(cos(a),sin(a))*px*3.0;",
-  "  vec3 n=texture2D(t,v+o).rgb;vec3 d=n-c;float w=exp(-dot(d,d)*60.0);acc+=n*w;ws+=w;",
-  "  n=texture2D(t,v+o*2.0).rgb;d=n-c;w=exp(-dot(d,d)*60.0)*0.7;acc+=n*w;ws+=w;}",
-  " c=mix(c,acc/ws,sm);}",
-  "c+=br;c=(c-0.5)*ct+0.5;float l=dot(c,vec3(0.299,0.587,0.114));c=mix(vec3(l),c,sat);",
-  "c.r+=warm;c.b-=warm;c*=tint;c=c*(1.0-fade)+fade*0.6;",
-  "gl_FragColor=vec4(clamp(c,0.0,1.0),1.0);}"
-].join("\n");
-function fxInit() {
-  if (FX.gl) return true;
-  try {
-    var cv = document.createElement("canvas");
-    cv.width = 720; cv.height = 1280;
-    if (!cv.captureStream) return false;
-    var gl = cv.getContext("webgl", { antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
-    if (!gl) return false;
-    function sh(type, src) { var x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }
-    var pr = gl.createProgram();
-    gl.attachShader(pr, sh(gl.VERTEX_SHADER, FX_VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FX_FS));
-    gl.linkProgram(pr);
-    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error("link");
-    gl.useProgram(pr);
-    var buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-    var loc = gl.getAttribLocation(pr, "p");
-    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    var tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
-    ["px", "br", "ct", "sat", "warm", "fade", "sm", "tint"].forEach(function(k) { FX.u[k] = gl.getUniformLocation(pr, k); });
-    var vid = document.createElement("video");
-    vid.muted = true; vid.autoplay = true; vid.playsInline = true; vid.setAttribute("playsinline", "");
-    vid.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";
-    document.body.appendChild(vid);
-    FX.gl = gl; FX.cv = cv; FX.vid = vid;
-    return true;
-  } catch (e) { FX.gl = null; return false; }
-}
-function fxDraw() {
-  if (!FX.on) return;
-  var v = FX.vid, gl = FX.gl, cv = FX.cv, f = FX.f, u = FX.u;
-  if (v.readyState >= 2 && v.videoWidth) {
-    if (cv.width !== v.videoWidth || cv.height !== v.videoHeight) { cv.width = v.videoWidth; cv.height = v.videoHeight; }
-    gl.viewport(0, 0, cv.width, cv.height);
-    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, v); } catch (e) {}
-    gl.uniform2f(u.px, 1 / cv.width, 1 / cv.height);
-    gl.uniform1f(u.br, f.br || 0); gl.uniform1f(u.ct, f.ct == null ? 1 : f.ct); gl.uniform1f(u.sat, f.sat == null ? 1 : f.sat);
-    gl.uniform1f(u.warm, f.warm || 0); gl.uniform1f(u.fade, f.fade || 0); gl.uniform1f(u.sm, f.sm || 0);
-    var t = f.tint || [1, 1, 1]; gl.uniform3f(u.tint, t[0], t[1], t[2]);
-    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-  }
-  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(fxDraw); else requestAnimationFrame(fxDraw);
+// The filters live in fx.js (also used for photos and stories). Face filters download the face model once (with a % on the button).
+var FX = { id: "none", on: false, eng: null, vid: null, track: null, viewMs: null, color: 0, busy: false };
+function fxLoad() {
+  if (window.TVFX) return Promise.resolve();
+  if (fxLoad.p) return fxLoad.p;
+  fxLoad.p = new Promise(function(res, rej) {
+    var sc = document.createElement("script"); sc.src = "fx.js?v=1";
+    sc.onload = function() { window.TVFX ? res() : rej(new Error("fx")); };
+    sc.onerror = function() { fxLoad.p = null; sc.remove(); rej(new Error("fx")); };
+    document.head.appendChild(sc);
+  });
+  return fxLoad.p;
 }
 function ownViewStream() {
   if (FX.on && FX.track) { if (!FX.viewMs) FX.viewMs = new MediaStream([FX.track]); return FX.viewMs; }
   return PUB.stream;
 }
-async function setFilter(id) {
-  var f = FILTERS.find(function(x) { return x.id === id; }) || FILTERS[0];
+async function setFilter(id, progress) {
   var raw = PUB.stream && PUB.stream.getVideoTracks()[0];
   if (!raw) return;
   var vtx = videoSender();
-  if (f.id === "none") {
-    FX.id = "none"; FX.f = f;
+  if (id === "none") {
+    FX.id = "none";
     if (FX.on) { FX.on = false; if (vtx) await vtx.sender.replaceTrack(raw); }
+    if (FX.eng) FX.eng.stop();
+    if (window.TVFX) TVFX.release();
     var el = tileEls[me.id]; if (el) setTileSrc(el, PUB.stream, true);
     return;
   }
-  if (!fxInit()) { toast("Filters are not supported on this phone."); return; }
-  FX.id = f.id; FX.f = f;
+  try { await fxLoad(); } catch (e) { toast(L18("Filters could not load. Check your internet and try again.")); return; }
+  if (!FX.eng) {
+    try { FX.eng = new TVFX.Engine(); } catch (e) { toast(L18("Filters are not supported on this phone.")); return; }
+    if (!FX.eng.canvas.captureStream) { FX.eng = null; toast(L18("Filters are not supported on this phone.")); return; }
+    var vid = document.createElement("video");
+    vid.muted = true; vid.autoplay = true; vid.playsInline = true; vid.setAttribute("playsinline", "");
+    vid.style.cssText = "position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1";
+    document.body.appendChild(vid);
+    FX.vid = vid;
+    FX.eng.onFace = function(ok) { if (!ok && FX.on && TVFX.needsFace(FX.id) && !FX.hinted) { FX.hinted = true; toast(L18("Show your face to the camera")); } };
+  }
+  try { await FX.eng.setFilter(id, { color: FX.color, progress: progress }); }
+  catch (e) { toast(L18(e && e.unsupported ? "Filters are not supported on this phone." : "Filters could not load. Check your internet and try again.")); return; }
+  FX.id = id; FX.hinted = false;
   if (!FX.vid.srcObject || FX.vid.srcObject.getVideoTracks()[0] !== raw) FX.vid.srcObject = new MediaStream([raw]);
   try { await FX.vid.play(); } catch (e) {}
+  FX.eng.setSource(FX.vid); FX.eng.start();
   if (!FX.on) {
-    FX.on = true; fxDraw();
     for (var i = 0; i < 40 && !(FX.vid.videoWidth > 0); i++) await new Promise(function(r) { setTimeout(r, 50); });
-    if (!FX.track) { FX.track = FX.cv.captureStream(30).getVideoTracks()[0]; FX.viewMs = null; }
+    FX.on = true;
+    if (!FX.track) { FX.track = FX.eng.canvas.captureStream(30).getVideoTracks()[0]; FX.viewMs = null; }
     FX.track.enabled = PUB.cam;
     if (vtx) await vtx.sender.replaceTrack(FX.track);
     var el2 = tileEls[me.id]; if (el2) setTileSrc(el2, ownViewStream(), true);
   }
 }
 function fxStop() {
-  FX.on = false; FX.id = "none"; FX.f = FILTERS[0];
+  FX.on = false; FX.id = "none";
+  if (FX.eng) FX.eng.stop();
   if (FX.track) { try { FX.track.stop(); } catch (e) {} }
   FX.track = null; FX.viewMs = null;
   if (FX.vid) FX.vid.srcObject = null;
+  if (window.TVFX) TVFX.release();
 }
-function openFilters() {
-  var h = '<div class="sh"><div class="hd"></div><h3>✨ Filters<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>' +
-    '<div class="frow">' + FILTERS.map(function(f) { return '<button type="button" class="fb' + (FX.id === f.id ? " on" : "") + '" data-f="' + f.id + '"><span class="fi">' + f.ic + '</span>' + f.name + '</button>'; }).join("") + '</div>' +
+async function openFilters() {
+  try { await fxLoad(); } catch (e) { toast(L18("Filters could not load. Check your internet and try again.")); return; }
+  var h = '<div class="sh fxsh"><div class="hd"></div><h3>Filters<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>' +
+    TVFX.colorsHTML(FX.color, TVFX.isHair(FX.id)) + TVFX.stripHTML(FX.id) +
     '<p class="fnote">Everyone watching sees your filter.</p></div>';
-  showSheet(h);
-  $("sheet").classList.add("see");
+  var sh = $("sheet");
+  sh.classList.remove("see"); sh.dataset.h = ""; sheetRefresh = null;
+  sh.innerHTML = h; sh.classList.remove("hidden"); sh.classList.add("see");
+  sh.onclick = async function(e) {
+    if (e.target === sh || e.target.closest("[data-x]")) { closeSheet(); return; }
+    var b;
+    if ((b = e.target.closest("[data-hc]"))) {
+      FX.color = +b.dataset.hc;
+      sh.querySelectorAll(".tvfx-c").forEach(function(x) { x.classList.toggle("on", x === b); });
+      if (FX.eng) FX.eng.color = FX.color;
+      return;
+    }
+    if ((b = e.target.closest("[data-fx]"))) {
+      if (FX.busy) return;
+      var fid = b.dataset.fx;
+      FX.busy = true;
+      sh.querySelectorAll(".tvfx-b").forEach(function(x) { x.classList.toggle("on", x.dataset.fx === fid); });
+      var hc = sh.querySelector(".tvfx-hc"); if (hc) hc.classList.toggle("hide", !TVFX.isHair(fid));
+      await setFilter(fid, function(p) { TVFX.setLoading(sh, fid, p); });
+      TVFX.setLoading(sh, fid, null);
+      FX.busy = false;
+      sh.querySelectorAll(".tvfx-b").forEach(function(x) { x.classList.toggle("on", x.dataset.fx === FX.id); });
+      renderRail();
+    }
+  };
 }
 
 // ---------------- watching (pull everyone on screen) ----------------
@@ -1159,7 +1134,7 @@ function renderRail() {
   var h = "";
   h += '<button type="button" class="rb like" id="likeBtn"><span class="c">' + IC.heart + '</span><span id="likeNum"></span></button>';
   if (amOnStage() && PUB.on) {
-    h += '<button type="button" class="rb" id="fxBtn"><span class="c' + (FX.id !== "none" ? " on" : "") + '"><span class="em">✨</span></span><span>Filters</span></button>';
+    h += '<button type="button" class="rb" id="fxBtn"><span class="c' + (FX.id !== "none" ? " on" : "") + '">' + IC.wand + '</span><span>Filters</span></button>';
     h += '<button type="button" class="rb" id="flipBtn"><span class="c">' + IC.flip + '</span><span>Flip</span></button>';
   }
   if (isHost()) {
@@ -1587,14 +1562,6 @@ function showSheet(h, refresh) {
   sh.onclick = async function(e) {
     if (e.target === sh || e.target.closest("[data-x]")) { sheetRefresh = null; closeSheet(); return; }
     var b;
-    if ((b = e.target.closest("[data-f]"))) {
-      var fid = b.dataset.f;
-      sh.querySelectorAll(".fb").forEach(function(x) { x.classList.toggle("on", x.dataset.f === fid); });
-      await setFilter(fid);
-      sh.querySelectorAll(".fb").forEach(function(x) { x.classList.toggle("on", x.dataset.f === FX.id); });
-      renderRail();
-      return;
-    }
     if ((b = e.target.closest("[data-add]"))) {
       b.disabled = true;
       try { await post("/api/room/" + L.id + "/stage", { user_id: +b.dataset.add, on: 1 }); toast("Added to the live"); await poll(true); } catch (er) { toast(er.message); }

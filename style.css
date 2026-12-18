@@ -87,7 +87,10 @@ nav .orb{border:2px solid rgba(195,215,255,.55);background:radial-gradient(circl
 .cb{padding:16px 24px;border-radius:99px;border:1px solid rgba(140,180,255,.4);background:rgba(255,255,255,.08);color:#fff;font-size:16px;font-weight:700}
 .cb.ok{background:#16a34a;border-color:#16a34a}.cb.no{background:#dc2626;border-color:#dc2626}
 .avw{border-radius:50%;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;font-weight:800;background:linear-gradient(135deg,#38bdf8,#a78bfa);color:#06101f;flex:0 0 auto}
-.avw img{width:100%;height:100%;object-fit:cover;display:block}
+.avw img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
+/* profile pictures stay in their circle: no long-press preview, saving or dragging */
+.avw{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 .sr .avw{width:100%!important;height:100%!important;border:2px solid #0b1020;font-size:20px!important}
 .camb{position:absolute;right:-2px;bottom:-2px;width:28px;height:28px;border-radius:50%;border:2px solid #0b1020;background:linear-gradient(135deg,#22d3ee,#a78bfa);color:#06101f;display:flex;align-items:center;justify-content:center;padding:0}
 .ftabs{display:flex;gap:20px;padding:0 4px 10px}

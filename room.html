@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=3"></script>
+<script src="i18n.js?v=4"></script>
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
@@ -462,6 +462,7 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
   body > .lvup{position:fixed!important;z-index:100000!important}
   body > .rm-hear{position:fixed!important;z-index:60!important}
   .rm-msg .tlv{margin-right:4px}
+img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 </style>
 </head>
 <body>
@@ -986,7 +987,7 @@ document.addEventListener("pointerdown", function() { if ($("rmHear").classList.
 function renderAvatarEl(el, user, fallbackLetter) {
   if (!el) return;
   if (user && user.avatar_key) {
-    el.innerHTML = '<img src="' + API + '/img/' + esc(user.avatar_key) + '" alt="">';
+    el.innerHTML = '<img src="' + API + '/img/' + esc(user.avatar_key) + '" alt="" draggable="false" class="avimg">';
   } else {
     var ch = (user && user.username ? user.username[0] : fallbackLetter || "?").toUpperCase();
     el.textContent = ch;
@@ -1057,7 +1058,7 @@ function renderTopAvatars() {
   var ms = (roomState.members || []).slice(0, 3);
   box.innerHTML = ms.map(function(m) {
     var inner = m.av
-      ? '<img src="' + API + '/img/' + esc(m.av) + '" alt="">'
+      ? '<img src="' + API + '/img/' + esc(m.av) + '" alt="" draggable="false" class="avimg">'
       : esc((m.username || "?")[0].toUpperCase());
     return '<span class="rm-av">' + inner + '</span>';
   }).join("");
@@ -1074,7 +1075,7 @@ function renderSeats() {
     if (myReq) div.className += " asked";
     var inner = seat.user
       ? (seat.user.avatar_key
-          ? '<img src="' + API + '/img/' + esc(seat.user.avatar_key) + '" alt="">'
+          ? '<img src="' + API + '/img/' + esc(seat.user.avatar_key) + '" alt="" draggable="false" class="avimg">'
           : esc((seat.user.username || "U")[0].toUpperCase()))
       : '<svg width="17" height="17"><use href="#ico-mic"/></svg>';
     var label = seat.user ? ("@" + esc(seat.user.username)) : (myReq ? "Waiting…" : ("Seat " + (i + 1)));
@@ -1521,7 +1522,7 @@ function openGiftSheet(preTo) {
   var to = preTo != null && people.some(function(p) { return String(p.uid) === String(preTo); }) ? +preTo : +people[0].uid;
   function personChip(m) {
     var isHost = roomState.host && String(m.uid) === String(roomState.host.id);
-    var av = m.av ? '<img src="' + API + '/img/' + esc(m.av) + '" alt="">' : esc(String(m.username || "U")[0].toUpperCase());
+    var av = m.av ? '<img src="' + API + '/img/' + esc(m.av) + '" alt="" draggable="false" class="avimg">' : esc(String(m.username || "U")[0].toUpperCase());
     var mic = Number(m.seat) >= 1 && Number(m.seat) <= 12 ? '<b class="gf-mic">' + Number(m.seat) + '</b>' : '';
     return '<button type="button" data-to="' + esc(m.uid) + '" class="' + (String(m.uid) === String(to) ? "on" : "") + '"><i>' + av + '</i>' + mic + '<span>' + (isHost ? "Host" : "@" + esc(m.username)) + '</span></button>';
   }

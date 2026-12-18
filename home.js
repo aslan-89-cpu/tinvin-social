@@ -148,22 +148,74 @@ async function search(){
   if($("sq"))$("sq").onkeydown=e=>{if(e.key==="Enter")run()};
 }
 
+// ---------- photo for a post or a story: Camera (with filters), Gallery, Filters on a chosen photo ----------
+function fxLoad(){
+  if(window.TVFX)return Promise.resolve();
+  if(fxLoad.p)return fxLoad.p;
+  fxLoad.p=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="fx.js?v=1";sc.onload=()=>window.TVFX?res():rej(new Error("fx"));sc.onerror=()=>{fxLoad.p=null;sc.remove();rej(new Error("fx"))};document.head.appendChild(sc)});
+  return fxLoad.p;
+}
+const PP_IC={
+  cam:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 8h-3.2l-1.6-2.4H8.8L7.2 8H4a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 4 19h16a1.5 1.5 0 0 0 1.5-1.5v-8A1.5 1.5 0 0 0 20 8z"/><circle cx="12" cy="13" r="3.6"/></svg>',
+  gal:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-8 9"/></svg>',
+  fx:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20L15 9"/><path d="M13.5 7.5l3 3"/><path d="M18 2.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z" fill="currentColor" stroke="none"/><path d="M9 3l.5 1.4L11 5l-1.5.5L9 7l-.5-1.5L7 5l1.5-.6z" fill="currentColor" stroke="none"/></svg>',
+  x:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+function ppCss(){
+  if(document.getElementById("ppCss"))return;
+  const st=document.createElement("style");st.id="ppCss";
+  st.textContent=`.pp{margin-top:10px}.pp-row{display:flex;gap:10px}.pp-row.hidden,.pp-prev.hidden{display:none}
+.pp-b{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:48px;border-radius:14px;border:1px solid rgba(232,195,106,.45);background:linear-gradient(180deg,rgba(232,195,106,.14),rgba(232,195,106,.04));color:#e8c36a;font-weight:800;font-size:14px;cursor:pointer}
+.pp-prev{position:relative;border-radius:16px;overflow:hidden;background:#000;max-height:300px;display:flex;justify-content:center}
+.pp-prev img{max-width:100%;max-height:300px;object-fit:contain;display:block}
+.pp-fx{position:absolute;left:10px;bottom:10px;display:flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:99px;border:0;color:#1a1405;font-weight:800;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f);box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer}
+.pp-x{position:absolute;right:8px;top:8px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}`;
+  document.head.appendChild(st);
+}
+function photoPicker(id){
+  ppCss();
+  return `<div class="pp" id="${id}">
+    <div class="pp-row"><button type="button" class="pp-b" data-pp="cam">${PP_IC.cam}<span>Camera</span></button><button type="button" class="pp-b" data-pp="gal">${PP_IC.gal}<span>Gallery</span></button></div>
+    <div class="pp-prev hidden"><img alt=""><button type="button" class="pp-fx" data-pp="fx">${PP_IC.fx}<span>Filters</span></button><button type="button" class="pp-x" data-pp="rm" aria-label="Remove">${PP_IC.x}</button></div>
+    <input type="file" accept="image/*" hidden>
+  </div>`;
+}
+function bindPicker(id){
+  const box=$(id),inp=box.querySelector("input"),prev=box.querySelector(".pp-prev"),row=box.querySelector(".pp-row"),img=prev.querySelector("img");
+  const st={file:null,url:null};
+  const set=f=>{st.file=f||null;if(st.url)URL.revokeObjectURL(st.url);st.url=f?URL.createObjectURL(f):null;img.src=st.url||"";prev.classList.toggle("hidden",!f);row.classList.toggle("hidden",!!f)};
+  inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.value="";if(f)set(f)};
+  box.onclick=async e=>{
+    const b=e.target.closest("[data-pp]");if(!b)return;
+    const k=b.dataset.pp;
+    if(k==="gal")inp.click();
+    else if(k==="rm")set(null);
+    else{
+      try{await fxLoad()}catch(er){toast("Filters could not load. Check your internet and try again.");if(k==="cam")inp.click();return}
+      const f=k==="cam"?await TVFX.camera():await TVFX.edit(st.file);
+      if(f)set(f);
+    }
+  };
+  return st;
+}
+
 function newPost(){
   const s=$("sheet");if(!s)return;
   s.classList.remove("hidden");
   s.innerHTML=`<div>
     <b style="font-size:16px">New Post</b>
     <textarea id="npT" rows="3" placeholder="What's on your mind?" maxlength="600" style="margin-top:8px"></textarea>
-    <input id="npF" type="file" accept="image/*" style="margin-top:8px">
+    ${photoPicker("npP")}
     <div class="err" id="npE"></div>
     <button class="btn" id="npS" style="margin-top:8px">Publish</button>
     <button id="npC">Cancel</button>
   </div>`;
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   $("npC").onclick=()=>s.classList.add("hidden");
+  const pick=bindPicker("npP");
   $("npS").onclick=async()=>{
     const text=($("npT")?$("npT").value:"").trim();
-    const file=$("npF")&&$("npF").files&&$("npF").files[0];
+    const file=pick.file;
     if(!text&&!file){if($("npE"))$("npE").textContent="Write something or pick an image.";return}
     $("npS").disabled=true;
     if($("npE"))$("npE").textContent="";
@@ -191,16 +243,17 @@ function newStory(){
   s.innerHTML=`<div>
     <b style="font-size:16px">New Story (24h)</b>
     <input id="nsT" placeholder="Story text (optional)" maxlength="200" style="margin-top:8px">
-    <input id="nsF" type="file" accept="image/*" style="margin-top:8px">
+    ${photoPicker("nsP")}
     <div class="err" id="nsE"></div>
     <button class="btn" id="nsS" style="margin-top:8px">Share Story</button>
     <button id="nsC">Cancel</button>
   </div>`;
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   $("nsC").onclick=()=>s.classList.add("hidden");
+  const pick=bindPicker("nsP");
   $("nsS").onclick=async()=>{
     const text=($("nsT")?$("nsT").value:"").trim();
-    const file=$("nsF")&&$("nsF").files&&$("nsF").files[0];
+    const file=pick.file;
     if(!text&&!file){if($("nsE"))$("nsE").textContent="Add text or an image.";return}
     $("nsS").disabled=true;
     if($("nsE"))$("nsE").textContent="";

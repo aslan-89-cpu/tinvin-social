@@ -483,7 +483,7 @@ function liveCss() {
   document.head.appendChild(st);
 }
 function liveFace(r) {
-  return r.av ? '<img src="' + API + "/img/" + encodeURIComponent(r.av) + '" alt="">' : esc(String(r.username || "?").charAt(0).toUpperCase());
+  return r.av ? '<img src="' + API + "/img/" + encodeURIComponent(r.av) + '" alt="" draggable="false" class="avimg">' : esc(String(r.username || "?").charAt(0).toUpperCase());
 }
 function openLive(id) { location.href = "live.html?id=" + encodeURIComponent(id); }
 
