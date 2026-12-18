@@ -577,8 +577,8 @@ async function connectPublish() {
     PUB.step = "link";
     var ices = await iceServers(), f = PUB.fails || 0;
     var cfg = { iceServers: ices, bundlePolicy: "max-bundle" };
-    // try 4 and later: go through the TURN relay (some mobile networks block the direct way out)
-    if (f >= 3 && hasRelay(ices)) cfg.iceTransportPolicy = "relay";
+    // try 2 and later: go through the TURN relay (some mobile networks block the direct way out)
+    if (f >= 1 && hasRelay(ices)) cfg.iceTransportPolicy = "relay";
     var pc = new RTCPeerConnection(cfg);
     watchPub(pc, mySeq);
     var tracks = PUB.stream.getTracks();
@@ -642,7 +642,7 @@ function watchPub(pc, seq) {
 }
 // never wait forever: if the link is not up 12 seconds after the server answered, start it again
 function armLinkWatch(pc, seq) {
-  setTimeout(function() { if (seq === PUB.seq && !PUB.linked) { PUB.err = "network: " + (pcState(pc) || "?") + " / ice " + (pc.iceConnectionState || "?") + " / " + (pc.iceGatheringState || ""); retryPublish(seq, 0); } }, 12000 + 4000 * Math.min(PUB.fails || 0, 3));
+  setTimeout(function() { if (seq === PUB.seq && !PUB.linked) { PUB.err = "network: " + (pcState(pc) || "?") + " / ice " + (pc.iceConnectionState || "?") + " / " + (pc.iceGatheringState || ""); retryPublish(seq, 0); } }, 9000 + 3000 * Math.min(PUB.fails || 0, 2));
 }
 function retryPublish(seq, ms, onlyIfStillDown) {
   setTimeout(function() {
@@ -882,8 +882,8 @@ async function ensureSub() {
     var ices = await iceServers();
     if (gen !== SUB.gen) throw new Error("restarted");
     var cfg = { iceServers: ices, bundlePolicy: "max-bundle" };
-    // the video did not come after 2 fresh starts: go through the TURN relay (some networks block the direct way)
-    if (SUB.resets >= 2 && hasRelay(ices)) cfg.iceTransportPolicy = "relay";
+    // the video did not come after 1 fresh start: go through the TURN relay (some networks block the direct way)
+    if (SUB.resets >= 1 && hasRelay(ices)) cfg.iceTransportPolicy = "relay";
     var pc = new RTCPeerConnection(cfg);
     var on = function() {
       if (gen !== SUB.gen) return;
