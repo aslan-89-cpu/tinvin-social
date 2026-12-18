@@ -1772,6 +1772,7 @@ async function endLive() {
 function showEnded() {
   if (S.ended) return;
   S.ended = true;
+  wsStop();
   stopPublish(); stopAll();
   var c = $("center");
   var next = S.lives.find(function(x) { return String(x.id) !== String(L.id); });
@@ -1795,6 +1796,7 @@ function leaveNow() {
   try {
     fetch(API + "/api/room/" + L.id + "/leave", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json", Authorization: "Bearer " + token }, body: "{}" });
   } catch (e) {}
+  wsStop();
   stopPublish();
 }
 window.addEventListener("pagehide", leaveNow);
@@ -1833,7 +1835,7 @@ async function poll(force) {
   // a poll is already on its way: ask again right after it (so a new guest or gift shows at once)
   if (S.busy) { if (force) S.again = true; return; }
   S.busy = true;
-  var t0 = Date.now();
+  var t0 = Date.now(); S.lastPoll = t0;
   try {
     var d = await api("/api/room/" + L.id + "?after=" + S.after);
     S.slow = Date.now() - t0 > 2500;
@@ -1842,7 +1844,7 @@ async function poll(force) {
     S.members.forEach(function(m) { S.byUid[m.uid] = m; });
     var hm = S.byUid[L.host];
     if (hm) { L.hostName = hm.username; L.hostAv = hm.av; L.hostV = hm.verified; }
-    if (d.room && d.room.ended) { S.busy = false; if (!isHost()) showEnded(); return; }
+    if (d.room && d.room.ended) { S.busy = false; S.lastPollEnd = Date.now(); if (!isHost()) showEnded(); return; }
     S.peak = Math.max(S.peak, S.members.length);
     if (d.room) {
       var lk = d.room.likes || 0;
@@ -1878,9 +1880,68 @@ async function poll(force) {
     if (!e.status) S.slow = true;
     if (e.status === 403) { toast(e.message); setTimeout(goBack, 1200); }
   }
-  S.busy = false;
+  S.busy = false; S.lastPollEnd = Date.now();
   if (S.again) { S.again = false; setTimeout(function() { poll(); }, 60); }
 }
+
+// ---------------- live socket (optional) ----------------
+// When the server has the hub switched on, the phone keeps one open line. The server only says "something changed" and the phone
+// then asks for the news. Without it (or when the line breaks) the phone simply asks every 1.5 s as before. Nothing else changes.
+var WSK = { ws: null, ok: false, tries: 0, last: 0, wait: 0, opening: false, pong: 0, ping: 0 };
+function wsStart() {
+  if (!S.wsOn || !L || S.ended || WSK.ws || WSK.opening) return;
+  WSK.opening = true;
+  post("/api/room/" + L.id + "/ws", {}, 8000).then(function(r) {
+    WSK.opening = false;
+    if (!r || !r.t || !r.url || S.ended || WSK.ws) return;
+    var ws, opened = false;
+    try { ws = new WebSocket(String(r.url).replace(/^http/, "ws") + "/ws?t=" + encodeURIComponent(r.t)); } catch (e) { wsLater(); return; }
+    WSK.ws = ws;
+    var give = setTimeout(function() { if (!opened) { try { ws.close(); } catch (e) {} } }, 6000);
+    ws.onopen = function() {
+      opened = true; clearTimeout(give); WSK.ok = true; WSK.tries = 0; WSK.pong = Date.now();
+      clearInterval(WSK.ping);
+      WSK.ping = setInterval(function() {
+        if (WSK.ws !== ws) return;
+        if (Date.now() - WSK.pong > 40000) { try { ws.close(); } catch (e) {} return; }   // the line is dead without telling us
+        try { ws.send("ping"); } catch (e) {}
+      }, 15000);
+      wsAsk();   // we may have missed something while it was opening
+    };
+    ws.onmessage = function(ev) { if (ev.data === "pong") WSK.pong = Date.now(); else if (ev.data === "n") { WSK.pong = Date.now(); wsAsk(); } };
+    var done = function() {
+      if (WSK.ws !== ws) return;
+      clearTimeout(give); clearInterval(WSK.ping); WSK.ws = null; WSK.ok = false;
+      wsLater();
+    };
+    ws.onclose = done;
+    ws.onerror = function() { try { ws.close(); } catch (e) {} };
+  }).catch(function(e) {
+    WSK.opening = false;
+    if (e && (e.status === 404 || e.status === 410 || e.status === 403)) return;   // not available: stay with asking every 1.5 s
+    wsLater();
+  });
+}
+function wsLater() {
+  if (!L || S.ended || !S.wsOn) return;
+  var n = WSK.tries = Math.min((WSK.tries || 0) + 1, 6);
+  setTimeout(wsStart, Math.min(30000, 1500 * n * n) + Math.random() * 800);
+}
+// "something changed": ask for the news. Never more often than the old way (every 1.5 s; every 3 s on a slow line), counted from the END of the last ask,
+// and never while an ask is still on its way (a little random, so a big LIVE does not all ask together)
+function wsAsk() {
+  if (WSK.wait || !L || S.ended) return;
+  var gap = S.slow ? 3000 : 1500;
+  var due = Math.max(0, (S.lastPollEnd || 0) + gap - Date.now()) + Math.random() * 250;
+  WSK.wait = setTimeout(wsFire, due);
+}
+function wsFire() {
+  WSK.wait = 0;
+  if (!L || S.ended) return;
+  if (S.busy) { WSK.wait = setTimeout(wsFire, 300); return; }
+  poll(true);
+}
+function wsStop() { try { clearInterval(WSK.ping); if (WSK.ws) { var w = WSK.ws; WSK.ws = null; WSK.ok = false; w.close(); } } catch (e) {} }
 
 // ---------------- start ----------------
 // The gift list (names, prices, which part has each picture) is small (12 KB) and loads at once.
@@ -1935,7 +1996,7 @@ async function init() {
   var j;
   try { j = await joinP; }
   catch (e) { openFail(e); return; }
-  S.gi = !!j.gi;
+  S.gi = !!j.gi; S.wsOn = !!j.ws;
   if (j.kind && j.kind !== "live") { location.replace("room.html?id=" + encodeURIComponent(roomId)); return; }
   L = { id: roomId, host: j.host, title: j.title || "LIVE", started: j.started || Math.floor(Date.now() / 1000) };
   if (typeof j.coins === "number") S.coins = j.coins;
@@ -1947,8 +2008,9 @@ async function init() {
   S.clock = setInterval(tickTimer, 1000); tickTimer();
   if (isHost()) startPublish();
   await poll();
-  // every 1.5 s; every 3 s while the internet is slow
-  S.timer = setInterval(function() { if (S.slow && (S.tick = (S.tick || 0) + 1) % 2) return; poll(); }, 1500);
+  wsStart();
+  // every 1.5 s; every 3 s while the internet is slow; with a healthy live socket only every 12 s (it also tells the server I am here)
+  S.timer = setInterval(function() { if (WSK.ok && Date.now() - (S.lastPoll || 0) < 12000) return; if (S.slow && (S.tick = (S.tick || 0) + 1) % 2) return; poll(); }, 1500);
   // back online / back in the app: check everything at once instead of waiting
   window.addEventListener("online", function() { nudge(true); });
   document.addEventListener("visibilitychange", function() { if (!document.hidden) nudge(false); });
@@ -1958,6 +2020,11 @@ async function init() {
 function nudge(netBack) {
   if (!L || S.ended) return;
   poll(true);
+  if (S.wsOn) {
+    // the line may have died without telling us (iPhone asleep, network changed): no sign of life for 20 s -> drop it and open a new one now
+    if (WSK.ws && Date.now() - WSK.pong > 20000) { var dead = WSK.ws; WSK.ws = null; WSK.ok = false; clearInterval(WSK.ping); try { dead.onclose = null; dead.onerror = null; dead.close(); } catch (e) {} }
+    if (!WSK.ws) { WSK.tries = 0; wsStart(); }
+  }
   if (PUB.pc && /failed|closed/.test(pcState(PUB.pc)) || (netBack && PUB.pc && /disconnected/.test(pcState(PUB.pc)))) retryPublish(PUB.seq, 300, true);
   if (SUB.pc && (/failed|closed/.test(pcState(SUB.pc)) || (netBack && /disconnected/.test(pcState(SUB.pc))))) resetSub("online");
 }
