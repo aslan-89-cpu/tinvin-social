@@ -469,7 +469,16 @@ async function api(path, opt) {
   if (!r.ok) { var e = new Error(d.error || d.errorDescription || "Request failed."); e.status = r.status; throw e; }
   return d;
 }
-function post(p, b) { return api(p, { method: "POST", body: JSON.stringify(b || {}) }); }
+function post(p, b, wait) { return api(p, { method: "POST", body: JSON.stringify(b || {}), wait: wait }); }
+// Slow internet: ask again (same question) instead of giving up. Only for "no answer" / server hiccups, never for a real "no".
+async function askAgain(fn, times) {
+  for (var i = 0; ; i++) {
+    try { return await fn(); }
+    catch (e) { if (i >= times || (e.status && e.status < 500)) throw e; await new Promise(function(r) { setTimeout(r, 1200 * (i + 1)); }); }
+  }
+}
+// does the ICE list have a TURN relay (the way through networks that block direct video)?
+function hasRelay(ices) { return (ices || []).some(function(x) { return [].concat(x.urls || []).some(function(u) { return /^turns?:/.test(u || ""); }); }); }
 function goBack() { try { localStorage.setItem("tvs_open_tab", "live"); } catch (e) {} location.href = "index.html"; }
 
 // ---------------- state ----------------
@@ -569,7 +578,7 @@ async function connectPublish() {
     var ices = await iceServers(), f = PUB.fails || 0;
     var cfg = { iceServers: ices, bundlePolicy: "max-bundle" };
     // try 4 and later: go through the TURN relay (some mobile networks block the direct way out)
-    if (f >= 3 && ices.some(function(x) { return /^turns?:/.test([].concat(x.urls)[0] || ""); })) cfg.iceTransportPolicy = "relay";
+    if (f >= 3 && hasRelay(ices)) cfg.iceTransportPolicy = "relay";
     var pc = new RTCPeerConnection(cfg);
     watchPub(pc, mySeq);
     var tracks = PUB.stream.getTracks();
@@ -603,6 +612,7 @@ async function connectPublish() {
     armLinkWatch(pc, mySeq);
     if (mySeq !== PUB.seq) { try { pc.close(); } catch (e) {} return; }
     PUB.pc = pc; PUB.sid = s.sessionId;
+    applyPubCaps(true);
     await announce();
   } catch (e) {
     if (e.status === 503) { setupNeeded("Live video is not set up on the server yet. Others can't see your camera."); return; }
@@ -632,7 +642,7 @@ function watchPub(pc, seq) {
 }
 // never wait forever: if the link is not up 12 seconds after the server answered, start it again
 function armLinkWatch(pc, seq) {
-  setTimeout(function() { if (seq === PUB.seq && !PUB.linked) { PUB.err = "network: " + (pcState(pc) || "?") + " / ice " + (pc.iceConnectionState || "?") + " / " + (pc.iceGatheringState || ""); retryPublish(seq, 0); } }, 12000);
+  setTimeout(function() { if (seq === PUB.seq && !PUB.linked) { PUB.err = "network: " + (pcState(pc) || "?") + " / ice " + (pc.iceConnectionState || "?") + " / " + (pc.iceGatheringState || ""); retryPublish(seq, 0); } }, 12000 + 4000 * Math.min(PUB.fails || 0, 3));
 }
 function retryPublish(seq, ms, onlyIfStillDown) {
   setTimeout(function() {
@@ -659,9 +669,32 @@ async function announce() {
   if (PUB.cam) tr.push("video");
   // a slow phone network can lose this message: try 3 times (the poll also checks it)
   for (var i = 0; i < 3; i++) {
-    try { await post("/api/room/" + L.id + "/pub", { session: PUB.sid, tracks: tr }); PUB.annErr = ""; return; }
+    try { await post("/api/room/" + L.id + "/pub", { session: PUB.sid, tracks: tr }, 15000); PUB.annErr = ""; return; }
     catch (e) { PUB.annErr = "announce: " + e.message + (e.status ? " (" + e.status + ")" : ""); showLinkState(); if (e.status && e.status < 500) { toast(e.message); return; } await new Promise(function(r) { setTimeout(r, 1500); }); }
   }
+}
+// Keep my video light enough for normal internet, not only strong internet (viewers download every picture on screen).
+// 1 person: up to 1 Mbit/s. 2 people: 0.65 each. 3-6 people: 0.42 each, half size. Voice is kept first when the internet is weak.
+function capFor(n) { return n <= 1 ? { br: 1000000, sc: 1 } : n === 2 ? { br: 650000, sc: 1 } : { br: 420000, sc: 2 }; }
+async function setEnc(sender, fn) {
+  try { var p = sender.getParameters(); if (!p.encodings || !p.encodings.length) return false; fn(p.encodings[0]); await sender.setParameters(p); return true; } catch (e) { return false; }
+}
+async function applyPubCaps(force) {
+  var pc = PUB.pc;
+  if (!pc || PUB.capBusy) { if (pc) PUB.capAgain = true; return; }
+  var n = Math.max(1, stageList().length), key = n <= 1 ? 1 : n === 2 ? 2 : 3;
+  if (!force && PUB.capK === key && PUB.capPc === pc) return;
+  PUB.capBusy = true; PUB.capK = key; PUB.capPc = pc;
+  var c = capFor(n), vs = videoSender(), au = PUB.tx.find(function(t) { return t.sender.track && t.sender.track.kind === "audio"; });
+  // one setting at a time: a phone that does not know one of them still takes the others
+  if (vs) {
+    await setEnc(vs.sender, function(e) { e.maxBitrate = c.br; });
+    await setEnc(vs.sender, function(e) { e.maxFramerate = 24; });
+    await setEnc(vs.sender, function(e) { e.scaleResolutionDownBy = c.sc; });
+  }
+  if (au) await setEnc(au.sender, function(e) { e.priority = "high"; e.networkPriority = "high"; });
+  PUB.capBusy = false;
+  if (PUB.capAgain) { PUB.capAgain = false; applyPubCaps(); }
 }
 function stopPublish() {
   PUB.seq = (PUB.seq || 0) + 1; PUB.linked = false; showLinkState();
@@ -840,31 +873,42 @@ async function openFilters() {
 // ---------------- watching (pull everyone on screen) ----------------
 async function ensureSub() {
   if (SUB.pc) return;
-  SUB.step = "server";
-  var s = await post("/api/sfu/session");
-  var pc = new RTCPeerConnection({ iceServers: await iceServers(), bundlePolicy: "max-bundle" });
+  if (SUB.ens) return SUB.ens;
   var gen = SUB.gen;
-  var on = function() {
-    if (gen !== SUB.gen) return;
-    var st = pcState(pc);
-    if (st === "connected" || st === "completed") { SUB.up = Date.now(); SUB.downAt = 0; }
-    else if (st === "failed") resetSub("failed");
-    else if (st === "disconnected") { SUB.downAt = Date.now(); }
-  };
-  pc.addEventListener("connectionstatechange", on);
-  pc.addEventListener("iceconnectionstatechange", on);
-  pc.ontrack = function(e) {
-    var info = SUB.mids[e.transceiver && e.transceiver.mid];
-    if (!info) return;
-    var st = SUB.streams[info.uid];
-    if (!st || st.sid !== info.sid) { st = { sid: info.sid, ms: new MediaStream() }; SUB.streams[info.uid] = st; }
-    st.ms.getTracks().filter(function(t) { return t.kind === e.track.kind; }).forEach(function(t) { st.ms.removeTrack(t); });
-    st.ms.addTrack(e.track);
-    if (e.track.kind === "video") e.track.onunmute = function() { attachRemote(info.uid); renderStage(); };
-    attachRemote(info.uid);
-    renderStage();
-  };
-  SUB.pc = pc; SUB.sid = s.sessionId;
+  var job = (async function() {
+    SUB.step = "server";
+    var s = await post("/api/sfu/session", {}, 20000);
+    var ices = await iceServers();
+    if (gen !== SUB.gen) throw new Error("restarted");
+    var cfg = { iceServers: ices, bundlePolicy: "max-bundle" };
+    // the video did not come after 2 fresh starts: go through the TURN relay (some networks block the direct way)
+    if (SUB.resets >= 2 && hasRelay(ices)) cfg.iceTransportPolicy = "relay";
+    var pc = new RTCPeerConnection(cfg);
+    var on = function() {
+      if (gen !== SUB.gen) return;
+      var st = pcState(pc);
+      if (st === "connected" || st === "completed") { SUB.up = Date.now(); SUB.downAt = 0; }
+      else if (st === "failed") resetSub("failed");
+      else if (st === "disconnected") { SUB.downAt = Date.now(); }
+    };
+    pc.addEventListener("connectionstatechange", on);
+    pc.addEventListener("iceconnectionstatechange", on);
+    pc.ontrack = function(e) {
+      if (gen !== SUB.gen) return;
+      var info = SUB.mids[e.transceiver && e.transceiver.mid];
+      if (!info) return;
+      var st = SUB.streams[info.uid];
+      if (!st || st.sid !== info.sid) { st = { sid: info.sid, ms: new MediaStream() }; SUB.streams[info.uid] = st; }
+      st.ms.getTracks().filter(function(t) { return t.kind === e.track.kind; }).forEach(function(t) { st.ms.removeTrack(t); });
+      st.ms.addTrack(e.track);
+      if (e.track.kind === "video") e.track.onunmute = function() { attachRemote(info.uid); renderStage(); };
+      attachRemote(info.uid);
+      renderStage();
+    };
+    SUB.pc = pc; SUB.sid = s.sessionId; SUB.relay = !!cfg.iceTransportPolicy;
+  })();
+  SUB.ens = job;
+  try { await job; } finally { if (SUB.ens === job) SUB.ens = null; }
 }
 function wantedTracks(mb) {
   var t = [];
@@ -880,24 +924,28 @@ function schedulePulls() {
     var key = mb.sid + ":" + want.join(",");
     if (SUB.pending[key]) return;
     if (SUB.tries[key] && Date.now() - SUB.tries[key] < 2500) return;
-    SUB.pending[key] = 1; SUB.tries[key] = Date.now();
+    SUB.pending[key] = Date.now(); SUB.tries[key] = Date.now();
     if (!SUB.wait[mb.uid]) SUB.wait[mb.uid] = Date.now();
     var gen = SUB.gen;
     SUB.q = SUB.q.then(function() {
       if (gen !== SUB.gen) return;
-      // a step that takes more than 15 seconds is given up, so the next try can start
-      return Promise.race([pullTracks(mb, want), new Promise(function(_, no) { setTimeout(function() { no(new Error("slow")); }, 15000); })]);
+      // each step may wait up to 20 s on a slow internet; the whole pull is given up after 45 s so the next try can start
+      return Promise.race([pullTracks(mb, want), new Promise(function(_, no) { setTimeout(function() { no(new Error("slow")); }, 45000); })]);
     }).catch(function(e) {
       if (e && e.status === 503) setupNeeded();
     }).then(function() { delete SUB.pending[key]; });
   });
 }
 async function pullTracks(mb, want) {
+  var gen = SUB.gen;
   await ensureSub();
+  if (gen !== SUB.gen) return;   // the link was rebuilt meanwhile: the new link pulls again by itself
+  var pc = SUB.pc, sid = SUB.sid;
   SUB.step = "picture";
-  var r = await post("/api/sfu/" + encodeURIComponent(SUB.sid) + "/tracks", {
+  var r = await post("/api/sfu/" + encodeURIComponent(sid) + "/tracks", {
     tracks: want.map(function(n) { return { location: "remote", sessionId: mb.sid, trackName: n }; })
-  });
+  }, 20000);
+  if (gen !== SUB.gen) return;
   (r.tracks || []).forEach(function(t) {
     if (!t.errorCode && t.mid) {
       SUB.mids[t.mid] = { uid: mb.uid, sid: mb.sid, kind: t.trackName };
@@ -905,12 +953,11 @@ async function pullTracks(mb, want) {
     }
   });
   if (r.requiresImmediateRenegotiation && r.sessionDescription) {
-    await SUB.pc.setRemoteDescription(r.sessionDescription);
-    var ans = await SUB.pc.createAnswer();
-    await SUB.pc.setLocalDescription(ans);
-    await api("/api/sfu/" + encodeURIComponent(SUB.sid) + "/renegotiate", {
-      method: "POST", body: JSON.stringify({ sessionDescription: { type: "answer", sdp: SUB.pc.localDescription.sdp } })
-    });
+    await pc.setRemoteDescription(r.sessionDescription);
+    var ans = await pc.createAnswer();
+    await pc.setLocalDescription(ans);
+    if (gen !== SUB.gen) return;
+    await post("/api/sfu/" + encodeURIComponent(sid) + "/renegotiate", { sessionDescription: { type: "answer", sdp: pc.localDescription.sdp } }, 20000);
   }
   SUB.step = "link";
 }
@@ -918,7 +965,7 @@ async function pullTracks(mb, want) {
 function resetSub(why) {
   SUB.gen++;
   if (SUB.pc) try { SUB.pc.close(); } catch (e) {}
-  SUB.pc = null; SUB.sid = null; SUB.mids = {}; SUB.pulled = {}; SUB.pending = {}; SUB.tries = {}; SUB.q = Promise.resolve();
+  SUB.pc = null; SUB.sid = null; SUB.ens = null; SUB.mids = {}; SUB.pulled = {}; SUB.pending = {}; SUB.tries = {}; SUB.q = Promise.resolve();
   SUB.up = 0; SUB.downAt = 0; SUB.resets++; SUB.lastReset = Date.now(); SUB.wait = {}; SUB.rp = {};
   Object.keys(SUB.streams).forEach(function(uid) { delete SUB.streams[uid]; });
   if (L) { renderStage(); schedulePulls(); }
@@ -948,6 +995,8 @@ function videoWatchdog() {
     if (me && mb.uid === me.id) return;
     if (!mb.sid || wantedTracks(mb).indexOf("video") < 0) { delete SUB.wait[mb.uid]; return; }
     if (tilePlaying(mb.uid)) { delete SUB.wait[mb.uid]; delete SUB.rp[mb.uid]; playing = true; afterVideo(); return; }
+    // still waiting for the server's answer (slow internet): wait for it instead of starting over (a normal answer comes in 1-5 s)
+    if (Object.keys(SUB.pending).some(function(k) { return k.indexOf(mb.sid + ":") === 0 && t - SUB.pending[k] < 13000; })) return;
     if (!SUB.wait[mb.uid]) SUB.wait[mb.uid] = t;
     var lim = 10000 * Math.pow(2, Math.min(SUB.rp[mb.uid] || 0, 2));
     if (t - SUB.wait[mb.uid] > lim) late.push(mb);
@@ -1019,6 +1068,7 @@ function renderStage() {
   var list = stageList();
   var st = $("stage");
   var n = Math.max(1, list.length);
+  if (PUB.pc) applyPubCaps();
   st.className = "n" + n + (n > 1 ? " multi" : "");
   document.body.classList.toggle("multi", n > 1);
   var keep = {};
@@ -1477,6 +1527,12 @@ function drawGiftSheet() {
     if (e.target.closest("#gSend")) sendGift();
   };
 }
+// one random code per tap on Send: if the internet is slow and the phone asks again, the server sees the same code and never charges twice
+function newRid() {
+  var a = new Uint8Array(12);
+  try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 12; i++) a[i] = Math.floor(Math.random() * 256); }
+  return Array.prototype.map.call(a, function(x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+}
 // Speed: the gift animation starts the moment you tap Send; the server is told in the background.
 function sendGift() {
   if (!GS.sel || !L) return;
@@ -1488,19 +1544,32 @@ function sendGift() {
   LOCAL_FX[k] = (LOCAL_FX[k] || 0) + 1;
   var toM = S.byUid[to] || { username: to === L.host ? L.hostName : "guest" };
   giftEffect({ username: me.username, av: me.avatar_key, verified: me.verified }, gid, qty, toM);
-  var credit = Math.floor(giftPrice(gid) * qty * 0.7);
+  // the receiver gets exactly 70% (whole numbers, same as the server)
+  var credit = Math.floor(giftPrice(gid) * qty * 7 / 10);
   if (credit > 0) { S.recv[to] = (S.recv[to] || 0) + credit; RECV_HOLD[to] = { min: S.recv[to], until: Date.now() + 8000 }; renderTop(); renderStage(); }
   closeSheet();
-  post("/api/room/" + L.id + "/gift", { gift_id: gid, qty: qty, to: to }).then(function(r) {
-    if (typeof r.coins === "number") S.coins = r.coins;
-    lvWatch(r.xp);
-    pollSoon();
-  }).catch(function(e) {
-    S.coins += price;
-    if (credit > 0) { delete RECV_HOLD[to]; S.recv[to] = Math.max(0, (S.recv[to] || 0) - credit); renderTop(); renderStage(); }
-    if (LOCAL_FX[k]) { LOCAL_FX[k]--; if (!LOCAL_FX[k]) delete LOCAL_FX[k]; }
-    toast(e.message || "The gift was not sent");
-  });
+  var rid = newRid(), tries = 0;
+  (function send() {
+    post("/api/room/" + L.id + "/gift", { gift_id: gid, qty: qty, to: to, rid: rid }, 20000).then(function(r) {
+      if (typeof r.coins === "number") S.coins = r.coins;
+      lvWatch(r.xp);
+      pollSoon();
+    }).catch(function(e) {
+      // no answer (slow internet) or a server hiccup: ask again with the SAME code, for about half a minute
+      if (S.gi && (!e.status || e.status >= 500) && tries < 5) {
+        tries++;
+        if (tries === 1) toast(L18("The connection is slow. Trying again…"));
+        if (RECV_HOLD[to]) RECV_HOLD[to].until = Date.now() + 30000;
+        setTimeout(send, 1500 * tries);
+        return;
+      }
+      S.coins += price;
+      if (credit > 0) { delete RECV_HOLD[to]; S.recv[to] = Math.max(0, (S.recv[to] || 0) - credit); renderTop(); renderStage(); }
+      if (LOCAL_FX[k]) { LOCAL_FX[k]--; if (!LOCAL_FX[k]) delete LOCAL_FX[k]; }
+      toast(!e.status ? L18("Try again") : (e.message || "The gift was not sent"));
+      pollSoon();
+    });
+  })();
 }
 function closeSheet() { var sh = $("sheet"); sh.classList.remove("see"); sh.classList.add("hidden"); sh.innerHTML = ""; sh.dataset.h = ""; sh.onclick = null; sheetRefresh = null; }
 
@@ -1764,8 +1833,10 @@ async function poll(force) {
   // a poll is already on its way: ask again right after it (so a new guest or gift shows at once)
   if (S.busy) { if (force) S.again = true; return; }
   S.busy = true;
+  var t0 = Date.now();
   try {
     var d = await api("/api/room/" + L.id + "?after=" + S.after);
+    S.slow = Date.now() - t0 > 2500;
     S.members = Array.isArray(d.members) ? d.members : [];
     S.byUid = {};
     S.members.forEach(function(m) { S.byUid[m.uid] = m; });
@@ -1804,6 +1875,7 @@ async function poll(force) {
     renderTop(); renderStage(); renderRail(); schedulePulls();
     if (sheetRefresh && !$("sheet").classList.contains("hidden")) sheetRefresh();
   } catch (e) {
+    if (!e.status) S.slow = true;
     if (e.status === 403) { toast(e.message); setTimeout(goBack, 1200); }
   }
   S.busy = false;
@@ -1845,20 +1917,25 @@ async function init() {
   if (!token) { location.href = "index.html"; return; }
   iceServers();
   if (!roomId) { goBack(); return; }
-  // Speed: who I am + joining the LIVE are asked at the same time (one wait instead of two)
-  var meP = api("/api/me"), joinP = post("/api/room/" + encodeURIComponent(roomId) + "/join");
+  // Speed: who I am + joining the LIVE are asked at the same time (one wait instead of two).
+  // Slow internet: each is asked again a few times; only a real "not signed in" sends you to the start page.
+  var meP = askAgain(function() { return api("/api/me", { wait: 15000 }); }, 4);
+  var joinP = askAgain(function() { return post("/api/room/" + encodeURIComponent(roomId) + "/join", {}, 15000); }, 4);
   joinP.catch(function() {});
-  try { me = (await meP).user; } catch (e) { location.href = "index.html"; return; }
+  var openFail = function(e) {
+    var c = $("center"), net = !e.status || e.status >= 500;
+    c.innerHTML = '<div class="card"><div style="font-size:42px">📺</div><h2>' + (e.status === 410 ? "This LIVE has ended" : "Could not open this LIVE") + '</h2><p>' + esc(e.status === 410 ? "The host has finished this LIVE." : net ? L18("No connection. Trying again…") : e.message) + '</p><button type="button" class="btn big" id="bk">Back to Lives</button></div>';
+    c.classList.remove("hidden");
+    $("bk").onclick = goBack;
+    // no internet: keep trying by itself; it opens as soon as the internet is back
+    if (net) setTimeout(function() { location.reload(); }, 8000);
+  };
+  try { me = (await meP).user; } catch (e) { if (e.status === 401) { location.href = "index.html"; return; } openFail(e); return; }
   S.coins = me.coins || 0;
   var j;
   try { j = await joinP; }
-  catch (e) {
-    var c = $("center");
-    c.innerHTML = '<div class="card"><div style="font-size:42px">📺</div><h2>' + (e.status === 410 ? "This LIVE has ended" : "Could not open this LIVE") + '</h2><p>' + esc(e.status === 410 ? "The host has finished this LIVE." : e.message) + '</p><button type="button" class="btn big" id="bk">Back to Lives</button></div>';
-    c.classList.remove("hidden");
-    $("bk").onclick = goBack;
-    return;
-  }
+  catch (e) { openFail(e); return; }
+  S.gi = !!j.gi;
   if (j.kind && j.kind !== "live") { location.replace("room.html?id=" + encodeURIComponent(roomId)); return; }
   L = { id: roomId, host: j.host, title: j.title || "LIVE", started: j.started || Math.floor(Date.now() / 1000) };
   if (typeof j.coins === "number") S.coins = j.coins;
@@ -1870,9 +1947,19 @@ async function init() {
   S.clock = setInterval(tickTimer, 1000); tickTimer();
   if (isHost()) startPublish();
   await poll();
-  S.timer = setInterval(function() { poll(); }, 1500);
+  // every 1.5 s; every 3 s while the internet is slow
+  S.timer = setInterval(function() { if (S.slow && (S.tick = (S.tick || 0) + 1) % 2) return; poll(); }, 1500);
+  // back online / back in the app: check everything at once instead of waiting
+  window.addEventListener("online", function() { nudge(true); });
+  document.addEventListener("visibilitychange", function() { if (!document.hidden) nudge(false); });
   setInterval(videoWatchdog, 2000);
   api("/api/rooms").then(function(r) { S.lives = (r.rooms || []).filter(function(x) { return x.kind === "live"; }); }).catch(function() {});
+}
+function nudge(netBack) {
+  if (!L || S.ended) return;
+  poll(true);
+  if (PUB.pc && /failed|closed/.test(pcState(PUB.pc)) || (netBack && PUB.pc && /disconnected/.test(pcState(PUB.pc)))) retryPublish(PUB.seq, 300, true);
+  if (SUB.pc && (/failed|closed/.test(pcState(SUB.pc)) || (netBack && /disconnected/.test(pcState(SUB.pc))))) resetSub("online");
 }
 window.addEventListener("DOMContentLoaded", init);
 </script>

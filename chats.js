@@ -2,6 +2,7 @@ async function chats(){
   $("view").innerHTML=`<div class="glass"><h4>${esc(T("Chats"))}</h4><div id="cl" class="mut">Loading...</div></div>`;
   try{
     const l=(await api("/api/chats")).chats,box=$("cl");
+    if(!box)return; // left Messages before the list arrived
     if(!l.length){box.textContent="No chats yet. Open someone's profile and tap Message.";return}
     box.innerHTML="";
     l.forEach(c=>{
@@ -10,7 +11,7 @@ async function chats(){
       r.innerHTML=`${av(c.username,c.avatar_key,46)}<span class="sl"><b style="color:var(--fg)">${nm(c.username,c.verified)}</b><br><span class="mut">${c.from_id===me.id?"You: ":""}${pv}</span></span><span class="mut">${ago(c.created_at)}</span>${c.unread?`<span class="pill">${c.unread}</span>`:""}`;
       r.onclick=()=>chat(c.id,c.username,c.avatar_key);box.appendChild(r);
     });
-  }catch(e){$("cl").textContent=e.message}
+  }catch(e){if($("cl"))$("cl").textContent=e.message}
 }
 
 async function chat(id,name,avk){

@@ -152,7 +152,7 @@ function adsPage(){
       });
       toast("Sponsor ad submitted & published!");
       adsPage();
-    }catch(e){$("adErr").textContent=e.message;$("adSub").disabled=false}
+    }catch(e){if($("adErr"))$("adErr").textContent=e.message;if($("adSub"))$("adSub").disabled=false}
   };
 }
 

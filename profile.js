@@ -62,6 +62,7 @@ async function usersPage(title,kind,id,back){
   $("uBk").onclick=()=>profile(back);
   try{
     const l=(await api("/api/"+kind+"/"+id)).users,box=$("ul");
+    if(!box)return; // left the page before the list arrived
     if(!l.length){box.textContent="No one yet.";return}
     box.innerHTML="";
     l.forEach(u=>{
@@ -78,7 +79,7 @@ async function usersPage(title,kind,id,back){
       };
       box.appendChild(r);
     });
-  }catch(e){$("ul").textContent=e.message}
+  }catch(e){if($("ul"))$("ul").textContent=e.message}
 }
 
 async function fetchSavedPostsList(){

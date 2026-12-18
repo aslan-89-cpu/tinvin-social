@@ -754,6 +754,13 @@ function notify(msg) {
   notify._t = setTimeout(function() { el.style.display = "none"; }, 2400);
 }
 
+var GIFT_SAFE = false;
+function giftRid() {
+  var a = new Uint8Array(12);
+  try { crypto.getRandomValues(a); } catch (e) { for (var i = 0; i < 12; i++) a[i] = Math.floor(Math.random() * 256); }
+  return Array.prototype.map.call(a, function(x) { return ("0" + x.toString(16)).slice(-2); }).join("");
+}
+function I18N_T(s) { return window.I18N && I18N.t ? I18N.t(s) : s; }
 async function apiReq(path, opt) {
   opt = opt || {};
   var headers = Object.assign({}, opt.headers || {});
@@ -1569,17 +1576,21 @@ function openGiftSheet(preTo) {
       coinsBalance -= cost;
       closeModal();
       playGiftFx(me ? me.username : "You", g, qty, giftToName(to));
-      apiReq("/api/room/" + encodeURIComponent(roomId) + "/gift", {
-        method: "POST",
-        body: JSON.stringify(to ? { gift_id: g.id, qty: qty, to: to } : { gift_id: g.id, qty: qty })
-      }).then(function(res) {
-        if (typeof res.coins === "number" && !isPlatformOwner(me)) { coinsBalance = res.coins; localStorage.setItem("tvs_coins_cache", String(coinsBalance)); }
-        lvWatch(res.xp);
-        loadMembers().catch(function() {});
-      }).catch(function(e) {
-        coinsBalance += cost;
-        notify(e.message || "Could not send the gift");
-      });
+      // one random code per tap: if the internet is slow and the phone asks again, the server never charges twice
+      var rid = giftRid(), tries = 0, body = { gift_id: g.id, qty: qty, rid: rid };
+      if (to) body.to = to;
+      (function send() {
+        apiReq("/api/room/" + encodeURIComponent(roomId) + "/gift", { method: "POST", body: JSON.stringify(body), wait: 20000 }).then(function(res) {
+          if (typeof res.coins === "number" && !isPlatformOwner(me)) { coinsBalance = res.coins; localStorage.setItem("tvs_coins_cache", String(coinsBalance)); }
+          lvWatch(res.xp);
+          loadMembers().catch(function() {});
+        }).catch(function(e) {
+          if (GIFT_SAFE && (!e.status || e.status >= 500) && tries < 5) { tries++; if (tries === 1) notify(I18N_T("The connection is slow. Trying again…")); setTimeout(send, 1500 * tries); return; }
+          coinsBalance += cost;
+          notify(!e.status ? I18N_T("Try again") : (e.message || "Could not send the gift"));
+          loadMembers().catch(function() {});
+        });
+      })();
     };
   }
   $("rmModal").classList.add("open");
@@ -1635,7 +1646,8 @@ async function initRoom() {
   }
 
   try {
-    await apiReq("/api/room/" + encodeURIComponent(roomId) + "/join", { method: "POST" });
+    var jr = await apiReq("/api/room/" + encodeURIComponent(roomId) + "/join", { method: "POST" });
+    GIFT_SAFE = !!(jr && jr.gi);
   } catch (e) {
     notify(e.message || "Could not open room");
     setTimeout(function() { location.replace("index.html"); }, 1500);
