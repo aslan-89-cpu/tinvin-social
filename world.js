@@ -2,7 +2,8 @@
 
 var wState = {
   mode: "all",
-  coords: null
+  coords: null,
+  f: null // World filter: {place:"Erbil"} or {country:"IQ"} or {tag:"travel"}
 };
 
 function renderWorldTopBar(activeTab) {
@@ -35,6 +36,7 @@ function renderWorldTopBar(activeTab) {
       if (t === "world") {
         wState.mode = "all";
         wState.coords = null;
+        wState.f = null;
         worldPage();
         return;
       }
@@ -351,12 +353,79 @@ function renderWorldItem(p) {
   return d;
 }
 
+function worldCss() {
+  if (document.getElementById("worldCss")) return;
+  var s = document.createElement("style"); s.id = "worldCss";
+  s.textContent = ".wh-hero{display:block;width:100%;border-radius:16px;margin:2px 0 12px;cursor:pointer;box-shadow:0 0 0 1px rgba(212,175,55,.35),0 8px 24px rgba(0,0,0,.45)}" +
+    ".wh-sec{border:1px solid rgba(212,175,55,.38);border-radius:16px;padding:12px 10px 12px;margin:0 0 12px;background:linear-gradient(180deg,rgba(212,175,55,.06),rgba(0,0,0,0))}" +
+    ".wh-hd{display:flex;align-items:center;gap:8px;margin:0 4px 10px;font-weight:800;font-size:17px;color:#f0d98c}" +
+    ".wh-hd svg{flex:none}.wh-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:0 2px 2px}.wh-row::-webkit-scrollbar{display:none}" +
+    ".wh-pl{flex:0 0 118px;height:158px;border-radius:14px;position:relative;overflow:hidden;border:1px solid rgba(212,175,55,.5);background:linear-gradient(160deg,#3a2a08,#0d0d0d 60%,#6b4e10);cursor:pointer;padding:0;color:#fff;text-align:left}" +
+    ".wh-pl img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.wh-pl .wh-pin{position:absolute;top:34%;left:50%;transform:translateX(-50%);opacity:.55}" +
+    ".wh-pl:after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(0,0,0,.82))}" +
+    ".wh-pl div{position:absolute;left:9px;right:9px;bottom:8px;z-index:2}.wh-pl b{display:block;font-size:14px;color:#f3d77f;line-height:1.15;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.wh-pl span{font-size:11.5px;color:#ddd}" +
+    ".wh-tp{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:99px;border:1px solid rgba(212,175,55,.5);background:rgba(0,0,0,.35);color:#f3e3a6;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}" +
+    ".wh-tp small{color:#a99a62;font-weight:600;font-size:11px}.wh-tp.on,.wh-pl.on{box-shadow:0 0 0 2px #d4af37}" +
+    ".wh-co{display:block;width:100%;margin:0 0 10px;padding:12px 14px;border-radius:99px;border:1px solid rgba(212,175,55,.55);background:rgba(0,0,0,.4);color:#f3e3a6;font-weight:800;font-size:15px;text-align:center}" +
+    ".wh-filt{display:flex;align-items:center;gap:8px;margin:0 2px 10px;font-size:14px}.wh-filt b{color:#f3d77f}.wh-filt button{border:1px solid rgba(212,175,55,.5);background:transparent;color:#f3e3a6;border-radius:99px;padding:5px 12px}" +
+    ".wh-hint{margin:0 4px;font-size:13px;color:var(--mut)}";
+  (document.head || document.documentElement).appendChild(s);
+}
+var WH_PIN = '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
+function whFlag(c) { return String(c).toUpperCase().replace(/./g, function(x) { return String.fromCodePoint(127397 + x.charCodeAt(0)); }); }
+function whCountry(c) {
+  try { var lg = (window.I18N && I18N.lang) || localStorage.getItem("tvs_lang") || "en"; return new Intl.DisplayNames([lg === "ckb" ? "ar" : lg, "en"], { type: "region" }).of(c) || c; } catch (e) { return c; }
+}
+function whFmt(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n); }
+function whSetFilter(f) { wState.f = f; worldPage(); }
+
 async function worldPage() {
   var view = document.getElementById("view");
   if (!view) return;
-  view.innerHTML = '<div id="wfeed" class="pgrid">Loading...</div>';
+  worldCss();
+  var seq = window.__tvsActiveNavSeq;
+  view.innerHTML = '<img class="wh-hero" id="wHero" src="world-banner.webp" alt="World">' +
+    '<div id="wInfo"></div><div id="wFilt"></div><div id="wfeed" class="pgrid">Loading...</div>';
   renderWorldTopBar("world");
-  await loadWorldFeed();
+  var hero = document.getElementById("wHero");
+  hero.onclick = function() { var f = document.getElementById("wFilt"); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  var f = wState.f;
+  var fl = document.getElementById("wFilt");
+  if (f) {
+    var label = f.place ? f.place : f.country ? whFlag(f.country) + " " + whCountry(f.country) : "#" + f.tag;
+    fl.innerHTML = '<div class="wh-filt"><span>Showing:</span><b translate="no">' + esc(label) + '</b><span class="sp"></span><button type="button" id="whClr">Show all</button></div>';
+    document.getElementById("whClr").onclick = function() { whSetFilter(null); };
+  }
+  loadWorldFeed();
+  var info = null;
+  try { info = await api("/api/world/info"); } catch (e) { info = null; }
+  if (seq !== window.__tvsActiveNavSeq) return;
+  var box = document.getElementById("wInfo");
+  if (!box || !info) return;
+  var h = "";
+  var places = info.places || [];
+  h += '<div class="wh-sec"><div class="wh-hd">' + WH_PIN.replace('width="38" height="38"', 'width="22" height="22"') + '<span>Trending Locations</span></div>';
+  h += places.length ? '<div class="wh-row">' + places.map(function(p, i) {
+    return '<button type="button" class="wh-pl' + (f && f.place && f.place.toLowerCase() === p.place.toLowerCase() ? " on" : "") + '" data-pl="' + i + '" translate="no">' +
+      (p.img ? '<img loading="lazy" src="' + API + '/img/' + esc(p.img) + '" alt="">' : '<span class="wh-pin">' + WH_PIN + '</span>') +
+      '<div><b>' + esc(p.place) + '</b><span>' + whFmt(p.n) + (p.n === 1 ? " post" : " posts") + '</span></div></button>';
+  }).join("") + '</div>' : '<p class="wh-hint">No places yet. When you post, tap &ldquo;Add location&rdquo; and your place appears here.</p>';
+  h += '</div>';
+  var topics = info.topics || [];
+  h += '<div class="wh-sec"><div class="wh-hd"><span>Popular Topics</span></div>';
+  h += topics.length ? '<div class="wh-row">' + topics.map(function(t, i) {
+    return '<button type="button" class="wh-tp' + (f && f.tag === t.tag ? " on" : "") + '" data-tp="' + i + '" translate="no">#' + esc(t.tag) + ' <small>' + whFmt(t.n) + '</small></button>';
+  }).join("") + '</div>' : '<p class="wh-hint">No topics yet. Add a #hashtag to your post and it appears here.</p>';
+  h += '</div>';
+  var cs = info.countries || [];
+  h += '<select class="wh-co" id="whCo"><option value="">All Countries</option>' + cs.map(function(c) {
+    return '<option value="' + esc(c.c) + '"' + (f && f.country === c.c ? " selected" : "") + '>' + whFlag(c.c) + " " + esc(whCountry(c.c)) + " (" + whFmt(c.n) + ")</option>";
+  }).join("") + '</select>';
+  box.innerHTML = h;
+  box.querySelectorAll("[data-pl]").forEach(function(b) { b.onclick = function() { var p = places[+b.dataset.pl]; whSetFilter({ place: p.place }); }; });
+  box.querySelectorAll("[data-tp]").forEach(function(b) { b.onclick = function() { whSetFilter({ tag: topics[+b.dataset.tp].tag }); }; });
+  var co = document.getElementById("whCo");
+  co.onchange = function() { whSetFilter(co.value ? { country: co.value } : null); };
 }
 
 async function loadWorldFeed() {
@@ -364,17 +433,21 @@ async function loadWorldFeed() {
   if (!box) return;
   try {
     var url = "/api/feed?f=0";
+    var wf = wState.f;
+    if (wf) url += wf.place ? "&place=" + encodeURIComponent(wf.place) : wf.country ? "&country=" + encodeURIComponent(wf.country) : "&tag=" + encodeURIComponent(wf.tag);
     var wads = { feed: [], banner: [] };
     if (typeof adsFetch === "function") { try { wads.feed = await adsFetch("feed"); wads.banner = await adsFetch("banner"); } catch (e) {} }
     var res = await api(url);
     var raw = (res && res.posts) || [];
-    var posts = typeof mergeWorldPosts === "function" ? mergeWorldPosts(raw) : raw;
+    // with a filter, show only what the server found (no posts saved on this phone)
+    var posts = !wf && typeof mergeWorldPosts === "function" ? mergeWorldPosts(raw) : raw;
+    if (!document.body.contains(box)) return;
     box.innerHTML = "";
     if (!posts.length) {
-      box.innerHTML = '<p class="mut" style="grid-column:1/-1">No world posts yet.</p>';
+      box.innerHTML = '<p class="mut" style="grid-column:1/-1">' + (wf ? "No posts here yet." : "No world posts yet.") + '</p>';
       return;
     }
-    if (wads.banner.length) box.appendChild(adBanner(wads.banner[0]));
+    if (wads.banner.length && !wf) box.appendChild(adBanner(wads.banner[0]));
     posts.forEach(function(p, i) {
       box.appendChild(renderWorldItem(p));
       // a sponsored tile after every 9th post (3 rows)
