@@ -246,6 +246,7 @@ async function roomsPage() {
       return '<div data-enter-room="' + esc(rid) + '" data-title="' + esc(title) + '"' + (mine ? ' data-mine="1"' : '') + ' style="position:relative;border-radius:16px;overflow:hidden;height:190px;cursor:pointer;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;' + cover + ';box-shadow:0 6px 18px rgba(0,0,0,.25)">' +
           '<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(0,0,0,.85))"></div>' +
           '<span style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px">' + count + ' listening</span>' +
+          (r.joined ? '<span style="position:absolute;top:8px;left:8px;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f);color:#1a1405;font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px">Joined \u2713</span>' : '') +
           '<div style="position:absolute;left:10px;right:10px;bottom:10px;color:#fff">' +
             '<div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(title) + '</div>' +
             '<div style="font-size:11px;opacity:.85">@' + esc(r.username || "host") + ' · #' + rid + '</div>' +

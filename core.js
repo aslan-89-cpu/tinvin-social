@@ -363,45 +363,22 @@ function formatMentionsHtml(rawText){
 }
 
 async function deleteCommentItem(commentId,postId){
-  const endpoints=[
-    {url:"/api/comments/"+encodeURIComponent(commentId),opt:{method:"DELETE"}},
-    {url:"/api/comment/"+encodeURIComponent(commentId),opt:{method:"DELETE"}},
-    {url:"/api/comments/"+encodeURIComponent(postId)+"/"+encodeURIComponent(commentId),opt:{method:"DELETE"}}
-  ];
-  for(const ep of endpoints){
-    try{
-      const r=await fetch(API+ep.url,{
-        ...ep.opt,
-        headers:{
-          ...(token?{Authorization:"Bearer "+token}:{})
-        }
-      });
-      if(r.ok){
-        const d=await r.json().catch(()=>({}));
-        return {ok:true,server:true,data:d};
-      }
-      if(r.status===401&&token){
-        logout(true);
-        throw new Error("Session expired");
-      }
-    }catch(e){
-      if(e&&e.message==="Session expired")throw e;
-    }
-  }
-  markCommentHidden(postId,commentId);
-  return {ok:true,server:false};
+  const d=await api("/api/comments/"+encodeURIComponent(commentId),{method:"DELETE"});
+  return {ok:true,server:true,data:d};
 }
 
 async function comments(id,box,refresh){
   box.innerHTML="Loading...";
   try{
-    const rawList=(await api("/api/comments/"+id)).comments||[];
+    const cres=await api("/api/comments/"+id);
+    const rawList=cres.comments||[];
+    const postUid=String(cres.post_uid||"");
     const hiddenSet=getHiddenCommentsMap(id);
     const c=rawList.filter(x=>{
       const cid=x.id??x.comment_id??"";
       return !(cid&&hiddenSet.has(String(cid)));
     });
-    const canDel=x=>!!(me&&(String(x.uid||x.user_id||"")===String(me.id||"")||x.username===me.username));
+    const canDel=x=>!!(me&&(String(x.uid||x.user_id||"")===String(me.id||"")||x.username===me.username||(postUid&&postUid===String(me.id||""))));
     box.innerHTML=c.map(x=>{
       const cid=x.id??x.comment_id??"";
       const delHtml=(cid&&canDel(x))
@@ -411,9 +388,9 @@ async function comments(id,box,refresh){
     }).join("")+
       `<div style="position:relative;margin-top:8px">
         <div id="cmMentions" class="hidden" style="position:absolute;bottom:100%;left:0;right:0;max-height:150px;overflow-y:auto;background:var(--card,#141418);border:1px solid var(--line,#2a2a32);border-radius:10px;padding:4px;z-index:25;margin-bottom:4px"></div>
-        <div class="row" style="gap:6px">
-          <input placeholder="Add a comment (@username to tag)" maxlength="300" autocomplete="off">
-          <button class="btn">Send</button>
+        <div class="row" style="gap:8px;align-items:center">
+          <input placeholder="Add a comment (@username to tag)" maxlength="300" autocomplete="off" style="flex:1;min-width:0;border-radius:999px;padding-left:16px">
+          <button type="button" class="btn cm-send" aria-label="Send" title="Send" disabled style="flex:none;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;opacity:.45;transition:opacity .15s,transform .12s"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
         </div>
       </div>`;
 
@@ -503,11 +480,20 @@ async function comments(id,box,refresh){
       inp.onblur=()=>setTimeout(hideMentions,150);
     }
 
-    box.querySelector(".btn").onclick=async()=>{
-      if(!inp||!inp.value.trim())return;
+    const sendBtn=box.querySelector(".cm-send");
+    const syncSend=()=>{const on=!!(inp&&inp.value.trim());sendBtn.disabled=!on;sendBtn.style.opacity=on?"1":".45"};
+    if(inp)inp.addEventListener("input",syncSend);
+    sendBtn.onclick=async()=>{
+      if(!inp||!inp.value.trim()||sendBtn.dataset.busy)return;
       hideMentions();
-      await post("/api/comments/"+id,{text:inp.value.trim()});
-      if(typeof refresh==="function")refresh();
+      sendBtn.dataset.busy="1";sendBtn.disabled=true;sendBtn.style.opacity=".45";
+      try{
+        await post("/api/comments/"+id,{text:inp.value.trim()});
+        if(typeof refresh==="function")refresh();
+      }catch(e){
+        delete sendBtn.dataset.busy;syncSend();
+        if(typeof toast==="function")toast(e.message||"Could not send.");
+      }
     };
   }catch(e){box.textContent=e.message}
 }

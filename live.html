@@ -187,7 +187,7 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
   -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
 
 /* ---------- hearts / gift fx ---------- */
-#hearts{position:fixed;inset:0;pointer-events:none;z-index:7;overflow:hidden}
+#hearts{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
 .hf{position:absolute;width:34px;height:34px;animation:hfUp 1.9s ease-out forwards}
 @keyframes hfUp{0%{transform:translate(0,0) scale(.4);opacity:0}12%{opacity:1;transform:translate(0,-20px) scale(1.1)}
   100%{transform:translate(var(--dx),-260px) scale(.9) rotate(var(--rot));opacity:0}}
@@ -1259,6 +1259,7 @@ setInterval(async function() {
 }, 1500);
 function heartSVG(c) { return '<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="hg' + c[0].slice(1) + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs><path fill="url(#hg' + c[0].slice(1) + ')" stroke="rgba(255,255,255,.7)" stroke-width=".8" d="M12 21s-7.5-4.6-9.6-9.5C.9 7.9 3.3 4 7.2 4c2 0 3.6 1.1 4.8 2.7C13.2 5.1 14.8 4 16.8 4c3.9 0 6.3 3.9 4.8 7.5C19.5 16.4 12 21 12 21z"/></svg>'; }
 function floatHeart(x, y) {
+  if ($("hearts").childElementCount > 36) return;   // fast tapping: never pile up dozens of hearts
   var h = document.createElement("div");
   h.className = "hf";
   h.style.left = (x - 17 + (Math.random() * 16 - 8)) + "px"; h.style.top = (y - 20) + "px";
@@ -1269,6 +1270,7 @@ function floatHeart(x, y) {
   setTimeout(function() { h.remove(); }, 2000);
 }
 function tapHeart(x, y) {
+  if ($("hearts").childElementCount > 36) return;
   var h = document.createElement("div");
   h.className = "tapheart"; h.style.left = x + "px"; h.style.top = y + "px";
   h.style.setProperty("--rot", (Math.random() * 40 - 20) + "deg");

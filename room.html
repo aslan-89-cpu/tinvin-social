@@ -81,6 +81,11 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
     font-size:12px;font-weight:800;margin-left:-8px;
   }
   .rm-av img{width:100%;height:100%;object-fit:cover}
+  .rm-grp{display:flex;align-items:center;gap:8px;padding:2px 12px 0;font-size:12px;font-weight:700;color:var(--mut)}
+  .rm-grpn b{color:var(--gold1);font-weight:800}
+  .rm-join{height:28px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,214,102,.55);background:linear-gradient(180deg,#f3d57a,#c99a2e);color:#1a1405;font-weight:800;font-size:12px;cursor:pointer}
+  .rm-join.on{background:rgba(255,255,255,.08);color:var(--gold1);border-color:rgba(255,255,255,.18)}
+  .rm-join:disabled{opacity:.6}
   .rm-count{
     height:32px;padding:0 11px;border-radius:999px;white-space:nowrap;
     background:var(--glass);border:1px solid var(--line);color:var(--gold1);
@@ -533,6 +538,11 @@ img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:non
     </button>
     <span class="rm-sp"></span>
     <div class="rm-ctrls" id="rmE3"></div>
+  </div>
+  <div class="rm-grp" id="rmGrp" style="display:none">
+    <span class="rm-grpn" id="grpN"></span>
+    <span class="rm-sp"></span>
+    <button type="button" class="rm-join" id="btnJoinGrp">Join</button>
   </div>
   </div>
 
@@ -1215,6 +1225,8 @@ async function loadMembers() {
   if (room.bg !== undefined) roomState.bg = room.bg || null;
   roomState.members = members;
   roomState.banned = rData.banned || [];
+  roomState.grp = rData.grp || null;
+  renderGrp();
   roomState.mod = !!rData.mod;
   roomState.myMuted = !!(me && members.some(function(m) { return String(m.uid) === String(me.id) && m.muted; }));
   // my coins (gifts I received arrive here) and my level
@@ -1374,6 +1386,30 @@ function wireMod(sh, again) {
       } catch (e) { notify(e.message); }
     };
   });
+}
+// "Join" = become a member of this voice room (a group). The line shows how many members and admins it has.
+function renderGrp() {
+  var box = $("rmGrp"), g = roomState.grp;
+  if (!box) return;
+  if (!g) { box.style.display = "none"; return; }
+  box.style.display = "flex";
+  $("grpN").innerHTML = '<b>' + g.n + '</b> ' + (g.n === 1 ? 'member' : 'members') + ' &middot; <b>' + g.adm + '</b> ' + (g.adm === 1 ? 'admin' : 'admins');
+  var b = $("btnJoinGrp"), host = isHostMe();
+  b.style.display = host ? "none" : "";
+  b.classList.toggle("on", !!g.mine);
+  b.textContent = g.mine ? "Joined \u2713" : "Join";
+}
+async function toggleJoinGrp() {
+  var g = roomState.grp, b = $("btnJoinGrp");
+  if (!g || !me || b.disabled) return;
+  b.disabled = true;
+  try {
+    var r = await apiReq("/api/room/" + encodeURIComponent(roomId) + "/joingroup", { method: "POST", body: JSON.stringify({ on: g.mine ? 0 : 1 }) });
+    g.n += r.mine ? 1 : -1; g.mine = r.mine ? 1 : 0; if (g.n < 1) g.n = 1;
+    renderGrp();
+    notify(r.mine ? "You joined this room" : "You left the group");
+  } catch (e) { notify(e.message); }
+  b.disabled = false;
 }
 function openMembersSheet() {
   if (!isHostMe() && !roomState.mod) return;
@@ -1670,6 +1706,7 @@ async function initRoom() {
   }
 }
 
+$("btnJoinGrp").onclick = toggleJoinGrp;
 $("btnLike").onclick = function() {
   var k = "tvs_fav_room_" + roomId;
   var on = localStorage.getItem(k) === "1";
