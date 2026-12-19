@@ -104,7 +104,8 @@
   css.textContent = ".tvpwa{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:9000;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:linear-gradient(160deg,rgba(30,24,12,.97),rgba(12,10,6,.97));border:1px solid rgba(232,195,106,.55);box-shadow:0 14px 40px rgba(0,0,0,.55);color:#f3e6c4;font:600 13.5px/1.35 -apple-system,system-ui,sans-serif;animation:tvpIn .35s ease-out}" +
     ".tvpwa img{width:42px;height:42px;border-radius:11px;flex:0 0 auto}.tvpwa .tx{flex:1;min-width:0}.tvpwa b{color:#f3d98b;display:block;font-size:14.5px;margin-bottom:2px}" +
     ".tvpwa .go{border:0;border-radius:99px;padding:9px 14px;font-weight:800;background:linear-gradient(180deg,#f3d77f,#d4af37);color:#1a1405;white-space:nowrap}.tvpwa .x{border:0;background:none;color:#bfae86;font-size:20px;padding:4px 2px 4px 6px}" +
-    ".tvpwa .tvsh{display:inline-block;vertical-align:-3px;width:18px;height:18px;padding:0}@keyframes tvpIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}";
+    ".tvpwa .tvsh{display:inline-block;vertical-align:-3px;width:18px;height:18px;padding:0}@keyframes tvpIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}" +
+    ".tvpwa{max-width:440px;margin:0 auto}@media(min-width:720px){.tvpwa{left:auto;right:24px;bottom:24px;margin:0;width:400px}}";
   document.head.appendChild(css);
   var SHARE = '<svg class="tvsh" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f3d98b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
   function card(id, html, btn, onGo) {
