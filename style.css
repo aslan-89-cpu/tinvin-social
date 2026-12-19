@@ -97,7 +97,7 @@ img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:non
 .ftabs button{background:none;border:0;color:var(--mut);font-weight:700;font-size:14px;padding:6px 0;border-bottom:2px solid transparent}
 .ftabs .on{color:#fff;border-color:#7aa7ff}
 .btn.sm{padding:8px 14px;font-size:13px}
-.chh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.chh{display:flex;align-items:center;gap:8px;margin-bottom:8px;position:sticky;top:63px;z-index:19;background:var(--bg);padding:6px 2px;border-bottom:1px solid var(--line)}
 .mrow{display:flex;align-items:flex-end;gap:6px}.mrow.me{justify-content:flex-end}
 .tsep{align-self:center;color:var(--mut);font-size:11px;margin:10px 0 4px}
 .seen{align-self:flex-end;color:var(--mut);font-size:11px;margin:-2px 6px 4px 0}

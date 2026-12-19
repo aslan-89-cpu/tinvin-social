@@ -31,6 +31,9 @@ async function chat(id,name,avk){
     </div>
     <div class="cbar"><div class="cpill"><input id="mI" maxlength="1000" placeholder="Message..." autocomplete="off"><button class="ic" id="mR" aria-label="Voice message">${ic2("mic")}</button><button class="ic" id="mP" aria-label="Photo">${ic2("img")}</button><button class="ic" id="mL" aria-label="Location">${ic2("pin")}</button><button class="ic cs hidden" id="mS" aria-label="Send">${ic2("send")}</button></div></div>
     <input type="file" id="mF" accept="image/*" hidden>`;
+  // the chat top bar (back, name, calls) stays under the app bar while the messages scroll
+  const stickChh=()=>{const c=document.querySelector(".chh"),h=document.querySelector(".hdr");if(c)c.style.top=(h?h.offsetHeight:0)+"px"};
+  stickChh();setTimeout(stickChh,300);window.removeEventListener("resize",window.__stickChh||(()=>{}));window.__stickChh=stickChh;window.addEventListener("resize",stickChh);
   let sig="", pendingPhotoFile=null, pendingPhotoUrl="";
   const clearPhotoPreview=()=>{
     pendingPhotoFile=null;
