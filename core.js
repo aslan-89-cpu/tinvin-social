@@ -93,6 +93,7 @@ function mergeWorldPosts(apiPosts){
 }
 
 async function api(path,opt={}){
+  if(opt.method&&opt.method!=="GET")window.__profC={}; // something changed: profiles are read fresh again
   const h={...(opt.headers||{})};
   if(!(opt.raw))h["Content-Type"]="application/json";
   if(token)h.Authorization="Bearer "+token;
@@ -796,7 +797,7 @@ async function start(){
   if(mb)mb.classList.remove("hidden");
   ensureTopBarActions();
   // star level check: once now, and again when the person comes back to the app (at most once a minute)
-  window.__stChk=()=>{const t=Date.now();if(window.__stT&&t-window.__stT<60000)return;window.__stT=t;if(typeof stCelebrate!=="function"||!me)return;api("/api/user/"+encodeURIComponent(me.username)).then(r=>stCelebrate(r.user.ern,me.id)).catch(()=>{})};
+  window.__stChk=()=>{const t=Date.now();if(window.__stT&&t-window.__stT<60000)return;window.__stT=t;if(typeof stCelebrate!=="function"||!me)return;api("/api/user/"+encodeURIComponent(me.username)).then(r=>{(window.__profC||(window.__profC={}))[me.username.toLowerCase()]=r;stCelebrate(r.user.ern,me.id)}).catch(()=>{})};
   setTimeout(window.__stChk,2500);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(window.__stChk,800)});
   const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];

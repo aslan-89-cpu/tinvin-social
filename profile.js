@@ -1,7 +1,8 @@
 "use strict";
 
 function pickAvatar(){
-  const open=()=>{const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>{const f=i.files[0];if(f)cropAvatar(f)};i.click()};
+  // iPhone: the file box must be inside the page, or the picked photo is sometimes lost (then it needed a 2nd try)
+  const open=()=>{document.querySelectorAll("input.avpick").forEach(x=>x.remove());const i=document.createElement("input");i.type="file";i.accept="image/*";i.className="avpick";i.style.cssText="position:fixed;left:-999px;top:0;width:1px;height:1px;opacity:0";document.body.appendChild(i);i.onchange=()=>{const f=i.files&&i.files[0];i.remove();if(f)cropAvatar(f)};i.click()};
   if(!me.avatar_key){open();return}
   const s=$("sheet");s.classList.remove("hidden");
   s.innerHTML=`<div><button id="avN">Choose a new photo</button><button class="d" id="avR">Remove photo</button><button id="avC">Cancel</button></div>`;
@@ -119,11 +120,25 @@ async function renderProfileGrid(tabName, posts, re){
   posts.forEach(p=>pp.appendChild(gridTile(p,re,false)));
 }
 
+// Profiles open at once: the last copy is shown right away, then the fresh one replaces it if anything changed.
+// (Any change you make - post, follow, photo, name... - empties this memory, see api() in core.js.)
 async function profile(name){
-  $("view").innerHTML="Loading...";
+  const ck=String(name||"").toLowerCase(),C=window.__profC||(window.__profC={}),c=C[ck];
+  if(!c)return profileDraw(name);
+  const seq=window.__tvsActiveNavSeq;
+  await profileDraw(name,c);
+  try{
+    const d=await api("/api/user/"+encodeURIComponent(name));
+    C[ck]=d;
+    if(seq===window.__tvsActiveNavSeq&&JSON.stringify(d)!==JSON.stringify(c))await profileDraw(name,d);
+  }catch{}
+}
+async function profileDraw(name,pre){
+  if(!pre)$("view").innerHTML="Loading...";
   const seq=window.__tvsActiveNavSeq;
   try{
-    const d=await api("/api/user/"+encodeURIComponent(name)),own=d.user.id===me.id;
+    const d=pre||await api("/api/user/"+encodeURIComponent(name)),own=d.user.id===me.id;
+    if(!pre)(window.__profC||(window.__profC={}))[String(name||"").toLowerCase()]=d;
     if(seq!==window.__tvsActiveNavSeq)return; // you already went somewhere else
     if(own&&typeof stCelebrate==="function")stCelebrate(d.user.ern,me.id);
     // someone else's profile (or yours, opened from a name) has a Back arrow to the place you came from
