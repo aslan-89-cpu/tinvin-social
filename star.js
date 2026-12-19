@@ -1,6 +1,6 @@
 /* TinVin star levels: from the coins a person RECEIVED from gifts.
    Bronze 5,000 | Silver 50,000 | Gold 250,000 | Diamond 1,000,000 | Crown 5,000,000
-   Pictures: star-1..5.webp (round medals) and starcard-1..5.webp (full cards, for the profile).
+   Pictures: star-1..5.webp (round medals).
    Use: stBadge(earned, size), stCard(earned, own). */
 (function () {
   var T = [[5000, "Bronze"], [50000, "Silver"], [250000, "Gold"], [1000000, "Diamond"], [5000000, "Crown"]];
@@ -13,10 +13,10 @@
   };
   var st = document.createElement("style");
   st.textContent = ".tst{display:inline-flex;align-items:center;vertical-align:middle;margin-left:4px;line-height:0}.tst img{display:block;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.35)}" +
-    ".stcard{display:flex;align-items:center;gap:12px;margin:8px 0 2px;padding:10px 12px;border-radius:14px;border:1px solid var(--line,rgba(212,175,55,.36));background:var(--card,#131211)}" +
-    ".stcard>img{width:60px;height:96px;flex:none;display:block;filter:drop-shadow(0 4px 10px rgba(0,0,0,.45))}" +
-    ".stcard .stc-n{font-weight:800;font-size:15px;color:var(--fg,#f5f5f5)}.stcard .stc-t{font-size:11.5px;color:var(--mut,#9c9c9c);margin-top:3px}" +
-    ".stcard .stc-b{height:5px;border-radius:99px;background:rgba(150,150,150,.25);margin-top:7px;overflow:hidden}.stcard .stc-b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f3d77f,#d4af37)}" +
+    ".stcard{display:flex;align-items:center;gap:10px;margin:6px 0 2px;padding:6px 10px;border-radius:12px;border:1px solid var(--line,rgba(212,175,55,.36));background:var(--card,#131211)}" +
+    ".stcard>img{width:40px;height:40px;flex:none;display:block;border-radius:50%;filter:drop-shadow(0 2px 6px rgba(0,0,0,.5))}" +
+    ".stcard .stc-n{font-weight:800;font-size:14px;color:var(--fg,#f5f5f5)}.stcard .stc-t{font-size:11px;color:var(--mut,#9c9c9c)}" +
+    ".stcard .stc-b{height:4px;border-radius:99px;background:rgba(150,150,150,.25);margin-top:5px;overflow:hidden}.stcard .stc-b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f3d77f,#d4af37)}" +
     ".stcard.off>img{filter:grayscale(1);opacity:.4}";
   (document.head || document.documentElement).appendChild(st);
   // small round medal (chat, member lists, live name tag)
@@ -67,7 +67,7 @@
         txt = Math.round(i.earned).toLocaleString("en-US") + " / " + i.next.toLocaleString("en-US") + " to " + i.nextName;
       } else { pct = 100; txt = "Top star level"; }
     }
-    return '<div class="stcard' + (i.tier ? "" : " off") + '" translate="no"><img src="starcard-' + tier + '.webp" alt="" decoding="async"><div style="flex:1;min-width:0"><div class="stc-n">' + esc(head) + '</div>' +
-      (own ? '<div class="stc-t">' + esc(txt) + '</div><div class="stc-b"><i style="width:' + pct + '%"></i></div>' : "") + '</div></div>';
+    return '<div class="stcard' + (i.tier ? "" : " off") + '" translate="no"><img src="star-' + tier + '.webp" alt="" decoding="async"><div style="flex:1;min-width:0"><div class="stc-n">' + esc(head) + (own ? ' <span class="stc-t" style="font-weight:500;margin-left:4px">' + esc(txt) + "</span>" : "") + '</div>' +
+      (own ? '<div class="stc-b"><i style="width:' + pct + '%"></i></div>' : "") + '</div></div>';
   };
 })();

@@ -91,7 +91,7 @@ async function home(){
   document.documentElement.classList.add("rf-on");
   loadStoryBar();
   try{
-    const d=await api(mode==="following"?"/api/feed?f=1":"/api/feed");
+    const [d,fads]=await Promise.all([api(mode==="following"?"/api/feed?f=1":"/api/feed"),mode==="following"||typeof adsFetch!=="function"?[]:adsFetch("feed")]);
     const box=$("feed");
     if(!box)return;
     const posts=Array.isArray(d.posts)?d.posts:[];
@@ -100,7 +100,11 @@ async function home(){
       return;
     }
     box.innerHTML="";
-    posts.forEach(p=>box.appendChild(reelCard(p,home)));
+    posts.forEach((p,i)=>{
+      box.appendChild(reelCard(p,home));
+      // a sponsored card after every 5th post (or at the end when there are fewer than 5)
+      if(fads.length&&((i+1)%5===0||(posts.length<5&&i===posts.length-1)))box.appendChild(adReel(fads[Math.floor(i/5)%fads.length]));
+    });
     fitFirstReel();
   }catch(e){
     if($("feed"))$("feed").textContent=e.message;
@@ -607,15 +611,18 @@ async function fetchStoryGroups(){
 async function loadStoryBar(){
   storyCss();
   const bar=document.getElementById("storyBar");if(!bar)return;
-  let groups=[];try{groups=await fetchStoryGroups()}catch{}
+  let groups=[],sads=[];
+  try{[groups,sads]=await Promise.all([fetchStoryGroups(),typeof adsFetch==="function"?adsFetch("story"):[]])}catch{try{groups=await fetchStoryGroups()}catch{}}
   if(!document.body.contains(bar))return;
   const mine=groups.find(g=>g.uid===me.id);
   let h=`<button type="button" class="stc" data-me><span class="str ${mine?(mine.seen?"seen":""):"mine"}"><span class="in">${av(me.username,me.avatar_key,60)}</span>${mine?"":`<span class="plus"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#1a1405" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg></span>`}</span><span class="stn" dir="auto">${mine?"Your story":"Add story"}</span></button>`;
+  sads.forEach((a,i)=>{h+=adStoryBtn(a,i)});
   groups.filter(g=>g.uid!==me.id).forEach(g=>{
     h+=`<button type="button" class="stc" data-su="${g.uid}"><span class="str ${g.seen?"seen":""}"><span class="in">${av(g.username,g.av,60)}</span></span><span class="stn" dir="auto" translate="no">${esc(g.username)}</span></button>`;
   });
   bar.innerHTML=h;
   bar.querySelector("[data-me]").onclick=()=>{mine?openStories(groups,groups.indexOf(mine)):newStory()};
+  bar.querySelectorAll("[data-adst]").forEach(b=>b.onclick=()=>adModal(sads[+b.dataset.adst]));
   bar.querySelectorAll("[data-su]").forEach(b=>b.onclick=()=>{const gi=groups.findIndex(g=>String(g.uid)===b.dataset.su);if(gi>=0)openStories(groups,gi)});
   if(typeof fitFirstReel==="function")fitFirstReel();
 }

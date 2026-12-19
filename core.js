@@ -78,7 +78,7 @@ async function setProfilePrivacy(val){
   toast(v==="private"?"Profile is now Private":"Profile is now Public");
 }
 
-function getSharedPosts(){try{return JSON.parse(safeGet("tvs_wposts")||"[]")}catch{return[]}}
+function getSharedPosts(){try{return JSON.parse(safeGet("tvs_wposts")||"[]").filter(x=>!(x&&x.is_ad))}catch{return[]}}
 function saveSharedPost(item){
   if(!item||item.id==null)return;
   const l=getSharedPosts().filter(x=>x.id!==item.id);
@@ -679,6 +679,7 @@ function go(v,arg){
   if(v==="settings"&&typeof settings==="function")return settings();
   if(v==="motivation"&&typeof motivationPage==="function")return motivationPage();
   if(v==="ads"&&typeof adsPage==="function")return adsPage();
+  if(v==="adreview"&&typeof adReviewPage==="function")return adReviewPage();
   if(v==="admin"&&typeof adminPage==="function")return adminPage();
 }
 
@@ -793,6 +794,8 @@ async function start(){
   const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];
   const dp=(location.hash.match(/^#post=(\d+)/)||[])[1];
   if(dp)setTimeout(()=>openPostById(dp),600);
+  const dh=(location.hash.match(/^#(ads|adreview)$/)||[])[1];
+  if(dh)setTimeout(()=>go(dh),500);
   const ot=safeGet("tvs_open_tab");
   if(ot)safeDel("tvs_open_tab");
   if(dl)go("user",dl);

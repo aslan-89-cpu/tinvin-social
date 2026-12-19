@@ -364,6 +364,8 @@ async function loadWorldFeed() {
   if (!box) return;
   try {
     var url = "/api/feed?f=0";
+    var wads = { feed: [], banner: [] };
+    if (typeof adsFetch === "function") { try { wads.feed = await adsFetch("feed"); wads.banner = await adsFetch("banner"); } catch (e) {} }
     var res = await api(url);
     var raw = (res && res.posts) || [];
     var posts = typeof mergeWorldPosts === "function" ? mergeWorldPosts(raw) : raw;
@@ -372,7 +374,13 @@ async function loadWorldFeed() {
       box.innerHTML = '<p class="mut" style="grid-column:1/-1">No world posts yet.</p>';
       return;
     }
-    posts.forEach(function(p) { box.appendChild(renderWorldItem(p)); });
+    if (wads.banner.length) box.appendChild(adBanner(wads.banner[0]));
+    posts.forEach(function(p, i) {
+      box.appendChild(renderWorldItem(p));
+      // a sponsored tile after every 9th post (3 rows)
+      if (wads.feed.length && (i + 1) % 9 === 0) box.appendChild(adTile(wads.feed[Math.floor(i / 9) % wads.feed.length]));
+    });
+    if (wads.feed.length && posts.length > 0 && posts.length < 9) box.appendChild(adTile(wads.feed[0]));
   } catch (e) {
     var fallback = typeof mergeWorldPosts === "function" ? mergeWorldPosts([]) : [];
     box.innerHTML = "";
@@ -389,6 +397,10 @@ function search() {
   var view = document.getElementById("view");
   if (!view) return;
   view.innerHTML = '<div class="card"><input id="sI" placeholder="Search people or posts" maxlength="50" value="' + esc(sq) + '"></div><div id="sR"></div>';
+  if (typeof adsFetch === "function") adsFetch("banner").then(function(a) {
+    var v = document.getElementById("view"), c = v && v.querySelector(".card");
+    if (a.length && c && !v.querySelector(".ads-banner")) { var b = adBanner(a[0]); c.after(b); }
+  });
   var hint = '<p class="mut">Type at least 2 characters.</p>';
   var run = async function() {
     var inp = document.getElementById("sI");

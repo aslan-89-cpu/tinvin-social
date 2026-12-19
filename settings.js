@@ -1,15 +1,14 @@
 "use strict";
 
-const QUOTES=[
-  {q:"Every great step begins with a single honest decision to keep going.",a:"TinVin Daily"},
-  {q:"Consistency turns small daily habits into extraordinary results.",a:"TinVin Motivation"},
-  {q:"Focus on progress, not perfection. What you build today shapes tomorrow.",a:"TinVin Social"},
-  {q:"Your energy introduces you before you even speak. Keep it focused and pure.",a:"TinVin Daily"},
-  {q:"Discipline is choosing between what you want now and what you want most.",a:"TinVin Motivation"},
-  {q:"Keep moving forward even when progress feels slow; steady momentum wins.",a:"TinVin Daily"},
-  {q:"Believe in your craft and stay consistent every single day.",a:"TinVin Social"}
-];
-let qIdx=Math.floor(Math.random()*QUOTES.length);
+/* 228 quotes = 114 days of 2 different quotes. A new pair every day (by the date on the phone); after 114 days the pairs are shuffled so they are never the same two again. */
+const QUOTE_TXT=["Every great step begins with a single honest decision to keep going.","Small habits repeated every day become a life you are proud of.","You do not need to see the whole road, only the next step.","Start where you are, use what you have, do what you can.","A calm mind solves what a rushed mind only makes louder.","Today is a clean page. Write something you will be glad to read tomorrow.","Progress is quiet. Keep showing up and let the results speak later.","Be patient with yourself; seeds do not grow when you dig them up to check.","The best time to begin was yesterday. The second best time is right now.","Courage is not the absence of fear, it is taking the step while afraid.","Your future self is watching what you do today. Make them thankful.","Discipline is a gift you give to the person you will become.","Do not compare your first chapter with someone else's tenth.","Kind words cost nothing, yet they can change someone's whole day.","Rest is part of the work. A tired mind cannot build a strong life.","Failure is not the opposite of success, it is a teacher on the way to it.","Choose the harder right over the easier wrong, and sleep well.","One hour of focus beats a whole day of distraction.","Be the reason someone believes that good people still exist.","Dream big, plan small, and move every single day.","When you feel like quitting, remember why you started.","Gratitude turns what we have into enough.","A strong person is not the one who never falls, but the one who rises again.","Work in silence and let your success make the noise.","Your time is your most valuable coin. Spend it on what matters.","Do something today that your tired self will thank you for later.","Hard days build strong people. Keep walking.","Listen twice as much as you speak and you will learn twice as much.","Honesty may cost you something today, but it protects everything tomorrow.","Make your word so reliable that people never need a contract.","The people who love you want your effort, not your perfection.","Say thank you more often than you think you need to.","Learn something new every day, even if it is small.","A good plan today is better than a perfect plan next month.","You are allowed to grow slowly. Just do not stand still.","Protect your peace. Not every argument deserves your energy.","Keep your promises to yourself, and your confidence will follow.","Look after your body; it is the only place you have to live.","Your mood is borrowed from your habits. Choose good ones.","Drink water, take a walk, call someone you love. Start there.","Do the work even on the days you do not feel like it.","Success is often just ordinary effort repeated for a very long time.","Be gentle when you speak about yourself. You are listening.","If you want to change tomorrow, begin by changing the next hour.","A smile is the simplest way to start a good conversation.","Let go of what you cannot control and give your best to what you can.","People forget what you say, but they remember how you made them feel.","Teach what you know. It makes you a better learner too.","The harder the climb, the better the view from the top.","Do not wait for motivation. Build a routine and let it carry you.","Think big, but never be too proud to do the small jobs well.","Every master was once a beginner who refused to quit.","Believe in the version of you that is already on the way.","Respect everyone. You never know what battle they carry.","Save a little, learn a little, improve a little, every single day.","Your effort today is a gift to the family you are building.","A closed door often protects you from a road you were not meant to take.","Wake up with a purpose and the day will make room for you.","Make peace with your past so it does not spoil your present.","You are stronger than the excuse that keeps you in place.","Plant a tree, help a friend, finish a task. Small things carry a lot of meaning.","Choose people who make you better, not just people who make you comfortable.","Fear is a signal to prepare, not a reason to stop.","Doing it badly is the first step to doing it well.","Cheer for others loudly. Their success does not take away from yours.","Be so busy improving yourself that you have no time to criticise others.","The mind is like a garden. What you water is what grows.","Take the lesson, leave the bitterness.","Money comes and goes, but skills and good character stay with you.","Keep your standards high and your ego low.","You will never regret being kind, only the times you were not.","Give your best today without waiting to see who notices.","Time with the people you love is the best investment you will ever make.","Slow progress is still progress. Do not let anyone rush your journey.","Ask for help when you need it. Strong people do this too.","A tidy space helps a clear mind. Start with one corner.","Turn complaints into plans and watch the weight lift.","You become what you repeatedly do. Choose your repetitions with care.","Stay humble when you win and stay hopeful when you lose.","Real confidence is quiet. It does not need to prove anything.","Do not let a bad hour become a bad day.","If it matters to you, find the time. If not, find an excuse.","Be curious. Every question is the start of a new door.","Forgive quickly. Carrying anger is like holding a hot coal.","You are not behind. You are on your own path at your own speed.","Treat your goals like appointments you cannot miss.","The best revenge is a life lived well.","Show up for the small moments; they add up to a big life.","Stand up straight, breathe deeply, and walk like the day belongs to you.","Great things take time. Good habits make that time useful.","Be proud of how far you have come, and hungry for how far you can go.","Invest in your health before you are forced to.","Read a page, write a line, learn a word. Tomorrow you will thank yourself.","Start the task you are avoiding. Most of the fear lives in the waiting.","A clear goal turns a busy day into a meaningful one.","Do not trade your peace for someone else's approval.","Look for the lesson, and no day is ever wasted.","Your story is still being written. Make the next page better.","Help someone who cannot repay you, and feel what real wealth is.","Cut the noise. Keep the people and the work that matter.","Even the smallest light changes a dark room.","You do not have to be perfect to be a blessing to someone.","Mistakes are proof that you are trying.","Be early, be prepared, be polite. It still works every time.","Use today to do what tomorrow's you cannot do.","A grateful heart finds something good in every day.","Let your actions be louder than your plans.","The road to a goal is built from ordinary Tuesdays.","Be the calm in the middle of someone else's storm.","Think before you speak, and speak to build, not to win.","If you cannot change the situation, change your response to it.","Every no brings you closer to the right yes.","Wake up early once, and see how much of the day belongs to you.","Where your attention goes, your life goes. Guard it.","Hard work is the quiet partner of every dream that came true.","Keep learning. The day you stop, you start falling behind.","Do not be afraid to start over. It is a fresh chance, not a failure.","Your family needs your presence more than your presents.","Celebrate small wins; they are the fuel for big ones.","A positive word at the right time can save a day, or a life.","Spend less time proving, more time improving.","Decide what matters, then say no to everything that fights it.","Stop waiting for the perfect moment and make this one count.","Patience is not waiting. It is staying calm while you work.","Share your knowledge freely and it will come back to you in surprising ways.","You can start again at any age, any hour, any minute.","Good character is built in the moments no one is watching.","Smile at a stranger today. You may be the only kindness they get.","Be thankful for the hard teachers; they are the ones who make you strong.","Choose progress over perfection and you will always move forward.","Give your attention fully. It is the rarest gift today.","Respect your parents while they are here. Time is gentle and quick.","The strongest walls are built one brick at a time.","Your dream needs a plan, a calendar, and a first step today.","Do not be afraid of slow. Be afraid of stopped.","Treat each morning as a new chance to be a better person.","Worry less about being liked and more about being useful.","The one who keeps learning always has something to offer.","Rise above small arguments. Your energy has bigger work to do.","Keep a good friend close; they are worth more than a crowd.","Be consistent. Even a little every day beats a lot once a month.","Turn off the screen for one hour and listen to your own thoughts.","Keep your head up. The best part of the story has not been written yet.","What you do in private builds what you become in public.","Say what you mean, mean what you say, and be kind while saying it.","Make a list, begin the first item, feel the weight come off.","Do not let yesterday's mistake take today's confidence.","The universe rewards people who keep moving, even slowly.","Learn to enjoy the process. The finish line is only a moment.","Make your home a place where people feel peace.","Every skill you have was once something you could not do.","Think of what you have, not what you lack, and the day looks brighter.","Be loyal to the people who are loyal to you.","A job done with care is a quiet kind of art.","Today, choose to do one thing better than you did yesterday.","Trust the timing of your life. Late is not the same as never.","Take your work seriously, but not yourself.","When life is heavy, make your steps smaller, not your dreams.","Your best teacher is last year's mistake.","Be someone's good news today.","Leave every place a little better than you found it.","Do not rush the ones who are learning. You were slow once too.","The simplest plan you follow beats the cleverest plan you ignore.","Set one goal for the day and finish it before anything else.","A little courage at the right time changes everything.","If the door is closed, build a window, then a new door.","Value your health, your time and your family. Everything else can be earned again.","Dress well, speak well, and think well of others.","Doubt is normal. Let it ride with you, but never let it drive.","Hold yourself to the standard you would set for someone you love.","Peace is not the absence of problems, it is knowing you can handle them.","There is no shame in a late bloom. The best fruit takes time.","Remember who believed in you, and make them proud.","Avoid gossip. Talk about ideas, plans and good people.","The harder you work for something, the more you will treasure it.","Keep your circle small, honest and kind.","You grow the most in the moments you did not choose.","Do the right thing even when it is not the popular thing.","Own your mistakes quickly and move on with grace.","Make today so good that you want to remember it.","Wealth is the freedom to spend your time on what you love.","Light a candle instead of cursing the dark, and invite others to see.","Do not let the fear of judgment keep you from your gifts.","A quiet morning routine builds a loud, strong day.","You cannot pour from an empty cup. Fill yours first.","Your attitude is the one thing nobody else can take from you.","Take the first step. The road appears as you walk.","Honour the elders. They carry the lessons you have not learned yet.","Respect your work, and your work will respect you.","Make a small plan and follow it for a week. You will be surprised.","Keep your eyes on your own path and you will walk faster.","Bad days teach good lessons. Write them down.","Joy is found in simple things: tea, light, a warm word.","Hope is a habit. Practise it daily.","Tell the people you love how you feel before time makes the choice for you.","Give more than you take, and you will never feel poor.","The best way to feel better is to make someone else feel better.","Strength is built in repetition, in the gym and in life.","Keep an open mind and a closed mouth when you are learning.","Forgiveness frees the one who gives it.","Hold your ground with kindness. It is the strongest force there is.","Challenges are the price of growth. Pay them with a smile.","You were not made to be perfect, only to be sincere.","Dream with open eyes, then wake up and work.","Become the person your younger self would admire.","You will find peace the moment you stop fighting what is.","A thankful person is never short of happiness.","Treat time like water. Do not let it run when you are not using it.","Create something today, even if small. Creating heals the mind.","Break the big task into three small ones. Begin with the smallest.","When you are lost, walk toward the people who lift you up.","Be a student of life. The lessons never end.","Make every handshake firm and every promise firmer.","There is power in saying: I do not know yet, but I will learn.","Tomorrow's success is built on today's small, boring, steady work.","The right people will find you when you are busy becoming yourself.","Look at the sky for one minute. Remember how big the world is and how small a worry is.","Fall seven times, stand up eight, and then teach someone else how.","Tell the truth gently. It lands better and lasts longer.","Never underestimate a person who is quietly improving every day.","Good habits are the best inheritance you can give your children.","Take pride in finishing what you started.","Go to bed with a clear plan and wake up with a clear mind.","You can do hard things. You have already done many.","One kind act can start a chain you will never see the end of.","Stay faithful to your values when it is inconvenient. That is when it counts.","Today you are one decision away from a better tomorrow.","Keep going. The version of you who made it is waiting."];
+const QUOTES=QUOTE_TXT.map(q=>({q,a:"TinVin Daily"}));
+function todayQuotes(){
+  const d=new Date(),n=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()))/86400000);
+  const N=QUOTES.length,days=N/2,cyc=Math.floor(n/days),pos=n%days;
+  return [0,1].map(k=>(pos*2+k+cyc*7)%N);
+}
+let qIdx=todayQuotes()[0];
 
 function motivationPage(){
   const dir=RTL.includes(lang)?"rtl":"ltr";
@@ -26,12 +25,12 @@ function motivationPage(){
         <button class="btn ghost sp" id="mShr">Share</button>
       </div>
     </div>
-    <div class="glass"><h4>Daily Boost</h4>
-      ${QUOTES.map((x,idx)=>`<div class="srow" data-qi="${idx}" style="cursor:pointer"><span class="sl" style="font-size:14px">${esc(x.q)}</span><span class="ch">&rsaquo;</span></div>`).join("")}
+    <div class="glass"><h4>Today's quotes</h4>
+      ${todayQuotes().map(idx=>`<div class="srow" data-qi="${idx}" style="cursor:pointer"><span class="sl" style="font-size:14px">${esc(QUOTES[idx].q)}</span><span class="ch">&rsaquo;</span></div>`).join("")}
     </div>
   </div>`;
   $("mBk").onclick=()=>go("settings");
-  $("mNext").onclick=()=>{qIdx=(qIdx+1)%QUOTES.length;motivationPage()};
+  $("mNext").onclick=()=>{let n;do{n=Math.floor(Math.random()*QUOTES.length)}while(n===qIdx&&QUOTES.length>1);qIdx=n;motivationPage()};
   $("mPost").onclick=async()=>{
     try{
       const r=await post("/api/post",{text:`"${cur.q}" — ${cur.a}`,world:1});
@@ -55,106 +54,7 @@ function motivationPage(){
   document.querySelectorAll("[data-qi]").forEach(el=>el.onclick=()=>{qIdx=+el.dataset.qi;motivationPage()});
 }
 
-const AD_TYPES=[
-  {id:"feed_post",title:"Sponsored Post",desc:"Appears directly inside Home & World feeds",price:"$15 / day"},
-  {id:"story_ad",title:"Story Spotlight",desc:"Full-screen 24h story placement at top",price:"$25 / day"},
-  {id:"banner_top",title:"Featured Banner",desc:"Highlighted card in World & Search",price:"$35 / day"},
-  {id:"live_sponsor",title:"Live & Room Sponsor",desc:"Pinned sponsor badge in active rooms",price:"$50 / day"}
-];
-let selAdType="feed_post";
-function getLocalAds(){try{return JSON.parse(localStorage.getItem("tvs_ads")||"[]")}catch{return[]}}
-function saveLocalAd(item){const l=getLocalAds();l.unshift(item);try{localStorage.setItem("tvs_ads",JSON.stringify(l.slice(0,20)))}catch{}}
-
-function adsPage(){
-  const dir=RTL.includes(lang)?"rtl":"ltr";
-  const myAds=getLocalAds();
-  $("view").innerHTML=`<div dir="${dir}">
-    <div class="chh"><button class="ic" id="adBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:18px">${T("Ads")} &amp; Sponsor</b></div>
-    <div class="card">
-      <div class="row" style="margin-bottom:6px"><b>Create TinVin Campaign</b><span class="sp"></span><span class="adtag">Sponsored</span></div>
-      <p class="mut" style="margin:0 0 10px">Choose an ad format to promote your brand, account, or product across TinVin Social.</p>
-      <div class="adgrid">
-        ${AD_TYPES.map(t=>`<button type="button" class="adopt ${selAdType===t.id?"on":""}" data-adt="${t.id}">
-          <div style="font-weight:700;font-size:13px;color:var(--fg)">${esc(t.title)}</div>
-          <div class="mut" style="font-size:11px;margin:3px 0 6px">${esc(t.desc)}</div>
-          <span class="pill">${esc(t.price)}</span>
-        </button>`).join("")}
-      </div>
-      <input id="adTitle" maxlength="80" placeholder="Brand or Campaign Title">
-      <textarea id="adText" maxlength="300" placeholder="Ad description / promotional text..."></textarea>
-      <input id="adUrl" type="url" placeholder="Destination link (https://...)">
-      <select id="adDays">
-        <option value="1">Duration: 1 Day</option>
-        <option value="3">Duration: 3 Days</option>
-        <option value="7" selected>Duration: 7 Days</option>
-        <option value="30">Duration: 30 Days</option>
-      </select>
-      <input id="adImg" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
-      <div class="err" id="adErr"></div>
-      <button class="btn" id="adSub" style="width:100%">Submit Sponsor Ad</button>
-    </div>
-    <div class="glass"><h4>Your Campaigns</h4>
-      <div id="adList">${myAds.length?myAds.map(a=>`<div class="srow"><span class="sl"><b style="color:var(--fg)">${esc(a.title)}</b> <span class="adtag">${esc(a.format)}</span><br><span class="mut">${esc(a.days)}d &middot; ${esc(a.status||"Pending Review")}</span></span></div>`).join(""):`<p class="mut" style="padding:8px 0">No campaigns yet.</p>`}</div>
-    </div>
-  </div>`;
-  $("adBk").onclick=()=>go("settings");
-  document.querySelectorAll("[data-adt]").forEach(b=>b.onclick=()=>{selAdType=b.dataset.adt;adsPage()});
-  $("adSub").onclick=async()=>{
-    const title=$("adTitle").value.trim(),text=$("adText").value.trim(),url=$("adUrl").value.trim(),days=$("adDays").value;
-    $("adErr").textContent="";
-    if(!title||!text){$("adErr").textContent="Please enter a campaign title and text.";return}
-    $("adSub").disabled=true;
-    try{
-      let image=null;const f=$("adImg").files[0];
-      if(f){
-        const b=f.type==="image/gif"?f:await shrink(f,1600);
-        try{
-          image=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type},body:b})).key;
-        }catch{
-          image=await new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.readAsDataURL(b)});
-        }
-      }
-      const fmtObj=AD_TYPES.find(x=>x.id===selAdType)||AD_TYPES[0];
-      const nowSec=Math.floor(Date.now()/1000);
-      const payload={type:selAdType,format:fmtObj.title,title,text,url,days:Number(days)||1,image};
-
-      let publishedLive=false;
-      try{
-        await post("/api/ads",payload);
-        publishedLive=true;
-      }catch{}
-
-      if(!publishedLive && typeof saveSharedPost==="function"){
-        const adBody=`${title}\n${text}${url?`\n${url}`:""}`;
-        saveSharedPost({
-          id:"ad_"+Date.now(),
-          uid:me.id,
-          username:me.username,
-          av:me.avatar_key,
-          verified:me.verified,
-          is_ad:true,
-          ad_type:selAdType,
-          ad_format:fmtObj.title,
-          ad_url:url||"",
-          text:adBody,
-          image_key:image,
-          likes:0,
-          comments:0,
-          liked:false,
-          created_at:nowSec
-        });
-      }
-
-      saveLocalAd({
-        ...payload,
-        status:publishedLive?"Active":"Published (Feed)",
-        created_at:nowSec
-      });
-      toast("Sponsor ad submitted & published!");
-      adsPage();
-    }catch(e){if($("adErr"))$("adErr").textContent=e.message;if($("adSub"))$("adSub").disabled=false}
-  };
-}
+/* Ads: see ads.js */
 
 const BADGE_META={
   1:{name:"Blue Badge",desc:"Assigned exclusively via server for verified creators, active community members, and public accounts."},
@@ -225,7 +125,7 @@ function settings(){
   $("view").innerHTML=`<div dir="${dir}">
   <div class="glass" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0 6px">${av(me.username,me.avatar_key,72)}</div>
     <b style="font-size:18px">${nm(me.username,me.verified)}</b><p class="mut" style="margin:4px 0 12px">${esc(me.email)}</p></div>
-  ${isAppOwner()?`<div class="glass"><h4>Admin</h4>${R("sAdm","shield","Reports & accounts",`<span class="pill" id="admPill">…</span>`)}</div>`:""}
+  ${isAppOwner()?`<div class="glass"><h4>Admin</h4>${R("sAdm","shield","Reports & accounts",`<span class="pill" id="admPill">…</span>`)}${R("sAdq","ad","Ad requests",`<span class="pill" id="adqPill">…</span>`)}</div>`:""}
   <div class="glass"><h4>TinVin</h4>
     ${R("sBad","shield","Verification Badges",`<span class="pill">3 Tiers</span>`)}
     <div id="pBad" class="spanel hidden">
@@ -301,7 +201,7 @@ function settings(){
     // the whole app switches right away (no reload)
     if(window.I18N){b.textContent="…";I18N.setLang(lang,()=>{applyLang();settings();const p=$("pL");if(p)p.classList.remove("hidden");if(window.TVPWA&&TVPWA.sync)TVPWA.sync()})}else{applyLang();settings()}
   });
-  if($("sAdm")){$("sAdm").onclick=()=>go("admin");api("/api/admin/stats").then(d=>{const p=$("admPill");if(p)p.textContent=d.reports?d.reports+" ⚠️":"0"}).catch(()=>{})}
+  if($("sAdm")){$("sAdm").onclick=()=>go("admin");api("/api/admin/stats").then(d=>{const p=$("admPill");if(p)p.textContent=d.reports?d.reports+" ⚠️":"0";const q=$("adqPill");if(q)q.textContent=d.ads_pending?d.ads_pending+" ⚠️":"0"}).catch(()=>{});if($("sAdq"))$("sAdq").onclick=()=>go("adreview")}
   $("sA").onclick=async()=>{if(!await sure("Log out of all devices, including this one?","Log out"))return;try{await post("/api/logout-all");logout(true)}catch(e){alert(e.message)}};
   const loadBlocks=async()=>{const box=$("bl");
     try{const l=(await api("/api/blocks")).users;
