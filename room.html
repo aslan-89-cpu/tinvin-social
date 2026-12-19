@@ -1393,11 +1393,28 @@ function renderGrp() {
   if (!box) return;
   if (!g) { box.style.display = "none"; return; }
   box.style.display = "flex";
+  $("grpN").style.cursor = "pointer"; $("grpN").style.textDecoration = "underline"; $("grpN").style.textUnderlineOffset = "3px";
   $("grpN").innerHTML = '<b>' + g.n + '</b> ' + (g.n === 1 ? 'member' : 'members') + ' &middot; <b>' + g.adm + '</b> ' + (g.adm === 1 ? 'admin' : 'admins');
   var b = $("btnJoinGrp"), host = isHostMe();
   b.style.display = host ? "none" : "";
   b.classList.toggle("on", !!g.mine);
   b.textContent = g.mine ? "Joined \u2713" : "Join";
+}
+// Tap "N members": everybody in the room can see who the host, the admins and the members are
+async function openGrpSheet() {
+  var sh = $("rmSheet");
+  sh.innerHTML = '<div class="rm-sh-top"><div class="rm-sh-title">Members</div><button class="rm-close" id="grpX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div><div class="mm-scroll"><div class="mut">Loading...</div></div>';
+  $("rmModal").classList.add("open");
+  $("grpX").onclick = closeModal;
+  try {
+    var r = await apiReq("/api/room/" + encodeURIComponent(roomId) + "/group");
+    var list = r.people || [];
+    $("rmSheet").querySelector(".mm-scroll").innerHTML = list.length ? list.map(function(p) {
+      var av = p.av ? '<img src="' + API + '/img/' + esc(p.av) + '" alt="" draggable="false" class="avimg">' : esc((p.username || "?")[0].toUpperCase());
+      var tag = p.rk === 2 ? '<span class="mm-tag">HOST</span>' : p.rk === 1 ? '<span class="mm-tag">ADMIN</span>' : '';
+      return '<div class="mm-row"><div style="display:flex;align-items:center;gap:10px"><span class="rm-av" style="flex:none;margin:0">' + av + '</span><b>@' + esc(p.username) + '</b> ' + tag + '</div></div>';
+    }).join("") : '<div class="mut">No members yet.</div>';
+  } catch (e) { $("rmSheet").querySelector(".mm-scroll").innerHTML = '<div class="mut">' + esc(e.message) + '</div>'; }
 }
 async function toggleJoinGrp() {
   var g = roomState.grp, b = $("btnJoinGrp");
@@ -1707,6 +1724,7 @@ async function initRoom() {
 }
 
 $("btnJoinGrp").onclick = toggleJoinGrp;
+$("grpN").onclick = openGrpSheet;
 $("btnLike").onclick = function() {
   var k = "tvs_fav_room_" + roomId;
   var on = localStorage.getItem(k) === "1";
