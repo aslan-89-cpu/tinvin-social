@@ -191,18 +191,39 @@ async function fetchShareTargets(){
   if(map.size<5){try{const s=await api("/api/search?q=a");addList(s.users||[])}catch{}}
   return [...map.values()];
 }
-async function sharePostToUserSheet(p){
+// Share something to people inside TinVin (as a chat message), or outside the app (WhatsApp, Messages...).
+// opt: {head, preview, note, outText, outUrl}
+function sharePostToUserSheet(p){
+  const previewText=p.text?p.text.slice(0,90):"Post by @"+p.username;
+  const url="https://social.tin-vin.com/#post="+p.id;
+  return shareToPeopleSheet({
+    head:"Share post to someone in TinVin",
+    preview:"@"+p.username+": "+previewText,
+    note:`Shared post from @${p.username}: ${p.text?p.text.slice(0,140):"[Photo]"}\n${url}`,
+    outText:"@"+p.username+" on TinVin Social",outUrl:url
+  });
+}
+function shareProfileSheet(username,url){
+  return shareToPeopleSheet({
+    head:"Share this profile",
+    preview:"@"+username,
+    note:`Check out @${username} on TinVin Social\n${url}`,
+    outText:"@"+username+" on TinVin Social",outUrl:url
+  });
+}
+async function shareToPeopleSheet(opt){
   const s=$("sheet");if(!s)return;
   s.classList.remove("hidden");
-  const previewText=p.text?p.text.slice(0,90):"Post by @"+p.username;
   s.innerHTML=`<div>
-    <b style="font-size:16px">Share post to someone in TinVin</b>
-    <div class="mut" style="margin:4px 0 8px">@${esc(p.username)}: ${esc(previewText)}</div>
+    <b style="font-size:16px">${esc(opt.head)}</b>
+    <div class="mut" style="margin:4px 0 8px">${esc(opt.preview||"")}</div>
     <input id="shSearch" placeholder="Type a username to send..." autocomplete="off">
     <div id="shList" class="mut" style="max-height:220px;overflow-y:auto;margin:6px 0">Loading people...</div>
     <div class="err" id="shErr"></div>
+    <button id="shOut" type="button" class="btn" style="margin-bottom:6px">More ways to share…</button>
     <button id="shClose">Cancel</button>
   </div>`;
+  if($("shOut"))$("shOut").onclick=()=>{s.classList.add("hidden");shareIt(opt.outText,opt.outUrl)};
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   if($("shClose"))$("shClose").onclick=()=>s.classList.add("hidden");
 
@@ -213,8 +234,7 @@ async function sharePostToUserSheet(p){
     if($("shErr"))$("shErr").textContent="";
     const btns=s.querySelectorAll("[data-send-u]");
     btns.forEach(b=>b.disabled=true);
-    // The link lets the other person open this exact post
-    const note=`Shared post from @${p.username}: ${p.text?p.text.slice(0,140):"[Photo]"}\nhttps://social.tin-vin.com/#post=${p.id}`;
+    const note=opt.note;
     try{
       await post("/api/message/"+encodeURIComponent(targetUser.id),{text:note});
       s.classList.add("hidden");

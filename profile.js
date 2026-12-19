@@ -194,7 +194,7 @@ async function profile(name){
       };
       $("mB").onclick=()=>chat(d.user.id,d.user.username,d.user.avatar_key);
     }
-    $("shB").onclick=()=>shareIt("@"+d.user.username+" on TinVin Social",SITE_URL()+"#user="+encodeURIComponent(d.user.username));
+    $("shB").onclick=()=>shareProfileSheet(d.user.username,SITE_URL()+"#user="+encodeURIComponent(d.user.username));
     if($("pMore"))$("pMore").onclick=()=>profileMenu(d,re);
     const pp=$("pp");
     if(isPriv){
@@ -284,7 +284,7 @@ function profileMenu(d,re){
   const items=[
     ["info","About this account",()=>aboutAccount(d)],
     ["link","Copy profile link",async()=>{try{await navigator.clipboard.writeText(url);toast("Link copied")}catch(e){toast(url)}}],
-    ["share","Share this profile",()=>shareIt("@"+u.username+" on TinVin Social",url)],
+    ["share","Share this profile",()=>shareProfileSheet(u.username,url)],
     d.is_following||d.requested?["unf",d.is_following?"Unfollow":"Cancel request",async()=>{
       if(!(await sure(d.is_following?"Unfollow @"+u.username+"?":"Cancel your follow request?",d.is_following?"Unfollow":"Cancel request")))return;
       try{await post("/api/follow/"+u.id)}catch(e){toast(e.message)}re();
