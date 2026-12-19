@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=6"></script>
+<script src="star.js?v=5"></script>
 <meta name="theme-color" content="#000000">
 <title>LIVE - TinVin</title>
 <style>
@@ -1128,7 +1129,7 @@ function renderStage() {
     var coins = S.recv[mb.uid] || 0;
     var lab = '<span class="pill"><span class="mini">' + avHTML(mb.username, mb.av) + '</span>' +
       (mb.uid === L.host ? '<span class="host">HOST</span>' : "") +
-      '<span class="nm">' + esc(mb.username) + '</span>' + vb(mb.verified, 12) + lvBadge(mb.xp) +
+      '<span class="nm">' + esc(mb.username) + '</span>' + vb(mb.verified, 12) + lvBadge(mb.xp) + stBadge(mb.ern) +
       (coins ? '<span class="coins" data-u="' + mb.uid + '">' + COIN + '<b>' + fmt(coins) + '</b></span>' : "") + '</span>' +
       (micOff ? '<span class="mic">' + IC.micoff.replace('<svg ', '<svg width="11" height="11" ') + '</span>' : "");
     var nm = el.querySelector(".tname");
@@ -1339,7 +1340,7 @@ $("comments").addEventListener("scroll", function() {
   if (box.scrollHeight - box.scrollTop - box.clientHeight < 48) $("newC").classList.add("hidden");
 }, { passive: true });
 function personHTML(m) { return '<span class="cav">' + avHTML(m.username, m.av) + '</span>'; }
-function nameHTML(m) { return '<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + '</span>'; }
+function nameHTML(m) { return '<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span>'; }
 // ---------------- levels (1-100): from the coins a person paid for gifts they sent ----------------
 // Lv1-10: 1,000 coins each (easy) | 10-20: 5,000 | 20-30: 15,000 | 30-40: 30,000 | 40-50: 60,000
 // 50-60: 120,000 | 60-70: 200,000 | 70-80: 300,000 | 80-90: 450,000 | 90-100: 700,000 (very hard)
@@ -1595,7 +1596,7 @@ function openRanking(hostNote) {
   if (!S.top.length) h += '<div class="empty">No gifts yet.<br>Be the first to send one 🎁</div>';
   else h += '<div class="lst">' + S.top.map(function(t, i) {
     var medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
-    return '<div class="li"><span class="rk" style="font-size:' + (i < 3 ? 22 : 14) + 'px">' + medal + '</span><span class="a ' + (i < 3 ? "r" + (i + 1) : "") + '"><span>' + avHTML(t.username, t.av) + '</span></span><span class="t"><b>' + esc(t.username) + vb(t.verified, 13) + lvBadge(t.xp) + '</b></span><span class="v">' + COIN + fmt(t.c) + '</span></div>';
+    return '<div class="li"><span class="rk" style="font-size:' + (i < 3 ? 22 : 14) + 'px">' + medal + '</span><span class="a ' + (i < 3 ? "r" + (i + 1) : "") + '"><span>' + avHTML(t.username, t.av) + '</span></span><span class="t"><b>' + esc(t.username) + vb(t.verified, 13) + lvBadge(t.xp) + stBadge(t.ern) + '</b></span><span class="v">' + COIN + fmt(t.c) + '</span></div>';
   }).join("") + '</div>';
   if (recipients().length) h += '<button type="button" class="btn big" id="rkGift">🎁 Send a gift</button>';
   h += '</div>';
@@ -1614,7 +1615,7 @@ function openViewers() {
   h += S.members.map(function(m) {
     var act = "";
     if (host && m.uid !== L.host) act = m.stage === 1 ? '<button type="button" class="btn ghost" data-rm="' + m.uid + '">Remove</button>' : '<button type="button" class="btn" data-add="' + m.uid + '">Add to live</button>';
-    return '<div class="li"><span class="a"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"><b>' + esc(m.username) + vb(m.verified, 13) + lvBadge(m.xp) + '</b><span>' + roleLabel(m) + '</span></span>' + act + '</div>';
+    return '<div class="li"><span class="a"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"><b>' + esc(m.username) + vb(m.verified, 13) + lvBadge(m.xp) + stBadge(m.ern) + '</b><span>' + roleLabel(m) + '</span></span>' + act + '</div>';
   }).join("") + '</div></div>';
   showSheet(h, openViewers);
 }
@@ -1875,7 +1876,7 @@ async function poll(force) {
     // join notices
     var newcomers = [];
     S.members.forEach(function(m) { if (!S.seen[m.uid]) { S.seen[m.uid] = 1; if (!S.first && (!me || m.uid !== me.id)) newcomers.push(m); } });
-    newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + '</span> ' + esc(L18("joined")) + ' 👋', "sys"); });
+    newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span> ' + esc(L18("joined")) + ' 👋', "sys"); });
     (d.msgs || []).forEach(function(x) { if (x.id <= S.after) return; S.after = Math.max(S.after, x.id); handleMsg(x, !S.first); });
     // my own status
     var mine = me && S.byUid[me.id];

@@ -125,6 +125,7 @@ async function profile(name){
   try{
     const d=await api("/api/user/"+encodeURIComponent(name)),own=d.user.id===me.id;
     if(seq!==window.__tvsActiveNavSeq)return; // you already went somewhere else
+    if(own&&typeof stCelebrate==="function")stCelebrate(d.user.ern,me.id);
     // someone else's profile (or yours, opened from a name) has a Back arrow to the place you came from
     const canBack=typeof navCanBack==="function"&&(navCanBack()||!own);
     // Privacy comes from the server: a private account shows its posts only to the owner and followers.
@@ -138,6 +139,7 @@ async function profile(name){
         <div class="stats sp" style="margin:0"><div><b>${d.counts.posts}</b>Posts</div><div class="u" id="fW"><b>${d.counts.followers}</b>Followers</div><div class="u" id="fG"><b>${d.counts.following}</b>Following</div></div>
       </div>
       <div class="row" style="gap:8px;margin:12px 0 2px"><h2 style="margin:0;font-size:20px">${nm(d.user.username,d.user.verified)}</h2><span class="pill">${privLabel}</span></div>
+      ${typeof stCard==="function"?stCard(d.user.ern,own):""}
       <p class="mut" style="margin:0 0 12px" translate="no">${esc(d.user.bio||"")}</p>
       <div class="row pbtns">${own?`<button class="btn ghost sp" id="eB">Edit bio</button><button class="btn ghost sp" id="eN">Edit name</button>`:`<button class="btn ${d.is_following||d.requested?"ghost":""} sp" id="fB">${fLabel}</button><button class="btn ghost sp" id="mB">Message</button>`}<button class="btn ghost sp" id="shB">Share</button></div>
       ${own&&d.requests>0?`<button class="btn sp" id="fReq" style="width:100%;margin-top:10px">Follow requests (${d.requests})</button>`:""}

@@ -786,6 +786,10 @@ async function start(){
   if(n)n.classList.remove("hidden");
   if(mb)mb.classList.remove("hidden");
   ensureTopBarActions();
+  // star level check: once now, and again when the person comes back to the app (at most once a minute)
+  window.__stChk=()=>{const t=Date.now();if(window.__stT&&t-window.__stT<60000)return;window.__stT=t;if(typeof stCelebrate!=="function"||!me)return;api("/api/user/"+encodeURIComponent(me.username)).then(r=>stCelebrate(r.user.ern,me.id)).catch(()=>{})};
+  setTimeout(window.__stChk,2500);
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(window.__stChk,800)});
   const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];
   const dp=(location.hash.match(/^#post=(\d+)/)||[])[1];
   if(dp)setTimeout(()=>openPostById(dp),600);
