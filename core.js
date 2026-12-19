@@ -379,8 +379,16 @@ function formatMentionsHtml(rawText){
   const safe=esc(rawText||"");
   return safe.replace(/(^|[\s(>])@([A-Za-z0-9_.-]{1,30})/g,(m,prefix,uname)=>{
     return `${prefix}<span class="mention-tag" data-mention="${esc(uname)}" style="color:#eeb003;font-weight:600;cursor:pointer">@${esc(uname)}</span>`;
-  });
+  }).replace(/(^|[\s(>])#([\p{L}\p{N}_]{1,40})/gu,(m,prefix,tag)=>`${prefix}<span class="tag" data-ht="${tag}" style="color:#eeb003;font-weight:600;cursor:pointer">#${tag}</span>`);
 }
+// Tap a #hashtag anywhere: open World with only the posts of that hashtag
+function openTag(tag){
+  tag=String(tag||"").replace(/^#/,"").toLowerCase();if(!tag)return;
+  document.querySelectorAll(".sv,.svw,.ads-sv").forEach(x=>x.remove());const sh=$("sheet");if(sh)sh.classList.add("hidden");
+  if(typeof wState!=="undefined"){wState.mode="all";wState.coords=null;wState.f={tag}}
+  go("world");
+}
+document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-ht]");if(!t)return;e.preventDefault();e.stopPropagation();openTag(t.dataset.ht)},true);
 
 async function deleteCommentItem(commentId,postId){
   const d=await api("/api/comments/"+encodeURIComponent(commentId),{method:"DELETE"});

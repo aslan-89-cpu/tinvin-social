@@ -372,7 +372,7 @@ function reelCss(){
   .rf-time{color:rgba(255,255,255,.78);font-size:12.5px;font-weight:600}
   .rf-cap{font-size:14.5px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
   .rf-cap.open{-webkit-line-clamp:unset;display:block;max-height:30vh;overflow-y:auto}
-  .rf-cap .tag{color:#f1d27a;font-weight:700}
+  .rf-cap .tag{color:#f1d27a;font-weight:700;cursor:pointer}
   .rf-heart{position:absolute;left:50%;top:45%;width:110px;height:110px;margin:-55px 0 0 -55px;color:#ffc93c;z-index:4;pointer-events:none;animation:rfHeart .9s ease-out forwards;filter:drop-shadow(0 0 18px rgba(255,190,50,.55)) drop-shadow(0 6px 18px rgba(0,0,0,.5))}
   @keyframes rfHeart{0%{transform:scale(.3);opacity:0}25%{transform:scale(1.15);opacity:1}55%{transform:scale(.95);opacity:1}100%{transform:scale(1.3) translateY(-40px);opacity:0}}
   .rf-ad{background:rgba(0,0,0,.45);border:1px solid rgba(232,199,101,.6);color:#f1d27a;border-radius:99px;padding:3px 10px;font-size:11px;font-weight:800}
@@ -383,7 +383,7 @@ function reelCss(){
   .rft-body{margin:12px 2px 6px;font-size:15.5px;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere;color:#f4efe2}
   .rft-body.mid{font-size:18px;font-weight:600}
   .rft-body.big{font-size:23px;font-weight:800;line-height:1.35;padding:10px 0}
-  .rft-body .tag{color:#f1d27a;font-weight:700}
+  .rft-body .tag{color:#f1d27a;font-weight:700;cursor:pointer}
   .rft-acts{display:flex;align-items:center;gap:20px;margin-top:8px;padding-top:10px;border-top:1px solid rgba(232,199,101,.14)}
   .rft-acts .rf-btn{width:auto;flex-direction:row;gap:6px;font-size:14px;text-shadow:none}
   .rft-acts .rf-btn svg{width:25px;height:25px;stroke:none}
@@ -406,7 +406,7 @@ const RF_IC={
 };
 const rfIcon=n=>`<svg viewBox="0 0 24 24" fill="currentColor">${RF_IC[n]}</svg>`;
 function rfCaption(t){
-  return esc(t||"").replace(/(^|\s)(#[\p{L}\p{N}_]+)/gu,'$1<span class="tag">$2</span>').replace(/(^|\s)@([A-Za-z0-9_]{3,20})/g,'$1<span class="tag" data-mn="$2">@$2</span>');
+  return esc(t||"").replace(/(^|\s)#([\p{L}\p{N}_]+)/gu,'$1<span class="tag" data-ht="$2">#$2</span>').replace(/(^|\s)@([A-Za-z0-9_]{3,20})/g,'$1<span class="tag" data-mn="$2">@$2</span>');
 }
 function reelCard(p,refresh){
   if(p.place)placeCss();
