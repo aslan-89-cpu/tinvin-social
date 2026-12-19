@@ -193,7 +193,7 @@ function settings(){
   // People nearby: Visible / Hidden (switched on its own page, where it is explained)
   if($("sNb")){$("sNb").onclick=()=>go("nearby");api("/api/nearby").then(r=>{const p=$("nbPill");if(p)p.textContent=r.visible?"Visible":"Hidden"}).catch(()=>{})}
   document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("tvs_theme",b.dataset.th)}catch{}applyTheme();if(typeof tvRefreshThemePlans==="function")tvRefreshThemePlans();settings()});
-  $("sN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _)",me.username);if(n===null||n.trim()===me.username)return;try{await post("/api/me",{username:n});me.username=n.trim();settings()}catch(e){alert(e.message)}};
+  $("sN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _). You can change it only once every 30 days.",me.username);if(n===null||n.trim()===me.username)return;try{await post("/api/me",{username:n});me.username=n.trim();settings()}catch(e){alert(e.message)}};
   $("eS").onclick=async()=>{const m=$("eM");m.style.color="";m.textContent="";try{const r=await post("/api/email",{email:$("eN").value,password:$("eP").value});me.email=r.email;settings()}catch(e){m.textContent=e.message}};
   $("pS").onclick=async()=>{const m=$("pM2");m.style.color="";m.textContent="";try{await post("/api/password",{current:$("pC").value,password:$("pN").value});m.style.color="#22c55e";m.textContent="OK";$("pC").value="";$("pN").value=""}catch(e){m.textContent=e.message}};
   document.querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>{

@@ -197,15 +197,11 @@
 
   <!-- a real form: the iPhone / Chrome password manager saves and fills the account name AND the password -->
   <form id="authForm" method="post" action="#" novalidate>
-  <div class="field" id="fName">
-    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
-    <input id="fullName" name="name" placeholder="Full Name" autocomplete="name">
-  </div>
-
   <div class="field" id="fUser">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
     <input id="username" name="username" placeholder="Username" maxlength="20" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
   </div>
+  <p class="note" id="unNote" style="margin:-6px 4px 10px;font-size:12.5px;line-height:1.5">Choose your username carefully: you can change it only once every 30 days.</p>
 
   <div class="field" id="fEmail">
     <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
@@ -281,7 +277,7 @@ function render(){
   const signup = mode === "signup", login = mode === "login", code = mode === "code", forgot = mode === "forgot";
   $("title").textContent = signup ? "Create Account" : login ? "Welcome Back" : code ? "Check your email" : "Reset your password";
   $("mainBtn").textContent = signup ? "SIGN UP" : login ? "SIGN IN" : code ? "VERIFY & CREATE ACCOUNT" : "SEND RESET LINK";
-  show("fName", signup); show("fUser", signup); show("fEmail", !code); show("fPass", signup || login);
+  show("fUser", signup); show("unNote", signup); show("fEmail", !code); show("fPass", signup || login);
   show("fgRow", login); show("fCode", code); show("codeLinks", code); show("note", code || forgot);
   $("swBtn").parentElement.classList.toggle("hidden", code);
   if (code) $("note").innerHTML = esc(T("We sent a 6-digit code to")) + ' <b translate="no">' + esc($("email").value.trim()) + "</b>";
@@ -364,7 +360,7 @@ async function go() {
       return;
     }
     const d = mode === "code"
-      ? await api("/api/signup", { email: raw.toLowerCase(), password, username, code, name: $("fullName").value.trim() })
+      ? await api("/api/signup", { email: raw.toLowerCase(), password, username, code })
       : await api("/api/login", { email: raw, password });
     localStorage.setItem("tvs_token", d.token);
     localStorage.setItem("tvs_known", "1");
