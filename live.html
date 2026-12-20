@@ -581,9 +581,10 @@ async function startPublish() {
     return;
   }
   PUB.on = true; PUB.mic = true; PUB.cam = true;
-  renderStage(); renderRail();
   var vt = PUB.stream.getVideoTracks()[0];
-  fixOrientation(vt).then(function() { return widestZoom(vt); }).catch(function() {});
+  try { await fixOrientation(vt); await widestZoom(vt); } catch (e) {}
+  renderStage(); renderRail();
+  reattachOwn();
   PUB.sessP = sessP;
   await connectPublish();
   PUB.starting = false;
@@ -773,7 +774,9 @@ function toggleCam() {
 }
 
 // ---------------- camera helpers ----------------
+var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function camConstraints(facing) {
+  if (IOS && innerHeight > innerWidth) return { facingMode: facing, width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } };
   return { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } };
 }
 // If the phone is upright but the camera gives a sideways (wide) picture, ask again the other way round
@@ -788,6 +791,14 @@ async function fixOrientation(track) {
   v.srcObject = null;
   if (!(w > h * 1.05)) return;
   try { await track.applyConstraints({ width: { ideal: 720 }, height: { ideal: 1280 }, frameRate: { ideal: 24, max: 30 } }); } catch (e) {}
+}
+// Give my own picture to its video boxes again (srcObject off, then on): iPhone then redraws it at the new size.
+function reattachOwn() {
+  var el = me && tileEls[me.id]; if (!el || !PUB.stream) return;
+  setTimeout(function() {
+    el.querySelectorAll("video").forEach(function(x) { x.srcObject = null; });
+    setTileSrc(el, ownViewStream(), true);
+  }, 400);
 }
 function videoSender() { return PUB.tx.find(function(t) { return t.sender.track && t.sender.track.kind === "video"; }) || PUB.tx[1] || null; }
 async function widestZoom(track) {
@@ -1045,27 +1056,21 @@ function connectingText(w) {
 // words built in code (and words inside the chat, which is never translated as a whole) go through the language engine
 function L18(s) { return window.I18N ? I18N.t(s) : s;
 }
-// Fill the tile with the camera picture (like CSS "cover") by giving the video its exact size in pixels.
-// On some iPhones the picture came out as a small box with black around it, because the phone ignored object-fit.
-function fitVideo(v) {
+if (/[?&]dbg=1/.test(location.search)) setInterval(function() {
   try {
-    var el = v.closest(".tile"); if (!el || !v.videoWidth || !v.videoHeight) return;
-    if (el.classList.contains("wide") && document.getElementById("stage").classList.contains("n1")) { v.style.cssText = ""; return; }
-    var tw = el.clientWidth, th = el.clientHeight; if (!tw || !th) return;
-    var k = Math.max(tw / v.videoWidth, th / v.videoHeight), w = Math.ceil(v.videoWidth * k), h = Math.ceil(v.videoHeight * k);
-    v.style.cssText = "position:absolute;inset:auto;width:" + w + "px;height:" + h + "px;left:" + Math.round((tw - w) / 2) + "px;top:" + Math.round((th - h) / 2) + "px;object-fit:fill";
+    var d = document.getElementById("dbgLine");
+    if (!d) { d = document.createElement("div"); d.id = "dbgLine"; d.style.cssText = "position:fixed;left:6px;right:6px;top:calc(env(safe-area-inset-top,0px) + 92px);z-index:9;font:11px/1.35 monospace;color:#fff;background:rgba(0,0,0,.6);padding:4px 6px;border-radius:8px;pointer-events:none;white-space:pre-wrap"; document.body.appendChild(d); }
+    var vm = document.querySelector("#stage .tile video.main"), r = vm ? vm.getBoundingClientRect() : null;
+    var tr = PUB.stream && PUB.stream.getVideoTracks()[0], gs = tr && tr.getSettings ? tr.getSettings() : {};
+    d.textContent = "track " + (gs.width || "?") + "x" + (gs.height || "?") + " | video " + (vm ? vm.videoWidth + "x" + vm.videoHeight : "-") + " | box " + (r ? Math.round(r.width) + "x" + Math.round(r.height) : "-") + " | win " + innerWidth + "x" + innerHeight + " | " + ($("stage").className) + (vm && vm.closest(".tile").classList.contains("wide") ? " wide" : " tall") + " | fx " + (FX.on ? FX.id : "off");
   } catch (e) {}
-}
-function fitAllVideos() { document.querySelectorAll("#stage .tile video.main").forEach(fitVideo); }
-window.addEventListener("resize", function() { setTimeout(fitAllVideos, 60); });
-window.addEventListener("orientationchange", function() { setTimeout(fitAllVideos, 300); });
-setInterval(fitAllVideos, 2000);
+}, 1000);
 function setTileSrc(el, stream, local) {
   var v = el.querySelector("video.main"), bg = el.querySelector("video.bgv");
   if (!v.dataset.wired) {
     v.dataset.wired = "1";
-    var chk = function() { if (v.videoWidth) el.classList.toggle("wide", v.videoWidth > v.videoHeight * 0.8); fitVideo(v); };
-    v.addEventListener("loadedmetadata", chk); v.addEventListener("resize", chk); v.addEventListener("playing", chk);
+    var chk = function() { if (v.videoWidth) el.classList.toggle("wide", v.videoWidth > v.videoHeight * 0.8); };
+    v.addEventListener("loadedmetadata", chk); v.addEventListener("resize", chk);
   }
   if (!v.dataset.pw) { v.dataset.pw = "1"; v.addEventListener("playing", function() { var u = el.dataset.uid; if (u) { delete SUB.wait[u]; } el.querySelector(".tav").classList.add("hidden"); if (!v.dataset.local) afterVideo(); }); }
   if (v.srcObject !== stream) { v.srcObject = stream; if (local) { v.dataset.local = "1"; v.muted = true; } v.play().catch(function() {}); }
