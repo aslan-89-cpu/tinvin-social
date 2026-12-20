@@ -1045,12 +1045,27 @@ function connectingText(w) {
 // words built in code (and words inside the chat, which is never translated as a whole) go through the language engine
 function L18(s) { return window.I18N ? I18N.t(s) : s;
 }
+// Fill the tile with the camera picture (like CSS "cover") by giving the video its exact size in pixels.
+// On some iPhones the picture came out as a small box with black around it, because the phone ignored object-fit.
+function fitVideo(v) {
+  try {
+    var el = v.closest(".tile"); if (!el || !v.videoWidth || !v.videoHeight) return;
+    if (el.classList.contains("wide") && document.getElementById("stage").classList.contains("n1")) { v.style.cssText = ""; return; }
+    var tw = el.clientWidth, th = el.clientHeight; if (!tw || !th) return;
+    var k = Math.max(tw / v.videoWidth, th / v.videoHeight), w = Math.ceil(v.videoWidth * k), h = Math.ceil(v.videoHeight * k);
+    v.style.cssText = "position:absolute;inset:auto;width:" + w + "px;height:" + h + "px;left:" + Math.round((tw - w) / 2) + "px;top:" + Math.round((th - h) / 2) + "px;object-fit:fill";
+  } catch (e) {}
+}
+function fitAllVideos() { document.querySelectorAll("#stage .tile video.main").forEach(fitVideo); }
+window.addEventListener("resize", function() { setTimeout(fitAllVideos, 60); });
+window.addEventListener("orientationchange", function() { setTimeout(fitAllVideos, 300); });
+setInterval(fitAllVideos, 2000);
 function setTileSrc(el, stream, local) {
   var v = el.querySelector("video.main"), bg = el.querySelector("video.bgv");
   if (!v.dataset.wired) {
     v.dataset.wired = "1";
-    var chk = function() { if (v.videoWidth) el.classList.toggle("wide", v.videoWidth > v.videoHeight * 0.8); };
-    v.addEventListener("loadedmetadata", chk); v.addEventListener("resize", chk);
+    var chk = function() { if (v.videoWidth) el.classList.toggle("wide", v.videoWidth > v.videoHeight * 0.8); fitVideo(v); };
+    v.addEventListener("loadedmetadata", chk); v.addEventListener("resize", chk); v.addEventListener("playing", chk);
   }
   if (!v.dataset.pw) { v.dataset.pw = "1"; v.addEventListener("playing", function() { var u = el.dataset.uid; if (u) { delete SUB.wait[u]; } el.querySelector(".tav").classList.add("hidden"); if (!v.dataset.local) afterVideo(); }); }
   if (v.srcObject !== stream) { v.srcObject = stream; if (local) { v.dataset.local = "1"; v.muted = true; } v.play().catch(function() {}); }
