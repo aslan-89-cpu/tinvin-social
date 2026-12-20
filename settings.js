@@ -124,7 +124,7 @@ function settings(){
   const priv=getProfilePrivacy(me.id);
   $("view").innerHTML=`<div dir="${dir}">
   <div class="glass" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0 6px">${av(me.username,me.avatar_key,72)}</div>
-    <b style="font-size:18px">${nm(me.username,me.verified)}</b><p class="mut" style="margin:4px 0 12px">${esc(me.email)}</p></div>
+    <b style="font-size:18px">${nm(me.username,me.verified)}</b><p class="mut" style="margin:4px 0 12px;${me.email_ok?"":"color:#ef4444"}" translate="no">${esc(me.email)} <span ${me.email_ok?"":`id="evTap"`} style="font-size:12px;font-weight:700;color:${me.email_ok?"#22c55e":"#ef4444"};${me.email_ok?"":"cursor:pointer;text-decoration:underline"}" translate="yes">${me.email_ok?"&#10003; "+T("Verified"):"&#10007; "+T("Not verified")}</span></p></div>
   ${isAppOwner()?`<div class="glass"><h4>Admin</h4>${R("sAdm","shield","Reports & accounts",`<span class="pill" id="admPill">…</span>`)}${R("sAdq","ad","Ad requests",`<span class="pill" id="adqPill">…</span>`)}</div>`:""}
   <div class="glass"><h4>TinVin</h4>
     ${R("sBad","shield","Verification Badges",`<span class="pill">3 Tiers</span>`)}
@@ -143,6 +143,8 @@ function settings(){
   </div>
   <div class="glass"><h4>${T("Account")}</h4>
     ${R("sN","user","Change name")}
+    ${me.email_ok?"":R("sV","mail","Verify email",`<span class="pill" style="background:#ef4444;color:#fff">!</span>`)}
+    <div id="pV" class="spanel hidden"><p class="mut" id="vN" style="margin:0 0 8px"></p><input id="vC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------" style="text-align:center;letter-spacing:8px;font-size:20px"><button class="btn" id="vS">${T("Verify")}</button><button class="btn ghost" id="vR" style="margin-top:8px">${T("Send the code again")}</button><div class="err" id="vM"></div></div>
     ${R("sE","mail","Change email")}
     <div id="pE" class="spanel hidden"><input id="eN" type="email" placeholder="${T("New email")}" autocomplete="email"><input id="eP" type="password" placeholder="${T("Password")}" autocomplete="current-password"><button class="btn" id="eS">${T("Save")}</button><div class="err" id="eM"></div></div>
     ${R("sP","lock","Change password")}
@@ -195,6 +197,16 @@ function settings(){
   document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("tvs_theme",b.dataset.th)}catch{}applyTheme();if(typeof tvRefreshThemePlans==="function")tvRefreshThemePlans();settings()});
   $("sN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _). You can change it only once every 30 days.",me.username);if(n===null||n.trim()===me.username)return;try{await post("/api/me",{username:n});me.username=n.trim();settings()}catch(e){alert(e.message)}};
   $("eS").onclick=async()=>{const m=$("eM");m.style.color="";m.textContent="";try{const r=await post("/api/email",{email:$("eN").value,password:$("eP").value});me.email=r.email;settings()}catch(e){m.textContent=e.message}};
+  if($("sV")){
+    const vSay=(t,ok)=>{const m=$("vM");m.style.color=ok?"#22c55e":"";m.textContent=t||""};
+    const vSend=async()=>{vSay("");try{const r=await post("/api/email/verify/send",{lang:lang==="ku"?"kmr":lang});if(r.verified){me.email_ok=1;return settings()}$("vN").textContent=T("We sent a 6-digit code to")+" "+me.email;vSay(r.already?T("We already sent you a code. Check your email."):T("Code sent. Check your email (also Spam)."),true);setTimeout(()=>$("vC").focus(),50)}catch(e){vSay(e.message)}};
+    $("sV").onclick=()=>{const wasHidden=$("pV").classList.contains("hidden");$("pV").classList.toggle("hidden");if(wasHidden)vSend()};
+    $("vR").onclick=vSend;
+    if($("evTap"))$("evTap").onclick=()=>{if($("pV").classList.contains("hidden"))$("sV").click();$("sV").scrollIntoView({block:"center",behavior:"smooth"})};
+    const vGo=async()=>{const c=$("vC").value.replace(/\D/g,"");if(c.length!==6)return vSay(T("Enter the 6-digit code."));try{await post("/api/email/verify",{code:c});me.email_ok=1;settings()}catch(e){vSay(e.message)}};
+    $("vS").onclick=vGo;
+    $("vC").oninput=e=>{e.target.value=e.target.value.replace(/\D/g,"").slice(0,6);if(e.target.value.length===6)vGo()};
+  }
   $("pS").onclick=async()=>{const m=$("pM2");m.style.color="";m.textContent="";try{await post("/api/password",{current:$("pC").value,password:$("pN").value});m.style.color="#22c55e";m.textContent="OK";$("pC").value="";$("pN").value=""}catch(e){m.textContent=e.message}};
   document.querySelectorAll("[data-lg]").forEach(b=>b.onclick=()=>{
     lang=b.dataset.lg;localStorage.setItem("tvs_lang",lang);
