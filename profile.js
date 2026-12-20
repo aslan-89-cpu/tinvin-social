@@ -148,13 +148,12 @@ async function profileDraw(name,pre){
     const privOn=own?!!(me.is_private||d.user.is_private):!!d.user.is_private;
     const privLabel=privOn?"&#128274; Private":"Public";
     const fLabel=d.is_following?"Following":d.requested?"Requested":"Follow";
-    $("view").innerHTML=`${canBack?`<div class="chh pbk"><button class="ic" id="pBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">@${esc(d.user.username)}</b>${own?"":`<button class="ic pmore" id="pMore" aria-label="More">${PM_IC.dots}</button>`}</div>`:""}<div class="card${d.user.verified==2?" goldcard":""}">
+    $("view").innerHTML=`${canBack?`<div class="chh pbk"><button class="ic" id="pBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">@${esc(d.user.username)}</b>${own?"":`<button class="ic pmore" id="pMore" aria-label="More" style="margin-inline-start:auto">${PM_IC.dots}</button>`}</div>`:""}<div class="card${d.user.verified==2?" goldcard":""}">
       <div class="row" style="gap:16px">
         <div style="position:relative" id="pAvWrap"><span id="pAvRing" style="display:inline-block;border-radius:50%;padding:3px;cursor:default">${av(d.user.username,d.user.avatar_key,84)}</span>${own?`<button class="camb" id="pAv" aria-label="Change photo">${ic2("cam",16)}</button>`:""}</div>
         <div class="stats sp" style="margin:0"><div><b>${d.counts.posts}</b>Posts</div><div class="u" id="fW"><b>${d.counts.followers}</b>Followers</div><div class="u" id="fG"><b>${d.counts.following}</b>Following</div></div>
       </div>
       <div class="row" style="gap:8px;margin:12px 0 2px"><h2 style="margin:0;font-size:20px">${nm(d.user.username,d.user.verified)}</h2><span class="pill">${privLabel}</span></div>
-      ${typeof stCard==="function"?stCard(d.user.ern,own):""}
       <p class="mut" style="margin:0 0 12px" translate="no">${esc(d.user.bio||"")}</p>
       <div class="row pbtns">${own?`<button class="btn ghost sp" id="eB">Edit bio</button><button class="btn ghost sp" id="eN">Edit name</button>`:`<button class="btn ${d.is_following||d.requested?"ghost":""} sp" id="fB">${fLabel}</button><button class="btn ghost sp" id="mB">Message</button>`}<button class="btn ghost sp" id="shB">Share</button></div>
       ${own&&d.requests>0?`<button class="btn sp" id="fReq" style="width:100%;margin-top:10px">Follow requests (${d.requests})</button>`:""}
