@@ -791,7 +791,8 @@ async function fixOrientation(track) {
 }
 function videoSender() { return PUB.tx.find(function(t) { return t.sender.track && t.sender.track.kind === "video"; }) || PUB.tx[1] || null; }
 async function widestZoom(track) {
-  // Show as much as the camera can see (less "zoomed in")
+  // Show as much as the camera can see (less "zoomed in"). Not on iPhone: there the picture came out as a small box with black around it.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) return;
   try {
     var cp = track && track.getCapabilities ? track.getCapabilities() : null;
     if (cp && cp.zoom && typeof cp.zoom.min === "number") await track.applyConstraints({ advanced: [{ zoom: cp.zoom.min }] });
@@ -1053,18 +1054,6 @@ function setTileSrc(el, stream, local) {
   }
   if (!v.dataset.pw) { v.dataset.pw = "1"; v.addEventListener("playing", function() { var u = el.dataset.uid; if (u) { delete SUB.wait[u]; } el.querySelector(".tav").classList.add("hidden"); if (!v.dataset.local) afterVideo(); }); }
   if (v.srcObject !== stream) { v.srcObject = stream; if (local) { v.dataset.local = "1"; v.muted = true; } v.play().catch(function() {}); }
-  if (local && !window.__camInfo) {
-    // host only: a tiny grey line that says what size the camera picture and its box are (helps to find picture-size problems on a phone)
-    var ci = document.createElement("div");
-    ci.id = "camInfo"; ci.style.cssText = "position:fixed;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 2px);z-index:4;font:10px/1.3 monospace;color:rgba(255,255,255,.5);pointer-events:none";
-    document.body.appendChild(ci);
-    window.__camInfo = setInterval(function() {
-      try {
-        var vm = document.querySelector("#stage .tile video.main[data-local]") || v, r = vm.getBoundingClientRect(), t = vm.closest(".tile"), st = document.getElementById("stage");
-        ci.textContent = "cam " + vm.videoWidth + "x" + vm.videoHeight + " · box " + Math.round(r.width) + "x" + Math.round(r.height) + " · " + (t && t.classList.contains("wide") ? "wide" : "tall") + " · " + st.className + " · " + innerWidth + "x" + innerHeight;
-      } catch (e) {}
-    }, 1500);
-  }
   if (bg.srcObject !== stream) { bg.srcObject = stream; bg.muted = true; bg.play().catch(function() {}); }
 }
 function attachRemote(uid) {
@@ -1175,7 +1164,7 @@ function renderTop() {
   L.hostName = name; L.hostAv = avk; L.hostV = ver;
   var hk = (avk || "") + name;
   if ($("hostAv").dataset.k !== hk) { $("hostAv").dataset.k = hk; $("hostAv").innerHTML = "<span>" + avHTML(name, avk) + "</span>"; }
-  $("hostName").innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(name) + "</span>" + vb(ver, 14);
+  $("hostName").innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(name) + "</span>" + vb(ver, 14) + (h ? stBadge(h.ern) : "");
   $("hostLikes").textContent = fmt(Math.max(S.likes, S.likeLocal)) + " likes";
   var hc = $("hostCoins"), hv = S.recv[L.host] || 0;
   if (hv > 0) { if (!hc.firstChild) hc.innerHTML = COIN + "<b></b>"; hc.classList.remove("hidden"); countUp(hc, hv); }
