@@ -76,6 +76,8 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .tile video.bgv{transform:scale(1.25);filter:blur(28px) brightness(.5) saturate(1.2)}
 .tile video.bgv.mirror{transform:scale(-1.25,1.25)}
 #stage.n1 .tile.wide video.main{object-fit:contain;background:transparent}
+.tile canvas.ownpv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.tile.pv video.main{opacity:.01}
 .tile:not(.wide) video.bgv{display:none}
 #stage.multi .tile video.bgv{display:none}
 .sheet.see{background:transparent}
@@ -1072,7 +1074,41 @@ function setTileSrc(el, stream, local) {
   }
   if (!v.dataset.pw) { v.dataset.pw = "1"; v.addEventListener("playing", function() { var u = el.dataset.uid; if (u) { delete SUB.wait[u]; } el.querySelector(".tav").classList.add("hidden"); if (!v.dataset.local) afterVideo(); }); }
   if (v.srcObject !== stream) { v.srcObject = stream; if (local) { v.dataset.local = "1"; v.muted = true; } v.play().catch(function() {}); }
+  if (local) ownPreview(el);
   if (bg.srcObject !== stream && (!IOS || el.classList.contains("wide"))) { bg.srcObject = stream; bg.muted = true; bg.play().catch(function() {}); }
+}
+// iPhone (iOS 27): about a second after the live starts, Safari can draw the camera picture small in the middle
+// of its box (an Apple bug; the box itself stays full size). So on iPhone MY OWN picture is painted by us into a
+// canvas from the camera frames, filling the screen. Viewers get the normal video.
+var OWNPV = { on: false, t: 0 };
+function ownPreview(el) {
+  if (!IOS || !el) return;
+  var v = el.querySelector("video.main");
+  if (!el.querySelector("canvas.ownpv")) { var c0 = document.createElement("canvas"); c0.className = "ownpv"; v.after(c0); }
+  el.classList.add("pv");
+  if (OWNPV.on) return;
+  OWNPV.on = true;
+  var draw = function(ts) {
+    var tile = me && tileEls[me.id];
+    if (!tile || !tile.isConnected || !PUB.stream) { OWNPV.on = false; return; }
+    requestAnimationFrame(draw);
+    if (ts - OWNPV.t < 30) return;   // about 30 pictures a second is enough
+    OWNPV.t = ts;
+    var vv = tile.querySelector("video.main"), c = tile.querySelector("canvas.ownpv");
+    if (!vv || !c) return;
+    c.style.display = PUB.cam ? "" : "none";
+    if (!PUB.cam || !vv.videoWidth || vv.readyState < 2) return;
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(tile.clientWidth * dpr), H = Math.round(tile.clientHeight * dpr);
+    if (!W || !H) return;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    var vw = vv.videoWidth, vh = vv.videoHeight, wide = tile.classList.contains("wide") && $("stage").classList.contains("n1");
+    var k = wide ? Math.min(W / vw, H / vh) : Math.max(W / vw, H / vh), dw = vw * k, dh = vh * k;
+    var ctx = c.getContext("2d");
+    if (wide) ctx.clearRect(0, 0, W, H);
+    try { ctx.drawImage(vv, (W - dw) / 2, (H - dh) / 2, dw, dh); } catch (e) {}
+    c.style.transform = PUB.facing === "user" ? "scaleX(-1)" : "";
+  };
+  requestAnimationFrame(draw);
 }
 // New, empty video boxes for a tile (used when the camera is switched): iPhone draws a new camera badly in a box that already showed one.
 function freshVideos(el) {
