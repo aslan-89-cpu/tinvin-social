@@ -406,7 +406,7 @@
           // snow piling up at the bottom
           g3.globalAlpha = bg * ss(.15, .7, p); g3.fillStyle = "rgba(232,244,255,.82)";
           g3.beginPath(); g3.moveTo(0, H);
-          for (var px = 0; px <= W + 20; px += 20) g3.lineTo(px, H - (10 + 26 * ss(.1, .9, p)) * (1 + .45 * Math.sin(px * .031) + .25 * Math.sin(px * .083)));
+          for (var px = 0; px <= W + 6; px += 6) g3.lineTo(px, H - (10 + 26 * ss(.1, .9, p)) * (1 + .45 * Math.sin(px * .031) + .25 * Math.sin(px * .083)));
           g3.lineTo(W, H); g3.fill(); g3.globalAlpha = 1;
         }
         g3.globalAlpha = 1;
