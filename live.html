@@ -25,7 +25,7 @@
 </script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=8"></script>
+<script src="i18n.js?v=9"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
 <meta name="theme-color" content="#000000">
@@ -88,6 +88,14 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .wxg button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);font-size:12px;font-weight:700;min-width:0}
 .wxg button i{font-style:normal;font-size:28px;line-height:1.15}
 .wxg button.on{border-color:var(--gold);background:rgba(232,195,106,.16);box-shadow:0 0 0 1px var(--gold) inset;color:#ffe39a}
+#uvCv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#uvName{position:fixed;left:50%;top:30%;transform:translateX(-50%);z-index:5;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;white-space:nowrap;text-shadow:0 2px 14px rgba(0,0,0,.9);animation:uvName 2.6s ease forwards}
+#uvName i{font-style:normal;font-size:52px;line-height:1.1}
+#uvName b{font-size:26px;font-weight:900;color:#ffe39a}
+@keyframes uvName{0%{opacity:0;transform:translate(-50%,14px) scale(.7)}22%{opacity:1;transform:translate(-50%,0) scale(1.04)}32%{transform:translate(-50%,0) scale(1)}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-12px) scale(1)}}
+@media (prefers-reduced-motion:reduce){#uvName{animation-name:uvFade}@keyframes uvFade{0%,100%{opacity:0}20%,80%{opacity:1}}}
+/* a host has many buttons: on a short phone they sit closer so they stay under the top bar */
+@media (max-height:760px){.rail.many{gap:5px}.rail.many .rb .c{width:38px;height:38px}}
 .fnote{margin:2px 2px 0;font-size:12px;color:rgba(255,255,255,.6)}
 .rb .c .em{font-size:24px;line-height:1}
 .tav{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
@@ -481,6 +489,7 @@ var IC = {
   micoff: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M9 9v2a3 3 0 0 0 5 2.2M15 9.3V6a3 3 0 0 0-5.9-.7M5 11a7 7 0 0 0 11.7 5.2M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18"/></svg>',
   cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="13" height="12" rx="3"/><path d="M15.5 10.5L21 7.5v9l-5.5-3"/></svg>',
   camoff: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 13.5L21 16.5v-9l-5.5 3M10 6h3.5a2 2 0 0 1 2 2v3.5M15.5 16a2 2 0 0 1-2 2H5a2.5 2.5 0 0 1-2.5-2.5V8.5A2.5 2.5 0 0 1 4.5 6M3 3l18 18"/></svg>',
+  world: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V10a7 7 0 0 1 14 0v11M3 21h18"/><path d="M12 8c2.2 0 3.3 1.5 3.3 3s-1.2 2.6-2.8 2.6-2.3-.9-2.3-2 .9-1.7 1.8-1.7"/></svg>',
   weather: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15.5a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17 8.6a3.5 3.5 0 0 1 .3 6.9z"/><path d="M8.5 19v.01M12 18.5v.01M15.5 19v.01M10.2 21.5v.01M13.8 21.5v.01" stroke-width="2.6"/></svg>',
   leave: '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>'
 };
@@ -958,6 +967,57 @@ async function openWeather() {
   };
 }
 
+// ---------------- worlds (galaxy, ocean, sky palace...): the host opens a door, everyone in the LIVE goes through ----------------
+// UV.can: the server knows about worlds (an older server does not send room.world, and then the button stays hidden)
+var UV = { can: false, now: "", seq: 0, sending: 0, p: null };
+function uvLoad() {
+  if (window.TVUV) return Promise.resolve();
+  if (!UV.p) UV.p = new Promise(function(ok, no) {
+    var sc = document.createElement("script"); sc.src = "universe.js?v=1";
+    sc.onload = function() { ok(); };
+    sc.onerror = function() { UV.p = null; sc.remove(); no(new Error("offline")); };
+    document.head.appendChild(sc);
+  });
+  return UV.p;
+}
+function uvShow(w) {
+  UV.now = w;
+  if (!w && !window.TVUV) return;
+  uvLoad().then(function() { if (!S.ended) TVUV.set(UV.now); }).catch(function() {});   // no internet: the next poll tries again
+}
+// what the server says. An answer that was asked for before my own tap is old news.
+function uvFromServer(w, seq) {
+  if (typeof w !== "string") return;
+  UV.can = true;
+  if (UV.sending || seq !== UV.seq) return;
+  if (w !== UV.now || (w && !window.TVUV)) uvShow(w);
+}
+async function uvPick(w) {
+  var before = UV.now, my = ++UV.seq;
+  UV.sending++;
+  uvShow(w); renderRail();
+  try { await post("/api/room/" + L.id + "/world", { w: w }); }
+  catch (e) { if (my === UV.seq) { uvShow(before); renderRail(); uvMark(); } toast(L18(e.message)); }
+  UV.sending--; UV.seq++;
+}
+function uvMark() { document.querySelectorAll("#sheet [data-uv]").forEach(function(x) { x.classList.toggle("on", x.dataset.uv === UV.now); }); }
+async function openWorlds() {
+  try { await uvLoad(); } catch (e) { toast(L18("No connection. Trying again…")); return; }
+  var sh = $("sheet");
+  sh.dataset.h = ""; sheetRefresh = null;
+  sh.innerHTML = '<div class="sh fxsh"><div class="hd"></div><h3>Worlds<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3><div class="wxg">' +
+    TVUV.list.map(function(x) { return '<button type="button" data-uv="' + x[0] + '"><i>' + x[1] + '</i><span>' + x[2] + '</span></button>'; }).join("") +
+    '</div><p class="fnote" style="margin-top:10px">Everyone watching sees the world.</p></div>';
+  sh.classList.remove("hidden"); sh.classList.add("see");
+  uvMark();
+  sh.onclick = function(e) {
+    if (e.target === sh || e.target.closest("[data-x]")) { closeSheet(); return; }
+    var b = e.target.closest("[data-uv]");
+    // close the sheet so the host sees the door open
+    if (b && b.dataset.uv !== UV.now) { uvPick(b.dataset.uv); closeSheet(); }
+  };
+}
+
 // ---------------- watching (pull everyone on screen) ----------------
 async function ensureSub() {
   if (SUB.pc) return;
@@ -1332,6 +1392,7 @@ function renderRail() {
     h += '<button type="button" class="rb" id="fxBtn"><span class="c' + (FX.id !== "none" ? " on" : "") + '">' + IC.wand + '</span><span>Filters</span></button>';
     h += '<button type="button" class="rb" id="flipBtn"><span class="c">' + IC.flip + '</span><span>Flip</span></button>';
   }
+  if (isHost() && UV.can) h += '<button type="button" class="rb" id="uvBtn"><span class="c' + (UV.now ? " on" : "") + '">' + IC.world + '</span><span>Worlds</span></button>';
   if (isHost() && WX.can) h += '<button type="button" class="rb" id="wxBtn"><span class="c' + (WX.now ? " on" : "") + '">' + IC.weather + '</span><span>Weather</span></button>';
   if (isHost()) {
     var nReq = S.members.filter(function(m) { return m.req > 0 && m.stage !== 1 && m.uid !== L.host; }).length;
@@ -1362,6 +1423,8 @@ function renderRail() {
   var rail = $("rail");
   if (rail.dataset.h === h) { updateLikeNum(); return; }
   rail.dataset.h = h; rail.innerHTML = h;
+  rail.classList.toggle("many", rail.children.length > 6);
+  if ($("uvBtn")) $("uvBtn").onclick = openWorlds;
   if ($("giftBtnImg")) $("giftBtnImg").src = GIFT_IMG.g139 || GIFT_PH;
   if ($("likeBtn")) $("likeBtn").onclick = function(e) {
     e.stopPropagation();
@@ -1937,6 +2000,7 @@ function showEnded() {
 function stopAll() {
   clearInterval(S.timer); clearInterval(S.clock);
   if (window.TVWX) TVWX.set("");
+  if (window.TVUV) TVUV.off();
   if (SUB.pc) try { SUB.pc.close(); } catch (e) {}
   SUB.pc = null;
   document.querySelectorAll(".tile video").forEach(function(v) { v.srcObject = null; });
@@ -1986,7 +2050,7 @@ async function poll(force) {
   if (S.busy) { if (force) S.again = true; return; }
   S.busy = true;
   var t0 = Date.now(); S.lastPoll = t0;
-  var wxSeq = WX.seq;
+  var wxSeq = WX.seq, uvSeq = UV.seq;
   try {
     var d = await api("/api/room/" + L.id + "?after=" + S.after);
     S.slow = Date.now() - t0 > 2500;
@@ -2003,6 +2067,7 @@ async function poll(force) {
       S.likesBase = Math.max(S.likesBase || 0, lk);
       S.likes = Math.max(S.likes, lk); if (d.room.started) L.started = d.room.started; L.title = d.room.title;
       wxFromServer(d.room.wx, wxSeq);
+      uvFromServer(d.room.world, uvSeq);
     }
     S.top = d.top || [];
     applyRecv(d.recv);
@@ -2154,6 +2219,7 @@ async function init() {
   if (typeof j.coins === "number") S.coins = j.coins;
   S.likes = j.likes || 0;
   wxFromServer(j.wx, WX.seq);
+  uvFromServer(j.world, UV.seq);
   if (j.hostName) { L.hostName = j.hostName; L.hostAv = j.hostAv; L.hostV = j.hostV; }
   if (isHost()) { L.hostName = me.username; L.hostAv = me.avatar_key; L.hostV = me.verified; }
   renderTop(); renderStage(); renderRail();
