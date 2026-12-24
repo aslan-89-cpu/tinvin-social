@@ -28,6 +28,7 @@
 <script src="i18n.js?v=9"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
+<script src="assets/frames/frames.js?v=1"></script>
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
@@ -452,6 +453,24 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
     .host-crown{width:62px;height:62px;margin-bottom:-24px}
   }
 
+/* avatar frames: --fd is the picture's usual size; the frame sits on top of it, hole on the picture */
+.mic-wrap{position:relative;--fd:46px}
+.ring-host{position:relative;--fd:76px}
+@media (min-width:700px){.mic-wrap{--fd:56px}.ring-host{--fd:84px}}
+.av-frame{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;z-index:3;-webkit-user-select:none;user-select:none}
+.mic-seat.framed .mic-wrap{margin:14px 0 12px}
+.seat-host.framed .ring-host{background:none!important;border:0!important;box-shadow:none!important;animation:none!important;padding:0!important}
+.seat-host.framed .ring-host::before,.seat-host.framed .ring-host::after{display:none!important}
+.seat-host.framed .av-in{width:100%!important;height:100%!important}
+.fr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:52vh;overflow-y:auto;padding:4px 0}
+.fr-item{aspect-ratio:1;border-radius:14px;border:1.5px solid rgba(212,175,55,.25);background:#17141f;display:flex;align-items:center;justify-content:center;padding:4px;color:#e6c46e;font-weight:800;font-size:12px}
+.fr-item.on{border-color:#e6c46e;box-shadow:0 0 0 2px rgba(230,196,110,.45)}
+.fr-item{position:relative}
+.fr-item img{max-width:100%;max-height:100%}
+.fr-item em{position:absolute;right:3px;bottom:2px;font-style:normal;font-size:9px;font-weight:900;padding:0 4px;border-radius:6px;background:#000;color:#e6c46e}
+.fr-item.lock img{opacity:.45}
+.fr-head{margin:8px 0 2px;font-size:12px;font-weight:800;opacity:.8}
+
 .tlv{--a:#3fd1a1;--b:#0f7f5f;--gl:rgba(0,0,0,0);position:relative;display:inline-flex;align-items:center;height:16px;padding:0 7px 0 18px;margin-left:13px;border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.06) 52%,rgba(0,0,0,.06) 53%,rgba(0,0,0,0)),linear-gradient(100deg,var(--a),var(--b));color:#fff;font:900 10.5px/16px -apple-system,system-ui,"SF Pro Rounded","Segoe UI",sans-serif;letter-spacing:.3px;vertical-align:middle;white-space:nowrap;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 1px 3px rgba(0,0,0,.35);text-shadow:0 1px 1.5px rgba(0,0,0,.35);overflow:visible;isolation:isolate}
 .tlv b{font-weight:900;position:relative;z-index:1}
 .tlv-e{position:absolute;z-index:3;left:-11px;top:50%;width:25px;height:25px;margin-top:-13.5px;font-style:normal;background:var(--im) center/contain no-repeat;filter:drop-shadow(0 1px 1.5px rgba(0,0,0,.6)) drop-shadow(0 0 3px var(--gl))}
@@ -560,6 +579,7 @@ img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:non
       <span>VIP &amp; Coins</span>
       <span id="coinBal">0</span>
     </button>
+    <button class="rm-pill-btn" id="btnFrames" style="display:none"><span>Frames</span></button>
     <span class="rm-sp"></span>
     <div class="rm-ctrls" id="rmE3"></div>
   </div>
@@ -1084,12 +1104,42 @@ function setHostCrown() {
   c.style.display = src ? "block" : "none";
 }
 
+// Put frame `id` on the round picture inside `wrap` (or take it off). A very ornate frame is kept from
+// growing too wide by making the picture a little smaller instead.
+// Free frames everybody has, and the mic frames that come with VIP (the Worker checks the same lists).
+// The owner can use every frame.
+var FREE_SEAT = "s03", VIP_SEAT = ["s01", "s11", "s17", "s22", "s23", "s44"], FREE_HOST = "v04";
+function setFrame(wrap, id, maxW) {
+  var pic = wrap.querySelector(".mic-orb, .av-in"), img = wrap.querySelector(".av-frame");
+  var f = id && typeof FRAMES !== "undefined" ? FRAMES[id] : null;
+  if (!f) { if (img) img.remove(); if (pic) pic.style.transform = ""; return false; }
+  var w = f[0], h = f[1], cx = f[2], cy = f[3], d = f[4];
+  var k = Math.min(1.04 / d, maxW / w);   // screen size of one picture pixel, in units of --fd
+  if (!img) { img = document.createElement("img"); img.className = "av-frame"; img.alt = ""; img.draggable = false; wrap.appendChild(img); }
+  var src = "assets/frames/" + id + ".webp";
+  if (img.getAttribute("src") !== src) img.src = src;
+  img.style.width = "calc(var(--fd) * " + (w * k) + ")";
+  img.style.marginLeft = "calc(var(--fd) * " + (-cx * k) + ")";
+  img.style.marginTop = "calc(var(--fd) * " + (-cy * k) + ")";
+  if (pic) pic.style.transform = "scale(" + Math.min(1, d * k / 1.04) + ")";
+  return true;
+}
+
 function syncBadges() {
   var h = roomState.host || {};
   $("seatHost").dataset.vu = String(h.id || "");
   var lvh = lvBadge(h.xp) + stBadge(h.ern); if ($("lvHost").innerHTML !== lvh) $("lvHost").innerHTML = lvh;
   setHostCrown();
   $("vipHost").style.display = h.is_vip ? "inline-block" : "none";
+  var fid = h.hf || FREE_HOST, ring = $("avHost").parentNode;
+  var framed = setFrame(ring, fid, 1.9);
+  $("seatHost").classList.toggle("framed", framed);
+  if (framed) {
+    $("crownHost").style.display = "none";   // the host frame has its own crown
+    var f = FRAMES[fid], k = Math.min(1.04 / f[4], 1.9 / f[0]);   // room above and below for the wings
+    ring.style.marginTop = "calc(var(--fd) * " + Math.max(0, f[3] * k - 0.5) + ")";
+    ring.style.marginBottom = "calc(var(--fd) * " + Math.max(0, (f[1] - f[3]) * k - 0.5) + ")";
+  }
   renderAvatarEl($("avHost"), h, "H");
 }
 
@@ -1121,6 +1171,7 @@ function renderSeats() {
       : '<svg width="17" height="17"><use href="#ico-mic"/></svg>';
     var label = seat.user ? ("@" + esc(seat.user.username)) : (myReq ? "Waiting…" : ("Seat " + (i + 1)));
     div.innerHTML = '<div class="mic-wrap"><div class="mic-orb">' + inner + '</div></div><div class="mic-lbl">' + label + '</div>' + (seat.user ? '<div class="mic-lv">' + lvBadge(seat.user.xp) + stBadge(seat.user.ern) + '</div>' : '');
+    if (setFrame(div.querySelector(".mic-wrap"), (seat.user && seat.user.fr) || FREE_SEAT, 1.75)) div.classList.add("framed");
     div.onclick = function() { toggleSeat(i); };
     box.appendChild(div);
   });
@@ -1202,6 +1253,47 @@ function renderAll() {
   renderControls();
 }
 
+function openFrameSheet() {
+  if (!me) return;
+  var mine = (roomState.members || []).find(function(m) { return String(m.uid) === String(me.id); }) || {};
+  var vip = me.room_vip > 0 || String(me.username || "").toLowerCase() === "adam_mzuri";
+  var owner = String(me.username || "").toLowerCase() === "adam_mzuri";
+  var host = roomState.host && String(roomState.host.id) === String(me.id);
+  // the free one first, then what VIP adds; locked ones are shown with a lock
+  function grid(ids, free, field, now) {
+    return '<div class="fr-grid">' + ids.map(function(k) {
+      var on = (now || free) === k, lock = k !== free && !vip;
+      return '<button type="button" class="fr-item ' + (on ? "on" : "") + (lock ? " lock" : "") + '" data-f="' + k + '" data-k="' + field + '">' +
+        '<img loading="lazy" alt="" src="assets/frames/' + k + '.webp">' + (k === free ? '<em>FREE</em>' : lock ? '<em>VIP</em>' : '') + '</button>';
+    }).join("") + '</div>';
+  }
+  function set(p) { return Object.keys(FRAMES).filter(function(k) { return k.charAt(0) === p; }); }
+  function first(free, ids) { return [free].concat(ids.filter(function(k) { return k !== free; })); }
+  var seatIds = first(FREE_SEAT, owner ? set("s") : VIP_SEAT), hostIds = first(FREE_HOST, set("v"));
+  $("rmSheet").innerHTML =
+    '<div class="rm-sh-top"><div class="rm-sh-title">Frames</div>' +
+      '<button class="rm-close" id="frX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
+    '<div class="fr-head">Mic frames</div>' + grid(seatIds, FREE_SEAT, "frame", mine.fr) +
+    '<div class="fr-head">Host frames' + (host ? "" : " (shown when you are the host)") + '</div>' + grid(hostIds, FREE_HOST, "hframe", mine.hf);
+  $("rmModal").classList.add("open");
+  $("frX").onclick = closeModal;
+  $("rmSheet").querySelectorAll("[data-f]").forEach(function(btn) {
+    btn.onclick = async function() {
+      var field = btn.dataset.k, id = btn.dataset.f;
+      if (btn.classList.contains("lock")) { notify("This frame is for VIP members."); return; }
+      try {
+        await apiReq("/api/room/" + encodeURIComponent(roomId) + "/frame", { method: "POST", body: JSON.stringify({ id: id, host: field === "hframe" ? 1 : 0 }) });
+        var key = field === "hframe" ? "hf" : "fr";
+        mine[key] = id;
+        if (host) roomState.host[key] = id;
+        roomState.seats.forEach(function(x) { if (x.user && String(x.user.id) === String(me.id)) x.user.fr = mine.fr; });
+        renderAll();
+        btn.parentNode.querySelectorAll(".fr-item").forEach(function(b) { b.classList.toggle("on", b === btn); });
+      } catch (e) { notify(e.message); }
+    };
+  });
+}
+
 function openBgSheet() {
   if (!(me && me.room_vip > 0)) { notify("Backgrounds are for Room VIP members."); return; }
   var sh = $("rmSheet");
@@ -1268,7 +1360,7 @@ async function loadMembers() {
   var hostId = room.host;
   var hm = members.find(function(m) { return Number(m.uid) === Number(hostId); });
   roomState.host = hm
-    ? { id: hostId, username: hm.username, avatar_key: hm.av, is_vip: Number(hm.rv) > 0, has_crown: true, xp: hm.xp }
+    ? { id: hostId, username: hm.username, avatar_key: hm.av, is_vip: Number(hm.rv) > 0, has_crown: true, xp: hm.xp, fr: hm.fr, hf: hm.hf }
     : { id: hostId, username: "Host", avatar_key: "", is_vip: false, has_crown: true };
 
   var co = members.filter(function(m) { return m.role === "cohost"; }).slice(0, 2);
@@ -1280,11 +1372,13 @@ async function loadMembers() {
   roomState.seats = Array.from({ length: 12 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
   members.forEach(function(m) {
     var s = Number(m.seat);
-    if (s >= 1 && s <= 12) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av, xp: m.xp };
+    if (s >= 1 && s <= 12) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av, xp: m.xp, fr: m.fr };
   });
   roomState.listeners = members.length;
   renderAll();
   paintReqBtn();
+  // the Frames button appears once the server knows about frames
+  $("btnFrames").style.display = members.some(function(m) { return m.fr !== undefined; }) ? "" : "none";
   syncVoice();
 }
 
@@ -1757,6 +1851,7 @@ $("btnLike").onclick = function() {
   notify(on ? "Removed from favourites" : "Added to favourites");
 };
 $("btnShop").onclick = openShopSheet;
+$("btnFrames").onclick = openFrameSheet;
 $("btnChatGift").onclick = function() { openGiftSheet(); };
 $("btnSend").onclick = sendChatMsg;
 $("rmExit").onclick = leaveRoomAndBack;
