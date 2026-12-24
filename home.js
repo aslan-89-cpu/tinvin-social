@@ -584,6 +584,14 @@ function storyCss(){
   .svw .stap{position:absolute;top:80px;bottom:0;z-index:2}
   .svw .sseen{position:absolute;left:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:8px 14px;font-size:14px;font-weight:700}
   .svw .sseen svg{width:18px;height:18px}
+  .svw .slike{position:absolute;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:4;display:flex;align-items:center;gap:7px;min-width:48px;height:48px;justify-content:center;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.18);color:#fff;border-radius:999px;padding:0 11px;font-size:14px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .svw .slike svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2}
+  .svw .slike span:empty{display:none}
+  .svw .slike.on{color:#ffc93c;border-color:rgba(255,201,60,.55)}
+  .svw .slike.on svg{fill:currentColor;stroke:none}
+  .svw .slike.pop svg{animation:slPop .5s cubic-bezier(.2,1.7,.4,1)}
+  .svw .slike.own{pointer-events:none}
+  @keyframes slPop{0%{transform:scale(.35)}55%{transform:scale(1.28)}100%{transform:scale(1)}}
   .svw .svp{position:absolute;left:0;right:0;bottom:0;max-height:62%;z-index:6;background:#0c0b08;border-top:1px solid rgba(232,199,101,.45);border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;animation:svpUp .22s ease-out}
   @keyframes svpUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
   .svw .svp .svh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;margin-bottom:8px}
@@ -652,7 +660,26 @@ function openStories(groups,gi,si){
       `<div class="sbars">${g.list.map((_,k)=>`<span class="${k===si?"cur":""}"><i style="width:${k<si?100:0}%"></i></span>`).join("")}</div>
       <div class="shd"><span data-u style="cursor:pointer">${av(g.username,g.av,36)}</span><span data-u style="cursor:pointer"><div class="nm">${nm(g.username,g.verified)}</div><div class="tm">${ago(x.created_at)}</div></span><span class="sp"></span>${own?`<button type="button" class="sbtn del" data-d>Delete</button>`:""}<button type="button" class="sbtn" data-x aria-label="Close">&#10005;</button></div>
       <div class="stap l" data-p></div><div class="stap r" data-n></div>`+
-      (own?`<button type="button" class="sseen" data-seen><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg><span>${+x.views||0}</span><span style="opacity:.8;font-weight:600">&middot; Seen by</span></button>`:"");
+      (own?`<button type="button" class="sseen" data-seen><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg><span>${+x.views||0}</span><span style="opacity:.8;font-weight:600">&middot; Seen by</span></button>`:"")+
+      // others' stories: the like button; my own story: only how many likes it has
+      (own?(+x.likes>0?`<div class="slike own on">${rfIcon("heart")}<span>${+x.likes}</span></div>`:"")
+        :`<button type="button" class="slike${x.liked?" on":""}" data-lk aria-label="Like" aria-pressed="${!!x.liked}">${rfIcon("heart")}<span>${+x.likes||""}</span></button>`);
+    const lk=o.querySelector("[data-lk]");
+    if(lk)lk.onclick=async e=>{
+      e.stopPropagation();
+      if(x.liking)return;
+      x.liking=true;
+      const was=!!x.liked,n=+x.likes||0;
+      const paint=()=>{lk.classList.toggle("on",!!x.liked);lk.setAttribute("aria-pressed",!!x.liked);lk.querySelector("span").textContent=x.likes||""};
+      x.liked=!was;x.likes=Math.max(0,n+(was?-1:1));paint();
+      lk.classList.toggle("pop",x.liked);
+      try{
+        const d=await post("/api/story/"+x.id+"/like",{liked:x.liked});
+        if(typeof d.liked==="boolean")x.liked=d.liked;
+        if(typeof d.likes==="number")x.likes=d.likes;
+      }catch(err){x.liked=was;x.likes=n;toast(err.message)}
+      x.liking=false;paint();
+    };
     const im=o.querySelector(".simg"),cv=o.querySelector("canvas.sbg");
     if(im&&cv){const pb=()=>{try{cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height)}catch{}};if(im.complete&&im.naturalWidth)pb();else im.addEventListener("load",pb,{once:true})}
     o.querySelector("[data-x]").onclick=e=>{e.stopPropagation();close()};
