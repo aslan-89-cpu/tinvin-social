@@ -275,9 +275,9 @@ function newPost(){
         const up=await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":small.type||file.type||"image/jpeg"},body:small});
         image_key=up.key||null;
       }
-      await post("/api/post",{text,image:image_key,place:loc.place||undefined});
+      const res=await post("/api/post",{text,image:image_key,place:loc.place||undefined});
       s.classList.add("hidden");
-      toast("Post published");
+      toast(res.held?"Sent to the admin for review":"Post published");
       go("home");
     }catch(e){
       if($("npE"))$("npE").textContent=e.message;
@@ -313,9 +313,9 @@ function newStory(){
         const up=await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":small.type||file.type||"image/jpeg"},body:small});
         image_key=up.key||null;
       }
-      await post("/api/story",{text,image:image_key});
+      const res=await post("/api/story",{text,image:image_key});
       s.classList.add("hidden");
-      toast("Story shared");
+      toast(res.held?"Sent to the admin for review":"Story shared");
       go("home");
     }catch(e){
       if($("nsE"))$("nsE").textContent=e.message;

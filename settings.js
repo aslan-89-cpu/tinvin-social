@@ -213,7 +213,7 @@ function settings(){
     // the whole app switches right away (no reload)
     if(window.I18N){b.textContent="…";I18N.setLang(lang,()=>{applyLang();settings();const p=$("pL");if(p)p.classList.remove("hidden");if(window.TVPWA&&TVPWA.sync)TVPWA.sync()})}else{applyLang();settings()}
   });
-  if($("sAdm")){$("sAdm").onclick=()=>go("admin");api("/api/admin/stats").then(d=>{const p=$("admPill");if(p)p.textContent=d.reports?d.reports+" ⚠️":"0";const q=$("adqPill");if(q)q.textContent=d.ads_pending?d.ads_pending+" ⚠️":"0"}).catch(()=>{});if($("sAdq"))$("sAdq").onclick=()=>go("adreview")}
+  if($("sAdm")){$("sAdm").onclick=()=>go("admin");api("/api/admin/stats").then(d=>{const p=$("admPill");const w=(d.reports||0)+(d.held||0);if(p)p.textContent=w?w+" ⚠️":"0";const q=$("adqPill");if(q)q.textContent=d.ads_pending?d.ads_pending+" ⚠️":"0"}).catch(()=>{});if($("sAdq"))$("sAdq").onclick=()=>go("adreview")}
   $("sA").onclick=async()=>{if(!await sure("Log out of all devices, including this one?","Log out"))return;try{await post("/api/logout-all");logout(true)}catch(e){alert(e.message)}};
   const loadBlocks=async()=>{const box=$("bl");
     try{const l=(await api("/api/blocks")).users;
@@ -239,8 +239,8 @@ async function adminPage(){
   const dir=RTL.includes(lang)?"rtl":"ltr";
   $("view").innerHTML=`<div dir="${dir}"><div class="chh"><button class="ic" id="aBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:18px">${T("Reports & accounts")}</b></div><div class="mut" style="padding:20px">${T("Loading...")}</div></div>`;
   $("aBk").onclick=()=>go("settings");
-  let st={},rep=[],ban=[];
-  try{[st,rep,ban]=await Promise.all([api("/api/admin/stats"),api("/api/admin/reports").then(d=>d.reports||[]),api("/api/admin/banned").then(d=>d.users||[])])}
+  let st={},rep=[],ban=[],held=[];
+  try{[st,rep,ban,held]=await Promise.all([api("/api/admin/stats"),api("/api/admin/reports").then(d=>d.reports||[]),api("/api/admin/banned").then(d=>d.users||[]),api("/api/admin/held").then(d=>d.held||[]).catch(()=>[])])}
   catch(e){toast(e.message);return}
   if(!$("aBk"))return;
   const box=(n,label,sub)=>`<div style="flex:1 1 30%;min-width:96px;background:rgba(255,255,255,.04);border:1px solid rgba(232,199,101,.25);border-radius:14px;padding:10px 8px;text-align:center"><div style="font-size:22px;font-weight:800;color:var(--ac)">${n}</div><div class="mut" style="font-size:12px">${T(label)}</div>${sub?`<div style="font-size:11px;color:#22c55e">${sub}</div>`:""}</div>`;
@@ -261,12 +261,18 @@ async function adminPage(){
         <button class="btn ghost sp" data-a="dismiss">${T("Dismiss")}</button>
       </div></div>`;
   };
+  const wait=h=>`<div class="card" data-h="${h.id}" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b data-u="${esc(h.username)}" style="cursor:pointer" translate="no">@${esc(h.username)}</b><span class="pill">${T(h.kind==="story"?"Story":"Post")} · ${T(h.reason)}</span></div>
+      ${h.image_key?`<img src="${API}/img/${esc(h.image_key)}" alt="" style="width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin:6px 0">`:""}${h.text?`<p translate="no" style="margin:6px 0;white-space:pre-wrap">${esc(h.text)}</p>`:""}
+      <div class="mut" style="font-size:12px;margin-bottom:8px">${when(h.created_at)}</div>
+      <div class="row" style="gap:8px"><button class="btn sp" data-a="approve">${T("Approve")}</button><button class="btn ghost sp" data-a="reject">${T("Reject")}</button></div></div>`;
   $("view").innerHTML=`<div dir="${dir}">
     <div class="chh"><button class="ic" id="aBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:18px">${T("Reports & accounts")}</b></div>
     <div style="display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px">
       ${box(st.users||0,"Accounts",st.users_today?"+"+st.users_today:"")}${box(st.posts||0,"Posts",st.posts_today?"+"+st.posts_today:"")}${box(st.reports||0,"Open reports")}
       ${box(st.rooms_open||0,"Open rooms")}${box(st.banned||0,"Suspended")}
     </div>
+    <div class="glass"><h4>${T("Waiting for approval")}</h4>${held.length?held.map(wait).join(""):`<p class="mut">${T("Nothing here.")}</p>`}</div>
     <div class="glass"><h4>${T("Reports")}</h4>${rep.length?rep.map(card).join(""):`<p class="mut">${T("No reports. All good ✅")}</p>`}</div>
     <div class="glass"><h4>${T("Suspended accounts")}</h4>${ban.length?ban.map(u=>`<div class="srow"><span class="sl" translate="no">@${esc(u.username)}</span><span class="mut" style="font-size:12px">${u.banned_until>4e9?T("For ever"):when(u.banned_until)}</span><button class="btn ghost sp" data-ub="${u.id}" style="margin-inline-start:8px">${T("Unsuspend")}</button></div>`).join(""):`<p class="mut">${T("Nobody is suspended.")}</p>`}</div>
   </div>`;
@@ -277,6 +283,10 @@ async function adminPage(){
     const q=a==="delete"?(k>0?"Delete this post for everyone?":"Close this room for everyone?"):a==="ban"?(d?"Suspend this account for 7 days? They are signed out at once.":"Suspend this account for ever? They are signed out at once."):null;
     if(q&&!(await sure(T(q),T(a==="delete"?"Delete":"Suspend"))))return;
     try{await post("/api/admin/act",{key:k,action:a,days:d});toast(T("Done"));adminPage()}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("#view [data-h] [data-a]").forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{await post("/api/admin/held/"+b.closest("[data-h]").dataset.h,{action:b.dataset.a});toast(T("Done"));adminPage()}catch(e){toast(e.message);b.disabled=false}
   });
   document.querySelectorAll("#view [data-ub]").forEach(b=>b.onclick=async()=>{try{await post("/api/admin/unban",{user_id:+b.dataset.ub});toast(T("Done"));adminPage()}catch(e){toast(e.message)}});
 }
