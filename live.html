@@ -1447,20 +1447,37 @@ function tileActions(el, mb, mine, n) {
 }
 
 // ---------------- top bar ----------------
+// Whose side am I on? A viewer who came in through a guest sees that guest's name at the top while they are on screen.
+function faceUid() { return VIA && me && !isHost() && VIA !== me.id && S.byUid[VIA] && S.byUid[VIA].stage === 1 ? VIA : L.host; }
+var FACE = { fol: false, req: false, known: false, asked: false };   // do I follow that guest?
+function faceAsk(name) {
+  if (FACE.asked) return;
+  FACE.asked = true;
+  api("/api/user/" + encodeURIComponent(name)).then(function(r) { FACE.fol = !!r.is_following; FACE.req = !!r.requested; FACE.known = true; renderTop(); })
+    .catch(function() { setTimeout(function() { FACE.asked = false; }, 5000); });
+}
+function topLikes() {
+  var f = faceUid(), n = f !== L.host && S.canLk ? likesOf(S.byUid[f]) : Math.max(S.likes, S.likeLocal);
+  $("hostLikes").textContent = fmt(n) + " likes";
+}
 function renderTop() {
   var h = S.byUid[L.host];
-  var name = (h && h.username) || L.hostName || "host";
-  var avk = (h && h.av) || L.hostAv;
-  var ver = (h && h.verified) || L.hostV;
-  L.hostName = name; L.hostAv = avk; L.hostV = ver;
+  if (h) { L.hostName = h.username; L.hostAv = h.av; L.hostV = h.verified; }
+  var f = faceUid(), guest = f !== L.host, p = guest ? S.byUid[f] : h;
+  var name = (p && p.username) || L.hostName || "host";
+  var avk = guest ? p.av : (p && p.av) || L.hostAv;
+  var ver = guest ? p.verified : (p && p.verified) || L.hostV;
   var hk = (avk || "") + name;
   if ($("hostAv").dataset.k !== hk) { $("hostAv").dataset.k = hk; $("hostAv").innerHTML = "<span>" + avHTML(name, avk) + "</span>"; }
-  $("hostName").innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(name) + "</span>" + vb(ver, 14) + (h ? stBadge(h.ern) : "");
-  $("hostLikes").textContent = fmt(Math.max(S.likes, S.likeLocal)) + " likes";
-  var hc = $("hostCoins"), hv = S.recv[L.host] || 0;
+  $("hostName").innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(name) + "</span>" + vb(ver, 14) + (p ? stBadge(p.ern) : "");
+  topLikes();
+  var hc = $("hostCoins"), hv = S.recv[f] || 0;
+  if (+hc.dataset.u !== f) { hc.dataset.u = f; hc.dataset.n = 0; hc.innerHTML = ""; }
   if (hv > 0) { if (!hc.firstChild) hc.innerHTML = COIN + "<b></b>"; hc.classList.remove("hidden"); countUp(hc, hv); }
+  else hc.classList.add("hidden");
+  if (guest) faceAsk(name);
   var fb = $("followBtn");
-  fb.classList.toggle("hidden", isHost() || S.fol || !!S.reqSent);
+  fb.classList.toggle("hidden", isHost() || (guest ? !FACE.known || FACE.fol || FACE.req : S.fol || !!S.reqSent));
   fb.textContent = "+";
   fb.setAttribute("aria-label", "Follow");
   $("vNum").textContent = fmt(S.members.length || 1);
@@ -1558,7 +1575,7 @@ function renderRail() {
 function updateLikeNum() {
   var n = fmt(Math.max(S.likes, S.likeLocal));
   if ($("likeNum")) $("likeNum").textContent = n;
-  $("hostLikes").textContent = n + " likes";
+  topLikes();
 }
 
 // ---------------- crown challenge: the host and one guest; gifts are the score; the crown flies to whoever is ahead ----------------
@@ -1699,6 +1716,7 @@ function like(n, uid) {
     var m = S.byUid[to];
     S.lkLocal[to] = Math.max((m && m.lk) || 0, S.lkLocal[to] || 0) + n;
     showLikes(to);
+    topLikes();
   }
   popLike();
 }
@@ -2219,6 +2237,12 @@ async function shareLive() {
 }
 $("followBtn").onclick = async function() {
   // A private host gets a follow request; hide the button so a second tap can't cancel it
+  var f = faceUid();
+  if (f !== L.host) {
+    var who = S.byUid[f].username;
+    try { var q = await post("/api/follow/" + f); FACE.req = !!(q && q.requested); FACE.fol = !!(q && q.following); toast((FACE.req ? "Follow request sent to @" : "Following @") + who); renderTop(); } catch (e) { toast(e.message); }
+    return;
+  }
   try { var r = await post("/api/follow/" + L.host); if (r && r.requested) { S.reqSent = true; toast("Follow request sent to @" + L.hostName); } else { S.fol = !!(r && r.following); if (S.fol) toast("Following @" + L.hostName); } renderTop(); } catch (e) { toast(e.message); }
 };
 $("rankBtn").onclick = openRanking;
