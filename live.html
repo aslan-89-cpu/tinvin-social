@@ -562,7 +562,7 @@ var SOUND = { on: false };
 var ICE = null;
 
 function isHost() { return !!(L && me && L.host === me.id); }
-// who gets my like / gift when I did not pick a box: the guest I came in through (via), else the host
+// whose side a viewer is on: the guest they came in through (via) while on screen, else the host. Their likes and gifts go to that person only.
 function defaultTo() { return VIA && me && VIA !== me.id && stageList().some(function(m) { return m.uid === VIA; }) ? VIA : L && L.host; }
 // people on screen together (host and guests) do not like or gift each other: only viewers do
 function canLike() { return !isHost() && !S.myStage; }
@@ -1424,13 +1424,16 @@ function renderStage() {
 function tileActions(el, mb, mine, n) {
   var box = el.querySelector(".tact"), lk = S.canLk ? likesOf(mb) : 0, h = "";
   if (n > 1) {
-    if (!mine && !amOnStage()) h = (S.canLk ? '<button type="button" class="tk" aria-label="Like">❤️<b class="lkc"></b></button>' : "") + '<button type="button" class="tg" aria-label="Gift">🎁</button>';
+    // a viewer gets the buttons on the box of their own side only (adam_mzuri can gift every box)
+    var side = !mine && !amOnStage() && mb.uid === defaultTo();
+    if (side && S.canLk) h = '<button type="button" class="tk" aria-label="Like">❤️<b class="lkc"></b></button>';
     else if (lk) h = '<span class="lkn">❤️<b class="lkc"></b></span>';
+    if (side || (!mine && !amOnStage() && isOwner())) h += '<button type="button" class="tg" aria-label="Gift">🎁</button>';
   }
   if (box.dataset.h !== h) {
     box.dataset.h = h; box.innerHTML = h;
     var k = box.querySelector(".tk"), g = box.querySelector(".tg");
-    if (k) k.onclick = function(e) { e.stopPropagation(); like(1, mb.uid); tileHearts(el, 2); };
+    if (k) k.onclick = function(e) { e.stopPropagation(); like(1); tileHearts(el, 2); };
     if (g) g.onclick = function(e) { e.stopPropagation(); giftTo(mb.uid); };
   }
   var c = box.querySelector(".lkc");
@@ -1559,9 +1562,11 @@ function renderRail() {
   updateLikeNum();
 }
 function updateLikeNum() {
-  var n = fmt(Math.max(S.likes, S.likeLocal));
-  if ($("likeNum")) $("likeNum").textContent = n;
-  $("hostLikes").textContent = n + " likes";
+  var all = Math.max(S.likes, S.likeLocal), to = L && defaultTo();
+  // the number on my heart button belongs to the person whose side I am on
+  var mineSide = S.canLk && to !== L.host && !amOnStage() && S.byUid[to] ? likesOf(S.byUid[to]) : all;
+  if ($("likeNum")) $("likeNum").textContent = fmt(mineSide);
+  $("hostLikes").textContent = fmt(all) + " likes";
 }
 
 // ---------------- challenge: the host and one guest; gifts are the score; a line beside each one grows with the coins ----------------
@@ -1677,16 +1682,17 @@ function heartsFromOthers(n) {
   if (!r || n <= 0) return;
   for (var i = 0; i < Math.min(8, n); i++) setTimeout(function() { floatHeart(r.left + r.width / 2, r.top); }, i * 140);
 }
-function like(n, uid) {
-  var to = uid || defaultTo();
-  // the big number is the LIVE's likes: the host's own likes for a guest are not in it
-  if (!isHost()) { S.likeLocal = Math.max(S.likes, S.likeLocal) + n; updateLikeNum(); }
+function like(n) {
+  var to = defaultTo();
+  // likes for a guest are the guest's only: they are not in the host's LIVE likes (an older server still counts all there)
+  if (!S.canLk || to === L.host) S.likeLocal = Math.max(S.likes, S.likeLocal) + n;
   S.likePend[to] = (S.likePend[to] || 0) + n;
   if (S.canLk) {
     var m = S.byUid[to];
     S.lkLocal[to] = Math.max((m && m.lk) || 0, S.lkLocal[to] || 0) + n;
     showLikes(to);
   }
+  updateLikeNum();
   popLike();
 }
 function likesOf(m) { return Math.max(m.lk || 0, S.lkLocal[m.uid] || 0); }
@@ -1735,9 +1741,7 @@ function tapHeart(x, y) {
     var t = Date.now();
     clearTimeout(oneT);
     if (t - last < 320 && Math.abs(x - lx) < 40 && Math.abs(y - ly) < 40) {
-      var box = tg && tg.closest && tg.closest("#stage.multi .tile");
-      var who = box && me && +box.dataset.uid !== me.id && S.canLk ? +box.dataset.uid : 0;
-      tapHeart(x, y); if (canLike()) like(1, who); else popLike();
+      tapHeart(x, y); if (canLike()) like(1); else popLike();
       var r = $("likeBtn") && $("likeBtn").getBoundingClientRect();
       if (r) floatHeart(r.left + r.width / 2, r.top);
       last = 0; return;
@@ -1945,7 +1949,7 @@ function isOwner() { return !!(me && String(me.username || "").toLowerCase() ===
 function recipients() {
   var list = stageList().filter(function(m) { return !me || m.uid !== me.id; });
   var onStage = amOnStage();
-  if (onStage) list = [];
+  list = onStage ? [] : list.filter(function(m) { return m.uid === defaultTo(); });
   if (isOwner()) {
     // adam_mzuri can send gifts to anyone watching, not only the host and guests.
     var seen = {}; (onStage ? stageList() : list).forEach(function(m) { seen[m.uid] = 1; });
