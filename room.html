@@ -25,7 +25,7 @@
 </script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=9"></script>
+<script src="i18n.js?v=10"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
 <script src="assets/frames/frames.js?v=2"></script>
@@ -474,7 +474,12 @@ html[data-theme="light"]:not(.hasbg) .seat-host.framed .ring-host::after{display
 .fr-item{position:relative}
 .fr-item img{max-width:100%;max-height:100%}
 .fr-item em{position:absolute;right:3px;bottom:2px;font-style:normal;font-size:9px;font-weight:900;padding:0 4px;border-radius:6px;background:#000;color:#e6c46e}
-.fr-item.lock img{opacity:.45}
+button.rm-count{font:inherit;color:inherit;cursor:pointer}
+  .mic-seat .mic-wrap{position:relative}
+  .mic-seat.locked .mic-orb{border-style:solid!important;opacity:.92}
+  .mic-lock{position:absolute;right:-3px;bottom:-3px;z-index:4;width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#15151a;color:#f3d77f;border:1px solid rgba(232,199,101,.6)}
+  .mic-lock svg{width:11px;height:11px}
+  .fr-item.lock img{opacity:.45}
 .fr-head{margin:8px 0 2px;font-size:12px;font-weight:800;opacity:.8}
 
 .tlv{--a:#3fd1a1;--b:#0f7f5f;--gl:rgba(0,0,0,0);position:relative;display:inline-flex;align-items:center;height:16px;padding:0 7px 0 18px;margin-left:13px;border-radius:99px;background:linear-gradient(180deg,rgba(255,255,255,.42),rgba(255,255,255,.06) 52%,rgba(0,0,0,.06) 53%,rgba(0,0,0,0)),linear-gradient(100deg,var(--a),var(--b));color:#fff;font:900 10.5px/16px -apple-system,system-ui,"SF Pro Rounded","Segoe UI",sans-serif;letter-spacing:.3px;vertical-align:middle;white-space:nowrap;flex:0 0 auto;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3),0 1px 3px rgba(0,0,0,.35);text-shadow:0 1px 1.5px rgba(0,0,0,.35);overflow:visible;isolation:isolate}
@@ -570,7 +575,7 @@ img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:non
       </div>
     </div>
     <div class="rm-top5" id="rmTop5"></div>
-    <div class="rm-count" id="rmCount">0</div>
+    <button type="button" class="rm-count" id="rmCount">0</button>
     <span class="rm-sp"></span>
     <div class="rm-ctrls" id="rmE2"></div>
     <button class="rm-heart" id="btnLike" aria-label="Favourite">&#9829;</button>
@@ -586,6 +591,7 @@ img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:non
       <span id="coinBal">0</span>
     </button>
     <button class="rm-pill-btn" id="btnFrames" style="display:none"><span>Frames</span></button>
+    <button type="button" class="rm-pill-btn" id="btnShare"><span>&#128279;</span><span>Share</span></button>
     <span class="rm-sp"></span>
     <div class="rm-ctrls" id="rmE3"></div>
   </div>
@@ -1171,13 +1177,15 @@ function renderSeats() {
     if (seat.user) div.dataset.vu = String(seat.user.id);
     var myReq = !seat.user && me && (roomState.members || []).some(function(m) { return String(m.uid) === String(me.id) && Number(m.req) === i + 1; });
     if (myReq) div.className += " asked";
+    var locked = isLocked(i);
+    if (locked) div.className += " locked";
     var inner = seat.user
       ? (seat.user.avatar_key
           ? '<img src="' + API + '/img/' + esc(seat.user.avatar_key) + '" alt="" draggable="false" class="avimg">'
           : esc((seat.user.username || "U")[0].toUpperCase()))
-      : '<svg width="17" height="17"><use href="#ico-mic"/></svg>';
-    var label = seat.user ? ("@" + esc(seat.user.username)) : (myReq ? "Waiting…" : ("Seat " + (i + 1)));
-    div.innerHTML = '<div class="mic-wrap"><div class="mic-orb">' + inner + '</div></div><div class="mic-lbl">' + label + '</div>' + (seat.user ? '<div class="mic-lv">' + lvBadge(seat.user.xp) + stBadge(seat.user.ern) + '</div>' : '');
+      : (locked ? LOCK_SVG : '<svg width="17" height="17"><use href="#ico-mic"/></svg>');
+    var label = seat.user ? ("@" + esc(seat.user.username)) : (myReq ? "Waiting…" : (locked ? "Locked" : ("Seat " + (i + 1))));
+    div.innerHTML = '<div class="mic-wrap"><div class="mic-orb">' + inner + '</div>' + (locked && seat.user ? '<b class="mic-lock">' + LOCK_SVG + '</b>' : '') + '</div><div class="mic-lbl">' + label + '</div>' + (seat.user ? '<div class="mic-lv">' + lvBadge(seat.user.xp) + stBadge(seat.user.ern) + '</div>' : '');
     if (setFrame(div.querySelector(".mic-wrap"), (seat.user && seat.user.fr) || FREE_SEAT, 1.75)) div.classList.add("framed");
     div.onclick = function() { toggleSeat(i); };
     box.appendChild(div);
@@ -1250,6 +1258,7 @@ function renderAll() {
   $("rmId").textContent = "ID: " + roomId;
   $("rmCount").innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.4 3.4 0 0 1 0 6.4M18.5 14.8c1.6.8 2.6 2.5 3 5.2"/></svg>' + (roomState.listeners || 0);
   $("rmCount").title = (roomState.listeners || 0) + " listening";
+  if ($("whoList")) drawWho();
   $("rmAnn").innerHTML = "<b>&#128226;</b> Be kind and keep the chat friendly.";
   applyRoomBg(roomState.bg);
   syncAudioButtons();
@@ -1347,6 +1356,8 @@ async function loadMembers() {
   var members = rData.members || [];
   if (room.bg !== undefined) roomState.bg = room.bg || null;
   roomState.members = members;
+  // undefined until the server knows about mic locks: then nothing about locks is shown
+  roomState.locks = room.locks;
   roomState.banned = rData.banned || [];
   roomState.grp = rData.grp || null;
   renderGrp();
@@ -1393,16 +1404,25 @@ function myReq() {
   var mm = me && (roomState.members || []).find(function(m) { return String(m.uid) === String(me.id); });
   return mm ? Number(mm.req) || 0 : 0;
 }
-async function toggleSeat(idx) {
+var LOCK_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+function canLock() { return typeof roomState.locks === "number" && (isHostMe() || roomState.mod); }
+function isLocked(idx) { return !!((roomState.locks || 0) & (1 << idx)); }
+function toggleSeat(idx) {
   if (!me) return notify("Sign in required");
   var seat = roomState.seats[idx];
   // someone else is on this mic
   if (seat.user && String(seat.user.id) !== String(me.id)) {
-    if (isHostMe() || roomState.mod) return openSeatSheet(seat.user);
+    if (isHostMe() || roomState.mod) return openSeatSheet(seat.user, idx);
     return openGiftSheet(seat.user.id);
   }
+  // host / admins: an empty mic opens its menu (sit, lock, give)
+  if (!seat.user && canLock() && myReq() !== idx + 1) return openMicSheet(idx);
+  return takeSeat(idx);
+}
+async function takeSeat(idx) {
   var mine = roomState.seats.findIndex(function(s) { return s.user && String(s.user.id) === String(me.id); });
   var leaving = mine === idx || (myReq() === idx + 1);
+  if (!leaving && isLocked(idx)) return notify("This mic is locked.");
   if (!leaving && myReq()) return notify("You already asked for a mic. Please wait.");
   try {
     var r = await apiReq("/api/room/" + encodeURIComponent(roomId) + "/seat", {
@@ -1416,18 +1436,150 @@ async function toggleSeat(idx) {
     notify(e.message);
   }
 }
+function sheetHead(title) {
+  return '<div class="rm-sh-top"><div class="rm-sh-title">' + title + '</div><button class="rm-close" id="mmX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>';
+}
+function avSpan(av, name) {
+  return '<span class="rm-av" style="flex:none;margin:0">' + (av ? '<img src="' + API + '/img/' + esc(av) + '" alt="" draggable="false" class="avimg">' : esc((name || "?")[0].toUpperCase())) + '</span>';
+}
+async function lockMic(idx, on) {
+  try {
+    await modCall("lock", { seat: idx + 1, on: on });
+    await loadMembers();
+    notify(on ? "Mic locked" : "Mic unlocked");
+    closeModal();
+  } catch (e) { notify(e.message); }
+}
+// host / admins: an empty mic
+function openMicSheet(idx) {
+  var sh = $("rmSheet"), locked = isLocked(idx), host = String(roomState.host.id);
+  var people = (roomState.members || []).filter(function(m) {
+    return String(m.uid) !== myUid() && String(m.uid) !== host && !m.muted && !(Number(m.seat) >= 1);
+  });
+  people.sort(function(a, b) { return (Number(b.req) || 0) - (Number(a.req) || 0); });
+  sh.innerHTML = sheetHead("Seat " + (idx + 1)) +
+    '<div class="mm-acts" style="padding:4px 0 10px"><button class="mb ok" id="micSit">Sit here</button>' +
+    '<button class="mb' + (locked ? '' : ' no') + '" id="micLock">' + (locked ? "Unlock this mic" : "Lock this mic") + '</button></div>' +
+    '<div class="rm-sec-lbl">Give this mic to</div>' +
+    '<div class="mm-scroll">' + (people.length ? people.map(function(m) {
+      return '<div class="mm-row"><div style="display:flex;align-items:center;gap:10px">' + avSpan(m.av, m.username) + '<b translate="no">@' + esc(m.username) + '</b></div>' +
+        '<div class="mm-acts"><button class="mb ok" data-give="' + esc(m.uid) + '">Give mic</button></div></div>';
+    }).join("") : '<div class="mut">Nobody else is in the room yet.</div>') + '</div>';
+  $("rmModal").classList.add("open");
+  $("mmX").onclick = closeModal;
+  $("micLock").onclick = function() { this.disabled = true; lockMic(idx, !locked); };
+  async function give(uid) {
+    try { await modCall("mic", { user_id: uid, seat: idx + 1, action: "give" }); await loadMembers(); notify("Mic given"); closeModal(); } catch (e) { notify(e.message); }
+  }
+  // a locked mic is not "taken" the normal way: the host or admin gives it to themselves
+  $("micSit").onclick = function() { if (locked) give(Number(me.id)); else { closeModal(); takeSeat(idx); } };
+  sh.querySelectorAll("[data-give]").forEach(function(b) { b.onclick = function() { b.disabled = true; give(Number(b.dataset.give)); }; });
+}
+// tap the number of people: the names of everybody in the room now
+function drawWho() {
+  var box = $("whoList");
+  if (!box) return;
+  var host = String(roomState.host && roomState.host.id);
+  function rank(m) { return String(m.uid) === host ? 0 : (Number(m.seat) || (Number(m.adm) === 1 ? 50 : 99)); }
+  var list = (roomState.members || []).slice().sort(function(a, b) { return rank(a) - rank(b); });
+  $("whoN").textContent = list.length;
+  box.innerHTML = list.map(function(m) {
+    var tag = String(m.uid) === host ? '<span class="mm-tag">HOST</span>' : Number(m.adm) === 1 ? '<span class="mm-tag">ADMIN</span>' : '';
+    var mic = Number(m.seat) >= 1 ? ' <span class="mut">&#127908; ' + Number(m.seat) + '</span>' : '';
+    return '<div class="mm-row"><div style="display:flex;align-items:center;gap:10px">' + avSpan(m.av, m.username) + '<b translate="no">@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' ' + tag + mic + '</div></div>';
+  }).join("");
+}
+function openWhoSheet() {
+  $("rmSheet").innerHTML = sheetHead('<span>In the room</span> (<span id="whoN"></span>)') + '<div class="mm-scroll" id="whoList"></div>';
+  $("rmModal").classList.add("open");
+  $("mmX").onclick = closeModal;
+  drawWho();
+}
+// ---------------- share the room with friends ----------------
+var SHARE = { list: null, sent: {} };
+function roomUrl() { return location.origin + location.pathname + "?id=" + encodeURIComponent(roomId); }
+async function loadFriends() {
+  if (SHARE.list) return SHARE.list;
+  var map = {};
+  function add(arr) { (arr || []).forEach(function(u) { var id = u.id || u.uid; if (!id || (me && id === me.id) || map[id]) return; map[id] = { id: id, username: u.username, av: u.avatar_key || u.av || null }; }); }
+  var got = await Promise.all(["/api/chats", "/api/following/" + me.id, "/api/followers/" + me.id].map(function(p) { return apiReq(p).catch(function() { return null; }); }));
+  if (got[0]) add(got[0].chats);
+  if (got[1]) add(got[1].users);
+  if (got[2]) add(got[2].users);
+  var list = Object.keys(map).map(function(k) { return map[k]; });
+  if (got[0] || got[1] || got[2]) SHARE.list = list;
+  return list;
+}
+async function copyRoomLink() {
+  try { await navigator.clipboard.writeText(roomUrl()); notify("Link copied"); } catch (e) { askText("Copy this link", roomUrl()); }
+}
+async function openShareSheet() {
+  if (!me) return notify("Sign in required");
+  var sh = $("rmSheet");
+  sh.innerHTML = sheetHead("Share this room") +
+    '<div class="mm-acts" style="padding:0 0 10px"><button class="mb ok" id="shCopy">&#128279; <span>Copy link</span></button><button class="mb ok" id="shMore">&#128228; <span>Other apps</span></button></div>' +
+    '<input class="rm-inp" id="shQ" placeholder="Search people on TinVin…" autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:8px">' +
+    '<div class="mm-scroll" id="shList"><div class="mut">Loading friends…</div></div>';
+  $("rmModal").classList.add("open");
+  $("mmX").onclick = closeModal;
+  $("shCopy").onclick = copyRoomLink;
+  $("shMore").onclick = async function() {
+    var title = (roomState.title || "Voice room") + " · TinVin";
+    try { if (navigator.share) { await navigator.share({ title: title, text: title, url: roomUrl() }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+    copyRoomLink();
+  };
+  var box = $("shList"), q = $("shQ"), people = [], timer = null;
+  function draw(list) {
+    box.innerHTML = list.length ? list.map(function(u) {
+      var done = SHARE.sent[roomId + ":" + u.id];
+      return '<div class="mm-row"><div style="display:flex;align-items:center;gap:10px">' + avSpan(u.av, u.username) + '<b translate="no">@' + esc(u.username) + '</b></div>' +
+        '<div class="mm-acts"><button class="mb ok" data-send="' + esc(u.id) + '"' + (done ? " disabled" : "") + '>' + (done ? "Sent ✓" : "Send") + '</button></div></div>';
+    }).join("") : '<div class="mut">No one found. Type a name to search.</div>';
+  }
+  box.onclick = async function(e) {
+    var b = e.target.closest ? e.target.closest("[data-send]") : null;
+    if (!b || b.disabled) return;
+    var id = +b.dataset.send;
+    b.disabled = true; b.textContent = "…";
+    try {
+      await apiReq("/api/message/" + id, { method: "POST", body: JSON.stringify({ text: "\uD83C\uDF99 " + (roomState.title || "Voice room") + "\n" + roomUrl() }) });
+      SHARE.sent[roomId + ":" + id] = 1; b.textContent = "Sent ✓";
+    } catch (er) { notify(er.message); b.disabled = false; b.textContent = "Send"; }
+  };
+  function match(t) { return people.filter(function(u) { return !t || String(u.username).toLowerCase().indexOf(t) >= 0; }); }
+  function typed() { return q.value.trim().replace(/^@/, "").toLowerCase(); }
+  q.oninput = function() {
+    var t = typed(), local = match(t);
+    clearTimeout(timer);
+    draw(local);
+    if (t.length < 2) return;
+    timer = setTimeout(async function() {
+      try {
+        var r = await apiReq("/api/search?q=" + encodeURIComponent(t));
+        var seen = {}; local.forEach(function(u) { seen[u.id] = 1; });
+        (r.users || []).forEach(function(u) { if (!seen[u.id] && u.id !== me.id) local.push({ id: u.id, username: u.username, av: u.avatar_key }); });
+        if (typed() === t) draw(local);
+      } catch (e) {}
+    }, 300);
+  };
+  people = await loadFriends();
+  draw(match(typed()));
+}
 // host / admins: what to do with a person on a mic
-function openSeatSheet(u) {
+function openSeatSheet(u, idx) {
   var m = (roomState.members || []).find(function(x) { return String(x.uid) === String(u.id); }) || { uid: u.id, username: u.username, adm: 0, muted: 0 };
   var sh = $("rmSheet");
   var prot = Number(m.adm) === 1 && !isHostMe();
+  var lockBtn = "";
+  if (canLock() && !prot) lockBtn = isLocked(idx) ? '<button class="mb" id="mmLock">Unlock this mic</button>' : '<button class="mb no" id="mmLock">Lock this mic</button>';
   sh.innerHTML =
     '<div class="rm-sh-top"><div class="rm-sh-title">@' + esc(u.username) + '</div><button class="rm-close" id="mmX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
-    '<div class="mm-acts" style="padding:4px 0 8px"><button class="mb ok" id="mmGift">&#127873; Send gift</button>' + (prot ? '' : '<button class="mb no" id="mmOff">Remove from mic</button>') + modBtns(m) + '</div>';
+    '<div class="mm-acts" style="padding:4px 0 8px"><button class="mb ok" id="mmGift">&#127873; Send gift</button>' + (prot ? '' : '<button class="mb no" id="mmOff">Remove from mic</button>') + lockBtn + modBtns(m) + '</div>';
   $("rmModal").classList.add("open");
   $("mmX").onclick = closeModal;
   wireMod(sh, closeModal);
   // after wireMod (it wires every .mb button)
+  if ($("mmLock")) $("mmLock").onclick = function() { this.disabled = true; lockMic(idx, !isLocked(idx)); };
   $("mmGift").onclick = function() { closeModal(); openGiftSheet(u.id); };
   if ($("mmOff")) $("mmOff").onclick = async function() {
     try { await modCall("mic", { user_id: Number(u.id), action: "remove" }); await loadMembers(); notify("Done"); closeModal(); } catch (e) { notify(e.message); }
@@ -1859,6 +2011,10 @@ $("btnLike").onclick = function() {
 };
 $("btnShop").onclick = openShopSheet;
 $("btnFrames").onclick = openFrameSheet;
+$("btnShare").onclick = openShareSheet;
+$("rmCount").onclick = openWhoSheet;
+$("rmTop5").onclick = openWhoSheet;
+$("rmTop5").style.cursor = "pointer";
 $("btnChatGift").onclick = function() { openGiftSheet(); };
 $("btnSend").onclick = sendChatMsg;
 $("rmExit").onclick = leaveRoomAndBack;
@@ -1866,9 +2022,9 @@ $("btnMic").onclick = function() {
   if (!VPUB.on) {
     if (amSpeaker()) { VPUB.blocked = false; syncVoice(); return; }
     if (myReq()) return notify("You already asked for a mic. Please wait.");
-    var free = roomState.seats.findIndex(function(s) { return !s.user; });
+    var free = roomState.seats.findIndex(function(s, i) { return !s.user && !isLocked(i); });
     if (free < 0) return notify("All mics are taken.");
-    toggleSeat(free);
+    takeSeat(free);
     return;
   }
   micOn = !micOn;
