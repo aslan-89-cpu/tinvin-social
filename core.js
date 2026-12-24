@@ -769,6 +769,7 @@ function resetMode(t){resetTok=t;mode="reset";if($("aT"))$("aT").textContent="Se
 function logout(silent){
   if(!silent&&token)api("/api/logout",{method:"POST"}).catch(()=>{});
   token="";me=null;safeDel("tvs_token");
+  alertSeq++;drawAlertCounts({});
   showAuthScreen();
   clearInterval(unT);clearInterval(chatT);clearInterval(sigT);
   if(typeof endCall==="function"&&call)endCall(false);
@@ -796,6 +797,7 @@ async function start(){
   if(n)n.classList.remove("hidden");
   if(mb)mb.classList.remove("hidden");
   ensureTopBarActions();
+  refreshRequestsDot();
   // star level check: once now, and again when the person comes back to the app (at most once a minute)
   window.__stChk=()=>{const t=Date.now();if(window.__stT&&t-window.__stT<60000)return;window.__stT=t;if(typeof stCelebrate!=="function"||!me)return;api("/api/user/"+encodeURIComponent(me.username)).then(r=>{(window.__profC||(window.__profC={}))[me.username.toLowerCase()]=r;stCelebrate(r.user.ern,me.id)}).catch(()=>{})};
   setTimeout(window.__stChk,2500);
@@ -884,7 +886,7 @@ function ensureTopBarActions(){
     ab.title="Activity";
     ab.setAttribute("aria-label","Activity");
     ab.style.cssText="position:relative;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0";
-    ab.innerHTML=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="alertDot" class="hidden" style="position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:999px;background:#eeb003"></span>`;
+    ab.innerHTML=`<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg><span id="alertDot" class="hidden" style="position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:999px;background:#eeb003"></span><span id="alertCounts" class="hidden" translate="no" dir="ltr"></span>`;
     ab.onclick=openActivitySheet;
     rightBox.appendChild(ab);
   }
@@ -934,6 +936,7 @@ async function fetchActivityItems(){
             avatar_key:me.avatar_key||null,
             verified:me.verified||0,
             text:`Your post has ${postItem.likes} like(s)`,
+            count:postItem.likes,
             created_at:null
           });
         }
@@ -944,6 +947,7 @@ async function fetchActivityItems(){
             avatar_key:me.avatar_key||null,
             verified:me.verified||0,
             text:`Your post has ${postItem.comments} comment(s)`,
+            count:postItem.comments,
             created_at:null
           });
         }
@@ -967,10 +971,12 @@ async function openActivitySheet(){
 
   const dot=$("alertDot");
   if(dot)dot.classList.add("hidden");
+  alertSeq++;drawAlertCounts({});
 
   let reqs=[];
   try{reqs=(await api("/api/requests")).requests||[]}catch{}
   const list=await fetchActivityItems();
+  alertSeq++;markAlertsSeen(list,reqs);
   const box=$("actList");
   if(!box)return;
   const reqRow=reqs.length?`<div role="button" tabindex="0" id="actReq" style="display:flex;align-items:center;width:100%;gap:10px;padding:10px 8px;margin-bottom:8px;border-radius:14px;border:1px solid var(--line,rgba(212,175,55,.4));background:rgba(212,175,55,.08);color:var(--fg);cursor:pointer">
@@ -1018,17 +1024,82 @@ async function openActivitySheet(){
     document.head.appendChild(st);
   }
 })();
-/* Gold dot on the bell while someone is waiting for you to accept their follow request */
+/* Under the bell: how many new ones of each type (like, follow, comment...) since the person last opened it.
+   Gold dot on the bell while someone is still waiting for you to accept their follow request. */
+const ALERT_IC={
+  like:'<path fill="currentColor" stroke="none" d="M12 21s-8.5-5.4-8.5-11.4A4.7 4.7 0 0 1 12 6.8a4.7 4.7 0 0 1 8.5 2.8C20.5 15.6 12 21 12 21z"/>',
+  follow:'<circle cx="12" cy="7.5" r="4.5" fill="currentColor" stroke="none"/><path fill="currentColor" stroke="none" d="M3.5 21a8.5 7.5 0 0 1 17 0z"/>',
+  comment:'<path fill="currentColor" stroke="none" d="M4 4h16a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 17h-9l-5 4.5V17H4a1.5 1.5 0 0 1-1.5-1.5v-10A1.5 1.5 0 0 1 4 4z"/>',
+  request:'<circle cx="9.5" cy="8" r="4"/><path d="M2.5 20a7 7 0 0 1 14 0M19 8v6M16 11h6"/>',
+  mention:'<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+  gift:'<path d="M4 11h16v10H4zM2.5 7h19v4h-19zM12 7v14M12 7S10.5 2.5 8 3.5 9 7 12 7zM12 7s1.5-4.5 4-3.5S15 7 12 7z"/>',
+  other:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>'
+};
+let alertSeq=0;
+const alertKey=()=>"tvs_alerts_"+me.id;
+function alertSeen(){
+  let v=null;
+  try{v=JSON.parse(safeGet(alertKey())||"null")}catch{}
+  // the first time on this phone: only the last 24 hours count as new
+  if(!v||typeof v!=="object")v={at:Math.floor(Date.now()/1000)-86400};
+  return{at:Number(v.at)||0,totals:v.totals||{},reqs:Array.isArray(v.reqs)?v.reqs:[]};
+}
+// items without a time are totals ("Your post has 5 like(s)"): add them up for each type
+function alertTotals(list){
+  const t={};
+  list.forEach(it=>{if(!it.created_at&&it.count)t[it.type]=(t[it.type]||0)+Number(it.count)});
+  return t;
+}
+function countNewAlerts(list,reqs){
+  const seen=alertSeen(),prefs=getNotifPrefs(),n={};
+  const add=(type,c)=>{
+    if(type==="message"||prefs[type]===false||c<=0)return; // messages have their own number; types turned off in Settings stay quiet
+    const k=ALERT_IC[type]?type:"other";
+    n[k]=(n[k]||0)+c;
+  };
+  list.forEach(it=>{if(Number(it.created_at)>seen.at&&it.actor!==me.username)add(it.type,1)});
+  const totals=alertTotals(list);
+  let changed=false;
+  for(const k in totals){
+    const old=seen.totals[k];
+    if(old===undefined||totals[k]<old){seen.totals[k]=totals[k];changed=true}
+    else add(k,totals[k]-old);
+  }
+  add("request",reqs.filter(r=>!seen.reqs.includes(r.id)).length);
+  if(changed||!safeGet(alertKey()))safeSet(alertKey(),JSON.stringify(seen));
+  return n;
+}
+function markAlertsSeen(list,reqs){
+  if(!me)return;
+  const seen=alertSeen();
+  list.forEach(it=>{seen.at=Math.max(seen.at,Number(it.created_at)||0)});
+  Object.assign(seen.totals,alertTotals(list));
+  if(reqs.length)seen.reqs=reqs.map(r=>r.id);
+  safeSet(alertKey(),JSON.stringify(seen));
+}
+function drawAlertCounts(n){
+  const el=$("alertCounts");
+  if(!el)return;
+  const html=Object.keys(ALERT_IC).filter(k=>n[k]).map(k=>`<span data-t="${k}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${ALERT_IC[k]}</svg>${n[k]>99?"99+":n[k]}</span>`).join("");
+  el.innerHTML=html;
+  el.classList.toggle("hidden",!html);
+}
 async function refreshRequestsDot(){
   if(!token||!me)return;
-  try{
-    const n=((await api("/api/requests")).requests||[]).length;
-    const dot=document.getElementById("alertDot");
-    if(dot)dot.classList.toggle("hidden",!n);
-  }catch{}
+  const seq=++alertSeq;
+  let reqs=null;
+  try{reqs=(await api("/api/requests")).requests||[]}catch{}
+  if(seq!==alertSeq||!me)return;
+  const list=await fetchActivityItems();
+  if(seq!==alertSeq||!me)return; // opened, signed out or asked again meanwhile
+  if(!reqs&&!list.length)return; // no connection: keep what is shown
+  const n=countNewAlerts(list,reqs||[]);
+  drawAlertCounts(n);
+  const dot=$("alertDot");
+  if(dot&&reqs)dot.classList.toggle("hidden",!reqs.length||Object.keys(n).length>0);
 }
-setTimeout(refreshRequestsDot,4000);
-setInterval(refreshRequestsDot,60000);
+setInterval(()=>{if(document.visibilityState==="visible")refreshRequestsDot()},30000);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(refreshRequestsDot,500)});
 
 /* One time: privacy used to be saved only on this phone. Send a saved "Private" choice to the server. */
 setTimeout(async function migrateLocalPrivacy(){
