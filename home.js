@@ -661,9 +661,9 @@ function openStories(groups,gi,si){
       <div class="shd"><span data-u style="cursor:pointer">${av(g.username,g.av,36)}</span><span data-u style="cursor:pointer"><div class="nm">${nm(g.username,g.verified)}</div><div class="tm">${ago(x.created_at)}</div></span><span class="sp"></span>${own?`<button type="button" class="sbtn del" data-d>Delete</button>`:""}<button type="button" class="sbtn" data-x aria-label="Close">&#10005;</button></div>
       <div class="stap l" data-p></div><div class="stap r" data-n></div>`+
       (own?`<button type="button" class="sseen" data-seen><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg><span>${+x.views||0}</span><span style="opacity:.8;font-weight:600">&middot; Seen by</span></button>`:"")+
-      // others' stories: the like button; my own story: only how many likes it has
+      // others' stories: the like button; my own story: only how many likes it has (no button while the server does not send likes)
       (own?(+x.likes>0?`<div class="slike own on">${rfIcon("heart")}<span>${+x.likes}</span></div>`:"")
-        :`<button type="button" class="slike${x.liked?" on":""}" data-lk aria-label="Like" aria-pressed="${!!x.liked}">${rfIcon("heart")}<span>${+x.likes||""}</span></button>`);
+        :x.likes==null?"":`<button type="button" class="slike${x.liked?" on":""}" data-lk aria-label="Like" aria-pressed="${!!x.liked}">${rfIcon("heart")}<span>${+x.likes||""}</span></button>`);
     const lk=o.querySelector("[data-lk]");
     if(lk)lk.onclick=async e=>{
       e.stopPropagation();
