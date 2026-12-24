@@ -89,6 +89,8 @@ async function chat(id,name,avk){
         else{
           // A shared LIVE link becomes a card with a "Watch LIVE" button
           const lm=/https?:\/\/social\.tin-vin\.com\/live\.html\?id=(\d+)(?:&via=(\d+))?/.exec(x.text||"");
+          // A shared voice room link becomes a card with a "Join room" button
+          const rm=/https?:\/\/social\.tin-vin\.com\/room\.html\?id=(\d+)/.exec(x.text||"");
           // A shared post becomes a card; tapping it opens that same post
           const pm=/^Shared post from @(\w+): ([\s\S]*?)(?:\s*https?:\/\/social\.tin-vin\.com\/#post=(\d+))?\s*$/.exec(x.text||"");
           // A shared location becomes a small map card; "Open in Maps" opens Apple Maps (iPhone) or Google Maps
@@ -112,6 +114,13 @@ async function chat(id,name,avk){
             d.querySelector(".sp-img").onclick=open;
             if(pm[3])spostFill(d,pm[3]);
             else d.querySelector(".sp-img").remove();
+          }
+          else if(rm){
+            const msg=String(x.text||"").replace(rm[0],"").replace("\uD83C\uDF99","").trim();
+            d.innerHTML='<div style="font-weight:600">&#127897; <span translate="no">'+esc(msg||"Voice room")+'</span></div>'+
+              '<button type="button" data-join="'+rm[1]+'" style="display:block;margin-top:8px;width:100%;border:0;border-radius:12px;padding:9px 12px;font-weight:800;color:#1a1405;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f)">'+esc(window.I18N?I18N.t("Join room"):"Join room")+'</button>';
+            const jb=d.querySelector("[data-join]");
+            if(jb)jb.onclick=e=>{e.stopPropagation();location.href="room.html?id="+rm[1]};
           }
           else if(lm){
             const msg=String(x.text||"").replace(lm[0],"").trim();
