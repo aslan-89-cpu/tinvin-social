@@ -10,10 +10,10 @@
   // per gift: type, h = head centre (0..1 of the picture), r = head size, m = mouth, w = wing roots [left, right, lowest line], tail
   var B = {};
   function add(ids, o) { ids.split(" ").forEach(function (i) { B[i] = o; }); }
-  B.d01 = { t: "dragon", h: [.57, .48], r: .13, m: [.58, .56], w: [.41, .63, .66], th: "ice", full: 1 };
-  B.e01 = { t: "eagle", h: [.5, .50], r: .12, m: [.5, .555], w: [.39, .61, .74], th: "ice", full: 1 };
-  B.l01 = { t: "lion", h: [.47, .33], r: .24, m: [.48, .41], tail: [.77, .66, .86], th: "galaxy", full: 1 };
-  B.l02 = { t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
+  B.d01 = { name: "ICE DRAGON", t: "dragon", h: [.57, .48], r: .13, m: [.58, .56], w: [.41, .63, .66], th: "ice", full: 1 };
+  B.e01 = { name: "ICE KING EAGLE", t: "eagle", h: [.5, .50], r: .12, m: [.5, .555], w: [.39, .61, .74], th: "ice", full: 1 };
+  B.l01 = { name: "GALAXY LION", t: "lion", h: [.47, .33], r: .24, m: [.48, .41], tail: [.77, .66, .86], th: "galaxy", full: 1 };
+  B.l02 = { name: "ICE LION", t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
   add("k01", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "gold" });
   add("k04", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "fire" });
   add("k07", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "ice" });
@@ -34,45 +34,70 @@
   };
 
   function has(id) { return !!B[id]; }
-  function duration(id, price) { return B[id].full ? 7000 : price > 3000 ? 5600 : 3600; }
+  function duration(id, price) { return B[id].full ? 8500 : price > 3000 ? 6400 : 4200; }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
   function ss(a, b, x) { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }
   function lerp(a, b, k) { return a + (b - a) * k; }
   function outC(k) { return 1 - Math.pow(1 - k, 3); }
 
   // ---------------- timeline: where the beast is at moment p (0..1) ----------------
-  // x,y in half screen heights / widths (0 = middle), s = size, z = depth (negative = far)
+  // flight plans: [p, x, y, z]  x,y in half screens (0 = middle), z = depth (negative = far)
+  var FLY = {
+    dragon: [[0, -1.3, -.55, -8], [.09, -.6, -.5, -5.5], [.17, .7, -.28, -3.4], [.25, .5, .06, -1.6], [.31, -.22, .08, -.5], [.37, 0, 0, 0],
+      [.55, .03, -.03, .05], [.72, 0, 0, .05], [.8, -.22, .1, -.6], [.9, .05, -.2, .7], [1, .35, -1.2, 1.7]],
+    eagle: [[0, 1.3, -1.0, -7], [.09, .45, -.62, -5], [.17, -.7, -.3, -3.2], [.25, -.3, -.66, -1.8], [.31, .12, -.4, -.7], [.37, 0, .03, 0],
+      [.45, 0, -.03, .03], [.72, 0, 0, .03], [.81, 0, .14, -.45], [.9, 0, -.35, .7], [1, 0, -1.6, 1.5]]
+  };
+  var LAND = .33;      // the lion touches the ground
+  function spline(k, p, c) {          // smooth curve through the points
+    var i = 0; while (i < k.length - 2 && p > k[i + 1][0]) i++;
+    var a = k[Math.max(0, i - 1)], b = k[i], d = k[i + 1], e = k[Math.min(k.length - 1, i + 2)];
+    var h = d[0] - b[0], u = clamp((p - b[0]) / h, 0, 1), u2 = u * u, u3 = u2 * u;
+    var m1 = (d[c] - a[c]) / (d[0] - a[0] || 1) * h, m2 = (e[c] - b[c]) / (e[0] - b[0] || 1) * h;
+    return (2 * u3 - 3 * u2 + 1) * b[c] + (u3 - 2 * u2 + u) * m1 + (-2 * u3 + 3 * u2) * d[c] + (u3 - u2) * m2;
+  }
   function path(type, p) {
-    var o = { x: 0, y: 0, s: 1, z: 0, yaw: 0, pitch: 0, roll: 0, a: 1 };
-    var inK = outC(clamp(p / .3, 0, 1)), outK = ss(.84, 1, p), q = 1 - inK;
-    var hover = ss(.24, .34, p);
-    if (type === "dragon") {            // a wide circle from far away on the right
-      o.x = q * q * 1.5 - Math.sin(inK * Math.PI) * .55;
-      o.y = -q * .7 + Math.sin(inK * Math.PI) * .12;
-      o.z = -q * 5; o.yaw = -q * 1.0; o.roll = Math.sin(inK * Math.PI) * .35;
-      o.y += Math.sin(p * 30) * .03 * hover;
-      o.z += outK * 1.55; o.y += -outK * .5; o.x -= outK * .2; o.pitch = -outK * .35;
-    } else if (type === "eagle") {      // dives from the sky, brakes, then soars over us
-      o.y = -q * 1.7; o.z = -q * 3.5; o.pitch = q * .9; o.x = Math.sin(q * 4) * .3;
-      o.y += Math.sin(p * 30 + 1) * .035 * hover;
-      o.y -= outK * 1.5; o.z += outK * 1.2; o.pitch -= outK * .5;
-    } else {                            // lion: flies in on a high leap and lands
-      o.x = -q * 1.3; o.y = -Math.sin(inK * Math.PI) * .55 - q * .25; o.z = -q * 4.5;
-      o.roll = -q * .3; o.yaw = q * .8; o.pitch = -Math.sin(inK * Math.PI) * .2;
-      var land = clamp((p - .29) / .12, 0, 1);
-      o.y += Math.sin(land * Math.PI) * .04;
-      o.z += outK * 1.7; o.y += outK * .15;
+    var o = { x: 0, y: 0, s: 1, z: 0, yaw: 0, pitch: 0, roll: 0, a: 1, sq: 0, run: 0, air: 0 };
+    if (FLY[type]) {
+      var k = FLY[type], rate = type === "eagle" ? 8.6 : 7.4;
+      o.x = spline(k, p, 1); o.y = spline(k, p, 2); o.z = spline(k, p, 3);
+      var vx = (spline(k, p + .012, 1) - spline(k, p - .012, 1)) / .024;
+      var vy = (spline(k, p + .012, 2) - spline(k, p - .012, 2)) / .024;
+      o.roll = clamp(vx * .055, -.55, .55);       // lean into the turn
+      o.yaw = clamp(-vx * .09, -.95, .95);        // and look where it goes
+      o.pitch = clamp(-vy * .07, -.5, .6);
+      o.y += Math.sin(p * 8.5 * rate + .9) * .028;  // the body rises with every wing beat
+    } else {
+      // three bounds from far away, then one high leap to the front
+      var r = clamp(p / .23, 0, 1), l = clamp((p - .23) / (LAND - .23), 0, 1);
+      if (p < .23) {
+        var hop = Math.abs(Math.sin(r * Math.PI * 3));
+        o.z = lerp(-8, -2.6, r * r * .4 + r * .6); o.x = lerp(.75, -.5, ss(0, 1, r));
+        o.y = .1 - hop * .2; o.sq = (1 - hop) * .1 - .03; o.roll = Math.cos(r * Math.PI * 3) * .09;
+        o.yaw = .5; o.run = 1;
+      } else if (p < LAND) {
+        o.z = lerp(-2.6, .25, l); o.x = lerp(-.5, 0, outC(l)); o.y = lerp(.1, .02, l) - Math.sin(l * Math.PI) * .62;
+        o.pitch = lerp(-.45, .2, l); o.yaw = lerp(.5, 0, l); o.roll = -Math.sin(l * Math.PI) * .16;
+        o.sq = -Math.sin(l * Math.PI) * .09; o.air = Math.sin(l * Math.PI);
+      } else {
+        var m = clamp((p - LAND) / .07, 0, 1);
+        o.z = lerp(.25, 0, m); o.sq = Math.sin(m * Math.PI) * .17 * (1 - m * .4);   // heavy landing
+      }
+      // jumps over our heads at the end
+      var crouch = ss(.79, .84, p) * (1 - ss(.84, .87, p)), j = clamp((p - .85) / .15, 0, 1);
+      o.sq += crouch * .12;
+      o.z += j * j * 1.9; o.y -= Math.sin(j * Math.PI * .65) * .55; o.pitch -= j * .4; o.sq -= j * .08; o.air += j;
     }
-    o.a = ss(0, .07, p) * (1 - ss(.9, 1, p));
+    o.a = ss(0, .05, p) * (1 - ss(.93, 1, p));
     return o;
   }
-  function roarAt(p) { return ss(.34, .4, p) * (1 - ss(.66, .76, p)); }
+  function roarAt(p) { return ss(.37, .43, p) * (1 - ss(.66, .76, p)); }
 
   // ---------------- the mesh: move every point of the picture ----------------
   var N = 44;
-  function deform(b, u, v, asp, p, t, out, i) {
+  function deform(b, u, v, asp, p, t, out, i, o) {
     var x = (u - .5) * asp, y = v - .5, z = 0;
-    var roar = roarAt(p), flying = 1 - ss(.26, .36, p), shade = 1;
+    var roar = roarAt(p), flying = 1 - ss(.3, .4, p) + ss(.76, .84, p), shade = 1;
     var hx = b.h[0], hy = b.h[1], dx = (u - hx) * asp, dy = v - hy, d2 = dx * dx + dy * dy;
     var hw = Math.exp(-d2 / (b.r * b.r * .9));
     if (b.w) {                          // wings
@@ -81,8 +106,9 @@
         var piv = side < 0 ? b.w[0] : b.w[1], d = Math.abs(u - piv) * asp;
         var wt = ss(0, .14, d) * (1 - ss(b.w[2], b.w[2] + .16, v));
         var rate = b.t === "eagle" ? 8.6 : 7.4;
-        var ph = t * rate - d * 2.6;
-        var amp = (.55 + .2 * flying) * wt;
+        // the far half of the wing follows later; the stroke down is faster than up
+        var ph = t * rate - d * 2.4 - ss(.16, .5, d) * .8; ph += Math.sin(ph) * .45;
+        var amp = (.52 + .3 * flying) * wt;
         var ang = Math.sin(ph) * amp;
         x = lerp(x, (piv - .5) * asp + side * d * Math.cos(ang), wt > 0 ? 1 : 0);
         z += d * Math.sin(ang) * 1.1;
@@ -114,6 +140,13 @@
       var tw = ss(b.tail[0] - .06, 1, u) * ss(b.tail[1] - .08, b.tail[1], v) * (1 - ss(b.tail[2], b.tail[2] + .08, v));
       y += Math.sin(t * 5.5) * .07 * tw; x += Math.cos(t * 5.5) * .02 * tw;
     }
+    if (b.t === "lion" && (o.run || o.air)) {   // legs gallop
+      var leg = ss(.66, .9, v), sgn = u < b.h[0] ? 1 : -1;
+      y -= leg * (o.run * Math.max(0, Math.sin(t * 15 + (sgn > 0 ? 0 : Math.PI))) * .05 + o.air * .025);
+      x += leg * sgn * o.run * Math.sin(t * 15) * .018;
+    }
+    // squash when landing, stretch when jumping (feet stay on the ground)
+    y = (y - .5) * (1 - o.sq) + .5; x *= 1 + o.sq * .6;
     // a little volume: the middle stands out
     z += Math.max(0, 1 - (u - .5) * (u - .5) * 5) * .07;
     out[i] = x; out[i + 1] = y; out[i + 2] = z; out[i + 3] = shade;
@@ -124,6 +157,13 @@
     var b = B[id], th = THEMES[b.th];
     canvas.width = fxCanvas.width = Math.round(W * dpr); canvas.height = fxCanvas.height = Math.round(H * dpr);
     var g2 = fxCanvas.getContext("2d");
+    var top = null, g3 = null;                 // the name goes in front of the wings
+    if (b.full) {
+      top = canvas.ownerDocument.createElement("canvas");
+      top.width = canvas.width; top.height = canvas.height;
+      top.style.cssText = "position:fixed;left:0;top:0;width:" + W + "px;height:" + H + "px;z-index:1";
+      canvas.parentNode.appendChild(top); g3 = top.getContext("2d");
+    }
     var gl = canvas.getContext("webgl", { premultipliedAlpha: true, antialias: true });
     var asp = (img.naturalWidth || img.width) / (img.naturalHeight || img.height);
     var verts = new Float32Array((N + 1) * (N + 1) * 4), uvs = [], idx = [], i, j;
@@ -162,7 +202,7 @@
     }
 
     // particles
-    var parts = [], last = 0, seed = 7;
+    var parts = [], last = 0, seed = 7, landed = false, hops = 0;
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     var min = Math.min(W, H);
     // picture height on screen
@@ -181,7 +221,8 @@
     this.draw = function (t, dur) {
       var p = clamp(t / dur, 0, 1), dt = clamp(t - last, 0, .05); last = t;
       var o = path(b.t, p), roar = roarAt(p);
-      var shake = roar * (1 - ss(.45, .66, p));
+      var shake = roar * (1 - ss(.48, .66, p));
+      if (b.t === "lion" && p > LAND) shake = Math.max(shake, (1 - ss(LAND, LAND + .06, p)) * 1.8);
       var jx = Math.sin(t * 71) * shake * min * .012, jy = Math.cos(t * 63) * shake * min * .012;
 
       g2.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -212,6 +253,36 @@
           g2.beginPath(); g2.arc(mouth[0], mouth[1], k * min * .95 + 8, 0, 7); g2.stroke();
         }
       }
+      // the ground under a lion: shadow, shock ring and glowing cracks where it lands
+      if (b.t === "lion") {
+        var feet = screenOf(o, .5, .99), gy = screenOf({ x: o.x, y: .02, z: o.z, s: 1 }, .5, .99);
+        var sw = base * asp * .46 * feet[2] * (1 - o.air * .4);
+        g2.globalCompositeOperation = "source-over";
+        g2.globalAlpha = .5 * o.a * (1 - o.air * .5); g2.fillStyle = "#000"; g2.beginPath(); g2.ellipse(feet[0], gy[1], sw, sw * .16, 0, 0, 7); g2.fill();
+        g2.globalCompositeOperation = "lighter";
+        var hit = (p - LAND) / .2;
+        if (hit > 0 && hit < 1) {
+          g2.globalAlpha = (1 - hit) * .9; g2.strokeStyle = th.p[1];
+          g2.lineWidth = min * .02 * (1 - hit) + 1; g2.beginPath(); g2.ellipse(feet[0], gy[1], sw * (.6 + hit * 2.6), sw * (.12 + hit * .5), 0, 0, 7); g2.stroke();
+          g2.lineWidth = 2.5;
+          for (var cr1 = 0; cr1 < 11; cr1++) {
+            var ca = cr1 / 11 * 6.283 + .3, len = sw * (1 + (cr1 % 3) * .45) * Math.min(1, hit * 5);
+            g2.beginPath(); g2.moveTo(feet[0], gy[1]);
+            g2.lineTo(feet[0] + Math.cos(ca + .18) * len * .5, gy[1] + Math.sin(ca + .18) * len * .11);
+            g2.lineTo(feet[0] + Math.cos(ca) * len, gy[1] + Math.sin(ca) * len * .22); g2.stroke();
+          }
+        }
+        // dust at every bound, a big cloud on landing
+        var hopN = p < .23 ? Math.floor(p / .23 * 3) + 1 : 3, big = p >= LAND && !landed;
+        if (hopN > hops || big) {
+          hops = hopN; if (big) landed = true;
+          for (var du = 0; du < (big ? 46 : 12); du++) {
+            var dir = rnd() < .5 ? -1 : 1, v0 = min * (.12 + rnd() * (big ? .8 : .25)) * feet[2];
+            parts.push({ x: feet[0] + dir * rnd() * sw * .7, y: gy[1], vx: dir * v0, vy: -rnd() * v0 * .35, l: 0, m: .5 + rnd() * .6, r: (5 + rnd() * (big ? 16 : 8)) * feet[2], c: th.p[1 + du % 2] });
+          }
+        }
+        g2.globalAlpha = 1;
+      }
       // falling snow / stars / embers
       for (var s = 0; s < 46; s++) {
         var sx = ((s * 137.5) % 101) / 101, sy = ((s * 61.8) % 89) / 89;
@@ -227,16 +298,36 @@
         var sp = min * (.5 + rnd() * .9);
         parts.push({ x: mouth[0], y: mouth[1], vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, l: 0, m: .5 + rnd() * .5, r: 3 + rnd() * 9, c: th.p[n % 3] });
       }
-      // wind streaks / sparks while flying in
-      if (p < .28) for (var m = 0; m < 3; m++) {
-        var c = screenOf(o, .2 + rnd() * .6, .2 + rnd() * .6);
-        parts.push({ x: c[0], y: c[1], vx: (rnd() - .5) * 50, vy: (rnd() - .5) * 50, l: 0, m: .6, r: 2 + rnd() * 5 * c[2], c: th.p[m] });
+      // speed lines and sparks behind a fast flight
+      var prev = path(b.t, clamp(p - .014, 0, 1)), here = screenOf(o, .5, .5), was = screenOf(prev, .5, .5);
+      var vxs = here[0] - was[0], vys = here[1] - was[1], fast = Math.sqrt(vxs * vxs + vys * vys);
+      if (fast > min * .018) {
+        g2.strokeStyle = th.p[1];
+        for (var sl = 0; sl < 7; sl++) {
+          var c = screenOf(o, .12 + ((sl * .37) % 1) * .76, .12 + ((sl * .61) % 1) * .7);
+          g2.globalAlpha = .34 * o.a; g2.lineWidth = 1 + (sl % 3);
+          g2.beginPath(); g2.moveTo(c[0], c[1]); g2.lineTo(c[0] - vxs * (3 + sl % 3), c[1] - vys * (3 + sl % 3)); g2.stroke();
+        }
+        for (var m2 = 0; m2 < 3; m2++) {
+          var c3 = screenOf(o, .2 + rnd() * .6, .2 + rnd() * .6);
+          parts.push({ x: c3[0], y: c3[1], vx: (rnd() - .5) * 50, vy: (rnd() - .5) * 50, l: 0, m: .7, r: 2 + rnd() * 5 * c3[2], c: th.p[m2] });
+        }
+      }
+      // feathers / ice flakes shaken from the wings
+      if (b.w && p < .9 && rnd() < .35) {
+        var f0 = screenOf(o, rnd() < .5 ? rnd() * .3 : .7 + rnd() * .3, .2 + rnd() * .4);
+        parts.push({ x: f0[0], y: f0[1], vx: (rnd() - .5) * 70, vy: 40 + rnd() * 70, l: 0, m: 1.3, r: (3 + rnd() * 4) * f0[2], c: th.p[0], f: rnd() * 6 });
       }
       for (var q = parts.length - 1; q >= 0; q--) {
         var e = parts[q]; e.l += dt;
         if (e.l > e.m) { parts.splice(q, 1); continue; }
         e.x += e.vx * dt; e.y += e.vy * dt;
         var kk = e.l / e.m;
+        if (e.f !== undefined) {
+          g2.globalAlpha = (1 - kk) * .75; g2.fillStyle = e.c; g2.beginPath();
+          g2.ellipse(e.x + Math.sin(e.l * 7 + e.f) * 9, e.y, e.r * 1.9, e.r * .45, Math.sin(e.l * 5 + e.f), 0, 7); g2.fill();
+          continue;
+        }
         dot(e.x, e.y, e.r * (.6 + kk), e.c, (1 - kk) * .25);
         dot(e.x, e.y, e.r * .4, "#fff", (1 - kk) * .8);
       }
@@ -251,7 +342,7 @@
       var scale = base * o.s / H * 2;       // picture height in clip units
       if (gl) {
         var vi = 0;
-        for (var y = 0; y <= N; y++) for (var x = 0; x <= N; x++, vi += 4) deform(b, x / N, y / N, asp, p, t, verts, vi);
+        for (var y = 0; y <= N; y++) for (var x = 0; x <= N; x++, vi += 4) deform(b, x / N, y / N, asp, p, t, verts, vi, o);
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
         gl.bindBuffer(gl.ARRAY_BUFFER, vbuf); gl.bufferData(gl.ARRAY_BUFFER, verts, gl.DYNAMIC_DRAW);
@@ -265,7 +356,7 @@
         gl.uniform1i(loc.s, 0);
         var tx = o.x + jx / W * 2, ty = o.y + (jy - H * .04) / H * 2;
         // two faint copies behind while moving fast, then the real one
-        var trail = p < .26 || p > .86 ? 2 : 0;
+        var trail = p < .34 || p > .84 ? 2 : 0;
         for (var gh = trail; gh >= 0; gh--) {
           var og = gh ? path(b.t, clamp(p - gh * .012, 0, 1)) : o;
           // x is divided by the screen shape, so T.x is in height units
@@ -278,11 +369,36 @@
         var c2 = screenOf(o, .5, .5), hh = base * o.s * c2[2];
         g2.globalAlpha = o.a; g2.drawImage(img, c2[0] - hh * asp / 2 + jx, c2[1] - hh / 2 + jy, hh * asp, hh); g2.globalAlpha = 1;
       }
+      // lightning strikes with the roar, and the name of the great gift
+      if (b.full) {
+        g2.globalCompositeOperation = "lighter"; g2.strokeStyle = th.p[1];
+        if ((p > .405 && p < .445) || (p > .52 && p < .545) || (p > .6 && p < .62)) for (var bl = 0; bl < 2; bl++) {
+          var lx = bl ? W * (.72 + rnd() * .25) : W * (.03 + rnd() * .25), ly = 0;
+          g2.beginPath(); g2.moveTo(lx, 0);
+          while (ly < H * .68) { ly += H * (.04 + rnd() * .06); lx += (rnd() - .5) * W * .14; g2.lineTo(lx, ly); }
+          g2.globalAlpha = .28; g2.lineWidth = 9; g2.stroke(); g2.globalAlpha = .95; g2.lineWidth = 2; g2.stroke();
+        }
+        g2.globalCompositeOperation = "source-over";
+        g3.setTransform(dpr, 0, 0, dpr, 0, 0); g3.clearRect(0, 0, W, H);
+        var tk = ss(.42, .48, p), ta = tk * (1 - ss(.8, .86, p));
+        if (ta > 0) {
+          g3.save(); g3.globalAlpha = ta; g3.translate(W / 2, H * .115);
+                    g3.font = "900 " + Math.round(Math.min(W * .088, 38)) + "px system-ui, sans-serif"; g3.textAlign = "center"; g3.textBaseline = "middle"; g3.direction = "ltr";
+          var fit = Math.min(1, W * .84 / g3.measureText(b.name).width) * (1 + (1 - tk) * .18); g3.scale(fit, fit);
+          var tg = g3.createLinearGradient(-W * .4, 0, W * .4, 0), sh1 = (t * .7) % 1;
+          tg.addColorStop(0, th.p[2]); tg.addColorStop(Math.max(.01, sh1 - .12), th.p[1]); tg.addColorStop(clamp(sh1, .02, .98), "#ffffff"); tg.addColorStop(Math.min(.99, sh1 + .12), th.p[1]); tg.addColorStop(1, th.p[2]);
+          g3.shadowColor = th.p[2]; g3.shadowBlur = 18; g3.lineWidth = 5; g3.strokeStyle = "rgba(5,5,20,.85)";
+          g3.strokeText(b.name, 0, 0); g3.fillStyle = tg; g3.fillText(b.name, 0, 0);
+          g3.restore();
+        }
+        g2.globalAlpha = 1;
+      }
       // flash when the roar starts
-      var fl = 1 - Math.abs(p - .375) / .03;
+      var fl = Math.max(1 - Math.abs(p - .405) / .03, b.t === "lion" ? 1 - Math.abs(p - LAND - .005) / .022 : 0);
       if (fl > 0) { g2.fillStyle = "rgba(255,255,255," + fl * .28 + ")"; g2.fillRect(0, 0, W, H); }
     };
     this.stop = function () {
+      if (top) top.remove();
       if (gl) { var x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
     };
   }
@@ -343,25 +459,50 @@
     function chime(at, f, vol) {
       each(at, 1.1, function (t) { return (Math.sin(6.2832 * f * t) + .4 * Math.sin(6.2832 * f * 2.76 * t)) * vol * Math.exp(-t * 4) * Math.min(1, t * 200); });
     }
-    var full = secs > 6, R = secs * .35;      // the roar starts when the mouth opens
-    whoosh(0, secs * .32, 180, 1500, .5);
-    for (var b = .15; type !== "lion" && b < secs * .93; b += type === "eagle" ? .73 : .85) beat(b, .5);
+    function thud(at, vol) {                  // paws / landing
+      var ph = 0;
+      each(at, .5, function (t) {
+        ph += (95 * Math.exp(-t * 7) + 38) / sr;
+        return (Math.sin(6.2832 * ph) + noise() * .25 * Math.exp(-t * 30)) * vol * Math.exp(-t * 9) * Math.min(1, t * 300);
+      });
+    }
+    var full = secs > 7, R = secs * .39;      // the roar starts when the mouth opens
+    var beats = type === "eagle" ? 8.6 : 7.4, every = 6.2832 / beats;
     if (type === "lion") {
-      roar(R, secs * .34, 88, .85, 1);
-      roar(R + secs * .36, .45, 72, .5, .6);
-      if (full) roar(R + secs * .36 + .55, .4, 66, .35, .5);
-      whoosh(secs * .26, .5, 90, 60, .9);     // landing
+      whoosh(0, secs * .2, 200, 700, .2);
+      for (var h = 1; h <= 3; h++) thud(secs * .23 * h / 3 - .04, .25 + h * .13);
+      roar(secs * .15, .55, 70, .28, .4);      // a growl while coming
+      whoosh(secs * .22, secs * .11, 300, 1600, .5);
+      thud(secs * LAND, 1.2); whoosh(secs * LAND, .7, 900, 90, .55);
+      roar(R, secs * .31, 88, .95, 1);
+      roar(R + secs * .33, .45, 72, .5, .6);
+      if (full) roar(R + secs * .33 + .55, .4, 66, .35, .5);
+      whoosh(secs * .84, secs * .15, 250, 2200, .65);
+      roar(secs * .84, secs * .13, 100, .4, .8);
     } else if (type === "dragon") {
-      roar(R, secs * .3, 62, .8, .8);
-      screech(R + .1, secs * .2, 1150, .22);
-      whoosh(R + secs * .08, secs * .27, 4200, 900, .55);
+      roar(secs * .08, secs * .13, 75, .22, .7);   // far away
+      whoosh(0, secs * .18, 250, 1300, .4); whoosh(secs * .13, secs * .14, 1400, 300, .5); whoosh(secs * .25, secs * .12, 200, 1800, .5);
+      for (var b1 = every * .45; b1 < secs * .95; b1 += every) beat(b1, b1 < secs * .2 ? .22 : .55);
+      roar(R, secs * .29, 62, .9, .8);
+      screech(R + .1, secs * .18, 1150, .22);
+      whoosh(R + secs * .08, secs * .25, 4200, 900, .55);
       roar(secs * .72, .7, 55, .4, .5);
+      whoosh(secs * .84, secs * .16, 1800, 200, .7);
     } else {
-      screech(R, Math.min(1.1, secs * .2), 2900, .55);
-      screech(R + secs * .21, Math.min(.8, secs * .14), 2700, .4);
+      // only high, bird-like sounds: no growl anywhere
+      screech(.12, .55, 2500, .2);                   // far away
+      whoosh(secs * .06, secs * .15, 900, 3200, .35);
+      screech(secs * .19, .6, 3000, .38);
+      whoosh(secs * .24, secs * .13, 3000, 900, .35);
+      for (var b2 = every * .45; b2 < secs * .95; b2 += every) whoosh(b2, .22, 1500, 700, .16);
+      screech(R, Math.min(1.15, secs * .18), 2950, .65);
+      screech(R + secs * .2, Math.min(.8, secs * .12), 2750, .48);
+      screech(secs * .82, Math.min(.7, secs * .12), 3200, .36);
+      whoosh(secs * .83, secs * .16, 800, 3600, .5);
+      var py = 0, px = 0;                             // cut the low rumble
+      for (var z = 0; z < n; z++) { py = .86 * (py + out[z] - px); px = out[z]; out[z] = py; }
     }
     if (full) [1320, 1760, 2217, 2637].forEach(function (f, i) { chime(.2 + i * .11, f, .06); });
-    whoosh(secs * .83, secs * .16, 1600, 200, .55);
     // a short echo, then even the loudness
     var d1 = Math.floor(sr * .089), d2 = Math.floor(sr * .151), peak = 0, i;
     for (i = d1; i < n; i++) out[i] += out[i - d1] * .24 + (i > d2 ? out[i - d2] * .16 : 0);
@@ -411,7 +552,7 @@
         var W = root.innerWidth, H = root.innerHeight;
         try { scene = new Scene(cs[1], cs[0], id, img, W, H, Math.min(2, root.devicePixelRatio || 1)); } catch (e) { return end(); }
         snd = playSound(b.t, dur / 1000);
-        if (navigator.vibrate) setTimeout(function () { try { navigator.vibrate([90, 40, 120, 40, 90]); } catch (e) {} }, dur * .37);
+        if (navigator.vibrate) setTimeout(function () { try { navigator.vibrate(b.t === "lion" ? [120, 60, 90, 40, 120] : [90, 40, 120, 40, 90]); } catch (e) {} }, dur * (b.t === "lion" ? LAND : .39));
         var frame = function (now) {
           if (over) return;
           if (!t0) t0 = now;
