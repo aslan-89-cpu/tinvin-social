@@ -117,6 +117,31 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .tname .mic{width:18px;height:18px;border-radius:50%;background:#e11d48;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 #stage.n1 .tname{display:none}
 
+/* ---------- crown challenge: the crown sits on whoever is ahead ---------- */
+#duCrown{position:fixed;z-index:4;width:70px;height:56px;margin-left:-35px;pointer-events:none;transition:left .65s cubic-bezier(.3,1.5,.5,1),top .65s ease,transform .5s ease;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(255,200,70,.75))}
+#duCrown svg{display:block;width:100%;height:100%;animation:duBob 1.6s ease-in-out infinite}
+#duCrown.tie{filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)) grayscale(.55)}
+#duCrown.win{transform:scale(1.8) translateY(12px)}
+.duSpark{transform-box:fill-box;transform-origin:center;animation:duSpark 1.8s ease-in-out infinite}
+.duSpark.s2{animation-delay:.9s}
+@keyframes duSpark{0%,100%{opacity:0;transform:scale(.2)}50%{opacity:1;transform:scale(1)}}
+#duBar svg,.duH svg{width:20px;height:16px;vertical-align:-2px;margin-inline-end:4px}
+#duBar .duSpark,.duH .duSpark{display:none}
+@keyframes duBob{50%{transform:translateY(-5px) rotate(-4deg)}}
+.duScore{position:fixed;z-index:4;transform:translateX(-50%);pointer-events:none;display:flex;align-items:center;gap:4px;padding:3px 11px;border-radius:99px;background:rgba(0,0,0,.62);border:1px solid rgba(255,255,255,.18);font-size:15px;font-weight:900;color:#fff;white-space:nowrap}
+.duScore.lead{background:var(--goldg);border-color:#fff3c4;color:#1a1405}
+.duScore.res{font-size:17px}
+#duBar{position:fixed;z-index:4;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap}
+#duBar span,#duBar button{padding:7px 14px;border-radius:99px;background:rgba(0,0,0,.66);border:1px solid rgba(232,195,106,.55);color:#ffe39a;font-size:13px;font-weight:800}
+#duBar b{font-variant-numeric:tabular-nums;color:#fff;margin-inline-start:6px}
+#duBar .hot b{color:#ff6b81}
+#stage .tile.duLead{border-color:#ffd35a;box-shadow:0 0 0 2px #ffd35a,0 0 26px rgba(255,200,70,.6)}
+#stage .tile.duLose video.main{filter:grayscale(.85) brightness(.6)}
+.duRow{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.duRow button{flex:1;min-width:84px;padding:11px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);font-weight:800;font-size:14px}
+.duRow button.on{border-color:var(--gold);background:rgba(232,195,106,.16);color:#ffe39a}
+@media (prefers-reduced-motion:reduce){#duCrown,#duCrown svg{transition:none;animation:none}}
+
 /* ---------- shading ---------- */
 .shade{position:fixed;left:0;right:0;pointer-events:none}
 .shade.t{top:0;height:190px;background:linear-gradient(180deg,rgba(0,0,0,.6),transparent)}
@@ -1447,6 +1472,127 @@ function updateLikeNum() {
   $("hostLikes").textContent = n + " likes";
 }
 
+// ---------------- crown challenge: the host and one guest; gifts are the score; the crown flies to whoever is ahead ----------------
+// DU.can: the server knows about challenges (an older server does not send room.duel, and then nothing is shown)
+var DU = { can: false, d: null, endAt: 0, done: "", sending: false, asked: 0, pick: 0, secs: 180 };
+var DU_WORDS = {
+  en: { start: "Crown challenge", stop: "Stop challenge", who: "Who is the challenge with?", time: "Time", go: "Start", min: "min", win: "Winner", tie: "Draw", how: "Gifts are the score. The crown goes to whoever is ahead." },
+  ckb: { start: "تەحەددای تاج", stop: "وەستاندنی تەحەددا", who: "تەحەددا لەگەڵ کێ؟", time: "کات", go: "دەستپێکردن", min: "خولەک", win: "براوە", tie: "یەکسان", how: "دیاری خاڵە. تاجەکە دەچێتە سەر ئەوەی لە پێشە." },
+  ar: { start: "تحدي التاج", stop: "إيقاف التحدي", who: "مع من التحدي؟", time: "الوقت", go: "ابدأ", min: "دقيقة", win: "الفائز", tie: "تعادل", how: "الهدايا هي النقاط. التاج يذهب إلى المتقدم." },
+  fa: { start: "چالش تاج", stop: "توقف چالش", who: "چالش با چه کسی؟", time: "زمان", go: "شروع", min: "دقیقه", win: "برنده", tie: "مساوی", how: "هدیه‌ها امتیاز هستند. تاج روی سر کسی می‌رود که جلوتر است." },
+  kmr: { start: "Pêşbirka tacê", stop: "Pêşbirkê rawestîne", who: "Pêşbirk bi kê re?", time: "Dem", go: "Dest pê bike", min: "deqe", win: "Serketî", tie: "Wekhev", how: "Diyarî xal in. Tac diçe serê yê li pêş e." },
+  tr: { start: "Taç yarışması", stop: "Yarışmayı durdur", who: "Kiminle yarışacaksın?", time: "Süre", go: "Başlat", min: "dk", win: "Kazanan", tie: "Berabere", how: "Hediyeler puandır. Taç önde olana gider." }
+};
+function duW(k) { return (DU_WORDS[window.I18N ? I18N.lang : "en"] || DU_WORDS.en)[k]; }
+// the crown is drawn (not an emoji): gold with depth, red velvet, pearls and jewels
+var DU_N = 0;
+function duCrownSvg() {
+  var k = "du" + (++DU_N), g = "url(#" + k + "g)", v = "url(#" + k + "v)", r = "url(#" + k + "r)", b = "url(#" + k + "b)";
+  var lin = function(id, stops, x2, y2) { return '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + x2 + '" y2="' + y2 + '">' + stops + '</linearGradient>'; };
+  var st = function(o, c) { return '<stop offset="' + o + '" stop-color="' + c + '"/>'; };
+  var ball = function(id, c1, c2) { return '<radialGradient id="' + id + '" cx=".35" cy=".3" r=".75">' + st(0, "#fff") + st(".3", c1) + st(1, c2) + '</radialGradient>'; };
+  var pearl = function(x, y, s) { return '<circle cx="' + x + '" cy="' + y + '" r="' + s + '" fill="url(#' + k + 'p)" stroke="#8a5300" stroke-width=".8"/>'; };
+  return '<svg viewBox="0 0 120 96" aria-hidden="true"><defs>' +
+    lin(k + "g", st(0, "#7a4a02") + st(".18", "#f7c843") + st(".33", "#fff6c2") + st(".5", "#e9ac22") + st(".68", "#ffe58a") + st(".84", "#c98a0e") + st(1, "#6b3f00"), 1, 0) +
+    lin(k + "v", st(0, "#d81b45") + st(1, "#4c0519"), 0, 1) + ball(k + "r", "#ff4d6d", "#7a0320") + ball(k + "b", "#4cc9ff", "#0b3d91") + ball(k + "p", "#ffe9b0", "#d08f12") + '</defs>' +
+    '<path d="M22 70C20 40 40 26 60 26s40 14 38 44z" fill="' + v + '"/>' +
+    '<path d="M16 72 8 30l24 22L40 18l20 30 20-30 8 34 24-22-8 42q-44 12-88 0z" fill="' + g + '" stroke="#7a4a02" stroke-width="1.6" stroke-linejoin="round"/>' +
+    '<path d="M20 66 15 42l18 17 9-30 18 27 18-27 9 30 18-17-5 24" fill="none" stroke="#fff6cf" stroke-width="1.4" stroke-linejoin="round" opacity=".8"/>' +
+    '<path d="M60 48V12" stroke="' + g + '" stroke-width="5"/><path d="M53 8h14M60 2v13" stroke="#ffd75a" stroke-width="3.6" stroke-linecap="round"/>' +
+    pearl(8, 29, 6) + pearl(40, 17, 6.5) + pearl(80, 17, 6.5) + pearl(112, 29, 6) + pearl(60, 17, 5) +
+    '<path d="M15 71q45 12 90 0v15q-45 13-90 0z" fill="' + g + '" stroke="#7a4a02" stroke-width="1.6"/>' +
+    '<path d="M17 75q43 11 86 0M17 85q43 12 86 0" fill="none" stroke="#fff3bd" stroke-width="1.3" opacity=".85"/>' +
+    '<ellipse cx="60" cy="83" rx="8" ry="7" fill="' + r + '" stroke="#ffe9a0" stroke-width="1.6"/>' +
+    '<circle cx="35" cy="81" r="4.6" fill="' + b + '" stroke="#ffe9a0" stroke-width="1.3"/><circle cx="85" cy="81" r="4.6" fill="' + b + '" stroke="#ffe9a0" stroke-width="1.3"/>' +
+    '<path d="M60 56l6 8-6 8-6-8z" fill="' + r + '" stroke="#ffe9a0" stroke-width="1.2"/>' +
+    '<path class="duSpark" d="M30 40l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="#fff"/><path class="duSpark s2" d="M92 68l1.6 4.4 4.4 1.6-4.4 1.6-1.6 4.4-1.6-4.4-4.4-1.6 4.4-1.6z" fill="#fff"/></svg>';
+}
+var DU_ICON = duCrownSvg();
+function duFromServer(x) {
+  if (x === undefined) return;
+  DU.can = true;
+  DU.d = x;
+  if (x) DU.endAt = Date.now() + Math.max(0, x.left) * 1000;
+}
+function duEl(id, tag, cls) {
+  var el = $(id);
+  if (!el) { el = document.createElement(tag || "div"); el.id = id; if (cls) el.className = cls; el.setAttribute("translate", "no"); document.body.appendChild(el); }
+  return el;
+}
+function duDrop(ids) { ids.forEach(function(id) { var el = $(id); if (el) el.remove(); }); }
+function duGuests() { return stageList().filter(function(m) { return m.uid !== L.host; }); }
+function duRender() {
+  if (!L) return;
+  var st = $("stage"), d = DU.d;
+  // the winner stays on the screen for 20 seconds
+  if (d && d.left <= 0 && Date.now() > DU.endAt + 20000) d = DU.d = null;
+  var ta = d && document.querySelector('.tile[data-uid="' + d.a + '"]'), tb = d && document.querySelector('.tile[data-uid="' + d.b + '"]');
+  var live = !!(ta && tb && !S.ended);
+  document.querySelectorAll("#stage .tile").forEach(function(t) { if (t !== ta && t !== tb) t.classList.remove("duLead", "duLose"); });
+  if (!live) {
+    duDrop(["duCrown", "duA", "duB"]);
+    if (ta) ta.classList.remove("duLead", "duLose");
+    if (tb) tb.classList.remove("duLead", "duLose");
+  }
+  var canStart = isHost() && DU.can && !S.ended && (!d || d.left <= 0) && duGuests().length > 0;
+  if (!live && !canStart && !(isHost() && d && d.left > 0)) { duDrop(["duBar"]); return; }
+  var sec = d ? Math.max(0, Math.ceil((DU.endAt - Date.now()) / 1000)) : 0;
+  // time is up on this phone: fetch the final score (the winner is shown only once the server says it is over)
+  if (d && d.left > 0 && sec === 0 && Date.now() - DU.asked > 1500) { DU.asked = Date.now(); poll(true); }
+  var over = !!(d && d.left <= 0);
+  var bar = duEl("duBar"), h = "";
+  if (live && !over) h += '<span class="' + (sec <= 10 ? "hot" : "") + '">' + DU_ICON + ' <b>' + Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2) + '</b></span>';
+  if (isHost() && (canStart || (d && !over))) h += '<button type="button">' + (canStart ? DU_ICON + " " + esc(duW("start")) : "✕") + '</button>';
+  if (bar.dataset.h !== h) { bar.dataset.h = h; bar.innerHTML = h; var b = bar.querySelector("button"); if (b) b.onclick = openDuel; }
+  bar.style.top = (st.getBoundingClientRect().bottom + 8) + "px";
+  if (!live) return;
+  var lead = d.sa > d.sb ? "a" : d.sb > d.sa ? "b" : "";
+  var ra = ta.getBoundingClientRect(), rb = tb.getBoundingClientRect();
+  [["duA", ta, ra, d.sa, "a"], ["duB", tb, rb, d.sb, "b"]].forEach(function(x) {
+    var el = duEl(x[0], "div", "duScore"), isLead = lead === x[4];
+    var txt = (over && isLead ? esc(duW("win")) + " · " : over && !lead ? esc(duW("tie")) + " · " : "") + "<bdi>" + fmt(x[3]) + "</bdi> 🎁";
+    el.className = "duScore" + (isLead ? " lead" : "") + (over ? " res" : "");
+    if (el.dataset.h !== txt) { el.dataset.h = txt; el.innerHTML = txt; }
+    el.style.left = (x[2].left + x[2].width / 2) + "px";
+    el.style.top = (x[2].top + (over && isLead ? 100 : 56)) + "px";
+    x[1].classList.toggle("duLead", isLead);
+    x[1].classList.toggle("duLose", over && !!lead && !isLead);
+  });
+  var fresh = !$("duCrown"), c = duEl("duCrown");
+  if (fresh) c.innerHTML = duCrownSvg();
+  var r = lead === "b" ? rb : ra;
+  c.style.left = (lead ? r.left + r.width / 2 : (ra.left + ra.width / 2 + rb.left + rb.width / 2) / 2) + "px";
+  c.style.top = (r.top + 8) + "px";
+  c.className = (lead ? "" : "tie") + (over && lead ? " win" : "");
+  var key = d.a + ":" + d.b + ":" + d.s;
+  if (over && DU.done !== key) { DU.done = key; if (lead) goldRain(3500); }
+}
+function openDuel() {
+  var sh = $("sheet"), guests = duGuests(), running = DU.d && DU.d.left > 0;
+  if (!guests.some(function(m) { return m.uid === DU.pick; })) DU.pick = guests.length ? guests[0].uid : 0;
+  var h = '<div class="sh fxsh duH" translate="no"><div class="hd"></div><h3>' + DU_ICON + ' ' + esc(duW("start")) + '<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
+  if (running) h += '<button type="button" class="btn big" id="duStop">' + esc(duW("stop")) + '</button>';
+  else h += '<p class="fnote">' + esc(duW("how")) + '</p><p class="fnote" style="margin-top:10px">' + esc(duW("who")) + '</p><div class="duRow">' +
+    guests.map(function(m) { return '<button type="button" data-du="' + m.uid + '" class="' + (m.uid === DU.pick ? "on" : "") + '">' + esc(m.username) + '</button>'; }).join("") +
+    '</div><p class="fnote">' + esc(duW("time")) + '</p><div class="duRow">' +
+    [60, 180, 300].map(function(s) { return '<button type="button" data-dus="' + s + '" class="' + (s === DU.secs ? "on" : "") + '">' + (s / 60) + " " + esc(duW("min")) + '</button>'; }).join("") +
+    '</div><button type="button" class="btn big" id="duGo">' + esc(duW("go")) + '</button>';
+  h += '</div>';
+  showSheet(h);
+  sh.querySelectorAll("[data-du]").forEach(function(b) { b.onclick = function(e) { e.stopPropagation(); DU.pick = +b.dataset.du; openDuel(); }; });
+  sh.querySelectorAll("[data-dus]").forEach(function(b) { b.onclick = function(e) { e.stopPropagation(); DU.secs = +b.dataset.dus; openDuel(); }; });
+  var send = async function(body) {
+    if (DU.sending) return;
+    DU.sending = true;
+    try { await post("/api/room/" + L.id + "/duel", body); closeSheet(); await poll(true); }
+    catch (e) { toast(L18(e.message)); }
+    DU.sending = false;
+  };
+  if ($("duGo")) $("duGo").onclick = function() { send({ user_id: DU.pick, secs: DU.secs }); };
+  if ($("duStop")) $("duStop").onclick = function() { send({ on: false }); };
+}
+setInterval(duRender, 400);
+
 // ---------------- likes + hearts ----------------
 function popLike() { var b = $("likeBtn"); if (b) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } }
 // hearts fly up when other people like
@@ -2068,6 +2214,7 @@ async function poll(force) {
       S.likes = Math.max(S.likes, lk); if (d.room.started) L.started = d.room.started; L.title = d.room.title;
       wxFromServer(d.room.wx, wxSeq);
       uvFromServer(d.room.world, uvSeq);
+      duFromServer(d.room.duel);
     }
     S.top = d.top || [];
     applyRecv(d.recv);
@@ -2091,7 +2238,7 @@ async function poll(force) {
       if (!S.myStage && wasStage) { stopPublish(); S.invitedShown = false; $("center").classList.add("hidden"); toast("You left the live screen"); }
     }
     S.first = false;
-    renderTop(); renderStage(); renderRail(); schedulePulls();
+    renderTop(); renderStage(); renderRail(); duRender(); schedulePulls();
     if (sheetRefresh && !$("sheet").classList.contains("hidden")) sheetRefresh();
   } catch (e) {
     if (!e.status) S.slow = true;
