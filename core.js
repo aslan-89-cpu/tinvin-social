@@ -413,7 +413,7 @@ async function comments(id,box,refresh){
       const delHtml=(cid&&canDel(x))
         ?`<button type="button" class="ic cm-del-btn" data-del-cm="${esc(cid)}" aria-label="Delete comment" title="Delete comment" style="margin-left:auto;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:var(--mut,#9ca3af);opacity:.82">${TRASH_SVG}</button>`
         :"";
-      return `<div class="row cm-row" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b class="cm-u" data-cu="${esc(x.username)}" style="cursor:pointer">${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span></div>${delHtml}</div>`;
+      return `<div class="row cm-row" data-ct="${esc(x.created_at||"")}" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b class="cm-u" data-cu="${esc(x.username)}" style="cursor:pointer">${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span></div>${delHtml}</div>`;
     }).join("")+
       `<div style="position:relative;margin-top:8px">
         <div id="cmMentions" class="hidden" style="position:absolute;bottom:100%;left:0;right:0;max-height:150px;overflow-y:auto;background:var(--card,#141418);border:1px solid var(--line,#2a2a32);border-radius:10px;padding:4px;z-index:25;margin-bottom:4px"></div>
@@ -990,24 +990,27 @@ async function openActivitySheet(){
   }
   // "@name" stays as it is; the words after it are translated
   const labelOf=it=>{
-    const who=`<b translate="no" dir="ltr">@${esc(it.actor)}</b> `;
+    const who=`<b data-actn translate="no" dir="ltr" style="cursor:pointer;padding:6px 0">@${esc(it.actor)}</b> `;
     if(it.type==="follow")return who+`<span>followed you</span>`;
     if(it.type==="like")return it.actor===me.username?esc(it.text):who+`<span>liked your post</span>`;
     if(it.type==="comment")return it.actor===me.username?esc(it.text):who+`<span>commented on your post</span>`+(it.text?`<div translate="no" class="mut" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">“${esc(it.text)}”</div>`:"");
     return esc(it.text||("@"+it.actor));
   };
-  box.innerHTML=reqRow+list.map(it=>`<div class="row" data-actu="${esc(it.actor)}" style="padding:9px 4px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer">
-    ${av(it.actor,it.avatar_key,36)}
+  box.innerHTML=reqRow+list.map((it,i)=>`<div class="row" data-acti="${i}" style="padding:9px 4px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer">
+    <span data-actn style="display:inline-flex;flex-shrink:0">${av(it.actor,it.avatar_key,36)}</span>
     <div style="min-width:0;flex:1">
       <div style="font-size:13px">${labelOf(it)}</div>
       <div class="mut" style="font-size:11px">${it.created_at?agoLong(it.created_at):""}</div>
     </div>
   </div>`).join("");
   wireReq();
-  box.querySelectorAll("[data-actu]").forEach(el=>{
-    el.onclick=()=>{
+  // the name or the picture opens the profile; the rest of a like or comment row opens that post, at that like or comment
+  box.querySelectorAll("[data-acti]").forEach(el=>{
+    const it=list[+el.dataset.acti];
+    el.onclick=e=>{
       s.classList.add("hidden");
-      if(el.dataset.actu&&me&&el.dataset.actu!==me.username)go("user",el.dataset.actu);
+      if(it.post_id&&!e.target.closest("[data-actn]"))openPostById(it.post_id,it);
+      else if(it.actor&&me&&it.actor!==me.username)go("user",it.actor);
     };
   });
 }
@@ -1115,11 +1118,16 @@ setTimeout(async function migrateLocalPrivacy(){
   }catch{}
 },5000);
 
-/* Open one post full screen by its number (from a shared link) */
-async function openPostById(id){
+/* Open one post full screen by its number (from a shared link).
+   at = a like or comment from the bell: show it in the post */
+async function openPostById(id,at){
   try{
     const r=await api("/api/post/"+encodeURIComponent(id));
-    if(r&&r.post&&typeof openPostModal==="function")openPostModal(r.post);
+    if(!r||!r.post||typeof openPostModal!=="function")return;
+    const it=openPostModal(r.post);
+    if(!it||!at)return;
+    if(at.type==="like")it.showLike();
+    else if(at.type==="comment")it.openComments(at);
   }catch(e){toast(e.message||"This post is not available")}
 }
 window.openPostById=openPostById;
