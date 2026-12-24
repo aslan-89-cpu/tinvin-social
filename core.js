@@ -396,6 +396,32 @@ async function deleteCommentItem(commentId,postId){
   return {ok:true,server:true,data:d};
 }
 
+// Like and Reply under a comment. The server sends "likes" only when it knows them: an older server gets no buttons.
+const CM_HEART='<svg viewBox="0 0 24 24" width="17" height="17" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.1c-.3 0-.6-.1-.8-.3C7 17.5 2.4 13.8 2.4 9.1c0-3 2.4-5.3 5.3-5.3 1.8 0 3.3.9 4.3 2.3 1-1.4 2.5-2.3 4.3-2.3 2.9 0 5.3 2.3 5.3 5.3 0 4.7-4.6 8.4-8.8 11.7-.2.2-.5.3-.8.3z"/></svg>';
+(function(){
+  const st=document.createElement("style");
+  st.textContent=`
+  .cm-acts{display:flex;align-items:center;gap:16px;margin-top:3px}
+  .cm-acts button,.cm-to button{display:inline-flex;align-items:center;gap:5px;width:auto;min-height:32px;margin:0;padding:4px 2px;background:none;border:0;color:var(--mut);font-size:12.5px;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .cm-like svg{fill:none;stroke:currentColor}
+  .cm-like.on{color:#eeb003!important}
+  .cm-like.on svg{fill:currentColor}
+  .cm-like span:empty{display:none}
+  .cm-row.cm-reply{margin-inline-start:26px}
+  .cm-to{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding-inline:14px 6px;border-radius:10px;background:rgba(212,175,55,.12);font-size:13px}
+  .cm-to.hidden{display:none}
+  .cm-to button{min-width:36px;justify-content:center;font-size:15px}`;
+  document.head.appendChild(st);
+})();
+// Replies come right after the comment they belong to
+function threadComments(list){
+  const ids=new Set(list.map(x=>String(x.id)));
+  const under=x=>+x.parent_id&&ids.has(String(x.parent_id))?String(x.parent_id):"";
+  const kids={};
+  list.forEach(x=>{const k=under(x);if(k)(kids[k]=kids[k]||[]).push(x)});
+  return list.filter(x=>!under(x)).flatMap(x=>[x,...(kids[String(x.id)]||[]).map(y=>({...y,reply:true}))]);
+}
+
 async function comments(id,box,refresh){
   box.innerHTML="Loading...";
   try{
@@ -403,20 +429,25 @@ async function comments(id,box,refresh){
     const rawList=cres.comments||[];
     const postUid=String(cres.post_uid||"");
     const hiddenSet=getHiddenCommentsMap(id);
-    const c=rawList.filter(x=>{
+    const c=threadComments(rawList.filter(x=>{
       const cid=x.id??x.comment_id??"";
       return !(cid&&hiddenSet.has(String(cid)));
-    });
+    }));
+    const L=t=>window.I18N&&I18N.t?I18N.t(t):t;   // (comment rows are not translated by the page)
     const canDel=x=>!!(me&&(String(x.uid||x.user_id||"")===String(me.id||"")||x.username===me.username||(postUid&&postUid===String(me.id||""))));
     box.innerHTML=c.map(x=>{
       const cid=x.id??x.comment_id??"";
       const delHtml=(cid&&canDel(x))
         ?`<button type="button" class="ic cm-del-btn" data-del-cm="${esc(cid)}" aria-label="Delete comment" title="Delete comment" style="margin-left:auto;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:var(--mut,#9ca3af);opacity:.82">${TRASH_SVG}</button>`
         :"";
-      return `<div class="row cm-row" data-ct="${esc(x.created_at||"")}" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b class="cm-u" data-cu="${esc(x.username)}" style="cursor:pointer">${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span></div>${delHtml}</div>`;
+      const acts=(cid&&x.likes!=null)
+        ?`<div class="cm-acts"><button type="button" class="cm-like${x.liked?" on":""}" data-lk-cm="${esc(cid)}" aria-label="Like" aria-pressed="${!!x.liked}">${CM_HEART}<span>${+x.likes||""}</span></button><button type="button" data-re-cm="${esc(cid)}">${esc(L("Reply"))}</button></div>`
+        :"";
+      return `<div class="row cm-row${x.reply?" cm-reply":""}" data-cid="${esc(cid)}" data-pid="${x.reply?esc(x.parent_id):""}" data-ct="${esc(x.created_at||"")}" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b class="cm-u" data-cu="${esc(x.username)}" style="cursor:pointer">${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span>${acts}</div>${delHtml}</div>`;
     }).join("")+
       `<div style="position:relative;margin-top:8px">
         <div id="cmMentions" class="hidden" style="position:absolute;bottom:100%;left:0;right:0;max-height:150px;overflow-y:auto;background:var(--card,#141418);border:1px solid var(--line,#2a2a32);border-radius:10px;padding:4px;z-index:25;margin-bottom:4px"></div>
+        <div class="cm-to hidden"><span translate="no"></span><button type="button" aria-label="Cancel">&#10005;</button></div>
         <div class="row" style="gap:8px;align-items:center">
           <input placeholder="Add a comment (@username to tag)" maxlength="300" autocomplete="off" style="flex:1;min-width:0;border-radius:999px;padding-left:16px">
           <button type="button" class="btn cm-send" aria-label="Send" title="Send" disabled style="flex:none;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;opacity:.45;transition:opacity .15s,transform .12s"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
@@ -436,6 +467,8 @@ async function comments(id,box,refresh){
           await deleteCommentItem(cid,id);
           const row=btn.closest(".cm-row");
           if(row)row.remove();
+          box.querySelectorAll(".cm-row").forEach(r=>{if(r.dataset.pid===cid)r.remove()});   // its replies are deleted with it
+          if(replyTo&&!box.querySelector(`[data-re-cm="${replyTo}"]`))setReply(null);
           if(typeof toast==="function")toast("Comment deleted");
         }catch(err){
           btn.disabled=false;
@@ -452,7 +485,38 @@ async function comments(id,box,refresh){
       };
     });
 
+    const byId={};c.forEach(x=>{byId[String(x.id)]=x});
+    box.querySelectorAll("[data-lk-cm]").forEach(btn=>{
+      const x=byId[btn.dataset.lkCm];
+      const paint=()=>{btn.classList.toggle("on",!!x.liked);btn.setAttribute("aria-pressed",!!x.liked);btn.querySelector("span").textContent=x.likes||""};
+      btn.onclick=async e=>{
+        e.stopPropagation();
+        if(btn.dataset.busy)return;
+        btn.dataset.busy="1";
+        const was=!!x.liked,n=+x.likes||0;
+        x.liked=!was;x.likes=Math.max(0,n+(was?-1:1));paint();
+        try{
+          const d=await post("/api/comments/"+encodeURIComponent(x.id)+"/like",{liked:x.liked});
+          x.liked=!!d.liked;x.likes=+d.likes||0;
+        }catch(err){x.liked=was;x.likes=n;toast(err.message||"Request failed.")}
+        paint();delete btn.dataset.busy;
+      };
+    });
+
     const inp=box.querySelector("input");
+    let replyTo="";
+    const toBar=box.querySelector(".cm-to");
+    const setReply=x=>{
+      replyTo=x?String(x.id):"";
+      toBar.classList.toggle("hidden",!x);
+      toBar.querySelector("span").textContent=x?L("Reply")+" \u2068@"+x.username+"\u2069":"";
+    };
+    toBar.querySelector("button").onclick=()=>setReply(null);
+    box.querySelectorAll("[data-re-cm]").forEach(btn=>btn.onclick=e=>{
+      e.stopPropagation();
+      setReply(byId[btn.dataset.reCm]);
+      inp.focus();
+    });
     const mBox=box.querySelector("#cmMentions");
     let mTimer=null;
 
@@ -517,7 +581,7 @@ async function comments(id,box,refresh){
       hideMentions();
       sendBtn.dataset.busy="1";sendBtn.disabled=true;sendBtn.style.opacity=".45";
       try{
-        await post("/api/comments/"+id,{text:inp.value.trim()});
+        await post("/api/comments/"+id,replyTo?{text:inp.value.trim(),reply_to:+replyTo}:{text:inp.value.trim()});
         if(typeof refresh==="function")refresh();
       }catch(e){
         delete sendBtn.dataset.busy;syncSend();
