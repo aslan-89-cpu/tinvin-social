@@ -142,7 +142,7 @@ async function livesPage() {
   var lives = [];
   try {
     var res = await api("/api/rooms");
-    lives = ((res && res.rooms) || []).filter(function(r) { return r.kind === "live"; });
+    lives = withGuests(((res && res.rooms) || []).filter(function(r) { return r.kind === "live"; }));
   } catch (e) {
     if (box) box.innerHTML = '<div class="mut">' + esc(e.message) + '</div>';
     return;
@@ -194,18 +194,18 @@ async function livesPage() {
       ? "background:url(" + API + "/img/" + encodeURIComponent(r.av) + ") center/cover"
       : "background:radial-gradient(80% 60% at 50% 30%,rgba(212,175,55,.45),transparent 70%),linear-gradient(160deg,#2a2212,#0b0a08)";
     var n = Number(r.n || 0);
-    return '<div data-live="' + esc(String(r.id)) + '" style="position:relative;border-radius:18px;overflow:hidden;height:230px;cursor:pointer;' + cover + ';box-shadow:0 8px 20px rgba(0,0,0,.28)">' +
+    return '<div data-live="' + esc(String(r.id)) + '" data-via="' + (r.via || "") + '" style="position:relative;border-radius:18px;overflow:hidden;height:230px;cursor:pointer;' + cover + ';box-shadow:0 8px 20px rgba(0,0,0,.28)">' +
         '<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,0) 35%,rgba(0,0,0,.85))"></div>' +
         '<span style="position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#ff3b6b,#e11d48);color:#fff;font-size:11px;font-weight:900;padding:3px 9px;border-radius:7px">&#9679; LIVE</span>' +
         '<span style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px">&#128065; ' + n + '</span>' +
         '<div style="position:absolute;left:10px;right:10px;bottom:10px;color:#fff">' +
           '<div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.title || "LIVE") + '</div>' +
-          '<div style="font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">@' + esc(r.username || "host") + ' &middot; &#10084; ' + Number(r.likes || 0) + '</div>' +
+          '<div style="font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">@' + esc(r.username || "host") + (r.via ? ' &middot; <span translate="no">🎥 @' + esc(r.hostName || "") + '</span>' : ' &middot; &#10084; ' + Number(r.likes || 0)) + '</div>' +
         '</div>' +
       '</div>';
   }).join("");
   box.querySelectorAll("[data-live]").forEach(function(el) {
-    el.onclick = function() { location.href = "live.html?id=" + encodeURIComponent(el.dataset.live); };
+    el.onclick = function() { openLive(el.dataset.live, el.dataset.via); };
   });
 }
 
@@ -532,7 +532,7 @@ async function fetchLives(force) {
   if (!force && Date.now() - LIVE_CACHE.t < 15000) return LIVE_CACHE.list;
   try {
     var r = await api("/api/rooms");
-    LIVE_CACHE.list = ((r && r.rooms) || []).filter(function(x) { return x.kind === "live"; });
+    LIVE_CACHE.list = withGuests(((r && r.rooms) || []).filter(function(x) { return x.kind === "live"; }));
     LIVE_CACHE.t = Date.now();
   } catch (e) {}
   return LIVE_CACHE.list;
@@ -571,7 +571,18 @@ function liveCss() {
 function liveFace(r) {
   return r.av ? '<img src="' + API + "/img/" + encodeURIComponent(r.av) + '" alt="" draggable="false" class="avimg">' : esc(String(r.username || "?").charAt(0).toUpperCase());
 }
-function openLive(id) { location.href = "live.html?id=" + encodeURIComponent(id); }
+// via = the guest the viewer came in through: their gifts and likes go to that guest
+function openLive(id, via) { location.href = "live.html?id=" + encodeURIComponent(id) + (+via ? "&via=" + +via : ""); }
+// every guest on someone's screen is shown as LIVE too (after the lives themselves)
+function withGuests(lives) {
+  var out = lives.slice();
+  lives.forEach(function(r) {
+    (r.guests || []).forEach(function(g) {
+      out.push({ id: r.id, kind: "live", via: g.uid, host: g.uid, username: g.username, av: g.av, verified: g.verified, hostName: r.username, title: r.title, n: r.n, likes: r.likes });
+    });
+  });
+  return out;
+}
 
 // "LIVE now" row at the top of the feed (Home, For You, Following)
 async function addLiveStrip() {
@@ -587,11 +598,11 @@ async function addLiveStrip() {
   el.className = "lvs-strip";
   el.innerHTML = '<div class="lvs-h"><span class="lvs-dot"></span>LIVE now</div><div class="lvs-row">' +
     lives.map(function(r) {
-      return '<button type="button" class="lvs-it" data-lv="' + esc(String(r.id)) + '"><span class="lvs-ring"><span>' + liveFace(r) + '</span><i class="lvs-pill">LIVE</i></span><span class="lvs-n">' + esc(r.username || "") + '</span></button>';
+      return '<button type="button" class="lvs-it" data-lv="' + esc(String(r.id)) + '" data-via="' + (r.via || "") + '"><span class="lvs-ring"><span>' + liveFace(r) + '</span><i class="lvs-pill">LIVE</i></span><span class="lvs-n">' + esc(r.username || "") + '</span></button>';
     }).join("") + '</div>';
   var tabs = document.getElementById("feedTopTabs");
   if (tabs && tabs.parentNode === view) tabs.after(el); else view.prepend(el);
-  el.querySelectorAll("[data-lv]").forEach(function(b) { b.onclick = function() { openLive(b.dataset.lv); }; });
+  el.querySelectorAll("[data-lv]").forEach(function(b) { b.onclick = function() { openLive(b.dataset.lv, b.dataset.via); }; });
 }
 if (typeof window.home === "function" && !window.home.__lv) {
   var __tvHome = window.home;
@@ -620,7 +631,7 @@ async function decorateProfileLive(name) {
     pill.className = "lvp-pill";
     pill.textContent = "LIVE";
     ring.appendChild(pill);
-    ring.onclick = function() { openLive(lv.id); };
+    ring.onclick = function() { openLive(lv.id, lv.via); };
   }
   var btns = card.querySelector(".pbtns");
   if (btns) {
@@ -628,7 +639,7 @@ async function decorateProfileLive(name) {
     b.type = "button";
     b.className = "lvp-btn";
     b.innerHTML = "&#9679; Watch LIVE" + (lv.title ? " &middot; " + esc(lv.title) : "");
-    b.onclick = function() { openLive(lv.id); };
+    b.onclick = function() { openLive(lv.id, lv.via); };
     btns.parentNode.insertBefore(b, btns);
   }
 }
@@ -671,7 +682,7 @@ async function liveWatch() {
   if (document.hidden || typeof me === "undefined" || !me || !me.id) return;
   var lives = await fetchLives(true);
   lives.forEach(function(r) {
-    if (LIVE_SEEN[r.id]) return;
+    if (r.via || LIVE_SEEN[r.id]) return;   // one banner for each LIVE (a guest's followers get a notification)
     LIVE_SEEN[r.id] = 1;
     if (String(r.host) !== String(me.id)) showLiveBanner(r);
   });
