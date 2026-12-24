@@ -1864,7 +1864,7 @@ function openGiftSheet(preTo) {
     return '<button type="button" data-to="' + esc(m.uid) + '" class="' + (String(m.uid) === String(to) ? "on" : "") + '"><i>' + av + '</i>' + mic + '<span>' + (isHost ? "Host" : "@" + esc(m.username)) + '</span></button>';
   }
   var TABS = [["free", "Free"], ["pop", "Popular"], ["lux", "Luxury"], ["roy", "Royal"]];
-  var GIFT_GONE = { k01: 1, k04: 1, a01: 1, a13: 1, a14: 1, g165: 1, g256: 1, g340: 1, g438: 1, g439: 1, g523: 1, v02: 1 };   // old gold and black lions: no longer offered
+  var GIFT_GONE = { k01: 1, k02: 1, k03: 1, k04: 1, k05: 1, k06: 1, k07: 1, k08: 1, k09: 1, a01: 1, a13: 1, a14: 1, g165: 1, g256: 1, g340: 1, g438: 1, g439: 1, g523: 1, v02: 1 };   // old lions, tigers and wolves: no longer offered
   function inTab(g) {
     if (GIFT_GONE[g.id]) return false;
     if (tab === "free") return g.coins === 0;
