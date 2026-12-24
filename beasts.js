@@ -10,9 +10,9 @@
   // per gift: type, h = head centre (0..1 of the picture), r = head size, m = mouth, w = wing roots [left, right, lowest line], tail
   var B = {};
   function add(ids, o) { ids.split(" ").forEach(function (i) { B[i] = o; }); }
-  B.d01 = { video: "gift-d01.mp4?v=1", name: "ICE DRAGON", t: "dragon", h: [.57, .48], r: .13, m: [.58, .56], w: [.41, .63, .66], th: "ice", full: 1 };
+  B.d01 = { video: "gift-d01.mp4?v=1", key: 1, marks: [[.045, .048, .075, .06], [.885, .945, .17, .06]], name: "ICE DRAGON", t: "dragon", h: [.57, .48], r: .13, m: [.58, .56], w: [.41, .63, .66], th: "ice", full: 1 };
   B.e01 = { name: "ICE KING EAGLE", t: "eagle", h: [.5, .50], r: .12, m: [.5, .555], w: [.39, .61, .74], th: "ice", full: 1 };
-  B.l01 = { video: "gift-l01.mp4?v=1", name: "GALAXY LION", t: "lion", h: [.47, .33], r: .24, m: [.48, .41], tail: [.77, .66, .86], th: "galaxy", full: 1 };
+  B.l01 = { video: "gift-l01.mp4?v=1", key: 0, marks: [[.033, .06, .05, .08], [.895, .945, .13, .085]], name: "GALAXY LION", t: "lion", h: [.47, .33], r: .24, m: [.48, .41], tail: [.77, .66, .86], th: "galaxy", full: 1 };
   B.l02 = { name: "ICE LION", t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
   add("k01", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "gold" });
   add("k04", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "fire" });
@@ -569,14 +569,57 @@
   }
 
   // ---------------- on the LIVE page ----------------
+  // paints the film with soft edges, so it sits in the LIVE and is not a box. The marks of the maker stay as they are.
+  function softFilm(canvas, video, b) {
+    var gl = canvas.getContext("webgl", { premultipliedAlpha: true });
+    if (!gl) return null;
+    var sh = function (type, src) { var x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x); return x; };
+    var pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p;varying vec2 t;void main(){t=vec2(p.x+1.0,1.0-p.y)*.5;gl_Position=vec4(p,0.0,1.0);}"));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER,
+      "precision mediump float;uniform sampler2D s;uniform float K;uniform vec4 A;uniform vec4 B;varying vec2 t;" +
+      "float mark(vec4 m){return 1.0-smoothstep(.85,1.9,length((t-m.xy)/m.zw));}" +
+      "void main(){vec3 c=texture2D(s,t).rgb;float l=dot(c,vec3(.3,.55,.15));" +
+      "float x=smoothstep(0.0,.2,t.x)*smoothstep(0.0,.2,1.0-t.x)*smoothstep(0.0,.2,t.y)*smoothstep(0.0,.2,1.0-t.y);" +
+      "float e=1.0-smoothstep(.62,1.04,length((t-.5)*vec2(1.85,1.95)));" +
+      "float a=max(x*mix(.55,1.0,e),e*x);" +
+      "if(K>.5){a=max(x,0.0)*smoothstep(.2,.46,l);a=max(a,e*.92*smoothstep(.12,.3,l));}" +
+      "float m=max(mark(A),mark(B));a=max(a,m);" +
+      "gl_FragColor=vec4(c*a,a);}"));
+    gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+    gl.useProgram(pr);
+    var buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    var at = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
+    gl.uniform1f(gl.getUniformLocation(pr, "K"), b.key);
+    gl.uniform4fv(gl.getUniformLocation(pr, "A"), b.marks[0]); gl.uniform4fv(gl.getUniformLocation(pr, "B"), b.marks[1]);
+    var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); });
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    return {
+      draw: function () {
+        if (video.readyState < 2) return;
+        if (canvas.width !== video.videoWidth) { canvas.width = video.videoWidth; canvas.height = video.videoHeight; }
+        gl.viewport(0, 0, canvas.width, canvas.height);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      },
+      stop: function () { var x = gl.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
+    };
+  }
+
   // a gift that has its own film: show it with its own sound. If the phone can't play it, use the drawn one.
   function playVideo(box, b, caption, done, fallback) {
     box.className = "beast film";
-    box.innerHTML = '<div class="bz-film"><div class="bz-name"></div><video muted playsinline preload="auto"></video></div>' + caption;
-    var v = box.querySelector("video"), over = false, started = false, snd = null, buf = null;
+    box.innerHTML = '<div class="bz-film"><div class="bz-name"></div><canvas></canvas><video muted playsinline preload="auto"></video></div>' + caption;
+    var v = box.querySelector("video"), over = false, started = false, snd = null, buf = null, soft = null;
+    try { soft = softFilm(box.querySelector("canvas"), v, b); } catch (e) {}
+    box.firstChild.classList.add(soft ? "soft" : "plain");
+    function frame() { if (over || !soft) return; try { soft.draw(); } catch (e) { soft = null; box.firstChild.classList.replace("soft", "plain"); return; } root.requestAnimationFrame(frame); }
     box.querySelector(".bz-name").textContent = b.name;
     function stopSound() { if (snd) { try { snd.stop(); } catch (e) {} snd = null; } }
-    function close() { over = true; clearTimeout(wait); clearTimeout(guard); stopSound(); }
+    function close() { over = true; clearTimeout(wait); clearTimeout(guard); stopSound(); if (soft) soft.stop(); }
     function end() { if (over) return; close(); done(); }
     function fail() { if (over) return; if (started) return end(); close(); fallback(); }
     function sound() {   // join the picture where it is now
@@ -585,7 +628,7 @@
     }
     var wait = setTimeout(fail, 6000), guard = setTimeout(end, 16000);
     v.muted = true; v.setAttribute("muted", "");
-    v.onplaying = function () { if (started) return; started = true; clearTimeout(wait); box.firstChild.classList.add("on"); sound(); };
+    v.onplaying = function () { if (started) return; started = true; clearTimeout(wait); box.firstChild.classList.add("on"); sound(); frame(); };
     v.onended = end; v.onerror = fail;
     if (AC && AC.state === "running" && root.fetch) root.fetch(b.video).then(function (r) { return r.arrayBuffer(); })
       .then(function (a) { AC.decodeAudioData(a, function (d) { buf = d; sound(); }, function () {}); }).catch(function () {});
@@ -643,10 +686,11 @@
     var st = root.document.createElement("style");
     st.textContent = "#giftFx.beast canvas{position:fixed;left:0;top:0;width:100%;height:100%}" +
       "#giftFx.beast .cb{position:fixed;left:50%;bottom:19%;margin:0;translate:-50% 0;z-index:2}" +
-      "#giftFx.film{background:radial-gradient(60% 45% at 50% 48%,rgba(110,70,255,.45),rgba(0,0,0,.9) 75%)}" +
-      "#giftFx .bz-film{position:fixed;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;opacity:0;transition:opacity .35s}" +
+      "#giftFx.film{background:radial-gradient(75% 45% at 50% 46%,rgba(20,10,60,.55),rgba(0,0,0,.18) 80%,transparent)}" +
+      "#giftFx .bz-film{position:fixed;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;opacity:0;transition:opacity .5s}" +
       "#giftFx .bz-film.on{opacity:1}" +
-      "#giftFx .bz-film video{display:block;margin:10px auto 0;width:min(100%,62vh);border-radius:18px;box-shadow:0 0 44px rgba(150,110,255,.6)}" +
+      "#giftFx.film .bz-film canvas,#giftFx.film .bz-film video{display:block;position:static;margin:0 auto;width:min(100%,62vh);height:auto}" +
+      "#giftFx .bz-film.soft video{position:absolute;left:0;bottom:0;width:2px;opacity:.01}#giftFx .bz-film.plain canvas{display:none}" +
       "#giftFx .bz-name{font-weight:900;font-size:30px;color:#fff;text-shadow:0 0 18px #8fd8ff,0 2px 8px #000;direction:ltr}";
     root.document.head.appendChild(st);
   }
