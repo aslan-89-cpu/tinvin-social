@@ -117,6 +117,15 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .tname .coins{display:inline-flex;align-items:center;gap:3px;color:var(--gold);font-size:11px;font-weight:800;white-space:nowrap}
 .tname .mic{width:18px;height:18px;border-radius:50%;background:#e11d48;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 #stage.n1 .tname{display:none}
+/* like + gift buttons on each person's box (2-6 people on screen) */
+.tact{position:absolute;right:6px;bottom:36px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
+.tact:empty{display:none}
+.tact button,.tact .lkn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0;border-radius:99px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:15px;line-height:1}
+.tact b{font-size:9px;font-weight:800;line-height:1.1}
+.tact b:empty{display:none}
+.tact .tg{border-color:rgba(232,195,106,.8)}
+.tact button:active{transform:scale(.88)}
+#stage.n1 .tact{display:none}
 
 /* ---------- crown challenge: the crown sits on whoever is ahead ---------- */
 #duCrown{position:fixed;z-index:4;width:70px;height:56px;margin-left:-35px;pointer-events:none;transition:left .65s cubic-bezier(.3,1.5,.5,1),top .65s ease,transform .5s ease;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(255,200,70,.75))}
@@ -550,15 +559,18 @@ function goBack() { try { localStorage.setItem("tvs_open_tab", "live"); } catch 
 
 // ---------------- state ----------------
 var me = null, L = null;
-var S = { members: [], byUid: {}, top: [], recv: {}, likes: 0, likeLocal: 0, likePending: 0, fol: false, coins: 0, after: 0, first: true,
-  seen: {}, peak: 1, ended: false, myReq: false, myStage: false, invitedShown: false, sfuOff: false, lives: [] };
+var S = { members: [], byUid: {}, top: [], recv: {}, likes: 0, likeLocal: 0, likePend: {}, fol: false, coins: 0, after: 0, first: true,
+  lkLocal: {}, canLk: false, seen: {}, peak: 1, ended: false, myReq: false, myStage: false, invitedShown: false, sfuOff: false, lives: [] };
 var PUB = { on: false, starting: false, stream: null, pc: null, sid: null, tx: [], mic: true, cam: true, facing: "user" };
 var SUB = { pc: null, sid: null, q: Promise.resolve(), mids: {}, pulled: {}, pending: {}, tries: {}, streams: {}, wait: {}, rp: {}, gen: 0, resets: 0, lastReset: 0, up: 0, downAt: 0, step: "" };
 var SOUND = { on: false };
 var ICE = null;
 
 function isHost() { return !!(L && me && L.host === me.id); }
-function canLike() { return !isHost(); }
+// who gets my like / gift when I did not pick a box: the guest I came in through (via), else the host
+function defaultTo() { return VIA && me && VIA !== me.id && stageList().some(function(m) { return m.uid === VIA; }) ? VIA : L && L.host; }
+// S.canLk: the server counts likes for each person on screen (then the host can like guests too)
+function canLike(uid) { if (!S.canLk) return !isHost(); return !!me && (uid || defaultTo()) !== me.id; }
 function amOnStage() { return isHost() || S.myStage; }
 // the new beasts are listed only when the server can sell them (S.bz), so nobody sees a gift that fails
 function giftList() { var l = typeof GIFT_LIST !== "undefined" ? GIFT_LIST : []; return l.length && S.bz && window.TVBEAST ? TVBEAST.NEW.concat(l) : l; }
@@ -1361,7 +1373,7 @@ function renderStage() {
     if (!el) {
       el = document.createElement("div");
       el.className = "tile"; el.dataset.uid = mb.uid;
-      el.innerHTML = '<video class="bgv" playsinline autoplay muted></video><video class="main" playsinline autoplay muted></video><div class="tav"><div class="ring"><span></span></div><small></small></div><div class="tname"></div>';
+      el.innerHTML = '<video class="bgv" playsinline autoplay muted></video><video class="main" playsinline autoplay muted></video><div class="tav"><div class="ring"><span></span></div><small></small></div><div class="tname"></div><div class="tact" translate="no"></div>';
       tileEls[mb.uid] = el;
     }
     if (st.children[i] !== el) st.insertBefore(el, st.children[i] || null);
@@ -1406,10 +1418,32 @@ function renderStage() {
     if (nm.dataset.h !== labKey) { nm.dataset.h = labKey; nm.innerHTML = lab; }
     var cEl = nm.querySelector(".coins");
     if (cEl) { if (!cEl.dataset.n) cEl.dataset.n = coins; countUp(cEl, coins); }
+    tileActions(el, mb, mine, n);
   });
   Object.keys(tileEls).forEach(function(uid) {
     if (!keep[uid]) { tileEls[uid].querySelectorAll("video").forEach(function(v) { v.srcObject = null; }); tileEls[uid].remove(); delete tileEls[uid]; }
   });
+}
+
+// like + gift buttons on a person's box; my own box only shows how many likes I got
+function tileActions(el, mb, mine, n) {
+  var box = el.querySelector(".tact"), lk = S.canLk ? likesOf(mb) : 0, h = "";
+  if (n > 1) {
+    if (!mine) h = (S.canLk ? '<button type="button" class="tk" aria-label="Like">❤️<b class="lkc"></b></button>' : "") + '<button type="button" class="tg" aria-label="Gift">🎁</button>';
+    else if (lk) h = '<span class="lkn">❤️<b class="lkc"></b></span>';
+  }
+  if (box.dataset.h !== h) {
+    box.dataset.h = h; box.innerHTML = h;
+    var k = box.querySelector(".tk"), g = box.querySelector(".tg");
+    if (k) k.onclick = function(e) { e.stopPropagation(); like(1, mb.uid); tileHearts(el, 2); };
+    if (g) g.onclick = function(e) { e.stopPropagation(); giftTo(mb.uid); };
+  }
+  var c = box.querySelector(".lkc");
+  if (c) c.textContent = lk ? fmt(lk) : "";
+  // others liked this person since the last look: hearts rise from the box
+  var was = el.dataset.lk, now = mb.lk || 0;
+  el.dataset.lk = now;
+  if (n > 1 && was !== undefined && now > +was && now > (S.lkLocal[mb.uid] || 0)) tileHearts(el, Math.min(4, now - +was));
 }
 
 // ---------------- top bar ----------------
@@ -1656,16 +1690,35 @@ function heartsFromOthers(n) {
   if (!r || n <= 0) return;
   for (var i = 0; i < Math.min(8, n); i++) setTimeout(function() { floatHeart(r.left + r.width / 2, r.top); }, i * 140);
 }
-function like(n) {
-  S.likeLocal = Math.max(S.likes, S.likeLocal) + n;
-  S.likePending += n;
-  updateLikeNum();
-  var b = $("likeBtn"); if (b) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); }
+function like(n, uid) {
+  var to = uid || defaultTo();
+  // the big number is the LIVE's likes: the host's own likes for a guest are not in it
+  if (!isHost()) { S.likeLocal = Math.max(S.likes, S.likeLocal) + n; updateLikeNum(); }
+  S.likePend[to] = (S.likePend[to] || 0) + n;
+  if (S.canLk) {
+    var m = S.byUid[to];
+    S.lkLocal[to] = Math.max((m && m.lk) || 0, S.lkLocal[to] || 0) + n;
+    showLikes(to);
+  }
+  popLike();
 }
-setInterval(async function() {
-  if (!L || !S.likePending) return;
-  var n = Math.min(50, S.likePending); S.likePending -= n;
-  try { var r = await post("/api/room/" + L.id + "/like", { n: n }); S.likes = Math.max(S.likes, r.likes || 0); S.likesBase = Math.max(S.likesBase || 0, r.likes || 0); updateLikeNum(); } catch (e) {}
+function likesOf(m) { return Math.max(m.lk || 0, S.lkLocal[m.uid] || 0); }
+function showLikes(uid) {
+  var el = tileEls[uid], b = el && el.querySelector(".tact .lkc");
+  if (b) b.textContent = fmt(Math.max((S.byUid[uid] && S.byUid[uid].lk) || 0, S.lkLocal[uid] || 0));
+}
+// hearts that rise out of one person's box
+function tileHearts(el, n) {
+  var r = el.getBoundingClientRect();
+  for (var i = 0; i < n; i++) setTimeout(function() { floatHeart(r.right - 24, r.bottom - 80); }, i * 130);
+}
+setInterval(function() {
+  if (!L) return;
+  Object.keys(S.likePend).forEach(async function(to) {
+    var n = Math.min(50, S.likePend[to]); S.likePend[to] -= n;
+    if (!S.likePend[to]) delete S.likePend[to];
+    try { var r = await post("/api/room/" + L.id + "/like", { n: n, to: +to }); S.likes = Math.max(S.likes, r.likes || 0); S.likesBase = Math.max(S.likesBase || 0, r.likes || 0); updateLikeNum(); } catch (e) {}
+  });
 }, 1500);
 function heartSVG(c) { return '<svg viewBox="0 0 24 24" width="100%" height="100%"><defs><linearGradient id="hg' + c[0].slice(1) + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + c[0] + '"/><stop offset="1" stop-color="' + c[1] + '"/></linearGradient></defs><path fill="url(#hg' + c[0].slice(1) + ')" stroke="rgba(255,255,255,.7)" stroke-width=".8" d="M12 21s-7.5-4.6-9.6-9.5C.9 7.9 3.3 4 7.2 4c2 0 3.6 1.1 4.8 2.7C13.2 5.1 14.8 4 16.8 4c3.9 0 6.3 3.9 4.8 7.5C19.5 16.4 12 21 12 21z"/></svg>'; }
 function floatHeart(x, y) {
@@ -1691,10 +1744,13 @@ function tapHeart(x, y) {
 (function() {
   var last = 0, lx = 0, ly = 0, oneT = 0;
   function onTap(x, y, tg) {
+    if (tg && tg.closest && tg.closest(".tact")) return;   // the buttons on a box have their own job
     var t = Date.now();
     clearTimeout(oneT);
     if (t - last < 320 && Math.abs(x - lx) < 40 && Math.abs(y - ly) < 40) {
-      tapHeart(x, y); if (canLike()) like(1); else popLike();
+      var box = tg && tg.closest && tg.closest("#stage.multi .tile");
+      var who = box && me && +box.dataset.uid !== me.id && S.canLk ? +box.dataset.uid : 0;
+      tapHeart(x, y); if (canLike(who)) like(1, who); else popLike();
       var r = $("likeBtn") && $("likeBtn").getBoundingClientRect();
       if (r) floatHeart(r.left + r.width / 2, r.top);
       last = 0; return;
@@ -1926,8 +1982,11 @@ function drawGiftSheet() {
   var items = giftList().filter(function(g) { return inTab(g[1], GS.tab); });
   items.forEach(function(g) { if (!GIFT_IMG[g[0]]) loadChunk(0, giftChunk(g[0], 0), true); });
   var h = '<div class="sh"><div class="hd"></div><h3>Send a gift<span class="sp"></span><span class="coinpill">' + COIN + (owner ? "FREE" : fmt(S.coins)) + '</span><button type="button" class="x" data-x="1">✕</button></h3>';
-  if (rc.length > 1) {
-    h += '<div class="torow">' + rc.map(function(m) { return '<button type="button" class="to' + (m.uid === GS.to ? " on" : "") + '" data-to="' + m.uid + '"><span class="a">' + avHTML(m.username, m.av) + '</span>' + esc(m.uid === L.host ? "Host" : m.username) + (S.recv[m.uid] ? '<small class="tc">' + COIN + fmt(S.recv[m.uid]) + '</small>' : "") + '</button>'; }).join("") + '</div>';
+  // a viewer sees only the name of the person whose side they are on (the box they tapped, else the one they came in through,
+  // else the host). People on screen (and adam_mzuri) pick from the row.
+  var chips = amOnStage() || owner ? rc : rc.filter(function(m) { return m.uid === GS.to; });
+  if (rc.length > 1 || stageList().length > 1) {
+    h += '<div class="torow">' + chips.map(function(m) { return '<button type="button" class="to' + (m.uid === GS.to ? " on" : "") + '" data-to="' + m.uid + '"><span class="a">' + avHTML(m.username, m.av) + '</span>' + esc(m.uid === L.host ? "Host" : m.username) + (S.recv[m.uid] ? '<small class="tc">' + COIN + fmt(S.recv[m.uid]) + '</small>' : "") + '</button>'; }).join("") + '</div>';
   }
   h += '<div class="tabs">' + GTABS.map(function(t) { return '<button type="button" data-tab="' + t[0] + '" class="' + (GS.tab === t[0] ? "on" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>';
   h += '<div class="ggrid">' + items.map(function(g) { return '<button type="button" class="gc' + (GS.sel === g[0] ? " on" : "") + '" data-g="' + g[0] + '"><img data-g="' + g[0] + '" src="' + giftSrc(g[0]) + '" alt="" decoding="async"><span>' + (g[1] === 0 || owner ? "FREE" : COIN + fmt(g[1])) + '</span></button>'; }).join("") + '</div>';
@@ -2266,6 +2325,7 @@ async function poll(force) {
     S.members = Array.isArray(d.members) ? d.members : [];
     S.byUid = {};
     S.members.forEach(function(m) { S.byUid[m.uid] = m; });
+    if (S.members.length) S.canLk = typeof S.members[0].lk === "number";
     var hm = S.byUid[L.host];
     if (hm) { L.hostName = hm.username; L.hostAv = hm.av; L.hostV = hm.verified; }
     if (d.room && d.room.ended) { S.busy = false; S.lastPollEnd = Date.now(); if (!isHost()) showEnded(); return; }
@@ -2289,6 +2349,7 @@ async function poll(force) {
     var newcomers = [];
     S.members.forEach(function(m) { if (!S.seen[m.uid]) { S.seen[m.uid] = 1; if (!S.first && (!me || m.uid !== me.id)) newcomers.push(m); } });
     newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span> ' + esc(L18("joined")) + ' 👋', "sys"); });
+    stageNotices();
     (d.msgs || []).forEach(function(x) { if (x.id <= S.after) return; S.after = Math.max(S.after, x.id); handleMsg(x, !S.first); });
     // my own status
     var mine = me && S.byUid[me.id];
@@ -2310,6 +2371,27 @@ async function poll(force) {
   }
   S.busy = false; S.lastPollEnd = Date.now();
   if (S.again) { S.again = false; setTimeout(function() { poll(); }, 60); }
+}
+
+// say in the chat who has come on screen, and tell a viewer who came in through a guest where their gifts go
+var GUEST_WORDS = {
+  en: { on: "joined the live 🎥", via: "Your gifts and likes go to" },
+  ckb: { on: "هاتە ناو لایڤەکە 🎥", via: "دیاری و لایکەکانت دەچن بۆ" },
+  ar: { on: "انضم إلى البث 🎥", via: "هداياك وإعجاباتك تذهب إلى" },
+  fa: { on: "به لایو پیوست 🎥", via: "هدیه‌ها و لایک‌های شما می‌رسد به" },
+  kmr: { on: "tevlî weşana zindî bû 🎥", via: "Diyarî û likeyên te diçin ji bo" },
+  tr: { on: "yayına katıldı 🎥", via: "Hediyelerin ve beğenilerin gideceği kişi:" }
+};
+var STAGED = {}, VIA_SAID = false;
+function stageNotices() {
+  var w = GUEST_WORDS[window.I18N ? I18N.lang : "en"] || GUEST_WORDS.en, on = {};
+  S.members.forEach(function(m) {
+    if (m.uid === L.host || m.stage !== 1) return;
+    on[m.uid] = 1;
+    if (!STAGED[m.uid]) addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span> <span translate="no">' + esc(w.on) + '</span>', "sys");
+    if (!VIA_SAID && m.uid === VIA && me && me.id !== VIA && !isHost()) { VIA_SAID = true; addComment('<span translate="no">' + esc(w.via) + '</span> <span class="cn">@' + esc(m.username) + '</span> 🎁', "sys"); }
+  });
+  STAGED = on;
 }
 
 // ---------------- live socket (optional) ----------------
