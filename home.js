@@ -390,6 +390,9 @@ function reelCss(){
   .rft-acts [data-s] span,.rft-acts [data-sv] span{display:none}
   .rft-acts [data-sv]{margin-left:auto}
   .rf-cm{min-height:70px}
+  .rf-cm .cm-row.seen{border-radius:10px;animation:cmSeen 3.2s ease-out}
+  @keyframes cmSeen{0%,55%{background:rgba(212,175,55,.32)}100%{background:transparent}}
+  .rf-btn.seen svg{color:#eeb003}
   .rf-cm .cm-row{padding:9px 2px!important;border-bottom:1px solid rgba(255,255,255,.06);font-size:14.5px}
   .rf-cm #cmMentions{position:static!important;max-height:170px!important;margin:0 0 8px!important}
   .rf-cm .row input{flex:1;min-width:0}
@@ -451,6 +454,7 @@ function reelCard(p,refresh){
     try{await post("/api/like/"+p.id)}catch{p.liked=!p.liked;p.likes=Math.max(0,(p.likes||0)+(p.liked?1:-1));paintLike()}
   };
   $q("[data-l]").onclick=toggleLike;
+  d.showLike=()=>{const b=$q("[data-l]");b.classList.add("seen");pop(b);setTimeout(()=>b.classList.remove("seen"),2600)};
   // double tap on the picture = like
   let lastTap=0;
   d.addEventListener("click",e=>{
@@ -463,7 +467,8 @@ function reelCard(p,refresh){
       if(!p.liked)toggleLike();
     }else lastTap=t;
   });
-  $q("[data-c]").onclick=()=>{
+  // at = a comment from the bell: scroll to it and light it up
+  const openComments=at=>{
     const s=$("sheet");if(!s)return;
     s.classList.remove("hidden");
     s.innerHTML=`<div><div class="row" style="margin-bottom:6px"><b style="font-size:16px">Comments</b><span class="sp"></span><span role="button" tabindex="0" id="rfCmX" aria-label="Close" style="cursor:pointer;font-size:20px;padding:2px 8px;color:var(--fg)">&#10005;</span></div><div class="rf-cm"></div></div>`;
@@ -481,8 +486,15 @@ function reelCard(p,refresh){
       if(inp)inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const sb=box.querySelector(".btn");if(sb)sb.click()}};
     };
     const again=()=>{show()};
-    show();
+    show().then(()=>{
+      if(!at)return;
+      const mine=[...box.querySelectorAll(".cm-row")].filter(r=>r.querySelector("[data-cu]").dataset.cu===at.actor);
+      const row=mine.find(r=>r.dataset.ct===String(at.created_at));
+      if(row){row.classList.add("seen");row.scrollIntoView({block:"center"})}
+    });
   };
+  d.openComments=openComments;
+  $q("[data-c]").onclick=()=>openComments();
   $q("[data-s]").onclick=()=>sharePostToUserSheet(p);
   $q("[data-m]").onclick=()=>menu(p,refresh);
   $q("[data-sv]").onclick=async()=>{
@@ -509,7 +521,7 @@ function openPostModal(p,refresh){
     o.style.justifyContent="center";o.style.padding="64px 14px 24px";o.style.overflowY="auto";
     o.appendChild(it);document.body.appendChild(o);
     const xb=o.querySelector("[data-x]");xb.style.right="12px";xb.onclick=()=>{o.remove();if(refresh)refresh()};
-    return;
+    return it;
   }
   it.style.height="100dvh";it.style.maxHeight="none";it.style.margin="0";it.style.borderRadius="0";it.style.border="0";
   it.querySelector(".rf-top").style.top="calc(12px + env(safe-area-inset-top,0px))";
@@ -518,6 +530,7 @@ function openPostModal(p,refresh){
   o.appendChild(it);
   document.body.appendChild(o);
   o.querySelector("[data-x]").onclick=()=>{o.remove();if(refresh)refresh()};
+  return it;
 }
 window.openPostModal=openPostModal;
 
