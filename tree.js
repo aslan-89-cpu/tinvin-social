@@ -489,9 +489,9 @@
   }
 
   // ---------- the tree inside a LIVE: a small tree on the left, tap it to see it big ----------
-  var CSS = "#tvTree{position:fixed;left:2px;top:calc(env(safe-area-inset-top,0px) + 92px);width:46vw;max-width:200px;height:230px;z-index:4;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:width .3s,height .3s}" +
-    "#tvTree.small{width:30vw;max-width:130px;height:150px}#tvTree canvas{position:absolute;left:0;top:0;width:100%;height:100%}" +
-    "#tvTree .tag{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);white-space:nowrap;padding:3px 10px;border-radius:99px;font:800 11px system-ui,-apple-system,sans-serif;color:#ffe9a8;background:rgba(10,7,2,.62);border:1px solid rgba(232,195,106,.45)}" +
+  var CSS = "#tvTree{position:fixed;left:2px;top:calc(env(safe-area-inset-top,0px) + 92px);width:46vw;max-width:200px;height:230px;z-index:3;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:width .3s,height .3s}" +
+    "#tvTree.small{width:30vw;max-width:130px;height:150px}#tvTree canvas{position:absolute;left:0;top:0;width:100%;height:100%;-webkit-mask-image:radial-gradient(closest-side,#000 82%,transparent 100%);mask-image:radial-gradient(closest-side,#000 82%,transparent 100%)}" +
+    "#tvTree .tag{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;padding:3px 10px;border-radius:99px;font:800 11px system-ui,-apple-system,sans-serif;color:#ffe9a8;background:rgba(10,7,2,.62);border:1px solid rgba(232,195,106,.45)}" +
     "#tvTree .new{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:4px 10px;border-radius:99px;font:800 11px system-ui,-apple-system,sans-serif;color:#2a1a02;background:linear-gradient(135deg,#fff3c4,#e8bd4f);opacity:0;transition:opacity .4s}" +
     "#tvTree .new.on{opacity:1}" +
     "#tvTreeBig{position:fixed;inset:0;z-index:19;background:radial-gradient(90% 60% at 50% 45%,#241a0b,#07060a 75%);touch-action:none;color:#fff;font-family:system-ui,-apple-system,sans-serif}" +
@@ -556,20 +556,20 @@
   function text() {
     var d = L.data; if (!d) return;
     var g = growth(d.likes, d.gifts), lv = 1 + Math.floor(g * 9.999), tr = L.o.tr;
-    L.box.querySelector(".tag").textContent = "🌳 " + tr("Level") + " " + lv;
+    L.box.querySelector(".tag").textContent = "🌳 " + tr("level") + " " + lv;
     if (!L.big) return;
-    L.big.querySelector(".sub2").textContent = tr("Level") + " " + lv + "  ·  🍃 " + d.leaves + "  ·  ♥ " + d.likes;
+    L.big.querySelector(".sub2").textContent = tr("level") + " " + lv + "  ·  🍃 " + d.leaves + "  ·  ♥ " + d.likes;
     L.big.querySelector(".bar i").style.width = Math.round(g >= 1 ? 100 : (g * 9.999 % 1) * 100) + "%";
   }
   function open() {
     if (!L || L.big) return;
     var tr = L.o.tr, b = document.createElement("div"); b.id = "tvTreeBig";
     b.innerHTML = '<div class="hd"><h3></h3><div class="sub2"></div><div class="bar"><i></i></div></div><button type="button" class="x">✕</button><div class="ft"><span></span></div>';
-    b.querySelector("h3").textContent = "🌳 " + tr("Golden tree");
-    b.querySelector(".ft span").textContent = tr("Likes and gifts make the tree grow");
+    b.querySelector("h3").textContent = "🌳 " + tr("title");
+    b.querySelector(".ft span").textContent = tr("how");
     b.insertBefore(L.lb, b.firstChild); b.insertBefore(L.cv, b.firstChild);
     if (L.o.host) {
-      var off = document.createElement("button"); off.type = "button"; off.textContent = tr("Hide the tree");
+      var off = document.createElement("button"); off.type = "button"; off.textContent = tr("hide");
       off.onclick = function (e) { e.stopPropagation(); L.o.hide(); };
       b.querySelector(".ft").appendChild(off);
     }
@@ -588,7 +588,7 @@
   function close() {
     if (!L || !L.big) return;
     L.box.insertBefore(L.cv, L.box.firstChild);
-    L.big.remove(); L.big = null; L.box.style.visibility = "";
+    L.big.remove(); L.big = null; L.box.style.visibility = L.tucked ? "hidden" : "";
     L.tree.turn(0); L.tree.zoom(1);
   }
   // one picture of the LIVE tree at time t (seconds)
@@ -603,7 +603,7 @@
       if (L.lb.width !== lw || L.lb.height !== lh) { L.lb.width = lw; L.lb.height = lh; }
       L.tree.names((L.data && L.data.names) || []);
     } else {
-      L.tree.turn(Math.sin(t * 0.2) * 0.25); L.tree.names([]);
+      L.tree.turn(Math.sin(t * 0.2) * 0.25); L.tree.zoom(1.02); L.tree.names([]);
     }
     L.tree.draw(t, Math.round(w * k), Math.round(h * k));
   }
@@ -621,6 +621,7 @@
 
   window.TVTREE = {
     create: create, growth: growth, show: show, hide: hide, open: open, close: close, refresh: refresh,
+    tuck: function (on) { if (L) { L.tucked = !!on; if (!L.big) L.box.style.visibility = on ? "hidden" : ""; } },
     compact: function (on) { if (L) L.box.classList.toggle("small", !!on); },
     // for making a video: the pictures are drawn one by one
     manual: function () { if (L) L.manual = true; return L; },
