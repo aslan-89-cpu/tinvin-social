@@ -590,7 +590,6 @@ function storyCss(){
   .svw .slike.on{color:#ffc93c;border-color:rgba(255,201,60,.55)}
   .svw .slike.on svg{fill:currentColor;stroke:none}
   .svw .slike.pop svg{animation:slPop .5s cubic-bezier(.2,1.7,.4,1)}
-  .svw .slike.own{pointer-events:none}
   @keyframes slPop{0%{transform:scale(.35)}55%{transform:scale(1.28)}100%{transform:scale(1)}}
   .svw .svp{position:absolute;left:0;right:0;bottom:0;max-height:62%;z-index:6;background:#0c0b08;border-top:1px solid rgba(232,199,101,.45);border-radius:22px 22px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;animation:svpUp .22s ease-out}
   @keyframes svpUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
@@ -661,8 +660,8 @@ function openStories(groups,gi,si){
       <div class="shd"><span data-u style="cursor:pointer">${av(g.username,g.av,36)}</span><span data-u style="cursor:pointer"><div class="nm">${nm(g.username,g.verified)}</div><div class="tm">${ago(x.created_at)}</div></span><span class="sp"></span>${own?`<button type="button" class="sbtn del" data-d>Delete</button>`:""}<button type="button" class="sbtn" data-x aria-label="Close">&#10005;</button></div>
       <div class="stap l" data-p></div><div class="stap r" data-n></div>`+
       (own?`<button type="button" class="sseen" data-seen><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg><span>${+x.views||0}</span><span style="opacity:.8;font-weight:600">&middot; Seen by</span></button>`:"")+
-      // others' stories: the like button; my own story: only how many likes it has (no button while the server does not send likes)
-      (own?(+x.likes>0?`<div class="slike own on">${rfIcon("heart")}<span>${+x.likes}</span></div>`:"")
+      // others' stories: the like button; my own story: how many likes it has, a tap shows who (no button while the server does not send likes)
+      (own?(+x.likes>0?`<button type="button" class="slike on" data-likers aria-label="Likes">${rfIcon("heart")}<span>${+x.likes}</span></button>`:"")
         :x.likes==null?"":`<button type="button" class="slike${x.liked?" on":""}" data-lk aria-label="Like" aria-pressed="${!!x.liked}">${rfIcon("heart")}<span>${+x.likes||""}</span></button>`);
     const lk=o.querySelector("[data-lk]");
     if(lk)lk.onclick=async e=>{
@@ -683,24 +682,26 @@ function openStories(groups,gi,si){
     const im=o.querySelector(".simg"),cv=o.querySelector("canvas.sbg");
     if(im&&cv){const pb=()=>{try{cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height)}catch{}};if(im.complete&&im.naturalWidth)pb();else im.addEventListener("load",pb,{once:true})}
     o.querySelector("[data-x]").onclick=e=>{e.stopPropagation();close()};
-    const sb=o.querySelector("[data-seen]");
-    if(sb)sb.onclick=async e=>{
+    // my own story: who watched it / who liked it
+    const whoList=(btn,key,title,none)=>{if(btn)btn.onclick=async e=>{
       e.stopPropagation();pause();
       const pn=document.createElement("div");pn.className="svp";
-      pn.innerHTML=`<div class="svh"><span>Seen by</span><span class="sp"></span><button type="button" class="sbtn" data-cx aria-label="Close">&#10005;</button></div><div class="svl"><div style="opacity:.7;padding:10px 0">Loading...</div></div>`;
+      pn.innerHTML=`<div class="svh"><span>${title("").trim()}</span><span class="sp"></span><button type="button" class="sbtn" data-cx aria-label="Close">&#10005;</button></div><div class="svl"><div style="opacity:.7;padding:10px 0">Loading...</div></div>`;
       o.appendChild(pn);
       const shut=()=>{pn.remove();resume()};
       pn.querySelector("[data-cx]").onclick=ev=>{ev.stopPropagation();shut()};
       pn.onpointerdown=ev=>ev.stopPropagation();
       try{
-        const l=(await api("/api/story/"+x.id+"/views")).views||[];
-        x.views=l.length;const n=sb.querySelector("span");if(n)n.textContent=l.length;
-        pn.querySelector(".svh span").textContent="Seen by "+l.length;
+        const l=(await api("/api/story/"+x.id+"/"+key))[key]||[];
+        x[key]=l.length;const n=btn.querySelector("span");if(n)n.textContent=l.length;
+        pn.querySelector(".svh span").textContent=title(l.length);
         const box=pn.querySelector(".svl");
-        box.innerHTML=l.length?l.map(u=>`<div class="svr" data-un="${esc(u.username)}">${av(u.username,u.avatar_key,40)}<b>${nm(u.username,u.verified)}</b><span class="t">${ago(u.created_at)}</span></div>`).join(""):`<div style="opacity:.7;padding:14px 0;text-align:center">No one has seen this story yet.</div>`;
+        box.innerHTML=l.length?l.map(u=>`<div class="svr" data-un="${esc(u.username)}">${av(u.username,u.avatar_key,40)}<b>${nm(u.username,u.verified)}</b><span class="t">${ago(u.created_at)}</span></div>`).join(""):`<div style="opacity:.7;padding:14px 0;text-align:center">${none}</div>`;
         box.querySelectorAll("[data-un]").forEach(r=>r.onclick=ev=>{ev.stopPropagation();close();go("user",r.dataset.un)});
       }catch(err){pn.querySelector(".svl").textContent=err.message}
-    };
+    }};
+    whoList(o.querySelector("[data-seen]"),"views",n=>"Seen by "+n,"No one has seen this story yet.");
+    whoList(o.querySelector("[data-likers]"),"likes",n=>n===""?"Likes":n+" likes","No likes yet.");
     o.querySelectorAll("[data-u]").forEach(u=>u.onclick=e=>{e.stopPropagation();close();go("user",g.username)});
     const dl=o.querySelector("[data-d]");
     if(dl)dl.onclick=async e=>{
