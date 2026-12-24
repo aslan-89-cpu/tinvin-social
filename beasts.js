@@ -10,9 +10,9 @@
   // per gift: type, h = head centre (0..1 of the picture), r = head size, m = mouth, w = wing roots [left, right, lowest line], tail
   var B = {};
   function add(ids, o) { ids.split(" ").forEach(function (i) { B[i] = o; }); }
-  B.d01 = { name: "ICE DRAGON", t: "dragon", h: [.57, .48], r: .13, m: [.58, .56], w: [.41, .63, .66], th: "ice", full: 1 };
+  B.d01 = { video: "gift-d01.mp4?v=1", name: "ICE DRAGON", t: "dragon", h: [.57, .48], r: .13, m: [.58, .56], w: [.41, .63, .66], th: "ice", full: 1 };
   B.e01 = { name: "ICE KING EAGLE", t: "eagle", h: [.5, .50], r: .12, m: [.5, .555], w: [.39, .61, .74], th: "ice", full: 1 };
-  B.l01 = { name: "GALAXY LION", t: "lion", h: [.47, .33], r: .24, m: [.48, .41], tail: [.77, .66, .86], th: "galaxy", full: 1 };
+  B.l01 = { video: "gift-l01.mp4?v=1", name: "GALAXY LION", t: "lion", h: [.47, .33], r: .24, m: [.48, .41], tail: [.77, .66, .86], th: "galaxy", full: 1 };
   B.l02 = { name: "ICE LION", t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
   add("k01", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "gold" });
   add("k04", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "fire" });
@@ -569,8 +569,33 @@
   }
 
   // ---------------- on the LIVE page ----------------
+  // a gift that has its own film: show it with its own sound. If the phone can't play it, use the drawn one.
+  function playVideo(box, b, caption, done, fallback) {
+    box.className = "beast film";
+    box.innerHTML = '<div class="bz-film"><div class="bz-name"></div><video muted playsinline preload="auto"></video></div>' + caption;
+    var v = box.querySelector("video"), over = false, started = false, snd = null, buf = null;
+    box.querySelector(".bz-name").textContent = b.name;
+    function stopSound() { if (snd) { try { snd.stop(); } catch (e) {} snd = null; } }
+    function close() { over = true; clearTimeout(wait); clearTimeout(guard); stopSound(); }
+    function end() { if (over) return; close(); done(); }
+    function fail() { if (over) return; if (started) return end(); close(); fallback(); }
+    function sound() {   // join the picture where it is now
+      if (over || !started || !buf || snd || !AC || AC.state !== "running" || v.currentTime >= buf.duration) return;
+      snd = AC.createBufferSource(); snd.buffer = buf; snd.connect(AC.destination); snd.start(0, v.currentTime);
+    }
+    var wait = setTimeout(fail, 6000), guard = setTimeout(end, 16000);
+    v.muted = true; v.setAttribute("muted", "");
+    v.onplaying = function () { if (started) return; started = true; clearTimeout(wait); box.firstChild.classList.add("on"); sound(); };
+    v.onended = end; v.onerror = fail;
+    if (AC && AC.state === "running" && root.fetch) root.fetch(b.video).then(function (r) { return r.arrayBuffer(); })
+      .then(function (a) { AC.decodeAudioData(a, function (d) { buf = d; sound(); }, function () {}); }).catch(function () {});
+    v.src = b.video;
+    var p = v.play(); if (p && p.catch) p.catch(fail);
+  }
+
   // box = #giftFx, getSrc() = best picture we have right now, caption = the "who sent it" line
-  function play(box, id, price, getSrc, caption, done) {
+  function play(box, id, price, getSrc, caption, done, noFilm) {
+    if (B[id].video && !noFilm) return playVideo(box, B[id], caption, done, function () { play(box, id, price, getSrc, caption, done, true); });
     var dur = duration(id, price), b = B[id];
     box.className = "beast";
     box.innerHTML = '<canvas class="bz-back"></canvas><canvas class="bz-gl"></canvas>' + caption;
@@ -617,7 +642,12 @@
     ["pointerdown", "touchend", "click"].forEach(function (ev) { root.document.addEventListener(ev, unlock, { capture: true, passive: true }); });
     var st = root.document.createElement("style");
     st.textContent = "#giftFx.beast canvas{position:fixed;left:0;top:0;width:100%;height:100%}" +
-      "#giftFx.beast .cb{position:fixed;left:50%;bottom:19%;margin:0;translate:-50% 0;z-index:2}";
+      "#giftFx.beast .cb{position:fixed;left:50%;bottom:19%;margin:0;translate:-50% 0;z-index:2}" +
+      "#giftFx.film{background:radial-gradient(60% 45% at 50% 48%,rgba(110,70,255,.45),rgba(0,0,0,.9) 75%)}" +
+      "#giftFx .bz-film{position:fixed;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;opacity:0;transition:opacity .35s}" +
+      "#giftFx .bz-film.on{opacity:1}" +
+      "#giftFx .bz-film video{display:block;margin:10px auto 0;width:min(100%,62vh);border-radius:18px;box-shadow:0 0 44px rgba(150,110,255,.6)}" +
+      "#giftFx .bz-name{font-weight:900;font-size:30px;color:#fff;text-shadow:0 0 18px #8fd8ff,0 2px 8px #000;direction:ltr}";
     root.document.head.appendChild(st);
   }
 })(typeof window !== "undefined" ? window : globalThis);

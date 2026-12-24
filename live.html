@@ -28,7 +28,7 @@
 <script src="i18n.js?v=10"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
-<script src="beasts.js?v=3"></script>
+<script src="beasts.js?v=4"></script>
 <meta name="theme-color" content="#000000">
 <title>LIVE - TinVin</title>
 <style>
@@ -1944,6 +1944,7 @@ function goldRain(ms) {
 // ---------------- gift sheet ----------------
 var GS = { tab: "free", sel: null, qty: 1, to: null };
 var GTABS = [["free", "Free"], ["popular", "Popular"], ["luxury", "Luxury"], ["royal", "Royal"]];
+var GIFT_GONE = { k01: 1, k04: 1, a01: 1, a13: 1, a14: 1, g165: 1, g256: 1, g340: 1, g438: 1, g439: 1, g523: 1, v02: 1 };   // old gold and black lions: no longer offered
 function inTab(p, t) { return t === "free" ? p === 0 : t === "popular" ? p > 0 && p <= 500 : t === "luxury" ? p > 500 && p <= 3000 : p > 3000; }
 function isOwner() { return !!(me && String(me.username || "").toLowerCase() === "adam_mzuri"); }
 function recipients() {
@@ -1972,7 +1973,7 @@ function openGiftSheet() {
 function drawGiftSheet() {
   var rc = recipients();
   var owner = isOwner();
-  var items = giftList().filter(function(g) { return inTab(g[1], GS.tab); });
+  var items = giftList().filter(function(g) { return !GIFT_GONE[g[0]] && inTab(g[1], GS.tab); });
   items.forEach(function(g) { if (!GIFT_IMG[g[0]]) loadChunk(0, giftChunk(g[0], 0), true); });
   var h = '<div class="sh"><div class="hd"></div><h3>Send a gift<span class="sp"></span><span class="coinpill">' + COIN + (owner ? "FREE" : fmt(S.coins)) + '</span><button type="button" class="x" data-x="1">✕</button></h3>';
   // a viewer sees only the name of the person whose side they are on (the box they tapped, else the one they came in through,
@@ -2471,7 +2472,7 @@ function afterVideo() {
   setTimeout(function() {
     if (typeof GIFT_LIST === "undefined") return;
     loadChunk(0, giftChunk("g139", 0), false);
-    var first = giftList().find(function(g) { return inTab(g[1], GS.tab); });
+    var first = giftList().find(function(g) { return !GIFT_GONE[g[0]] && inTab(g[1], GS.tab); });
     if (first) loadChunk(0, giftChunk(first[0], 0), false);
   }, 3000);
 }
