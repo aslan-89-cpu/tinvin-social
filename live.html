@@ -118,7 +118,7 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .tname .mic{width:18px;height:18px;border-radius:50%;background:#e11d48;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 #stage.n1 .tname{display:none}
 /* like + gift buttons on each person's box (2-6 people on screen) */
-.tact{position:absolute;right:6px;bottom:36px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
+.tact{position:absolute;left:6px;bottom:36px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
 .tact:empty{display:none}
 .tact button,.tact .lkn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0;border-radius:99px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:15px;line-height:1}
 .tact b{font-size:9px;font-weight:800;line-height:1.1}
@@ -569,8 +569,8 @@ var ICE = null;
 function isHost() { return !!(L && me && L.host === me.id); }
 // who gets my like / gift when I did not pick a box: the guest I came in through (via), else the host
 function defaultTo() { return VIA && me && VIA !== me.id && stageList().some(function(m) { return m.uid === VIA; }) ? VIA : L && L.host; }
-// S.canLk: the server counts likes for each person on screen (then the host can like guests too)
-function canLike(uid) { if (!S.canLk) return !isHost(); return !!me && (uid || defaultTo()) !== me.id; }
+// people on screen together (host and guests) do not like or gift each other: only viewers do
+function canLike() { return !isHost() && !S.myStage; }
 function amOnStage() { return isHost() || S.myStage; }
 // the new beasts are listed only when the server can sell them (S.bz), so nobody sees a gift that fails
 function giftList() { var l = typeof GIFT_LIST !== "undefined" ? GIFT_LIST : []; return l.length && S.bz && window.TVBEAST ? TVBEAST.NEW.concat(l) : l; }
@@ -1429,7 +1429,7 @@ function renderStage() {
 function tileActions(el, mb, mine, n) {
   var box = el.querySelector(".tact"), lk = S.canLk ? likesOf(mb) : 0, h = "";
   if (n > 1) {
-    if (!mine) h = (S.canLk ? '<button type="button" class="tk" aria-label="Like">❤️<b class="lkc"></b></button>' : "") + '<button type="button" class="tg" aria-label="Gift">🎁</button>';
+    if (!mine && !amOnStage()) h = (S.canLk ? '<button type="button" class="tk" aria-label="Like">❤️<b class="lkc"></b></button>' : "") + '<button type="button" class="tg" aria-label="Gift">🎁</button>';
     else if (lk) h = '<span class="lkn">❤️<b class="lkc"></b></span>';
   }
   if (box.dataset.h !== h) {
@@ -1444,6 +1444,14 @@ function tileActions(el, mb, mine, n) {
   var was = el.dataset.lk, now = mb.lk || 0;
   el.dataset.lk = now;
   if (n > 1 && was !== undefined && now > +was && now > (S.lkLocal[mb.uid] || 0)) tileHearts(el, Math.min(4, now - +was));
+}
+
+// With 2-6 people on screen, a viewer's name (the "joined" line and the viewer lists) is shown only to the person they
+// came in through (the host when they opened the LIVE itself). An older server does not send m.via: then everyone sees it.
+function nameForMe(m) {
+  var list = stageList();
+  if (list.length < 2 || typeof m.via !== "number" || !me || m.uid === me.id || m.uid === L.host || m.stage === 1) return true;
+  return (list.some(function(x) { return x.uid === m.via; }) ? m.via : L.host) === me.id;
 }
 
 // ---------------- top bar ----------------
@@ -1516,7 +1524,7 @@ function renderRail() {
     h += '<button type="button" class="rb" id="joinBtn"><span class="c ' + (S.myReq ? "on" : "") + '">' + (S.myReq ? '<span style="font-size:22px">✋</span>' : IC.join) + '</span><span>' + (S.myReq ? "Requested" : "Join") + '</span></button>';
   }
   h += '<button type="button" class="rb" id="shareBtn"><span class="c">' + IC.share + '</span><span>Share</span></button>';
-  h += '<button type="button" class="rb gift" id="giftBtn"><span class="c">' + '<img id="giftBtnImg" data-g="g139" alt="" src="' + GIFT_IMG.g139 + '">' + '</span><span>Gift</span></button>';
+  if (!amOnStage() || isOwner()) h += '<button type="button" class="rb gift" id="giftBtn"><span class="c">' + '<img id="giftBtnImg" data-g="g139" alt="" src="' + GIFT_IMG.g139 + '">' + '</span><span>Gift</span></button>';
   // camera tools for the host and guests on screen (bottom bar)
   var t = "";
   if (amOnStage() && PUB.on) {
@@ -1750,7 +1758,7 @@ function tapHeart(x, y) {
     if (t - last < 320 && Math.abs(x - lx) < 40 && Math.abs(y - ly) < 40) {
       var box = tg && tg.closest && tg.closest("#stage.multi .tile");
       var who = box && me && +box.dataset.uid !== me.id && S.canLk ? +box.dataset.uid : 0;
-      tapHeart(x, y); if (canLike(who)) like(1, who); else popLike();
+      tapHeart(x, y); if (canLike()) like(1, who); else popLike();
       var r = $("likeBtn") && $("likeBtn").getBoundingClientRect();
       if (r) floatHeart(r.left + r.width / 2, r.top);
       last = 0; return;
@@ -1957,9 +1965,11 @@ function inTab(p, t) { return t === "free" ? p === 0 : t === "popular" ? p > 0 &
 function isOwner() { return !!(me && String(me.username || "").toLowerCase() === "adam_mzuri"); }
 function recipients() {
   var list = stageList().filter(function(m) { return !me || m.uid !== me.id; });
+  var onStage = amOnStage();
+  if (onStage) list = [];
   if (isOwner()) {
     // adam_mzuri can send gifts to anyone watching, not only the host and guests.
-    var seen = {}; list.forEach(function(m) { seen[m.uid] = 1; });
+    var seen = {}; (onStage ? stageList() : list).forEach(function(m) { seen[m.uid] = 1; });
     (S.members || []).forEach(function(m) { if (!seen[m.uid] && (!me || m.uid !== me.id)) { seen[m.uid] = 1; list.push(m); } });
   }
   return list;
@@ -2055,7 +2065,7 @@ function closeSheet() { var sh = $("sheet"); sh.classList.remove("see"); sh.clas
 // ---------------- ranking / viewers / guests ----------------
 function openRanking(hostNote) {
   var h = '<div class="sh"><div class="hd"></div><h3>🏆 Top gifters<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
-  if (hostNote === true) h += '<p style="margin:0 2px 8px;color:#ffe39a;font-size:13px;font-weight:700">🎁 Viewers send you gifts. You can send gifts to guests when someone joins your LIVE.</p>';
+  if (hostNote === true) h += '<p style="margin:0 2px 8px;color:#ffe39a;font-size:13px;font-weight:700">🎁 Viewers send you gifts.</p>';
   if (!S.top.length) h += '<div class="empty">No gifts yet.<br>Be the first to send one 🎁</div>';
   else h += '<div class="lst">' + S.top.map(function(t, i) {
     var medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
@@ -2075,7 +2085,7 @@ function roleLabel(m) {
 function openViewers() {
   var host = isHost();
   var h = '<div class="sh"><div class="hd"></div><h3>Viewers (' + S.members.length + ')<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3><div class="lst">';
-  h += S.members.map(function(m) {
+  h += S.members.filter(function(m) { return nameForMe(m) || (host && m.req > 0); }).map(function(m) {
     var act = "";
     if (host && m.uid !== L.host) act = m.stage === 1 ? '<button type="button" class="btn ghost" data-rm="' + m.uid + '">Remove</button>' : '<button type="button" class="btn" data-add="' + m.uid + '">Add to live</button>';
     return '<div class="li"><span class="a"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"><b>' + esc(m.username) + vb(m.verified, 13) + lvBadge(m.xp) + stBadge(m.ern) + '</b><span>' + roleLabel(m) + '</span></span>' + act + '</div>';
@@ -2085,7 +2095,7 @@ function openViewers() {
 function openGuestsSheet() {
   var reqs = S.members.filter(function(m) { return m.req > 0 && m.stage !== 1 && m.uid !== L.host; });
   var on = S.members.filter(function(m) { return m.stage === 1 && m.uid !== L.host; });
-  var rest = S.members.filter(function(m) { return m.uid !== L.host && m.stage !== 1 && !(m.req > 0); });
+  var rest = S.members.filter(function(m) { return m.uid !== L.host && m.stage !== 1 && !(m.req > 0) && nameForMe(m); });
   var h = '<div class="sh"><div class="hd"></div><h3>Guests on screen (' + (on.length + 1) + '/6)<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
   h += '<div class="sec">Requests</div>' + (reqs.length ? '<div class="lst">' + reqs.map(function(m) {
     return '<div class="li"><span class="a"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"><b>' + esc(m.username) + vb(m.verified, 13) + '</b><span>✋ wants to join</span></span><button type="button" class="btn" data-add="' + m.uid + '">Accept</button> <button type="button" class="btn ghost" data-rm="' + m.uid + '">No</button></div>';
@@ -2347,7 +2357,7 @@ async function poll(force) {
     lvWatch(d.xp);
     // join notices
     var newcomers = [];
-    S.members.forEach(function(m) { if (!S.seen[m.uid]) { S.seen[m.uid] = 1; if (!S.first && (!me || m.uid !== me.id)) newcomers.push(m); } });
+    S.members.forEach(function(m) { if (!S.seen[m.uid]) { S.seen[m.uid] = 1; if (!S.first && (!me || m.uid !== me.id) && nameForMe(m)) newcomers.push(m); } });
     newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span> ' + esc(L18("joined")) + ' 👋', "sys"); });
     stageNotices();
     (d.msgs || []).forEach(function(x) { if (x.id <= S.after) return; S.after = Math.max(S.after, x.id); handleMsg(x, !S.first); });
@@ -2491,7 +2501,7 @@ async function init() {
   // Speed: who I am + joining the LIVE are asked at the same time (one wait instead of two).
   // Slow internet: each is asked again a few times; only a real "not signed in" sends you to the start page.
   var meP = askAgain(function() { return api("/api/me", { wait: 15000 }); }, 4);
-  var joinP = askAgain(function() { return post("/api/room/" + encodeURIComponent(roomId) + "/join", {}, 15000); }, 4);
+  var joinP = askAgain(function() { return post("/api/room/" + encodeURIComponent(roomId) + "/join", { via: VIA }, 15000); }, 4);
   joinP.catch(function() {});
   var openFail = function(e) {
     var c = $("center"), net = !e.status || e.status >= 500;
