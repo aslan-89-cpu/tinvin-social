@@ -869,7 +869,7 @@ async function start(){
   const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];
   const dp=(location.hash.match(/^#post=(\d+)/)||[])[1];
   if(dp)setTimeout(()=>openPostById(dp),600);
-  const dh=(location.hash.match(/^#(ads|adreview)$/)||[])[1];
+  const dh=(location.hash.match(/^#(ads|adreview|admin)$/)||[])[1];
   if(dh)setTimeout(()=>go(dh),500);
   const ot=safeGet("tvs_open_tab");
   if(ot)safeDel("tvs_open_tab");
