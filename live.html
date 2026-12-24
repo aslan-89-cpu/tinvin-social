@@ -914,7 +914,7 @@ var WX = { can: false, now: "", seq: 0, sending: 0, p: null };
 function wxLoad() {
   if (window.TVWX) return Promise.resolve();
   if (!WX.p) WX.p = new Promise(function(ok, no) {
-    var sc = document.createElement("script"); sc.src = "weather.js?v=1";
+    var sc = document.createElement("script"); sc.src = "weather.js?v=2";
     sc.onload = function() { ok(); };
     sc.onerror = function() { WX.p = null; sc.remove(); no(new Error("offline")); };
     document.head.appendChild(sc);
