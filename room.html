@@ -28,7 +28,7 @@
 <script src="i18n.js?v=9"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
-<script src="assets/frames/frames.js?v=1"></script>
+<script src="assets/frames/frames.js?v=2"></script>
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
@@ -455,13 +455,19 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
 
 /* avatar frames: --fd is the picture's usual size; the frame sits on top of it, hole on the picture */
 .mic-wrap{position:relative;--fd:46px}
-.ring-host{position:relative;--fd:76px}
+.ring-host{position:relative;--fd:76px;isolation:isolate}
 @media (min-width:700px){.mic-wrap{--fd:56px}.ring-host{--fd:84px}}
 .av-frame{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;z-index:3;-webkit-user-select:none;user-select:none}
-.mic-seat.framed .mic-wrap{margin:14px 0 12px}
+.mic-seat.framed .mic-wrap{margin:12px 0 10px}
+/* shorter phones: smaller pictures, so the chat and the bottom bar stay on the screen */
+@media (max-width:699px) and (max-height:820px){.mic-wrap{--fd:40px}.ring-host{--fd:66px}.mic-seat.framed .mic-wrap{height:44px;margin:11px 0 8px}.mic-seat.framed .mic-orb{width:40px;height:40px}.rm-grid{gap:4px}.rm-chat-wrap{min-height:24px}.seat-host.framed .pedestal{margin-top:-4px}.rm-ann{margin-top:4px}.rm-stage{padding-top:0}}
+@media (max-width:699px) and (max-height:700px){.rm-grid{padding-top:2px}.rm-ann{display:none}.mic-wrap{--fd:34px}.ring-host{--fd:56px}.mic-seat.framed .mic-wrap{height:36px;margin:9px 0 7px}.mic-seat.framed .mic-orb{width:34px;height:34px}}
 .seat-host.framed .ring-host{background:none!important;border:0!important;box-shadow:none!important;animation:none!important;padding:0!important}
-.seat-host.framed .ring-host::before,.seat-host.framed .ring-host::after{display:none!important}
-.seat-host.framed .av-in{width:100%!important;height:100%!important}
+.seat-host.framed .ring-host::before{display:none!important}
+.seat-host.framed .av-in{width:100%!important;height:100%!important;font-size:26px}
+/* a soft shadow so the host frame stands out on a busy room background */
+.seat-host.framed .ring-host::after{display:block!important;content:""!important;position:absolute!important;inset:-72%!important;border-radius:50%!important;background:radial-gradient(circle,rgba(0,0,0,.72) 0,rgba(0,0,0,.5) 42%,rgba(0,0,0,0) 70%)!important;border:0!important;box-shadow:none!important;animation:none!important;z-index:-1!important;pointer-events:none}
+html[data-theme="light"]:not(.hasbg) .seat-host.framed .ring-host::after{display:none!important}
 .fr-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-height:52vh;overflow-y:auto;padding:4px 0}
 .fr-item{aspect-ratio:1;border-radius:14px;border:1.5px solid rgba(212,175,55,.25);background:#17141f;display:flex;align-items:center;justify-content:center;padding:4px;color:#e6c46e;font-weight:800;font-size:12px}
 .fr-item.on{border-color:#e6c46e;box-shadow:0 0 0 2px rgba(230,196,110,.45)}
@@ -1109,19 +1115,19 @@ function setHostCrown() {
 // Free frames everybody has, and the mic frames that come with VIP (the Worker checks the same lists).
 // The owner can use every frame.
 var FREE_SEAT = "s03", VIP_SEAT = ["s01", "s11", "s17", "s22", "s23", "s44"], FREE_HOST = "v04";
-function setFrame(wrap, id, maxW) {
+function setFrame(wrap, id, maxW, big) {
   var pic = wrap.querySelector(".mic-orb, .av-in"), img = wrap.querySelector(".av-frame");
   var f = id && typeof FRAMES !== "undefined" ? FRAMES[id] : null;
   if (!f) { if (img) img.remove(); if (pic) pic.style.transform = ""; return false; }
   var w = f[0], h = f[1], cx = f[2], cy = f[3], d = f[4];
-  var k = Math.min(1.04 / d, maxW / w);   // screen size of one picture pixel, in units of --fd
+  var k = big ? maxW / w : Math.min(1.04 / d, maxW / w);   // the host frame is always shown large   // screen size of one picture pixel, in units of --fd
   if (!img) { img = document.createElement("img"); img.className = "av-frame"; img.alt = ""; img.draggable = false; wrap.appendChild(img); }
   var src = "assets/frames/" + id + ".webp";
   if (img.getAttribute("src") !== src) img.src = src;
   img.style.width = "calc(var(--fd) * " + (w * k) + ")";
   img.style.marginLeft = "calc(var(--fd) * " + (-cx * k) + ")";
   img.style.marginTop = "calc(var(--fd) * " + (-cy * k) + ")";
-  if (pic) pic.style.transform = "scale(" + Math.min(1, d * k / 1.04) + ")";
+  if (pic) pic.style.transform = "scale(" + (big ? d * k * 1.07 : Math.min(1, d * k / 1.04)) + ")";   // the picture reaches under the ring
   return true;
 }
 
@@ -1132,11 +1138,12 @@ function syncBadges() {
   setHostCrown();
   $("vipHost").style.display = h.is_vip ? "inline-block" : "none";
   var fid = h.hf || FREE_HOST, ring = $("avHost").parentNode;
-  var framed = setFrame(ring, fid, 1.9);
+  var wide = window.innerHeight > 820 || window.innerWidth >= 700 ? 2.6 : 2.35;   // a bit smaller on short phones
+  var framed = setFrame(ring, fid, wide, true);
   $("seatHost").classList.toggle("framed", framed);
   if (framed) {
     $("crownHost").style.display = "none";   // the host frame has its own crown
-    var f = FRAMES[fid], k = Math.min(1.04 / f[4], 1.9 / f[0]);   // room above and below for the wings
+    var f = FRAMES[fid], k = wide / f[0];   // room above and below for the wings
     ring.style.marginTop = "calc(var(--fd) * " + Math.max(0, f[3] * k - 0.5) + ")";
     ring.style.marginBottom = "calc(var(--fd) * " + Math.max(0, (f[1] - f[3]) * k - 0.5) + ")";
   }
