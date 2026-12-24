@@ -889,8 +889,8 @@ html[data-theme="light"] .tv-plan-card,html[data-theme="light"] .tv-plan-card.go
 html[data-theme="light"] .sheet .bdg-tab.on{background:#fff}
 
 /* New likes, follows, comments... under the bell */
-#alertCounts{position:absolute;top:calc(100% + 5px);inset-inline-end:0;z-index:30;display:flex;align-items:center;gap:9px;padding:5px 10px;border-radius:99px;background:#ef4444;color:#fff;font:800 12.5px/1 system-ui,-apple-system,sans-serif;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35)}
+#alertCounts{position:absolute;top:calc(100% + 5px);inset-inline-end:0;z-index:30;display:flex;align-items:center;gap:9px;padding:5px 10px;border-radius:99px;background:linear-gradient(135deg,#e6c46e,#d4af37 55%,#c39a2a);color:#1a1405;font:800 12.5px/1 system-ui,-apple-system,sans-serif;white-space:nowrap;box-shadow:0 6px 16px rgba(0,0,0,.35)}
 #alertCounts.hidden{display:none}
-#alertCounts::before{content:"";position:absolute;top:-4px;inset-inline-end:14px;width:9px;height:9px;background:inherit;transform:rotate(45deg);border-radius:2px}
+#alertCounts::before{content:"";position:absolute;top:-4px;inset-inline-end:14px;width:9px;height:9px;background:#d4af37;transform:rotate(45deg);border-radius:2px}
 #alertCounts span{display:inline-flex;align-items:center;gap:3px}
 #alertCounts svg{display:block;flex:none;margin:0;position:static;transform:none}
