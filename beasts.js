@@ -27,8 +27,8 @@
   B.n01 = { video: "gift-n01.mp4?v=1", key: 0, dim: 1, name: "ROYAL PEARL" };
   B.n02 = { video: "gift-n02.mp4?v=1", key: 0, dim: 1, name: "ROYAL BLACK" };
   B.m01 = { video: "gift-m01.mp4?v=1", key: 2, dim: 1, name: "LOVE MOON" };
-  B.q01 = { video: "gift-q01.mp4?v=1", key: 2, dim: 1, name: "BLACK HORSE KNIGHT" };
-  B.q02 = { video: "gift-q02.mp4?v=1", key: 2, dim: 1, name: "WHITE HORSE KNIGHT" };
+  B.q01 = { video: "gift-q01.mp4?v=2", key: 3, cut: 1, name: "BLACK HORSE KNIGHT" };
+  B.q02 = { video: "gift-q02.mp4?v=2", key: 3, cut: 1, name: "WHITE HORSE KNIGHT" };
   B.l02 = { name: "ICE LION", t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
   add("k01", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "gold" });
   add("k04", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "fire" });
@@ -596,7 +596,8 @@
     gl.attachShader(pr, sh(gl.FRAGMENT_SHADER,
       "precision mediump float;uniform sampler2D s;uniform float K;uniform vec4 A;uniform vec4 B;varying vec2 t;" +
       "float mark(vec4 m){return 1.0-smoothstep(.85,1.9,length((t-m.xy)/m.zw));}" +
-      "void main(){vec3 c=texture2D(s,t).rgb;float l=dot(c,vec3(.3,.55,.15));" +
+      "void main(){if(K>2.5){float q=texture2D(s,vec2(t.x,.5+t.y*.5)).r;q=clamp((q-.04)*1.09,0.0,1.0);gl_FragColor=vec4(texture2D(s,vec2(t.x,t.y*.5)).rgb*q,q);return;}" +
+      "vec3 c=texture2D(s,t).rgb;float l=dot(c,vec3(.3,.55,.15));" +
       "float x=smoothstep(0.0,.2,t.x)*smoothstep(0.0,.2,1.0-t.x)*smoothstep(0.0,.2,t.y)*smoothstep(0.0,.2,1.0-t.y);" +
       "float e=1.0-smoothstep(.62,1.04,length((t-.5)*vec2(1.85,1.95)));" +
       "float a=max(x*mix(.55,1.0,e),e*x);" +
@@ -618,7 +619,7 @@
     return {
       draw: function () {
         if (video.readyState < 2) return;
-        if (canvas.width !== video.videoWidth) { canvas.width = video.videoWidth; canvas.height = video.videoHeight; }
+        if (canvas.width !== video.videoWidth) { canvas.width = video.videoWidth; canvas.height = video.videoHeight / (b.cut ? 2 : 1); }
         gl.viewport(0, 0, canvas.width, canvas.height);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, video);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -629,16 +630,17 @@
 
   // a gift that has its own film: show it with its own sound. If the phone can't play it, use the drawn one.
   function playVideo(box, b, caption, done, fallback) {
-    box.className = b.dim ? "beast film dim" : "beast film";   // dim: a film shot on black gets a dark stage
+    box.className = "beast film" + (b.dim ? " dim" : "") + (b.cut ? " cut" : "");   // dim: a film shot on black gets a dark stage
     box.innerHTML = '<div class="bz-film"><div class="bz-name"></div><canvas></canvas><video muted playsinline preload="auto"></video></div>' + caption;
     var v = box.querySelector("video"), over = false, started = false, snd = null, buf = null, soft = null;
     v.onloadedmetadata = function () {
-      var cv = box.querySelector("canvas"), w = "min(100%," + Math.floor(66 * v.videoWidth / v.videoHeight) + "vh)";
+      var cv = box.querySelector("canvas"), w = "min(100%," + Math.floor((b.cut ? 68 : 66) * v.videoWidth / (v.videoHeight / (b.cut ? 2 : 1))) + "vh)";
       if (cv) cv.style.width = w;
       if (!soft) v.style.width = w;
     };
     try { soft = softFilm(box.querySelector("canvas"), v, b); } catch (e) {}
     box.firstChild.classList.add(soft ? "soft" : "plain");
+    if (b.cut && !soft) return setTimeout(function () { over = true; fallback(); }, 0);   // without WebGL the two halves would show
     function frame() { if (over || !soft) return; try { soft.draw(); } catch (e) { soft = null; box.firstChild.classList.replace("soft", "plain"); return; } root.requestAnimationFrame(frame); }
     box.querySelector(".bz-name").textContent = b.name;
     function stopSound() { if (snd) { try { snd.stop(); } catch (e) {} snd = null; } }
@@ -716,7 +718,7 @@
     st.textContent = "#giftFx.beast canvas{position:fixed;left:0;top:0;width:100%;height:100%}" +
       "#giftFx.beast .cb{position:fixed;left:50%;bottom:19%;margin:0;translate:-50% 0;z-index:2}" +
       "#giftFx.film{background:radial-gradient(75% 45% at 50% 46%,rgba(20,10,60,.55),rgba(0,0,0,.18) 80%,transparent)}" +
-      "#giftFx.film.dim{background:rgba(2,1,4,.9)}" +
+      "#giftFx.film.dim{background:rgba(2,1,4,.9)}#giftFx.film.cut{background:none}" +
       "#giftFx .bz-film{position:fixed;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;opacity:0;transition:opacity .5s}" +
       "#giftFx .bz-film.on{opacity:1}" +
       "#giftFx.film .bz-film canvas,#giftFx.film .bz-film video{display:block;position:static;margin:0 auto;width:min(100%,62vh);height:auto}" +
