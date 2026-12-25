@@ -8,6 +8,8 @@
   var NEW = [["d01", 60000], ["l01", 55000], ["l02", 45000], ["e01", 30000]];
   // gifts that are only a film; the server sells these from bz 2
   var NEW2 = [["f01", 70000], ["c01", 65000], ["h01", 50000], ["s01", 35000], ["p01", 25000]];
+  // from bz 5
+  var NEW4 = [["q01", 50000], ["q02", 50000]];
   // from bz 3: a black car for the LIVE (the white one, n01, is sold in Rooms only: room.html lists it)
   var NEW3 = [["n02", 75000]];
 
@@ -25,6 +27,8 @@
   B.n01 = { video: "gift-n01.mp4?v=1", key: 0, dim: 1, name: "ROYAL PEARL" };
   B.n02 = { video: "gift-n02.mp4?v=1", key: 0, dim: 1, name: "ROYAL BLACK" };
   B.m01 = { video: "gift-m01.mp4?v=1", key: 2, dim: 1, name: "LOVE MOON" };
+  B.q01 = { video: "gift-q01.mp4?v=1", key: 2, dim: 1, name: "BLACK HORSE KNIGHT" };
+  B.q02 = { video: "gift-q02.mp4?v=1", key: 2, dim: 1, name: "WHITE HORSE KNIGHT" };
   B.l02 = { name: "ICE LION", t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
   add("k01", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "gold" });
   add("k04", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "fire" });
@@ -703,7 +707,7 @@
     load();
   }
 
-  var api = { NEW: NEW, NEW2: NEW2, NEW3: NEW3, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
+  var api = { NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root.document) {
     root.TVBEAST = api;
