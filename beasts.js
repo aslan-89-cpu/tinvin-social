@@ -16,7 +16,7 @@
   B.e01 = { name: "ICE KING EAGLE", t: "eagle", h: [.5, .50], r: .12, m: [.5, .555], w: [.39, .61, .74], th: "ice", full: 1 };
   B.l01 = { video: "gift-l01.mp4?v=1", key: 0, marks: [[.033, .06, .05, .08], [.895, .945, .13, .085]], name: "GALAXY LION", t: "lion", h: [.47, .33], r: .24, m: [.48, .41], tail: [.77, .66, .86], th: "galaxy", full: 1 };
   B.f01 = { video: "gift-f01.mp4?v=1", key: 0, name: "FIRE DRAGON" };
-  B.c01 = { video: "gift-c01.mp4?v=1", key: 0, name: "BLACK SUPERCAR" };
+  B.c01 = { video: "gift-c01.mp4?v=2", key: 0, name: "BLACK SUPERCAR" };
   B.h01 = { video: "gift-h01.mp4?v=1", key: 0, name: "GOLD HELICOPTER" };
   B.s01 = { video: "gift-s01.mp4?v=1", key: 0, name: "STORM SNOW LEOPARD" };
   B.p01 = { video: "gift-p01.mp4?v=1", key: 0, name: "BLACK PANTHER" };
