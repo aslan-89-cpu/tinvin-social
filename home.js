@@ -389,6 +389,10 @@ function reelCss(){
   .rft-acts .rf-btn svg{width:25px;height:25px;stroke:none}
   .rft-acts [data-s] span,.rft-acts [data-sv] span{display:none}
   .rft-acts [data-sv]{margin-left:auto}
+  /* finger held on a picture: everything drawn over it fades away, and comes back when the finger lifts */
+  .rf-it:not(.rf-text){-webkit-touch-callout:none}
+  .rf-top,.rf-rail,.rf-info,.rf-tshade,.rf-shade,.rf-rshade,.sv>[data-x]{transition:opacity .18s ease}
+  .rf-it.hold .rf-top,.rf-it.hold .rf-rail,.rf-it.hold .rf-info,.rf-it.hold .rf-tshade,.rf-it.hold .rf-shade,.rf-it.hold .rf-rshade,.sv:has(.rf-it.hold)>[data-x]{opacity:0;pointer-events:none}
   .rf-cm{min-height:70px}
   .rf-cm .cm-row.seen{border-radius:10px;animation:cmSeen 3.2s ease-out}
   @keyframes cmSeen{0%,55%{background:rgba(212,175,55,.32)}100%{background:transparent}}
@@ -455,10 +459,13 @@ function reelCard(p,refresh){
   };
   $q("[data-l]").onclick=toggleLike;
   d.showLike=()=>{const b=$q("[data-l]");b.classList.add("seen");pop(b);setTimeout(()=>b.classList.remove("seen"),2600)};
+  // hold on the picture = hide the buttons and writing over it, so the picture can be read
+  if(img)holdToHide(d,d,"button,.rf-who,.rf-cap,.tag");
   // double tap on the picture = like
   let lastTap=0;
   d.addEventListener("click",e=>{
     if(e.target.closest("button,.rf-who,.rf-cap,.tag"))return;
+    if(d.justHeld&&d.justHeld()){lastTap=0;return}
     const t=Date.now();
     if(t-lastTap<320){
       lastTap=0;
@@ -510,6 +517,21 @@ function reelCard(p,refresh){
   return d;
 }
 window.reelCard=reelCard;
+
+/* Adds class "hold" to el while a finger rests on it. A swipe (scrolling the feed) does not count. */
+function holdToHide(el,target,skip){
+  let t=0,x=0,y=0,upAt=0;
+  const end=()=>{clearTimeout(t);if(el.classList.contains("hold")){el.classList.remove("hold");upAt=Date.now()}};
+  target.addEventListener("pointerdown",e=>{
+    if(!e.isPrimary||e.button>0||e.target.closest(skip))return;
+    end();upAt=0;x=e.clientX;y=e.clientY;
+    t=setTimeout(()=>el.classList.add("hold"),250);
+  });
+  target.addEventListener("pointermove",e=>{if(!el.classList.contains("hold")&&Math.hypot(e.clientX-x,e.clientY-y)>10)clearTimeout(t)});
+  ["pointerup","pointercancel","pointerleave"].forEach(n=>target.addEventListener(n,end));
+  target.addEventListener("contextmenu",e=>{if(!e.target.closest(skip))e.preventDefault()});
+  el.justHeld=()=>Date.now()-upAt<400;
+}
 
 /* A post opened from a profile grid also opens full screen */
 function openPostModal(p,refresh){
@@ -578,7 +600,9 @@ function storyCss(){
   .stc>.str{overflow:visible!important;display:block!important;gap:0!important} /* the row is also called .str in style.css (it scrolls) - the ring must not cut the + */
   .str .plus{position:absolute;right:-3px;bottom:-3px;z-index:2;width:25px;height:25px;border-radius:50%;background:linear-gradient(135deg,#fff1b8,#e8c765 45%,#c9961f);display:flex;align-items:center;justify-content:center;border:2.5px solid var(--bg,#000);box-shadow:0 2px 8px rgba(0,0,0,.55)}
   .str .plus svg{display:block}
-  .svw{position:fixed;inset:0;z-index:60;background:#000;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+  .svw{position:fixed;inset:0;z-index:60;background:#000;color:#fff;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+  .svw .sgrad,.svw .sbars,.svw .shd,.svw .stxt.cap,.svw .sseen,.svw .slike{transition:opacity .18s ease}
+  .svw.hold .sgrad,.svw.hold .sbars,.svw.hold .shd,.svw.hold .stxt.cap,.svw.hold .sseen,.svw.hold .slike{opacity:0;pointer-events:none}
   .svw .sbg{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
   .svw .simg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
   .svw .stxt{position:absolute;left:18px;right:18px;top:50%;transform:translateY(-50%);text-align:center;font-size:24px;font-weight:800;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;text-shadow:0 2px 10px rgba(0,0,0,.7)}
@@ -729,13 +753,15 @@ function openStories(groups,gi,si){
       else if(si>=g.list.length)si=g.list.length-1;
       show();
     };
-    // tap = next/back, hold = pause
-    let downAt=0;
+    // tap = next/back, hold = pause and hide what is drawn over the story
+    let downAt=0,hideT=0;
+    const unhide=()=>{clearTimeout(hideT);o.classList.remove("hold")};
     [["[data-p]",prev],["[data-n]",next]].forEach(([sel,fn])=>{
       const z=o.querySelector(sel);
-      z.onpointerdown=()=>{downAt=Date.now();pause()};
-      z.onpointerup=()=>{const held=Date.now()-downAt>260;if(held)resume();else{paused=false;fn()}};
-      z.onpointercancel=()=>resume();
+      z.onpointerdown=()=>{downAt=Date.now();pause();clearTimeout(hideT);hideT=setTimeout(()=>o.classList.add("hold"),250)};
+      z.onpointerup=()=>{unhide();const held=Date.now()-downAt>260;if(held)resume();else{paused=false;fn()}};
+      z.onpointercancel=()=>{unhide();resume()};
+      z.oncontextmenu=e=>e.preventDefault();
     });
     left=DUR;paused=false;run();
   };
