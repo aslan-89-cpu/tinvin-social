@@ -32,6 +32,7 @@
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
+<script src="beasts.js?v=8"></script>
 <script>
 /* If an old cached gift file (without pictures) was loaded, fetch it again straight from the server. */
 if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?r=' + Date.now() + '"><\/script>');
@@ -688,6 +689,10 @@ var GIFT_SVG = {
 };
 var LEGACY = {heart:"Heart",rose:"Rose",star:"Royal Star",key:"Golden Key",diamond:"Diamond",dagger:"Dagger",crown:"Crown",eagle:"Golden Eagle"};
 var GIFTS = GIFT_LIST.map(function(a) { return { id: a[0], name: "Gift", coins: a[1] }; });
+// the white car: a film gift sold in Rooms only, listed when the server can sell it (GIFT_BZ >= 3)
+var GIFT_BZ = 0, giftQueue = [];
+GIFTS.unshift({ id: "n01", name: "Royal Pearl", coins: 40000 });
+if (typeof GIFT_IMG !== "undefined") GIFT_IMG.n01 = "gift-n01s.webp?v=1";
 var GIFT_MAP = {}; GIFTS.forEach(function(g) { GIFT_MAP[g.id] = g; });
 function giftById(id) { return GIFT_MAP[id] || (LEGACY[id] ? { id: id, name: LEGACY[id], coins: 0 } : (/^g\d{3}$/.test(id) ? { id: id, name: "Gift", coins: 0 } : null)); }
 function giftSrc(id) { return (typeof GIFT_IMG !== "undefined" && GIFT_IMG[id]) || ("assets/gifts/" + id + ".webp"); }
@@ -709,9 +714,21 @@ setTimeout(loadHD, 8000);
 function playGiftFx(who, g, qty, toName) {
   loadHD();
   var old = document.getElementById("giftFx");
+  // a film gift has its own sound, so the next gifts wait until it ends
+  if (old && old.classList.contains("beast")) { if (giftQueue.length < 4) giftQueue.push([who, g, qty, toName]); return; }
   if (old) old.remove();
   var fx = document.createElement("div");
   fx.id = "giftFx";
+  if (window.TVBEAST && TVBEAST.has(g.id)) {
+    document.body.appendChild(fx);
+    var cap = '<div class="ban" style="top:auto;bottom:16%;animation:none;z-index:2">@' + esc(who) + ' ' + esc(TR("sent")) + ' ' + esc(g.name) + (qty > 1 ? ' x' + qty : '') + (toName ? ' ' + esc(TR("to")) + ' @' + esc(toName) : '') + '</div>';
+    TVBEAST.play(fx, g.id, g.coins, function() { return "gift-" + g.id + ".webp?v=1"; }, cap, function() {
+      fx.remove();
+      var n = giftQueue.shift();
+      if (n) playGiftFx(n[0], n[1], n[2], n[3]);
+    });
+    return;
+  }
   var sp = "";
   for (var i = 0; i < 14; i++) {
     var a = (i / 14) * Math.PI * 2, d = 90 + Math.random() * 90;
@@ -1867,6 +1884,7 @@ function openGiftSheet(preTo) {
   var GIFT_GONE = { k01: 1, k02: 1, k03: 1, k04: 1, k05: 1, k06: 1, k07: 1, k08: 1, k09: 1, a01: 1, a13: 1, a14: 1, g165: 1, g256: 1, g340: 1, g438: 1, g439: 1, g523: 1, v02: 1 };   // old lions, tigers and wolves: no longer offered
   function inTab(g) {
     if (GIFT_GONE[g.id]) return false;
+    if (g.id === "n01" && GIFT_BZ < 3) return false;
     if (tab === "free") return g.coins === 0;
     if (tab === "pop") return g.coins > 0 && g.coins <= 500;
     if (tab === "lux") return g.coins > 500 && g.coins <= 3000;
@@ -1980,6 +1998,7 @@ async function initRoom() {
   try {
     var jr = await apiReq("/api/room/" + encodeURIComponent(roomId) + "/join", { method: "POST" });
     GIFT_SAFE = !!(jr && jr.gi);
+    GIFT_BZ = +(jr && jr.bz) || 0;
   } catch (e) {
     notify(e.message || "Could not open room");
     setTimeout(function() { location.replace("index.html"); }, 1500);
