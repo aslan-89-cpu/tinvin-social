@@ -32,7 +32,7 @@
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
-<script src="beasts.js?v=8"></script>
+<script src="beasts.js?v=9"></script>
 <script src="games.js?v=1"></script>
 <script>
 /* If an old cached gift file (without pictures) was loaded, fetch it again straight from the server. */
@@ -717,10 +717,11 @@ var GIFT_SVG = {
 };
 var LEGACY = {heart:"Heart",rose:"Rose",star:"Royal Star",key:"Golden Key",diamond:"Diamond",dagger:"Dagger",crown:"Crown",eagle:"Golden Eagle"};
 var GIFTS = GIFT_LIST.map(function(a) { return { id: a[0], name: "Gift", coins: a[1] }; });
-// the white car: a film gift sold in Rooms only, listed when the server can sell it (GIFT_BZ >= 3)
+// film gifts sold in Rooms only, each listed when the server can sell it (GIFT_BZ >= its number)
 var GIFT_BZ = 0, giftQueue = [];
-GIFTS.unshift({ id: "n01", name: "Royal Pearl", coins: 40000 });
-if (typeof GIFT_IMG !== "undefined") GIFT_IMG.n01 = "gift-n01s.webp?v=1";
+var ROOM_FILMS = { n01: 3, m01: 4 };
+GIFTS.unshift({ id: "n01", name: "Royal Pearl", coins: 40000 }, { id: "m01", name: "Love Moon", coins: 30000 });
+if (typeof GIFT_IMG !== "undefined") for (var rf in ROOM_FILMS) GIFT_IMG[rf] = "gift-" + rf + "s.webp?v=1";
 var GIFT_MAP = {}; GIFTS.forEach(function(g) { GIFT_MAP[g.id] = g; });
 function giftById(id) { return GIFT_MAP[id] || (LEGACY[id] ? { id: id, name: LEGACY[id], coins: 0 } : (/^g\d{3}$/.test(id) ? { id: id, name: "Gift", coins: 0 } : null)); }
 function giftSrc(id) { return (typeof GIFT_IMG !== "undefined" && GIFT_IMG[id]) || ("assets/gifts/" + id + ".webp"); }
@@ -1978,7 +1979,7 @@ function openGiftSheet(preTo) {
   var GIFT_GONE = { k01: 1, k02: 1, k03: 1, k04: 1, k05: 1, k06: 1, k07: 1, k08: 1, k09: 1, a01: 1, a13: 1, a14: 1, g165: 1, g256: 1, g340: 1, g438: 1, g439: 1, g523: 1, v02: 1 };   // old lions, tigers and wolves: no longer offered
   function inTab(g) {
     if (GIFT_GONE[g.id]) return false;
-    if (g.id === "n01" && GIFT_BZ < 3) return false;
+    if (ROOM_FILMS[g.id] && GIFT_BZ < ROOM_FILMS[g.id]) return false;
     if (tab === "free") return g.coins === 0;
     if (tab === "pop") return g.coins > 0 && g.coins <= 500;
     if (tab === "lux") return g.coins > 500 && g.coins <= 3000;
