@@ -156,7 +156,7 @@ async function search(){
 function fxLoad(){
   if(window.TVFX)return Promise.resolve();
   if(fxLoad.p)return fxLoad.p;
-  fxLoad.p=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="fx.js?v=2";sc.onload=()=>window.TVFX?res():rej(new Error("fx"));sc.onerror=()=>{fxLoad.p=null;sc.remove();rej(new Error("fx"))};document.head.appendChild(sc)});
+  fxLoad.p=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src="fx.js?v=3";sc.onload=()=>window.TVFX?res():rej(new Error("fx"));sc.onerror=()=>{fxLoad.p=null;sc.remove();rej(new Error("fx"))};document.head.appendChild(sc)});
   return fxLoad.p;
 }
 const PP_IC={
