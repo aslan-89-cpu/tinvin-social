@@ -32,7 +32,7 @@
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
-<script src="beasts.js?v=11"></script>
+<script src="beasts.js?v=12"></script>
 <script src="games.js?v=1"></script>
 <script>
 /* If an old cached gift file (without pictures) was loaded, fetch it again straight from the server. */
@@ -719,8 +719,8 @@ var LEGACY = {heart:"Heart",rose:"Rose",star:"Royal Star",key:"Golden Key",diamo
 var GIFTS = GIFT_LIST.map(function(a) { return { id: a[0], name: "Gift", coins: a[1] }; });
 // film gifts sold in Rooms only, each listed when the server can sell it (GIFT_BZ >= its number)
 var GIFT_BZ = 0, giftQueue = [];
-var ROOM_FILMS = { n01: 3, m01: 4 };
-GIFTS.unshift({ id: "n01", name: "Royal Pearl", coins: 40000 }, { id: "m01", name: "Love Moon", coins: 30000 });
+var ROOM_FILMS = { n01: 3, m01: 4, c02: 6 };
+GIFTS.unshift({ id: "n01", name: "Royal Pearl", coins: 40000 }, { id: "m01", name: "Love Moon", coins: 30000 }, { id: "c02", name: "Neon Hypercar", coins: 30000 });
 if (typeof GIFT_IMG !== "undefined") for (var rf in ROOM_FILMS) GIFT_IMG[rf] = "gift-" + rf + "s.webp?v=1";
 var GIFT_MAP = {}; GIFTS.forEach(function(g) { GIFT_MAP[g.id] = g; });
 function giftById(id) { return GIFT_MAP[id] || (LEGACY[id] ? { id: id, name: LEGACY[id], coins: 0 } : (/^g\d{3}$/.test(id) ? { id: id, name: "Gift", coins: 0 } : null)); }
