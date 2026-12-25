@@ -193,7 +193,7 @@ async function livesPage() {
     var cover = r.av
       ? "background:url(" + API + "/img/" + encodeURIComponent(r.av) + ") center/cover"
       : "background:radial-gradient(80% 60% at 50% 30%,rgba(212,175,55,.45),transparent 70%),linear-gradient(160deg,#2a2212,#0b0a08)";
-    var n = Number(r.n || 0);
+    var n = Math.max(0, Number(r.n || 0) - 1);   // the host is not a viewer
     return '<div data-live="' + esc(String(r.id)) + '" data-via="' + (r.via || "") + '" style="position:relative;border-radius:18px;overflow:hidden;height:230px;cursor:pointer;' + cover + ';box-shadow:0 8px 20px rgba(0,0,0,.28)">' +
         '<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,0) 35%,rgba(0,0,0,.85))"></div>' +
         '<span style="position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#ff3b6b,#e11d48);color:#fff;font-size:11px;font-weight:900;padding:3px 9px;border-radius:7px">&#9679; LIVE</span>' +

@@ -231,6 +231,15 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
   border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:transform .12s}
 .rb:active .c{transform:scale(.9)}
 .rb .c svg{width:25px;height:25px}
+.who{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding-bottom:6px}
+.who>.a{width:84px;height:84px;border-radius:50%;overflow:hidden;background:#2a2417;color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;border:2px solid rgba(232,195,106,.7)}
+.who>.a img{width:100%;height:100%;object-fit:cover}
+.who>b{display:flex;align-items:center;gap:5px;font-size:18px}
+.who p{margin:0;font-size:13px;opacity:.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.who .nums{display:flex;gap:28px;margin:4px 0}
+.who .nums div{display:flex;flex-direction:column}
+.who .nums span{font-size:12px;opacity:.65}
+.lst .li [data-who]{cursor:pointer}
 .rb.like .c{background:linear-gradient(135deg,rgba(255,59,107,.95),rgba(225,29,72,.95));border-color:rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(225,29,72,.45)}
 .rb.like.pop .c{animation:likePop .3s ease}
 @keyframes likePop{40%{transform:scale(1.22)}}
@@ -458,7 +467,7 @@ img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:non
     <button type="button" class="gifters" id="giftersBtn" aria-label="Top gifters"></button>
     <button type="button" class="vcount" id="viewersBtn" aria-label="Viewers">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14a6 6 0 0 1 3 6"/></svg>
-      <span id="vNum">1</span>
+      <span id="vNum">0</span>
     </button>
     <button type="button" class="xbtn" id="closeBtn" aria-label="Close">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -1469,7 +1478,7 @@ function renderTop() {
   fb.classList.toggle("hidden", isHost() || S.fol || !!S.reqSent);
   fb.textContent = "+";
   fb.setAttribute("aria-label", "Follow");
-  $("vNum").textContent = fmt(S.members.length || 1);
+  $("vNum").textContent = fmt(watching().length);
   $("title").textContent = L.title || "";
   var g = S.top.slice(0, 3).map(function(t, i) { return '<span class="g r' + (i + 1) + '"><span>' + avHTML(t.username, t.av) + '</span><i>' + (i + 1) + '</i></span>'; }).join("");
   if ($("giftersBtn").dataset.h !== g) { $("giftersBtn").dataset.h = g; $("giftersBtn").innerHTML = g; }
@@ -1505,14 +1514,12 @@ function tickTimer() {
 // ---------------- right rail ----------------
 function renderRail() {
   var h = "";
-  h += '<button type="button" class="rb like" id="likeBtn"><span class="c">' + IC.heart + '</span><span id="likeNum"></span></button>';
+  // the host does not like or gift their own LIVE, so their rail has neither button
+  if (!isHost()) h += '<button type="button" class="rb like" id="likeBtn"><span class="c">' + IC.heart + '</span><span id="likeNum"></span></button>';
   if (amOnStage() && PUB.on) {
     h += '<button type="button" class="rb" id="fxBtn"><span class="c' + (FX.id !== "none" ? " on" : "") + '">' + IC.wand + '</span><span>Filters</span></button>';
     h += '<button type="button" class="rb" id="flipBtn"><span class="c">' + IC.flip + '</span><span>Flip</span></button>';
   }
-  if (isHost() && UV.can) h += '<button type="button" class="rb" id="uvBtn"><span class="c' + (UV.now ? " on" : "") + '">' + IC.world + '</span><span>Worlds</span></button>';
-  if (isHost() && TR.can) h += '<button type="button" class="rb" id="trBtn"><span class="c' + (TR.on ? " on" : "") + '">' + IC.tree + '</span><span>' + trW("rail") + '</span></button>';
-  if (isHost() && WX.can) h += '<button type="button" class="rb" id="wxBtn"><span class="c' + (WX.now ? " on" : "") + '">' + IC.weather + '</span><span>Weather</span></button>';
   if (isHost()) {
     var nReq = S.members.filter(function(m) { return m.req > 0 && m.stage !== 1 && m.uid !== L.host; }).length;
     h += '<button type="button" class="rb" id="guestsBtn"><span class="c">' + IC.guests + (nReq ? '<span class="dot">' + nReq + '</span>' : "") + '</span><span>Guests</span></button>';
@@ -1522,7 +1529,7 @@ function renderRail() {
     h += '<button type="button" class="rb" id="joinBtn"><span class="c ' + (S.myReq ? "on" : "") + '">' + (S.myReq ? '<span style="font-size:22px">✋</span>' : IC.join) + '</span><span>' + (S.myReq ? "Requested" : "Join") + '</span></button>';
   }
   h += '<button type="button" class="rb" id="shareBtn"><span class="c">' + IC.share + '</span><span>Share</span></button>';
-  if (!amOnStage() || isOwner()) h += '<button type="button" class="rb gift" id="giftBtn"><span class="c">' + '<img id="giftBtnImg" data-g="g139" alt="" src="' + GIFT_IMG.g139 + '">' + '</span><span>Gift</span></button>';
+  if (!isHost() && (!S.myStage || isOwner())) h += '<button type="button" class="rb gift" id="giftBtn"><span class="c">' + '<img id="giftBtnImg" data-g="g139" alt="" src="' + GIFT_IMG.g139 + '">' + '</span><span>Gift</span></button>';
   // camera tools for the host and guests on screen (bottom bar)
   var t = "";
   if (amOnStage() && PUB.on) {
@@ -1543,7 +1550,6 @@ function renderRail() {
   if (rail.dataset.h === h) { updateLikeNum(); return; }
   rail.dataset.h = h; rail.innerHTML = h;
   rail.classList.toggle("many", rail.children.length > 6);
-  if ($("uvBtn")) $("uvBtn").onclick = openWorlds;
   if ($("giftBtnImg")) $("giftBtnImg").src = GIFT_IMG.g139 || GIFT_PH;
   if ($("likeBtn")) $("likeBtn").onclick = function(e) {
     e.stopPropagation();
@@ -1554,8 +1560,6 @@ function renderRail() {
   if ($("giftBtn")) $("giftBtn").onclick = openGiftSheet;
   if ($("fxBtn")) $("fxBtn").onclick = openFilters;
   if ($("flipBtn")) $("flipBtn").onclick = flipCamera;
-  if ($("wxBtn")) $("wxBtn").onclick = openWeather;
-  if ($("trBtn")) $("trBtn").onclick = function() { if (!TR.on) trPick(1); else if (window.TVTREE) TVTREE.open(); };
   if ($("guestsBtn")) $("guestsBtn").onclick = openGuestsSheet;
   if ($("joinBtn")) $("joinBtn").onclick = toggleRequest;
   if ($("leaveStageBtn")) $("leaveStageBtn").onclick = leaveStage;
@@ -1678,7 +1682,7 @@ setInterval(duRender, 400);
 function popLike() { var b = $("likeBtn"); if (b) { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); } }
 // hearts fly up when other people like
 function heartsFromOthers(n) {
-  var r = $("likeBtn") && $("likeBtn").getBoundingClientRect();
+  var b = $("likeBtn") || $("shareBtn"), r = b && b.getBoundingClientRect();   // the host has no heart: theirs rise above Share
   if (!r || n <= 0) return;
   for (var i = 0; i < Math.min(8, n); i++) setTimeout(function() { floatHeart(r.left + r.width / 2, r.top); }, i * 140);
 }
@@ -1741,6 +1745,7 @@ function tapHeart(x, y) {
     var t = Date.now();
     clearTimeout(oneT);
     if (t - last < 320 && Math.abs(x - lx) < 40 && Math.abs(y - ly) < 40) {
+      if (isHost()) { last = 0; return; }
       tapHeart(x, y); if (canLike()) like(1); else popLike();
       var r = $("likeBtn") && $("likeBtn").getBoundingClientRect();
       if (r) floatHeart(r.left + r.width / 2, r.top);
@@ -1948,6 +1953,7 @@ var GIFT_GONE = { k01: 1, k02: 1, k03: 1, k04: 1, k05: 1, k06: 1, k07: 1, k08: 1
 function inTab(p, t) { return t === "free" ? p === 0 : t === "popular" ? p > 0 && p <= 500 : t === "luxury" ? p > 500 && p <= 3000 : p > 3000; }
 function isOwner() { return !!(me && String(me.username || "").toLowerCase() === "adam_mzuri"); }
 function recipients() {
+  if (isHost()) return [];   // the host only receives gifts, also by tapping a box or from Top gifters
   var list = stageList().filter(function(m) { return !me || m.uid !== me.id; });
   var onStage = amOnStage();
   list = onStage ? [] : list.filter(function(m) { return m.uid === defaultTo(); });
@@ -2066,15 +2072,37 @@ function roleLabel(m) {
   if (m.req > 0) return "✋ Wants to join";
   return "Watching";
 }
+// the people in the LIVE apart from the host, who is never counted or listed as a viewer
+function watching() { return S.members.filter(function(m) { return !L || m.uid !== L.host; }); }
 function openViewers() {
-  var host = isHost();
-  var h = '<div class="sh"><div class="hd"></div><h3>Viewers (' + S.members.length + ')<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3><div class="lst">';
-  h += S.members.filter(function(m) { return nameForMe(m) || (host && m.req > 0); }).map(function(m) {
+  var host = isHost(), list = watching();
+  var h = '<div class="sh"><div class="hd"></div><h3>Viewers (' + list.length + ')<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3><div class="lst">';
+  if (!list.length) h += '<div class="empty">No viewers yet.</div>';
+  h += list.filter(function(m) { return nameForMe(m) || (host && m.req > 0); }).map(function(m) {
     var act = "";
-    if (host && m.uid !== L.host) act = m.stage === 1 ? '<button type="button" class="btn ghost" data-rm="' + m.uid + '">Remove</button>' : '<button type="button" class="btn" data-add="' + m.uid + '">Add to live</button>';
-    return '<div class="li"><span class="a"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"><b>' + esc(m.username) + vb(m.verified, 13) + lvBadge(m.xp) + stBadge(m.ern) + '</b><span>' + roleLabel(m) + '</span></span>' + act + '</div>';
+    if (host) act = m.stage === 1 ? '<button type="button" class="btn ghost" data-rm="' + m.uid + '">Remove</button>' : '<button type="button" class="btn" data-add="' + m.uid + '">Add to live</button>';
+    var who = ' data-who="' + esc(m.username) + '"';
+    return '<div class="li"><span class="a"' + who + '><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"' + who + '><b>' + esc(m.username) + vb(m.verified, 13) + lvBadge(m.xp) + stBadge(m.ern) + '</b><span>' + roleLabel(m) + '</span></span>' + act + '</div>';
   }).join("") + '</div></div>';
   showSheet(h, openViewers);
+}
+// A person's profile inside the sheet. Leaving the page would end the host's camera, so the LIVE stays open behind it.
+async function openPerson(name) {
+  var top = '<div class="sh"><div class="hd"></div><h3><button type="button" class="x" data-back="1" aria-label="Back">‹</button><span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
+  var mark = top + '<div class="empty" data-load="' + esc(name) + '">Loading…</div></div>';
+  showSheet(mark);
+  var d, err = "";
+  try { d = await api("/api/user/" + encodeURIComponent(name)); } catch (e) { err = e.message || "Try again"; }
+  var sh = $("sheet");
+  if (sh.classList.contains("hidden") || sh.dataset.h !== mark) return;   // closed, or something else was opened meanwhile
+  if (err) { showSheet(top + '<div class="empty">' + esc(err) + '</div></div>'); return; }
+  var u = d.user, c = d.counts || {};
+  var stat = function(n, t) { return '<div><b>' + fmt(n) + '</b><span>' + t + '</span></div>'; };
+  var folTxt = d.requested ? "Requested" : d.is_following ? "Following" : "Follow";
+  showSheet(top + '<div class="who"><span class="a">' + avHTML(u.username, u.avatar_key) + '</span><b>' + esc(u.username) + vb(u.verified, 15) + lvBadge(u.xp) + stBadge(u.ern) + '</b>' +
+    (u.bio ? '<p>' + esc(u.bio) + '</p>' : "") +
+    '<div class="nums">' + stat(c.posts, "Posts") + stat(c.followers, "Followers") + stat(c.following, "Following") + '</div></div>' +
+    (me && u.id === me.id ? "" : '<button type="button" class="btn big' + (d.is_following || d.requested ? " ghost" : "") + '" data-fol="' + u.id + '" data-name="' + esc(u.username) + '">' + folTxt + '</button>') + '</div>');
 }
 function openGuestsSheet() {
   var reqs = S.members.filter(function(m) { return m.req > 0 && m.stage !== 1 && m.uid !== L.host; });
@@ -2104,6 +2132,18 @@ function showSheet(h, refresh) {
   sh.onclick = async function(e) {
     if (e.target === sh || e.target.closest("[data-x]")) { sheetRefresh = null; closeSheet(); return; }
     var b;
+    if ((b = e.target.closest("[data-who]"))) { openPerson(b.dataset.who); return; }
+    if (e.target.closest("[data-back]")) { openViewers(); return; }
+    if ((b = e.target.closest("[data-fol]"))) {
+      b.disabled = true;
+      var name = b.dataset.name;
+      try {
+        var r = await post("/api/follow/" + b.dataset.fol);
+        if (+b.dataset.fol === L.host) { S.fol = !!(r && r.following); S.reqSent = !!(r && r.requested); renderTop(); }
+      } catch (er) { toast(er.message); }
+      openPerson(name);
+      return;
+    }
     if ((b = e.target.closest("[data-add]"))) {
       b.disabled = true;
       try { await post("/api/room/" + L.id + "/stage", { user_id: +b.dataset.add, on: 1 }); toast("Added to the live"); await poll(true); } catch (er) { toast(er.message); }
@@ -2323,7 +2363,7 @@ async function poll(force) {
     var hm = S.byUid[L.host];
     if (hm) { L.hostName = hm.username; L.hostAv = hm.av; L.hostV = hm.verified; }
     if (d.room && d.room.ended) { S.busy = false; S.lastPollEnd = Date.now(); if (!isHost()) showEnded(); return; }
-    S.peak = Math.max(S.peak, S.members.length);
+    S.peak = Math.max(S.peak, watching().length);
     if (d.room) {
       var lk = d.room.likes || 0;
       if (!S.first && S.likesBase != null && lk > S.likesBase) heartsFromOthers(lk - S.likesBase);
