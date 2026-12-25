@@ -6,6 +6,8 @@
 
   // new gifts: shown only when the server says it can sell them (join answer "bz")
   var NEW = [["d01", 60000], ["l01", 55000], ["l02", 45000], ["e01", 30000]];
+  // gifts that are only a film; the server sells these from bz 2
+  var NEW2 = [["f01", 70000], ["c01", 65000], ["h01", 50000], ["s01", 35000], ["p01", 25000]];
 
   // per gift: type, h = head centre (0..1 of the picture), r = head size, m = mouth, w = wing roots [left, right, lowest line], tail
   var B = {};
@@ -13,6 +15,11 @@
   B.d01 = { video: "gift-d01.mp4?v=1", key: 1, marks: [[.045, .048, .075, .06], [.885, .945, .17, .06]], name: "ICE DRAGON", t: "dragon", h: [.57, .48], r: .13, m: [.58, .56], w: [.41, .63, .66], th: "ice", full: 1 };
   B.e01 = { name: "ICE KING EAGLE", t: "eagle", h: [.5, .50], r: .12, m: [.5, .555], w: [.39, .61, .74], th: "ice", full: 1 };
   B.l01 = { video: "gift-l01.mp4?v=1", key: 0, marks: [[.033, .06, .05, .08], [.895, .945, .13, .085]], name: "GALAXY LION", t: "lion", h: [.47, .33], r: .24, m: [.48, .41], tail: [.77, .66, .86], th: "galaxy", full: 1 };
+  B.f01 = { video: "gift-f01.mp4?v=1", key: 0, name: "FIRE DRAGON" };
+  B.c01 = { video: "gift-c01.mp4?v=1", key: 0, name: "BLACK SUPERCAR" };
+  B.h01 = { video: "gift-h01.mp4?v=1", key: 0, name: "GOLD HELICOPTER" };
+  B.s01 = { video: "gift-s01.mp4?v=1", key: 0, name: "STORM SNOW LEOPARD" };
+  B.p01 = { video: "gift-p01.mp4?v=1", key: 0, name: "BLACK PANTHER" };
   B.l02 = { name: "ICE LION", t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
   add("k01", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "gold" });
   add("k04", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "fire" });
@@ -569,6 +576,7 @@
   }
 
   // ---------------- on the LIVE page ----------------
+  var NOMARK = [[-9, -9, .01, .01], [-9, -9, .01, .01]];   // a film with no maker's mark
   // paints the film with soft edges, so it sits in the LIVE and is not a box. The marks of the maker stay as they are.
   function softFilm(canvas, video, b) {
     var gl = canvas.getContext("webgl", { premultipliedAlpha: true });
@@ -593,7 +601,7 @@
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
     var at = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
     gl.uniform1f(gl.getUniformLocation(pr, "K"), b.key);
-    gl.uniform4fv(gl.getUniformLocation(pr, "A"), b.marks[0]); gl.uniform4fv(gl.getUniformLocation(pr, "B"), b.marks[1]);
+    gl.uniform4fv(gl.getUniformLocation(pr, "A"), (b.marks || NOMARK)[0]); gl.uniform4fv(gl.getUniformLocation(pr, "B"), (b.marks || NOMARK)[1]);
     var tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
     [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(function (k) { gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); });
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -614,6 +622,11 @@
     box.className = "beast film";
     box.innerHTML = '<div class="bz-film"><div class="bz-name"></div><canvas></canvas><video muted playsinline preload="auto"></video></div>' + caption;
     var v = box.querySelector("video"), over = false, started = false, snd = null, buf = null, soft = null;
+    v.onloadedmetadata = function () {
+      var cv = box.querySelector("canvas"), w = "min(100%," + Math.floor(66 * v.videoWidth / v.videoHeight) + "vh)";
+      if (cv) cv.style.width = w;
+      if (!soft) v.style.width = w;
+    };
     try { soft = softFilm(box.querySelector("canvas"), v, b); } catch (e) {}
     box.firstChild.classList.add(soft ? "soft" : "plain");
     function frame() { if (over || !soft) return; try { soft.draw(); } catch (e) { soft = null; box.firstChild.classList.replace("soft", "plain"); return; } root.requestAnimationFrame(frame); }
@@ -639,6 +652,12 @@
   // box = #giftFx, getSrc() = best picture we have right now, caption = the "who sent it" line
   function play(box, id, price, getSrc, caption, done, noFilm) {
     if (B[id].video && !noFilm) return playVideo(box, B[id], caption, done, function () { play(box, id, price, getSrc, caption, done, true); });
+    if (!B[id].t) {   // only a film, and this phone can't play it: show its picture
+      box.className = "beast film";
+      box.innerHTML = '<div class="bz-film on"><div class="bz-name"></div><img alt="" style="display:block;margin:0 auto;width:min(100%,62vh)"></div>' + caption;
+      box.querySelector("img").src = getSrc(); box.querySelector(".bz-name").textContent = B[id].name;
+      return setTimeout(done, 4000);
+    }
     var dur = duration(id, price), b = B[id];
     box.className = "beast";
     box.innerHTML = '<canvas class="bz-back"></canvas><canvas class="bz-gl"></canvas>' + caption;
@@ -678,7 +697,7 @@
     load();
   }
 
-  var api = { NEW: NEW, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
+  var api = { NEW: NEW, NEW2: NEW2, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root.document) {
     root.TVBEAST = api;
