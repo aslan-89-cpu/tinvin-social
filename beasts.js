@@ -10,6 +10,8 @@
   var NEW2 = [["f01", 70000], ["c01", 65000], ["h01", 50000], ["s01", 35000], ["p01", 25000]];
   // from bz 5
   var NEW4 = [["q01", 50000], ["q02", 50000]];
+  // from bz 6 (the eagle and wolf are Luxury price; the second car, c02, is sold in Rooms only: room.html lists it)
+  var NEW5 = [["c03", 35000], ["wf01", 2500], ["e02", 1500]];
   // from bz 3: a black car for the LIVE (the white one, n01, is sold in Rooms only: room.html lists it)
   var NEW3 = [["n02", 75000]];
 
@@ -29,6 +31,10 @@
   B.m01 = { video: "gift-m01.mp4?v=1", key: 2, dim: 1, name: "LOVE MOON" };
   B.q01 = { video: "gift-q01.mp4?v=2", key: 3, cut: 1, name: "BLACK HORSE KNIGHT" };
   B.q02 = { video: "gift-q02.mp4?v=2", key: 3, cut: 1, name: "WHITE HORSE KNIGHT" };
+  B.e02 = { video: "gift-e02.mp4?v=1", key: 3, cut: 1, name: "MOUNTAIN EAGLE" };
+  B.wf01 = { video: "gift-wf01.mp4?v=1", key: 3, cut: 1, name: "SNOW WOLF" };
+  B.c02 = { video: "gift-c02.mp4?v=1", key: 3, cut: 1, wide: 1, name: "NEON HYPERCAR" };
+  B.c03 = { video: "gift-c03.mp4?v=1", key: 3, cut: 1, wide: 1, name: "CRIMSON HYPERCAR" };
   B.l02 = { name: "ICE LION", t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
   add("k01", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "gold" });
   add("k04", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "fire" });
@@ -636,6 +642,7 @@
     v.onloadedmetadata = function () {
       var cv = box.querySelector("canvas"), w = "min(100%," + Math.floor((b.cut ? 68 : 66) * v.videoWidth / (v.videoHeight / (b.cut ? 2 : 1))) + "vh)";
       if (cv) cv.style.width = w;
+      if (cv && b.wide) { cv.style.width = "112%"; cv.style.marginLeft = "-6%"; }   // a wide film: the car sits in the middle of it
       if (!soft) v.style.width = w;
     };
     try { soft = softFilm(box.querySelector("canvas"), v, b); } catch (e) {}
@@ -709,7 +716,7 @@
     load();
   }
 
-  var api = { NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
+  var api = { NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, NEW5: NEW5, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root.document) {
     root.TVBEAST = api;
