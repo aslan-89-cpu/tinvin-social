@@ -8,6 +8,8 @@
   var NEW = [["d01", 60000], ["l01", 55000], ["l02", 45000], ["e01", 30000]];
   // gifts that are only a film; the server sells these from bz 2
   var NEW2 = [["f01", 70000], ["c01", 65000], ["h01", 50000], ["s01", 35000], ["p01", 25000]];
+  // from bz 3: a black car for the LIVE (the white one, n01, is sold in Rooms only: room.html lists it)
+  var NEW3 = [["n02", 75000]];
 
   // per gift: type, h = head centre (0..1 of the picture), r = head size, m = mouth, w = wing roots [left, right, lowest line], tail
   var B = {};
@@ -20,6 +22,8 @@
   B.h01 = { video: "gift-h01.mp4?v=1", key: 0, name: "GOLD HELICOPTER" };
   B.s01 = { video: "gift-s01.mp4?v=1", key: 0, name: "STORM SNOW LEOPARD" };
   B.p01 = { video: "gift-p01.mp4?v=1", key: 0, name: "BLACK PANTHER" };
+  B.n01 = { video: "gift-n01.mp4?v=1", key: 0, dim: 1, name: "ROYAL PEARL" };
+  B.n02 = { video: "gift-n02.mp4?v=1", key: 0, dim: 1, name: "ROYAL BLACK" };
   B.l02 = { name: "ICE LION", t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
   add("k01", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "gold" });
   add("k04", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "fire" });
@@ -619,7 +623,7 @@
 
   // a gift that has its own film: show it with its own sound. If the phone can't play it, use the drawn one.
   function playVideo(box, b, caption, done, fallback) {
-    box.className = "beast film";
+    box.className = b.dim ? "beast film dim" : "beast film";   // dim: a film shot on black gets a dark stage
     box.innerHTML = '<div class="bz-film"><div class="bz-name"></div><canvas></canvas><video muted playsinline preload="auto"></video></div>' + caption;
     var v = box.querySelector("video"), over = false, started = false, snd = null, buf = null, soft = null;
     v.onloadedmetadata = function () {
@@ -697,7 +701,7 @@
     load();
   }
 
-  var api = { NEW: NEW, NEW2: NEW2, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
+  var api = { NEW: NEW, NEW2: NEW2, NEW3: NEW3, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root.document) {
     root.TVBEAST = api;
@@ -706,6 +710,7 @@
     st.textContent = "#giftFx.beast canvas{position:fixed;left:0;top:0;width:100%;height:100%}" +
       "#giftFx.beast .cb{position:fixed;left:50%;bottom:19%;margin:0;translate:-50% 0;z-index:2}" +
       "#giftFx.film{background:radial-gradient(75% 45% at 50% 46%,rgba(20,10,60,.55),rgba(0,0,0,.18) 80%,transparent)}" +
+      "#giftFx.film.dim{background:rgba(2,1,4,.9)}" +
       "#giftFx .bz-film{position:fixed;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;opacity:0;transition:opacity .5s}" +
       "#giftFx .bz-film.on{opacity:1}" +
       "#giftFx.film .bz-film canvas,#giftFx.film .bz-film video{display:block;position:static;margin:0 auto;width:min(100%,62vh);height:auto}" +
