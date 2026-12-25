@@ -24,6 +24,7 @@
   B.p01 = { video: "gift-p01.mp4?v=1", key: 0, name: "BLACK PANTHER" };
   B.n01 = { video: "gift-n01.mp4?v=1", key: 0, dim: 1, name: "ROYAL PEARL" };
   B.n02 = { video: "gift-n02.mp4?v=1", key: 0, dim: 1, name: "ROYAL BLACK" };
+  B.m01 = { video: "gift-m01.mp4?v=1", key: 2, dim: 1, name: "LOVE MOON" };
   B.l02 = { name: "ICE LION", t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
   add("k01", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "gold" });
   add("k04", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "fire" });
@@ -595,7 +596,8 @@
       "float x=smoothstep(0.0,.2,t.x)*smoothstep(0.0,.2,1.0-t.x)*smoothstep(0.0,.2,t.y)*smoothstep(0.0,.2,1.0-t.y);" +
       "float e=1.0-smoothstep(.62,1.04,length((t-.5)*vec2(1.85,1.95)));" +
       "float a=max(x*mix(.55,1.0,e),e*x);" +
-      "if(K>.5){a=max(x,0.0)*smoothstep(.2,.46,l);a=max(a,e*.92*smoothstep(.12,.3,l));}" +
+      "if(K>.5&&K<1.5){a=max(x,0.0)*smoothstep(.2,.46,l);a=max(a,e*.92*smoothstep(.12,.3,l));}" +
+      "if(K>1.5){a=smoothstep(0.0,.11,t.x)*smoothstep(0.0,.11,1.0-t.x)*smoothstep(0.0,.11,t.y)*smoothstep(0.0,.11,1.0-t.y);}" +   // shot on black: keep the whole picture
       "float m=max(mark(A),mark(B));a=max(a,m);" +
       "gl_FragColor=vec4(c*a,a);}"));
     gl.linkProgram(pr);
