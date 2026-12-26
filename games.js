@@ -22,7 +22,7 @@
     ice:   { col: ["#e8506e", "#1fae8e", "#e9a93a", "#3b7ddd"], bg: "#dff1ff", cell: "#f8fdff", line: "rgba(70,140,200,.4)", star: "#6fb4e8", yard: "#ffffff", frame: "#8fd0ff" }
   };
   var theme = "royal";
-  try { if (THEMES[localStorage.getItem("tvs_ludo_theme")]) theme = localStorage.getItem("tvs_ludo_theme"); } catch (e) {}
+  try { if (THEMES[localStorage.getItem("tvs_game_look")]) theme = localStorage.getItem("tvs_game_look"); } catch (e) {}
   var COL = THEMES[theme].col, sprites = [];
   var TRACK = [[1,6],[2,6],[3,6],[4,6],[5,6],[6,5],[6,4],[6,3],[6,2],[6,1],[6,0],[7,0],[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[9,6],[10,6],[11,6],[12,6],[13,6],[14,6],[14,7],[14,8],[13,8],[12,8],[11,8],[10,8],[9,8],[8,9],[8,10],[8,11],[8,12],[8,13],[8,14],[7,14],[6,14],[6,13],[6,12],[6,11],[6,10],[6,9],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8],[0,7],[0,6]];
   var START = [0, 13, 26, 39], STAR = [8, 21, 34, 47];
@@ -247,7 +247,7 @@
     Object.keys(THEMES).forEach(function (k) {
       var b = btn('<i class="' + k + '"></i>' + T(k), k === theme ? "on" : "", function () {
         theme = k; COL = THEMES[k].col; bg = null; sprites = []; el.sheet.className = "gm-sheet " + k;
-        try { localStorage.setItem("tvs_ludo_theme", k); } catch (e) {}
+        try { localStorage.setItem("tvs_game_look", k); } catch (e) {}
         [].forEach.call(el.th.children, function (c) { c.classList.toggle("on", c === b); });
         el.th.classList.remove("open");
         el.key = ""; paint();
