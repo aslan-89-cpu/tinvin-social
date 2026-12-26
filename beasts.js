@@ -5,7 +5,7 @@
   "use strict";
 
   // new gifts: shown only when the server says it can sell them (join answer "bz")
-  var NEW = [["d01", 60000], ["l01", 55000], ["l02", 45000], ["e01", 30000]];
+  var NEW = [["d01", 60000], ["l01", 55000]];   // l02 and e01 are no longer offered
   // gifts that are only a film; the server sells these from bz 2
   var NEW2 = [["f01", 70000], ["c01", 65000], ["h01", 50000], ["s01", 35000], ["p01", 25000]];
   // from bz 5
