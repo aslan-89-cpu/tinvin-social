@@ -590,6 +590,7 @@ function defaultTo() { return VIA && me && VIA !== me.id && stageList().some(fun
 // people on screen together (host and guests) do not like or gift each other: only viewers do
 function canLike() { return !isHost() && !S.myStage; }
 function amOnStage() { return isHost() || S.myStage; }
+function bigLive() { return stageList().length > 6; }
 // In a LIVE with 2-10 people a viewer is on one person's side: the top of the screen and the likes are that person's.
 // Every video stays on screen. (0 = not a viewer of a multi-person LIVE.)
 function soloUid() { return !amOnStage() && stageList().length > 1 ? defaultTo() : 0; }
@@ -2040,7 +2041,8 @@ function recipients() {
   if (isHost()) return [];   // the host only receives gifts, also by tapping a box or from Top gifters
   var list = stageList().filter(function(m) { return !me || m.uid !== me.id; });
   var onStage = amOnStage();
-  list = onStage ? [] : list.filter(function(m) { return m.uid === defaultTo(); });
+  // with more than 6 on screen a viewer may gift anyone there; with 2-6 only the person they watch from
+  list = onStage ? [] : bigLive() ? list : list.filter(function(m) { return m.uid === defaultTo(); });
   if (isOwner()) {
     // adam_mzuri can send gifts to anyone watching, not only the host and guests.
     var seen = {}; (onStage ? stageList() : list).forEach(function(m) { seen[m.uid] = 1; });
@@ -2067,8 +2069,8 @@ function drawGiftSheet() {
   items.forEach(function(g) { if (!GIFT_IMG[g[0]]) loadChunk(0, giftChunk(g[0], 0), true); });
   var h = '<div class="sh"><div class="hd"></div><h3>Send a gift<span class="sp"></span><span class="coinpill">' + COIN + (owner ? "FREE" : fmt(S.coins)) + '</span><button type="button" class="x" data-x="1">✕</button></h3>';
   // a viewer sees only the name of the person whose side they are on (the box they tapped, else the one they came in through,
-  // else the host). People on screen (and adam_mzuri) pick from the row.
-  var chips = amOnStage() || owner ? rc : rc.filter(function(m) { return m.uid === GS.to; });
+  // else the host). With more than 6 on screen, and for people on screen and adam_mzuri, the whole row is there to pick from.
+  var chips = amOnStage() || owner || bigLive() ? rc : rc.filter(function(m) { return m.uid === GS.to; });
   if (rc.length > 1 || stageList().length > 1) {
     h += '<div class="torow">' + chips.map(function(m) { return '<button type="button" class="to' + (m.uid === GS.to ? " on" : "") + '" data-to="' + m.uid + '"><span class="a">' + avHTML(m.username, m.av) + '</span>' + esc(m.uid === L.host ? "Host" : m.username) + (S.recv[m.uid] ? '<small class="tc">' + COIN + fmt(S.recv[m.uid]) + '</small>' : "") + '</button>'; }).join("") + '</div>';
   }
@@ -2462,7 +2464,7 @@ async function poll(force) {
       if (x.id <= S.after) return;
       S.after = Math.max(S.after, x.id);
       var from = S.byUid[x.uid];
-      if (!from || mySideHas(from)) handleMsg(x, !S.first);   // another person's audience: not shown here
+      if (!from || mySideHas(from) || (bigLive() && GIFT_RE.test(x.text))) handleMsg(x, !S.first);   // another person's audience: not shown here
     });
     // my own status
     var mine = me && S.byUid[me.id];
