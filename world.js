@@ -183,7 +183,7 @@ async function livesPage() {
         '<h3>No one is LIVE right now</h3>' +
         '<p>Start your own LIVE and be the first one people see here.</p>' +
         '<button type="button" class="lv-go" id="lvGoBig">&#9679; Go LIVE now</button>' +
-        '<div class="lv-perks"><span>&#128101; Up to 6 people</span><span>&#127873; Gifts</span><span>&#10024; Filters</span></div>' +
+        '<div class="lv-perks"><span>&#128101; Up to 10 people</span><span>&#127873; Gifts</span><span>&#10024; Filters</span></div>' +
       '</div>';
     var big = document.getElementById("lvGoBig");
     if (big && go) big.onclick = go.onclick;
