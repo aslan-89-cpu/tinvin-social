@@ -1452,13 +1452,19 @@ function tileActions(el, mb, mine, n) {
   if (n > 1 && was !== undefined && now > +was && now > (S.lkLocal[mb.uid] || 0)) tileHearts(el, Math.min(4, now - +was));
 }
 
-// With 2-6 people on screen, a viewer's name (the "joined" line and the viewer lists) is shown only to the person they
-// came in through (the host when they opened the LIVE itself). An older server does not send m.via: then everyone sees it.
-function nameForMe(m) {
-  var list = stageList();
-  if (list.length < 2 || typeof m.via !== "number" || !me || m.uid === me.id || m.uid === L.host || m.stage === 1) return true;
-  return (list.some(function(x) { return x.uid === m.via; }) ? m.via : L.host) === me.id;
-}
+// With 2-6 people on screen each of them has their own audience: the viewers who came in through their LIVE (the host's
+// are those who opened the LIVE itself). The count, the lists, the chat and the gifts a phone shows are of one audience:
+// my own when I am on screen, else the one I am watching from. An older server does not send m.via: then all is shared.
+function splitLive(m) { return !!(me && m && typeof m.via === "number" && stageList().length > 1); }
+function sideOfMember(m) { return stageList().some(function(x) { return x.uid === m.via; }) ? m.via : L.host; }
+function mySide() { return amOnStage() ? me.id : defaultTo(); }
+function mySideHas(m) { return !splitLive(m) || m.uid === me.id || m.uid === L.host || m.stage === 1 || sideOfMember(m) === mySide(); }
+// the viewers counted on this phone
+function audience() { return watching().filter(function(m) { return !splitLive(m) || (m.stage !== 1 && sideOfMember(m) === mySide()); }); }
+// a viewer's name (the "joined" line and the lists) is shown only to the person they came in through
+function nameForMe(m) { return !splitLive(m) || m.uid === me.id || m.uid === L.host || m.stage === 1 || sideOfMember(m) === me.id; }
+// the gifters of my audience
+function topMine() { return S.top.filter(function(t) { var m = S.byUid[t.uid]; return stageList().length < 2 || (m ? mySideHas(m) : !splitLive(S.members[0])); }); }
 
 // ---------------- top bar ----------------
 // does a viewer on a guest's side follow that guest?
@@ -1495,9 +1501,9 @@ function renderTop() {
   fb.classList.toggle("hidden", isHost() || (guest ? !FACE.known || FACE.fol || FACE.req : S.fol || !!S.reqSent));
   fb.textContent = "+";
   fb.setAttribute("aria-label", "Follow");
-  $("vNum").textContent = fmt(watching().length);
+  $("vNum").textContent = fmt(audience().length);
   $("title").textContent = L.title || "";
-  var g = S.top.slice(0, 3).map(function(t, i) { return '<span class="g r' + (i + 1) + '"><span>' + avHTML(t.username, t.av) + '</span><i>' + (i + 1) + '</i></span>'; }).join("");
+  var g = topMine().slice(0, 3).map(function(t, i) { return '<span class="g r' + (i + 1) + '"><span>' + avHTML(t.username, t.av) + '</span><i>' + (i + 1) + '</i></span>'; }).join("");
   if ($("giftersBtn").dataset.h !== g) { $("giftersBtn").dataset.h = g; $("giftersBtn").innerHTML = g; }
 }
 // numbers that go up smoothly (coins)
@@ -2073,8 +2079,9 @@ function closeSheet() { var sh = $("sheet"); sh.classList.remove("see"); sh.clas
 function openRanking(hostNote) {
   var h = '<div class="sh"><div class="hd"></div><h3>🏆 Top gifters<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
   if (hostNote === true) h += '<p style="margin:0 2px 8px;color:#ffe39a;font-size:13px;font-weight:700">🎁 Viewers send you gifts.</p>';
-  if (!S.top.length) h += '<div class="empty">No gifts yet.<br>Be the first to send one 🎁</div>';
-  else h += '<div class="lst">' + S.top.map(function(t, i) {
+  var top = topMine();
+  if (!top.length) h += '<div class="empty">No gifts yet.<br>Be the first to send one 🎁</div>';
+  else h += '<div class="lst">' + top.map(function(t, i) {
     var medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
     return '<div class="li" data-person="' + esc(t.username) + '"><span class="rk" style="font-size:' + (i < 3 ? 22 : 14) + 'px">' + medal + '</span><span class="a ' + (i < 3 ? "r" + (i + 1) : "") + '"><span>' + avHTML(t.username, t.av) + '</span></span><span class="t"><b>' + esc(t.username) + vb(t.verified, 13) + lvBadge(t.xp) + stBadge(t.ern) + '</b></span><span class="v">' + COIN + fmt(t.c) + '</span></div>';
   }).join("") + '</div>';
@@ -2092,10 +2099,13 @@ function roleLabel(m) {
 // the people in the LIVE apart from the host, who is never counted or listed as a viewer
 function watching() { return S.members.filter(function(m) { return !L || m.uid !== L.host; }); }
 function openViewers() {
-  var host = isHost(), list = watching();
+  var host = isHost(), list = audience();
   var h = '<div class="sh"><div class="hd"></div><h3>Viewers (' + list.length + ')<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3><div class="lst">';
   if (!list.length) h += '<div class="empty">No viewers yet.</div>';
-  h += list.filter(function(m) { return nameForMe(m) || (host && m.req > 0); }).map(function(m) {
+  // the host also sees everyone who asks to join, whoever's viewer they are
+  var rows = list.filter(nameForMe);
+  if (host) watching().forEach(function(m) { if (m.req > 0 && m.stage !== 1 && rows.indexOf(m) < 0) rows.push(m); });
+  h += rows.map(function(m) {
     var act = "";
     if (host) act = m.stage === 1 ? '<button type="button" class="btn ghost" data-rm="' + m.uid + '">Remove</button>' : '<button type="button" class="btn" data-add="' + m.uid + '">Add to live</button>';
     var who = ' data-person="' + esc(m.username) + '"';
@@ -2380,7 +2390,12 @@ async function poll(force) {
     S.members.forEach(function(m) { if (!S.seen[m.uid]) { S.seen[m.uid] = 1; if (!S.first && (!me || m.uid !== me.id) && nameForMe(m)) newcomers.push(m); } });
     newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn" data-person="' + esc(m.username) + '">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span> ' + esc(L18("joined")) + ' 👋', "sys"); });
     stageNotices();
-    (d.msgs || []).forEach(function(x) { if (x.id <= S.after) return; S.after = Math.max(S.after, x.id); handleMsg(x, !S.first); });
+    (d.msgs || []).forEach(function(x) {
+      if (x.id <= S.after) return;
+      S.after = Math.max(S.after, x.id);
+      var from = S.byUid[x.uid];
+      if (!from || mySideHas(from)) handleMsg(x, !S.first);   // another person's audience: not shown here
+    });
     // my own status
     var mine = me && S.byUid[me.id];
     // the server does not know my camera yet (a lost message): tell it again
