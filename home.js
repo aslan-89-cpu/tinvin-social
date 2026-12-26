@@ -247,13 +247,109 @@ function bindPicker(id){
   return st;
 }
 
+// ---------- several photos and videos for one post (up to 11) ----------
+const VIDEO_MB=30;
+function mpCss(){
+  if(document.getElementById("mpCss"))return;
+  const st=document.createElement("style");st.id="mpCss";
+  st.textContent=`.pp-prev video{max-width:100%;max-height:300px;display:block}
+.mp-head{display:flex;justify-content:space-between;margin:8px 2px 0;font-size:12.5px;opacity:.75}
+.mp-strip{display:flex;gap:8px;overflow-x:auto;padding:6px 0 2px;direction:ltr}
+.sheet .mp-t,.mp-t{position:relative;flex:0 0 56px;width:56px;height:56px;margin:0;padding:0;border-radius:10px;overflow:hidden;border:2px solid transparent;background:#000;cursor:pointer}
+.sheet .mp-t.on,.mp-t.on{border-color:#e8c36a}
+.mp-t img,.mp-t video{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.mp-t b{position:absolute;left:3px;bottom:2px;font-size:10px;color:#fff;text-shadow:0 1px 3px #000}`;
+  document.head.appendChild(st);
+}
+function multiPicker(id){
+  ppCss();mpCss();
+  return `<div class="pp" id="${id}">
+    <div class="pp-prev hidden"><img alt=""><video class="hidden" playsinline controls></video><button type="button" class="pp-fx" data-pp="fx">${PP_IC.fx}<span>Filters</span></button><button type="button" class="pp-x" data-pp="rm" aria-label="Remove">${PP_IC.x}</button></div>
+    <div class="mp-head hidden"><span>Photos and videos</span><span class="mp-n" translate="no"></span></div>
+    <div class="mp-strip"></div>
+    <div class="pp-row"><button type="button" class="pp-b" data-pp="cam">${PP_IC.cam}<span>Camera</span></button><button type="button" class="pp-b" data-pp="gal">${PP_IC.gal}<span>Gallery</span></button></div>
+    <input type="file" accept="image/*,video/*" multiple hidden>
+  </div>`;
+}
+const isVideoFile=f=>/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm)$/i.test(f.name||"");
+function bindMulti(id){
+  const box=$(id),inp=box.querySelector("input"),prev=box.querySelector(".pp-prev"),row=box.querySelector(".pp-row"),img=prev.querySelector("img"),vid=prev.querySelector("video"),strip=box.querySelector(".mp-strip"),head=box.querySelector(".mp-head");
+  const st={list:[],cur:0,busy:false,clear(){st.list.forEach(x=>URL.revokeObjectURL(x.url));st.list=[];st.cur=0;draw()}};
+  const item=f=>({file:f,video:isVideoFile(f),url:URL.createObjectURL(f),key:null,cover:null});
+  function draw(){
+    const it=st.list[st.cur];
+    prev.classList.toggle("hidden",!it);
+    img.classList.toggle("hidden",!it||it.video);vid.classList.toggle("hidden",!it||!it.video);
+    prev.querySelector(".pp-fx").style.display=it&&!it.video?"":"none";
+    if(it&&it.video){if(vid.getAttribute("src")!==it.url)vid.src=it.url}else{vid.pause();vid.removeAttribute("src")}
+    img.src=it&&!it.video?it.url:"";
+    row.classList.toggle("hidden",st.list.length>=TVM.MAX);
+    head.classList.toggle("hidden",!st.list.length);
+    head.querySelector(".mp-n").textContent=st.list.length+"/"+TVM.MAX;
+    strip.innerHTML=st.list.length>1?st.list.map((x,i)=>`<button type="button" class="mp-t${i===st.cur?" on":""}" data-i="${i}">${x.video?`<video src="${x.url}#t=0.1" muted playsinline preload="metadata"></video>`:`<img src="${x.url}" alt="">`}<b>${x.video?"&#9654; ":""}${i+1}</b></button>`).join(""):"";
+    const on=strip.querySelector(".on");if(on)strip.scrollLeft=on.offsetLeft-strip.offsetLeft-strip.clientWidth/2+28;
+  }
+  function add(files){
+    let big=false,over=false;
+    const first=st.list.length;
+    for(const f of files){
+      if(st.list.length>=TVM.MAX){over=true;break}
+      if(isVideoFile(f)&&f.size>VIDEO_MB*1048576){big=true;continue}
+      st.list.push(item(f));
+    }
+    if(st.list.length>first)st.cur=first;
+    draw();
+    if(over)toast("A post takes up to 11 photos and videos.");
+    else if(big)toast("Video is too big (max 30MB).");
+  }
+  inp.onchange=()=>{const f=[...(inp.files||[])];inp.value="";if(!st.busy)add(f)};
+  box.onclick=async e=>{
+    if(st.busy)return;
+    const t=e.target.closest("[data-i]");if(t){st.cur=+t.dataset.i;draw();return}
+    const b=e.target.closest("[data-pp]");if(!b)return;
+    const k=b.dataset.pp;
+    if(k==="gal")inp.click();
+    else if(k==="rm"){const [x]=st.list.splice(st.cur,1);if(x)URL.revokeObjectURL(x.url);st.cur=Math.max(0,Math.min(st.cur,st.list.length-1));draw()}
+    else{
+      try{await fxLoad()}catch(er){toast("Filters could not load. Check your internet and try again.");if(k==="cam")inp.click();return}
+      const old=k==="fx"?st.list[st.cur]:null;
+      const f=k==="cam"?await TVFX.camera():await TVFX.edit(old.file);
+      if(!f)return;
+      if(old){const i=st.list.indexOf(old);if(i>=0){URL.revokeObjectURL(old.url);st.list[i]=item(f)}draw()}
+      else add([f]);
+    }
+  };
+  return st;
+}
+// The cover of a video = one frame of it (a plain dark picture if this phone cannot read one)
+function videoCover(url){
+  return new Promise(res=>{
+    const v=document.createElement("video");let done=false;
+    const finish=()=>{
+      if(done)return;done=true;clearTimeout(tm);
+      const w=v.videoWidth||720,h=v.videoHeight||1280,k=Math.min(1,1080/Math.max(w,h)),c=document.createElement("canvas");
+      c.width=Math.round(w*k);c.height=Math.round(h*k);
+      const g=c.getContext("2d");g.fillStyle="#141414";g.fillRect(0,0,c.width,c.height);
+      try{if(v.videoWidth)g.drawImage(v,0,0,c.width,c.height)}catch{}
+      v.pause();v.removeAttribute("src");v.load();
+      c.toBlob(res,"image/jpeg",.82);
+    };
+    const tm=setTimeout(finish,6000);
+    v.muted=true;v.playsInline=true;v.preload="auto";
+    v.onloadeddata=()=>{const at=Math.min(.3,(v.duration||1)/2);v.onseeked=()=>setTimeout(finish,60);try{v.currentTime=at}catch{finish()}};
+    v.onerror=finish;
+    v.src=url;v.load();
+    const r=v.play();if(r&&r.then)r.then(()=>v.pause()).catch(()=>{});
+  });
+}
+
 function newPost(){
   const s=$("sheet");if(!s)return;
   s.classList.remove("hidden");
   s.innerHTML=`<div>
     <b style="font-size:16px">New Post</b>
     <textarea id="npT" rows="3" placeholder="What's on your mind?" maxlength="600" style="margin-top:8px"></textarea>
-    ${photoPicker("npP")}
+    ${multiPicker("npP")}
     ${placePicker("npL")}
     <div class="err" id="npE"></div>
     <button class="btn" id="npS" style="margin-top:8px">Publish</button>
@@ -261,27 +357,47 @@ function newPost(){
   </div>`;
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   $("npC").onclick=()=>s.classList.add("hidden");
-  const pick=bindPicker("npP"),loc=bindPlace("npL");
+  const pick=bindMulti("npP"),loc=bindPlace("npL");
   $("npS").onclick=async()=>{
     const text=($("npT")?$("npT").value:"").trim();
-    const file=pick.file;
-    if(!text&&!file){if($("npE"))$("npE").textContent="Write something or pick an image.";return}
-    $("npS").disabled=true;
-    if($("npE"))$("npE").textContent="";
+    const list=pick.list.slice(),btn=$("npS"),err=$("npE");
+    if(!text&&!list.length){if(err)err.textContent="Write something or pick an image.";return}
+    btn.disabled=true;pick.busy=true;
+    if(err)err.textContent="";
+    const several=list.length>1||list.some(x=>x.video);
+    // closed or opened again while sending = stop, nothing is published
+    const gone=()=>!document.body.contains(btn)||s.classList.contains("hidden");
+    const send=async(body,type)=>{
+      const up=await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":type},body});
+      // a server that is not updated yet would keep only the first photo
+      if(several&&!up.multi)throw new Error("Several photos and videos are not switched on yet. Please try again later.");
+      return up.key;
+    };
     try{
-      let image_key=null;
-      if(file){
-        const small=await shrink(file,1440);
-        const up=await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":small.type||file.type||"image/jpeg"},body:small});
-        image_key=up.key||null;
+      for(let i=0;i<list.length;i++){
+        const x=list[i];
+        if(gone())return;
+        if(list.length>1)btn.textContent=(i+1)+"/"+list.length;
+        if(x.video){
+          if(!x.cover)x.cover=await send(await videoCover(x.url),"image/jpeg");
+          if(!x.key)x.key=await send(x.file,x.file.type||"video/mp4");
+        }else if(!x.key){
+          const small=await shrink(x.file,1440);
+          x.key=await send(small,small.type||x.file.type||"image/jpeg");
+        }
       }
-      const res=await post("/api/post",{text,image:image_key,place:loc.place||undefined});
+      if(gone())return;
+      const body={text,place:loc.place||undefined};
+      if(several)body.media=list.map(x=>x.video?{k:x.key,p:x.cover}:{k:x.key});
+      else body.image=list.length?list[0].key:null;
+      const res=await post("/api/post",body);
       s.classList.add("hidden");
+      pick.clear();
       toast(res.held?"Sent to the admin for review":"Post published");
       go("home");
     }catch(e){
-      if($("npE"))$("npE").textContent=e.message;
-      $("npS").disabled=false;
+      if(err)err.textContent=e.message;
+      btn.textContent="Publish";btn.disabled=false;pick.busy=false;
     }
   };
 }
@@ -433,7 +549,7 @@ function reelCard(p,refresh){
       <div class="rft-body ${L<70?"big":L<180?"mid":""}" translate="no">${rfCaption(p.text)}</div>
       <div class="rft-acts">${railHTML}</div>`;
   }else
-  d.innerHTML=(img?`<canvas class="rf-bg" width="18" height="24"></canvas><img class="rf-img" src="${img}" alt="" loading="lazy" decoding="async">`:`<div class="rf-txtbg">${rfCaption(p.text)}</div>`)+
+  d.innerHTML=(TVM.rich(p)?"":`<canvas class="rf-bg" width="18" height="24"></canvas><img class="rf-img" src="${img}" alt="" loading="lazy" decoding="async">`)+
     `<div class="rf-tshade"></div><div class="rf-shade"></div><div class="rf-rshade"></div>
     <div class="rf-top">
       ${whoHTML}
@@ -442,6 +558,7 @@ function reelCard(p,refresh){
       ${railHTML}
     </div>
     ${img&&p.text?`<div class="rf-info"><div class="rf-cap">${rfCaption(p.text)}</div></div>`:""}`;
+  if(img&&TVM.rich(p))d.prepend(TVM.view(TVM.items(p),API));
   const $q=sel=>d.querySelector(sel);
   const mainImg=$q(".rf-img"),cv=$q(".rf-bg");
   if(mainImg&&cv){

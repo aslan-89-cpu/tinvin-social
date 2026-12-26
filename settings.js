@@ -247,7 +247,7 @@ async function adminPage(){
   const when=t=>new Date(t*1000).toLocaleDateString();
   const card=r=>{
     const p=r.post,rm=r.room,us=r.user,who=p?p.username:rm?rm.username:us?us.username:"?";
-    const what=p?`${p.image_key?`<img src="${API}/img/${esc(p.image_key)}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:6px 0">`:""}${p.text?`<p translate="no" style="margin:6px 0;white-space:pre-wrap">${esc(p.text.slice(0,300))}</p>`:""}`
+    const what=p?`${p.image_key&&TVM.rich(p)?`<div data-media="p${p.id}"></div>`:p.image_key?`<img src="${API}/img/${esc(p.image_key)}" alt="" style="width:100%;max-height:220px;object-fit:cover;border-radius:12px;margin:6px 0">`:""}${p.text?`<p translate="no" style="margin:6px 0;white-space:pre-wrap">${esc(p.text.slice(0,300))}</p>`:""}`
       :rm?`<p style="margin:6px 0">🎙️ ${T("Room")} #${rm.id} · <span translate="no">${esc(rm.title||"")}</span>${rm.ended_at?` · <span class="mut">${T("Ended")}</span>`:""}</p>`
       :us?`<p style="margin:6px 0;display:flex;align-items:center;gap:8px">${av(us.username,us.avatar_key,34)}<span>${T("Account")}</span></p>`:`<p class="mut" style="margin:6px 0">${T("Already deleted")}</p>`;
     return `<div class="card" data-k="${r.key}" style="margin-bottom:12px">
@@ -263,7 +263,7 @@ async function adminPage(){
   };
   const wait=h=>`<div class="card" data-h="${h.id}" style="margin-bottom:12px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b data-u="${esc(h.username)}" style="cursor:pointer" translate="no">@${esc(h.username)}</b><span class="pill">${T(h.kind==="story"?"Story":"Post")} · ${T(h.reason)}</span></div>
-      ${h.image_key?`<img src="${API}/img/${esc(h.image_key)}" alt="" style="width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin:6px 0">`:""}${h.text?`<p translate="no" style="margin:6px 0;white-space:pre-wrap">${esc(h.text)}</p>`:""}
+      ${h.image_key&&TVM.rich(h)?`<div data-media="h${h.id}"></div>`:h.image_key?`<img src="${API}/img/${esc(h.image_key)}" alt="" style="width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin:6px 0">`:""}${h.text?`<p translate="no" style="margin:6px 0;white-space:pre-wrap">${esc(h.text)}</p>`:""}
       <div class="mut" style="font-size:12px;margin-bottom:8px">${when(h.created_at)}</div>
       <div class="row" style="gap:8px"><button class="btn sp" data-a="approve">${T("Approve")}</button><button class="btn ghost sp" data-a="reject">${T("Reject")}</button></div></div>`;
   $("view").innerHTML=`<div dir="${dir}">
@@ -277,6 +277,9 @@ async function adminPage(){
     <div class="glass"><h4>${T("Suspended accounts")}</h4>${ban.length?ban.map(u=>`<div class="srow"><span class="sl" translate="no">@${esc(u.username)}</span><span class="mut" style="font-size:12px">${u.banned_until>4e9?T("For ever"):when(u.banned_until)}</span><button class="btn ghost sp" data-ub="${u.id}" style="margin-inline-start:8px">${T("Unsuspend")}</button></div>`).join(""):`<p class="mut">${T("Nobody is suspended.")}</p>`}</div>
   </div>`;
   $("aBk").onclick=()=>go("settings");
+  // a post with several photos / videos: the owner sees every one of them
+  const fill=(k,x)=>{const el=document.querySelector('#view [data-media="'+k+'"]');if(el)el.replaceWith(TVM.strip(TVM.items(x),API))};
+  held.forEach(h=>fill("h"+h.id,h));rep.forEach(r=>{if(r.post)fill("p"+r.post.id,r.post)});
   document.querySelectorAll("#view [data-u]").forEach(el=>el.onclick=()=>go("user",el.dataset.u));
   document.querySelectorAll("#view [data-k] [data-a]").forEach(b=>b.onclick=async()=>{
     const k=+b.closest("[data-k]").dataset.k,a=b.dataset.a,d=+(b.dataset.d||0);
