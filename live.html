@@ -127,7 +127,6 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .tact .tg{border-color:rgba(232,195,106,.8)}
 .tact button:active{transform:scale(.88)}
 #stage.n1 .tact{display:none}
-#stage .tile.away-side{display:none}
 
 /* ---------- crown challenge: the crown sits on whoever is ahead ---------- */
 .duLine{position:fixed;z-index:4;width:12px;margin-left:-6px;border-radius:99px;pointer-events:none;background:rgba(0,0,0,.55);border:1px solid rgba(255,255,255,.3);overflow:hidden}
@@ -569,8 +568,8 @@ function defaultTo() { return VIA && me && VIA !== me.id && stageList().some(fun
 // people on screen together (host and guests) do not like or gift each other: only viewers do
 function canLike() { return !isHost() && !S.myStage; }
 function amOnStage() { return isHost() || S.myStage; }
-// In a LIVE with 2-6 people a viewer sees only the person whose side they are on (0 = show everyone: people on screen do).
-// The others are still heard.
+// In a LIVE with 2-6 people a viewer is on one person's side: the top of the screen and the likes are that person's.
+// Every video stays on screen. (0 = not a viewer of a multi-person LIVE.)
 function soloUid() { return !amOnStage() && stageList().length > 1 ? defaultTo() : 0; }
 // the new beasts are listed only when the server can sell them (S.bz), so nobody sees a gift that fails
 function giftList() { var l = typeof GIFT_LIST !== "undefined" ? GIFT_LIST : []; return l.length && S.bz && window.TVBEAST ? (S.bz >= 6 ? TVBEAST.NEW5 || [] : []).concat(S.bz >= 5 ? TVBEAST.NEW4 || [] : [], S.bz >= 3 ? TVBEAST.NEW3 || [] : [], S.bz >= 2 ? TVBEAST.NEW2 || [] : [], TVBEAST.NEW, l) : l; }
@@ -1364,9 +1363,8 @@ function renderStage() {
   var st = $("stage");
   var n = Math.max(1, list.length);
   if (PUB.pc) applyPubCaps();
-  var solo = soloUid(), many = n > 1 && !solo;
-  st.className = "n" + (many ? n : 1) + (many ? " multi" : "");
-  document.body.classList.toggle("multi", many);
+  st.className = "n" + n + (n > 1 ? " multi" : "");
+  document.body.classList.toggle("multi", n > 1);
   var keep = {};
   list.forEach(function(mb, i) {
     keep[mb.uid] = 1;
@@ -1419,7 +1417,6 @@ function renderStage() {
     if (nm.dataset.h !== labKey) { nm.dataset.h = labKey; nm.innerHTML = lab; }
     var cEl = nm.querySelector(".coins");
     if (cEl) { if (!cEl.dataset.n) cEl.dataset.n = coins; countUp(cEl, coins); }
-    el.classList.toggle("away-side", !!solo && mb.uid !== solo);
     tileActions(el, mb, mine, n);
   });
   Object.keys(tileEls).forEach(function(uid) {
@@ -1429,7 +1426,8 @@ function renderStage() {
 
 // like + gift buttons on a person's box; my own box only shows how many likes I got
 function tileActions(el, mb, mine, n) {
-  var box = el.querySelector(".tact"), lk = S.canLk ? likesOf(mb) : 0, h = "";
+  var box = el.querySelector(".tact"), h = "";
+  var lk = S.canLk && (amOnStage() || mb.uid === defaultTo()) ? likesOf(mb) : 0;
   if (n > 1) {
     // a viewer gets the buttons on the box of their own side only (adam_mzuri can gift every box)
     var side = !mine && !amOnStage() && mb.uid === defaultTo();
@@ -1448,7 +1446,7 @@ function tileActions(el, mb, mine, n) {
   // others liked this person since the last look: hearts rise from the box
   var was = el.dataset.lk, now = mb.lk || 0;
   el.dataset.lk = now;
-  // no hearts from a hidden box; on the host's own side the room's hearts already fly
+  // a viewer sees likes on their own side only (on the host's side the room's hearts already fly)
   var solo = soloUid();
   if (solo && (mb.uid !== solo || solo === L.host)) return;
   if (n > 1 && was !== undefined && now > +was && now > (S.lkLocal[mb.uid] || 0)) tileHearts(el, Math.min(4, now - +was));
@@ -1624,8 +1622,7 @@ function duRender() {
   // the winner stays on the screen for 20 seconds
   if (d && d.left <= 0 && Date.now() > DU.endAt + 20000) d = DU.d = null;
   var ta = d && document.querySelector('.tile[data-uid="' + d.a + '"]'), tb = d && document.querySelector('.tile[data-uid="' + d.b + '"]');
-  // a viewer who sees only one side does not see the two lines
-  var live = !!(ta && tb && !S.ended) && !soloUid();
+  var live = !!(ta && tb && !S.ended);
   document.querySelectorAll("#stage .tile").forEach(function(t) { if (t !== ta && t !== tb) t.classList.remove("duLead", "duLose"); });
   if (!live) {
     duDrop(["duLineA", "duLineB", "duA", "duB"]);
