@@ -5,7 +5,7 @@
   "use strict";
 
   // new gifts: shown only when the server says it can sell them (join answer "bz")
-  var NEW = [["d01", 60000], ["l01", 55000]];   // l02 and e01 are no longer offered
+  var NEW = [["d01", 60000], ["l01", 55000], ["l02", 45000], ["e01", 30000]];
   // gifts that are only a film; the server sells these from bz 2
   var NEW2 = [["f01", 70000], ["c01", 65000], ["h01", 50000], ["s01", 35000], ["p01", 25000]];
   // from bz 5
@@ -19,7 +19,7 @@
   var B = {};
   function add(ids, o) { ids.split(" ").forEach(function (i) { B[i] = o; }); }
   B.d01 = { video: "gift-d01.mp4?v=1", key: 1, marks: [[.045, .048, .075, .06], [.885, .945, .17, .06]], name: "ICE DRAGON", t: "dragon", h: [.57, .48], r: .13, m: [.58, .56], w: [.41, .63, .66], th: "ice", full: 1 };
-  B.e01 = { name: "ICE KING EAGLE", t: "eagle", h: [.5, .50], r: .12, m: [.5, .555], w: [.39, .61, .74], th: "ice", full: 1 };
+  B.e01 = { video: "gift-e01.mp4?v=1", key: 4, open: 1, name: "ROYAL FALCON" };
   B.l01 = { video: "gift-l01.mp4?v=1", key: 0, marks: [[.033, .06, .05, .08], [.895, .945, .13, .085]], name: "GALAXY LION", t: "lion", h: [.47, .33], r: .24, m: [.48, .41], tail: [.77, .66, .86], th: "galaxy", full: 1 };
   B.f01 = { video: "gift-f01.mp4?v=1", key: 0, name: "FIRE DRAGON" };
   B.c01 = { video: "gift-c01.mp4?v=2", key: 0, name: "BLACK SUPERCAR" };
@@ -31,11 +31,11 @@
   B.m01 = { video: "gift-m01.mp4?v=1", key: 2, dim: 1, name: "LOVE MOON" };
   B.q01 = { video: "gift-q01.mp4?v=2", key: 3, cut: 1, name: "BLACK HORSE KNIGHT" };
   B.q02 = { video: "gift-q02.mp4?v=2", key: 3, cut: 1, name: "WHITE HORSE KNIGHT" };
-  B.e02 = { video: "gift-e02.mp4?v=1", key: 3, cut: 1, name: "MOUNTAIN EAGLE" };
-  B.wf01 = { video: "gift-wf01.mp4?v=1", key: 3, cut: 1, name: "SNOW WOLF" };
+  B.e02 = { video: "gift-e02.mp4?v=2", key: 4, open: 1, name: "MOUNTAIN EAGLE" };
+  B.wf01 = { video: "gift-wf01.mp4?v=2", key: 4, open: 1, name: "SNOW WOLF" };
   B.c02 = { video: "gift-c02.mp4?v=1", key: 3, cut: 1, wide: 1, name: "NEON HYPERCAR" };
-  B.c03 = { video: "gift-c03.mp4?v=1", key: 3, cut: 1, wide: 1, name: "CRIMSON HYPERCAR" };
-  B.l02 = { name: "ICE LION", t: "lion", h: [.45, .33], r: .24, m: [.45, .41], tail: [.78, .62, .82], th: "ice", full: 1 };
+  B.c03 = { video: "gift-c03.mp4?v=2", key: 4, open: 1, wide: 1, name: "CRIMSON HYPERCAR" };
+  B.l02 = { video: "gift-l02.mp4?v=1", key: 4, open: 1, name: "ROYAL LION" };
   add("k01", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "gold" });
   add("k04", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "fire" });
   add("k07", { t: "lion", h: [.5, .3], r: .22, m: [.5, .36], th: "ice" });
@@ -602,7 +602,9 @@
     gl.attachShader(pr, sh(gl.FRAGMENT_SHADER,
       "precision mediump float;uniform sampler2D s;uniform float K;uniform vec4 A;uniform vec4 B;varying vec2 t;" +
       "float mark(vec4 m){return 1.0-smoothstep(.85,1.9,length((t-m.xy)/m.zw));}" +
-      "void main(){if(K>2.5){float q=texture2D(s,vec2(t.x,.5+t.y*.5)).r;q=clamp((q-.04)*1.09,0.0,1.0);gl_FragColor=vec4(texture2D(s,vec2(t.x,t.y*.5)).rgb*q,q);return;}" +
+      "void main(){" +
+      "if(K>3.5){float o=smoothstep(0.0,.2,t.y)*smoothstep(0.0,.2,1.0-t.y)*smoothstep(0.0,.14,t.x)*smoothstep(0.0,.14,1.0-t.x);gl_FragColor=vec4(texture2D(s,t).rgb*o,o);return;}" +   // the whole scene, melting into the LIVE
+      "if(K>2.5){float q=texture2D(s,vec2(t.x,.5+t.y*.5)).r;q=clamp((q-.04)*1.09,0.0,1.0);gl_FragColor=vec4(texture2D(s,vec2(t.x,t.y*.5)).rgb*q,q);return;}" +
       "vec3 c=texture2D(s,t).rgb;float l=dot(c,vec3(.3,.55,.15));" +
       "float x=smoothstep(0.0,.2,t.x)*smoothstep(0.0,.2,1.0-t.x)*smoothstep(0.0,.2,t.y)*smoothstep(0.0,.2,1.0-t.y);" +
       "float e=1.0-smoothstep(.62,1.04,length((t-.5)*vec2(1.85,1.95)));" +
@@ -636,11 +638,11 @@
 
   // a gift that has its own film: show it with its own sound. If the phone can't play it, use the drawn one.
   function playVideo(box, b, caption, done, fallback) {
-    box.className = "beast film" + (b.dim ? " dim" : "") + (b.cut ? " cut" : "");   // dim: a film shot on black gets a dark stage
+    box.className = "beast film" + (b.dim ? " dim" : "") + (b.cut ? " cut" : "") + (b.open ? " open" : "");   // dim: a film shot on black gets a dark stage
     box.innerHTML = '<div class="bz-film"><div class="bz-name"></div><canvas></canvas><video muted playsinline preload="auto"></video></div>' + caption;
     var v = box.querySelector("video"), over = false, started = false, snd = null, buf = null, soft = null;
     v.onloadedmetadata = function () {
-      var cv = box.querySelector("canvas"), w = "min(100%," + Math.floor((b.cut ? 68 : 66) * v.videoWidth / (v.videoHeight / (b.cut ? 2 : 1))) + "vh)";
+      var cv = box.querySelector("canvas"), w = "min(100%," + Math.floor((b.open ? 72 : b.cut ? 68 : 66) * v.videoWidth / (v.videoHeight / (b.cut ? 2 : 1))) + "vh)";
       if (cv) cv.style.width = w;
       if (cv && b.wide) { cv.style.width = "112%"; cv.style.marginLeft = "-6%"; }   // a wide film: the car sits in the middle of it
       if (!soft) v.style.width = w;
@@ -725,7 +727,7 @@
     st.textContent = "#giftFx.beast canvas{position:fixed;left:0;top:0;width:100%;height:100%}" +
       "#giftFx.beast .cb{position:fixed;left:50%;bottom:19%;margin:0;translate:-50% 0;z-index:2}" +
       "#giftFx.film{background:radial-gradient(75% 45% at 50% 46%,rgba(20,10,60,.55),rgba(0,0,0,.18) 80%,transparent)}" +
-      "#giftFx.film.dim{background:rgba(2,1,4,.9)}#giftFx.film.cut{background:none}" +
+      "#giftFx.film.dim{background:rgba(2,1,4,.9)}#giftFx.film.cut,#giftFx.film.open{background:none}#giftFx.film.open .bz-film{top:50%}" +
       "#giftFx .bz-film{position:fixed;left:0;right:0;top:46%;transform:translateY(-50%);text-align:center;opacity:0;transition:opacity .5s}" +
       "#giftFx .bz-film.on{opacity:1}" +
       "#giftFx.film .bz-film canvas,#giftFx.film .bz-film video{display:block;position:static;margin:0 auto;width:min(100%,62vh);height:auto}" +
