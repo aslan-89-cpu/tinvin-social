@@ -2098,13 +2098,19 @@ function roleLabel(m) {
 }
 // the people in the LIVE apart from the host, who is never counted or listed as a viewer
 function watching() { return S.members.filter(function(m) { return !L || m.uid !== L.host; }); }
-function openViewers() {
-  var host = isHost(), list = audience();
-  var h = '<div class="sh"><div class="hd"></div><h3>Viewers (' + list.length + ')<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3><div class="lst">';
-  if (!list.length) h += '<div class="empty">No viewers yet.</div>';
+// With 2-6 people on screen the list opens on my own audience; one tap on a name shows that person's viewers (like TikTok)
+var VSIDE = 0;
+function openViewers(e) {
+  var host = isHost(), people = stageList(), split = splitLive(S.members[0]);
+  if (e || !people.some(function(p) { return p.uid === VSIDE; })) VSIDE = split ? mySide() : 0;   // a tap on the button starts on mine
+  var of = function(uid) { return watching().filter(function(m) { return m.stage !== 1 && sideOfMember(m) === uid; }); };
+  var rows = split ? of(VSIDE) : watching().slice();
+  var h = '<div class="sh"><div class="hd"></div><h3>Viewers (' + rows.length + ')<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
+  if (split) h += '<div class="duRow" translate="no">' + people.map(function(p) { return '<button type="button" data-vside="' + p.uid + '" class="' + (p.uid === VSIDE ? "on" : "") + '">' + esc(p.username) + " (" + of(p.uid).length + ")</button>"; }).join("") + '</div>';
   // the host also sees everyone who asks to join, whoever's viewer they are
-  var rows = list.filter(nameForMe);
   if (host) watching().forEach(function(m) { if (m.req > 0 && m.stage !== 1 && rows.indexOf(m) < 0) rows.push(m); });
+  h += '<div class="lst">';
+  if (!rows.length) h += '<div class="empty">No viewers yet.</div>';
   h += rows.map(function(m) {
     var act = "";
     if (host) act = m.stage === 1 ? '<button type="button" class="btn ghost" data-rm="' + m.uid + '">Remove</button>' : '<button type="button" class="btn" data-add="' + m.uid + '">Add to live</button>';
@@ -2112,6 +2118,7 @@ function openViewers() {
     return '<div class="li"><span class="a"' + who + '><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"' + who + '><b>' + esc(m.username) + vb(m.verified, 13) + lvBadge(m.xp) + stBadge(m.ern) + '</b><span>' + roleLabel(m) + '</span></span>' + act + '</div>';
   }).join("") + '</div></div>';
   showSheet(h, openViewers);
+  $("sheet").querySelectorAll("[data-vside]").forEach(function(x) { x.onclick = function(ev) { ev.stopPropagation(); VSIDE = +x.dataset.vside; openViewers(); }; });
 }
 function openGuestsSheet() {
   var reqs = S.members.filter(function(m) { return m.req > 0 && m.stage !== 1 && m.uid !== L.host; });
