@@ -33,7 +33,7 @@
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
 <script src="beasts.js?v=14"></script>
-<script src="games.js?v=5"></script>
+<script src="games.js?v=6"></script>
 <script src="person.js?v=1"></script>
 <script>
 /* If an old cached gift file (without pictures) was loaded, fetch it again straight from the server. */
@@ -1506,7 +1506,7 @@ async function loadMembers() {
   paintReqBtn();
   $("btnEmo").style.display = me && !roomState.myMuted && onStage(me.id) ? "" : "none";
   document.querySelectorAll(".emo").forEach(function(b) { if (onStage(b.dataset.uid)) emoPlace(b); else b.remove(); });
-  emoNew.forEach(function(x) { playEmoji(x[0], x[1]); });
+  emoNew.forEach(function(x) { playEmoji(x[0], x[1]); if (window.TVGames) TVGames.react(x[0], x[1]); });
   // the Frames button appears once the server knows about frames
   $("btnFrames").style.display = members.some(function(m) { return m.fr !== undefined; }) ? "" : "none";
   syncVoice();
@@ -1964,7 +1964,7 @@ function openGiftSheet(preTo) {
     if (me && String(m.uid) === String(me.id)) return;
     if (String(m.uid) === hostId) { hostM = m; return; }
     var onMic = Number(m.seat) >= 1 && Number(m.seat) <= 12;
-    if (onMic || owner) people.push(m);
+    if (onMic || owner || (window.TVGames && TVGames.isPlayer(m.uid))) people.push(m);
   });
   people.sort(function(a, b) { return (Number(a.seat) || 99) - (Number(b.seat) || 99); });
   if (hostId && !(me && String(me.id) === hostId)) people.unshift(hostM || { uid: +hostId, username: roomState.host.username, av: roomState.host.avatar_key });
@@ -2097,7 +2097,7 @@ async function initRoom() {
     GIFT_SAFE = !!(jr && jr.gi);
     GIFT_BZ = +(jr && jr.bz) || 0;
     // the games button appears once the server knows about games (voice rooms only)
-    if (jr && jr.gm && jr.kind === "room" && window.TVGames) TVGames.init();
+    if (jr && jr.gm && jr.kind === "room" && window.TVGames) TVGames.init(jr.gm);
   } catch (e) {
     notify(e.message || "Could not open room");
     setTimeout(function() { location.replace("index.html"); }, 1500);
