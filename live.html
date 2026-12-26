@@ -28,7 +28,8 @@
 <script src="i18n.js?v=11"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
-<script src="beasts.js?v=14"></script>
+<script src="beasts.js?v=15"></script>
+<script src="giftside.js?v=1"></script>
 <script src="person.js?v=1"></script>
 <meta name="theme-color" content="#000000">
 <title>LIVE - TinVin</title>
@@ -1365,6 +1366,7 @@ function renderStage() {
   if (PUB.pc) applyPubCaps();
   st.className = "n" + n + (n > 1 ? " multi" : "");
   document.body.classList.toggle("multi", n > 1);
+  if (n > 1 && window.TVSIDE) TVSIDE.load();   // ready before the first gift
   var keep = {};
   list.forEach(function(mb, i) {
     keep[mb.uid] = 1;
@@ -1860,7 +1862,7 @@ function handleMsg(x, live) {
     if (live) {
       var k = gm[1] + ":" + qty + ":" + to;
       if (me && x.uid === me.id && LOCAL_FX[k]) { LOCAL_FX[k]--; if (!LOCAL_FX[k]) delete LOCAL_FX[k]; return; }
-      giftEffect(x, gm[1], qty, toM);
+      giftEffect(x, gm[1], qty, toM, to);
     }
     return;
   }
@@ -1870,7 +1872,7 @@ function handleMsg(x, live) {
 // ---------------- gift effects ----------------
 var LOCAL_FX = {};
 var bannerQ = [];
-function giftEffect(from, gid, qty, toM) {
+function giftEffect(from, gid, qty, toM, toUid) {
   var b = document.createElement("div");
   b.className = "bn";
   b.innerHTML = '<span class="bav">' + avHTML(from.username, from.av) + '</span><span class="bt"><b>' + esc(from.username) + '</b><span>' + esc(L18("sent to")) + ' @' + esc(toM.username) + '</span></span><img class="bg" data-g="' + esc(gid) + '" src="' + giftSrc(gid) + '" alt="">' + '<span class="bx">x' + qty + '</span>';
@@ -1879,7 +1881,7 @@ function giftEffect(from, gid, qty, toM) {
   while (box.children.length > 2) box.firstChild.remove();
   setTimeout(function() { b.remove(); }, 3600);
   var tier = giftTier(gid, qty) || (window.TVBEAST && TVBEAST.has(gid) ? "lux" : null);
-  if (tier) bigGift(from, gid, qty, toM, tier);
+  if (tier) bigGift(from, gid, qty, toM, tier, toUid);
 }
 var fxBusy = false, fxQ = [];
 // HD picture of one gift: only its own part is downloaded (the small picture shows until it arrives)
@@ -1897,14 +1899,17 @@ function giftTier(gid, qty) {
   if (p >= 300 || p * qty >= 500 || qty >= 10) return "lux";
   return null;
 }
-function bigGift(from, gid, qty, toM, tier) {
-  if (fxBusy) { if (fxQ.length < 5) fxQ.push([from, gid, qty, toM, tier]); return; }
+function bigGift(from, gid, qty, toM, tier, toUid) {
+  if (fxBusy) { if (fxQ.length < 5) fxQ.push([from, gid, qty, toM, tier, toUid]); return; }
   fxBusy = true;
   var fx = $("giftFx"), src = giftHD(gid);
-  var next = function() { fx.innerHTML = ""; fx.className = ""; fxBusy = false; var n = fxQ.shift(); if (n) bigGift(n[0], n[1], n[2], n[3], n[4]); };
+  var next = function() { if (window.TVSIDE) TVSIDE.end(); fx.innerHTML = ""; fx.className = ""; fxBusy = false; var n = fxQ.shift(); if (n) bigGift(n[0], n[1], n[2], n[3], n[4], n[5]); };
+  // two or more on screen: only in the box of the one who gets it, behind them
+  var side = function() { return window.TVSIDE ? TVSIDE.begin(fx, toUid) : false; };
   // lions, dragons and the eagle fly in, move and roar
   if (window.TVBEAST && TVBEAST.has(gid)) {
     var cap = '<div class="cb"><span class="av">' + avHTML(from.username, from.av) + '</span><span class="t">👑 ' + esc(from.username) + ' → ' + esc(toM.username) + '</span>' + (qty > 1 ? '<span class="q">x' + qty + '</span>' : "") + '</div>';
+    side();
     TVBEAST.play(fx, gid, giftPrice(gid), function() { return giftHD(gid); }, cap, next);
     return;
   }
@@ -1923,21 +1928,23 @@ function bigGift(from, gid, qty, toM, tier) {
   if (!GIFT_HD[gid] && !(typeof GIFT_HD0 !== "undefined" && GIFT_HD0[gid])) fim.dataset.hd = gid;
   var sh = fx.querySelector(".shine");
   sh.style.webkitMaskImage = 'url("' + src + '")'; sh.style.maskImage = 'url("' + src + '")';
-  if (tier === "royal") goldRain(4300);
+  var boxed = side();
+  var rain = function(ms) { goldRain(ms, boxed ? fx : null); };
+  if (tier === "royal") rain(4300);
   if (tier === "legend") {
-    setTimeout(function() { goldRain(3600); }, 1900);
-    setTimeout(function() { var st = $("stage"); st.classList.remove("shake"); void st.offsetWidth; st.classList.add("shake"); if (navigator.vibrate) { try { navigator.vibrate([60, 40, 90]); } catch (e) {} } }, 1950);
+    setTimeout(function() { rain(3600); }, 1900);
+    if (!boxed) setTimeout(function() { var st = $("stage"); st.classList.remove("shake"); void st.offsetWidth; st.classList.add("shake"); if (navigator.vibrate) { try { navigator.vibrate([60, 40, 90]); } catch (e) {} } }, 1950);
   }
   var dur = tier === "legend" ? 5750 : tier === "royal" ? 4850 : 3550;
   setTimeout(next, dur);
 }
 // Gold coins and sparkles falling over the whole screen (Royal gifts)
-function goldRain(ms) {
+function goldRain(ms, box) {
   var cv = document.createElement("canvas");
   cv.id = "rainCv";
-  var dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight;
+  var dpr = Math.min(2, window.devicePixelRatio || 1), W = box ? box.clientWidth : innerWidth, H = box ? box.clientHeight : innerHeight;
   cv.width = W * dpr; cv.height = H * dpr;
-  document.body.appendChild(cv);
+  (box || document.body).appendChild(cv);
   var ctx = cv.getContext("2d"); ctx.scale(dpr, dpr);
   var P = [];
   for (var i = 0; i < 110; i++) P.push({ x: Math.random() * W, y: -Math.random() * H * 0.9 - 20, vy: 2 + Math.random() * 4, vx: Math.random() * 1.2 - 0.6,
@@ -2045,7 +2052,7 @@ function sendGift() {
   var k = gid + ":" + qty + ":" + to;
   LOCAL_FX[k] = (LOCAL_FX[k] || 0) + 1;
   var toM = S.byUid[to] || { username: to === L.host ? L.hostName : "guest" };
-  giftEffect({ username: me.username, av: me.avatar_key, verified: me.verified }, gid, qty, toM);
+  giftEffect({ username: me.username, av: me.avatar_key, verified: me.verified }, gid, qty, toM, +to);
   // the receiver gets exactly 70% (whole numbers, same as the server)
   var credit = Math.floor(giftPrice(gid) * qty * 7 / 10);
   if (credit > 0) { S.recv[to] = (S.recv[to] || 0) + credit; RECV_HOLD[to] = { min: S.recv[to], until: Date.now() + 8000 }; renderTop(); renderStage(); }

@@ -645,6 +645,7 @@
       var cv = box.querySelector("canvas"), w = "min(100%," + Math.floor((b.open ? 72 : b.cut ? 68 : 66) * v.videoWidth / (v.videoHeight / (b.cut ? 2 : 1))) + "vh)";
       if (cv) cv.style.width = w;
       if (cv && b.wide) { cv.style.width = "112%"; cv.style.marginLeft = "-6%"; }   // a wide film: the car sits in the middle of it
+      if (cv && box.dataset.side && !b.wide) cv.style.width = "min(100%," + Math.floor(box.clientHeight * .92 * v.videoWidth / (v.videoHeight / (b.cut ? 2 : 1))) + "px)";
       if (!soft) v.style.width = w;
     };
     try { soft = softFilm(box.querySelector("canvas"), v, b); } catch (e) {}
@@ -698,7 +699,7 @@
       var img = new Image();
       img.onload = function () {
         if (over) return;
-        var W = root.innerWidth, H = root.innerHeight;
+        var W = box.clientWidth || root.innerWidth, H = box.clientHeight || root.innerHeight;   // the box is smaller than the screen when the gift plays behind one person
         try { scene = new Scene(cs[1], cs[0], id, img, W, H, Math.min(2, root.devicePixelRatio || 1)); } catch (e) { return end(); }
         snd = playSound(b.t, dur / 1000);
         if (navigator.vibrate) setTimeout(function () { try { navigator.vibrate(b.t === "lion" ? [120, 60, 90, 40, 120] : [90, 40, 120, 40, 90]); } catch (e) {} }, dur * (b.t === "lion" ? LAND : .39));
