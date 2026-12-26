@@ -34,6 +34,7 @@
 <script src="gifts-data.js?v=427"></script>
 <script src="beasts.js?v=12"></script>
 <script src="games.js?v=1"></script>
+<script src="person.js?v=1"></script>
 <script>
 /* If an old cached gift file (without pictures) was loaded, fetch it again straight from the server. */
 if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?r=' + Date.now() + '"><\/script>');
@@ -1309,10 +1310,10 @@ function renderMessages() {
       var g = giftById(gm[1]);
       if (g) {
         var q = +gm[2], toN = giftToName(gm[3]) || (m.tn && !(roomState.host && String(gm[3]) === String(roomState.host.id)) ? m.tn : "");
-        return '<div class="rm-msg gift" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' ' + esc(TR("sent")) + ' <span class="gi">' + giftIcon(g.id) + '</span> <b>' + esc(g.name) + '</b>' + (q > 1 ? ' x' + q : '') + (toN ? ' ' + esc(TR("to")) + ' <b>@' + esc(toN) + '</b>' : '') + '</div>';
+        return '<div class="rm-msg gift" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b data-person="' + esc(m.username) + '">@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' ' + esc(TR("sent")) + ' <span class="gi">' + giftIcon(g.id) + '</span> <b>' + esc(g.name) + '</b>' + (q > 1 ? ' x' + q : '') + (toN ? ' ' + esc(TR("to")) + ' <b>@' + esc(toN) + '</b>' : '') + '</div>';
       }
     }
-    return '<div class="rm-msg" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' ' + esc(t) + '</div>';
+    return '<div class="rm-msg" data-u="' + esc(m.uid) + '" data-n="' + esc(m.username) + '" data-i="' + esc(m.id) + '"><b data-person="' + esc(m.username) + '">@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' ' + esc(t) + '</div>';
   }).join("");
   box.scrollTop = box.scrollHeight;
 }
@@ -1574,7 +1575,7 @@ function openMicSheet(idx) {
     '<button class="mb' + (locked ? '' : ' no') + '" id="micLock">' + (locked ? "Unlock this mic" : "Lock this mic") + '</button></div>' +
     '<div class="rm-sec-lbl">Give this mic to</div>' +
     '<div class="mm-scroll">' + (people.length ? people.map(function(m) {
-      return '<div class="mm-row"><div style="display:flex;align-items:center;gap:10px">' + avSpan(m.av, m.username) + '<b translate="no">@' + esc(m.username) + '</b></div>' +
+      return '<div class="mm-row"><div style="display:flex;align-items:center;gap:10px">' + avSpan(m.av, m.username) + '<b translate="no" data-person="' + esc(m.username) + '">@' + esc(m.username) + '</b></div>' +
         '<div class="mm-acts"><button class="mb ok" data-give="' + esc(m.uid) + '">Give mic</button></div></div>';
     }).join("") : '<div class="mut">Nobody else is in the room yet.</div>') + '</div>';
   $("rmModal").classList.add("open");
@@ -1598,7 +1599,7 @@ function drawWho() {
   box.innerHTML = list.map(function(m) {
     var tag = String(m.uid) === host ? '<span class="mm-tag">HOST</span>' : Number(m.adm) === 1 ? '<span class="mm-tag">ADMIN</span>' : '';
     var mic = Number(m.seat) >= 1 ? ' <span class="mut">&#127908; ' + Number(m.seat) + '</span>' : '';
-    return '<div class="mm-row"><div style="display:flex;align-items:center;gap:10px">' + avSpan(m.av, m.username) + '<b translate="no">@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' ' + tag + mic + '</div></div>';
+    return '<div class="mm-row" data-person="' + esc(m.username) + '"><div style="display:flex;align-items:center;gap:10px">' + avSpan(m.av, m.username) + '<b translate="no">@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' ' + tag + mic + '</div></div>';
   }).join("");
 }
 function openWhoSheet() {
@@ -1707,7 +1708,7 @@ function openReqSheet() {
   sh.innerHTML =
     '<div class="rm-sh-top"><div class="rm-sh-title">Mic requests</div><button class="rm-close" id="mmX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
     '<div class="mm-scroll">' + (list.length ? list.map(function(m) {
-      return '<div class="mm-row"><div><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' <span class="mut">wants a mic</span></div><div class="mm-acts">' +
+      return '<div class="mm-row"><div data-person="' + esc(m.username) + '"><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' <span class="mut">wants a mic</span></div><div class="mm-acts">' +
         '<button class="mb ok" data-rq="accept" data-u="' + esc(m.uid) + '">Give mic</button><button class="mb" data-rq="decline" data-u="' + esc(m.uid) + '">Decline</button></div></div>';
     }).join("") : '<div class="mut">No requests right now.</div>') + '</div>';
   $("rmModal").classList.add("open");
@@ -1826,7 +1827,7 @@ function openMembersSheet() {
     '<div class="rm-sh-top"><div class="rm-sh-title">Members' + (isHostMe() ? ' (admins ' + admN + '/5)' : '') + '</div>' +
     '<button class="rm-close" id="mmX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>' +
     '<div class="mm-scroll">' + (list.length ? list.map(function(m) {
-      return '<div class="mm-row"><div><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' ' + (Number(m.adm) === 1 ? '<span class="mm-tag">ADMIN</span>' : '') + (m.muted ? '<span class="mm-tag mu">MUTED</span>' : '') + '</div><div class="mm-acts">' + modBtns(m) + '</div></div>';
+      return '<div class="mm-row"><div data-person="' + esc(m.username) + '"><b>@' + esc(m.username) + '</b>' + lvBadge(m.xp) + stBadge(m.ern) + ' ' + (Number(m.adm) === 1 ? '<span class="mm-tag">ADMIN</span>' : '') + (m.muted ? '<span class="mm-tag mu">MUTED</span>' : '') + '</div><div class="mm-acts">' + modBtns(m) + '</div></div>';
     }).join("") : '<div class="mut">No other members yet.</div>') +
     ((roomState.banned || []).length ? '<div class="rm-sec-lbl" style="margin-top:12px">Banned / removed</div>' + roomState.banned.map(function(b) {
       return '<div class="mm-row"><div><b>@' + esc(b.username) + '</b></div><div class="mm-acts"><button class="mb" data-a="unban" data-u="' + esc(b.uid) + '">Unban</button></div></div>';
@@ -2065,6 +2066,7 @@ async function leaveRoomAndBack() {
   localStorage.setItem("tvs_open_tab", "room");
   if (window.history.length > 1) {
     window.history.back();
+    setTimeout(function() { location.href = "index.html"; }, 700);
   } else {
     location.href = "index.html";
   }
@@ -2174,6 +2176,7 @@ setInterval(function() {
   });
 }, 2500);
 
+TVPerson.init({ api: apiReq, API: API, me: function() { return me; } });
 initRoom();
 </script>
 </body>

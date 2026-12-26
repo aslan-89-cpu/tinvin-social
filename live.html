@@ -29,6 +29,7 @@
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
 <script src="beasts.js?v=12"></script>
+<script src="person.js?v=1"></script>
 <meta name="theme-color" content="#000000">
 <title>LIVE - TinVin</title>
 <style>
@@ -231,15 +232,6 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
   border:1px solid rgba(255,255,255,.2);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);transition:transform .12s}
 .rb:active .c{transform:scale(.9)}
 .rb .c svg{width:25px;height:25px}
-.who{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;padding-bottom:6px}
-.who>.a{width:84px;height:84px;border-radius:50%;overflow:hidden;background:#2a2417;color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;border:2px solid rgba(232,195,106,.7)}
-.who>.a img{width:100%;height:100%;object-fit:cover}
-.who>b{display:flex;align-items:center;gap:5px;font-size:18px}
-.who p{margin:0;font-size:13px;opacity:.75;white-space:pre-wrap;overflow-wrap:anywhere}
-.who .nums{display:flex;gap:28px;margin:4px 0}
-.who .nums div{display:flex;flex-direction:column}
-.who .nums span{font-size:12px;opacity:.65}
-.lst .li [data-who]{cursor:pointer}
 .rb.like .c{background:linear-gradient(135deg,rgba(255,59,107,.95),rgba(225,29,72,.95));border-color:rgba(255,255,255,.35);box-shadow:0 6px 18px rgba(225,29,72,.45)}
 .rb.like.pop .c{animation:likePop .3s ease}
 @keyframes likePop{40%{transform:scale(1.22)}}
@@ -1470,6 +1462,7 @@ function renderTop() {
   L.hostName = name; L.hostAv = avk; L.hostV = ver;
   var hk = (avk || "") + name;
   if ($("hostAv").dataset.k !== hk) { $("hostAv").dataset.k = hk; $("hostAv").innerHTML = "<span>" + avHTML(name, avk) + "</span>"; }
+  $("hostAv").dataset.person = name; $("hostName").dataset.person = name;
   $("hostName").innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(name) + "</span>" + vb(ver, 14) + (h ? stBadge(h.ern) : "");
   $("hostLikes").textContent = fmt(Math.max(S.likes, S.likeLocal)) + " likes";
   var hc = $("hostCoins"), hv = S.recv[L.host] || 0;
@@ -1788,8 +1781,8 @@ $("comments").addEventListener("scroll", function() {
   var box = this;
   if (box.scrollHeight - box.scrollTop - box.clientHeight < 48) $("newC").classList.add("hidden");
 }, { passive: true });
-function personHTML(m) { return '<span class="cav">' + avHTML(m.username, m.av) + '</span>'; }
-function nameHTML(m) { return '<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span>'; }
+function personHTML(m) { return '<span class="cav" data-person="' + esc(m.username) + '">' + avHTML(m.username, m.av) + '</span>'; }
+function nameHTML(m) { return '<span class="cn" data-person="' + esc(m.username) + '">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span>'; }
 // ---------------- levels (1-100): from the coins a person paid for gifts they sent ----------------
 // Lv1-10: 1,000 coins each (easy) | 10-20: 5,000 | 20-30: 15,000 | 30-40: 30,000 | 40-50: 60,000
 // 50-60: 120,000 | 60-70: 200,000 | 70-80: 300,000 | 80-90: 450,000 | 90-100: 700,000 (very hard)
@@ -2059,7 +2052,7 @@ function openRanking(hostNote) {
   if (!S.top.length) h += '<div class="empty">No gifts yet.<br>Be the first to send one 🎁</div>';
   else h += '<div class="lst">' + S.top.map(function(t, i) {
     var medal = i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : String(i + 1);
-    return '<div class="li"><span class="rk" style="font-size:' + (i < 3 ? 22 : 14) + 'px">' + medal + '</span><span class="a ' + (i < 3 ? "r" + (i + 1) : "") + '"><span>' + avHTML(t.username, t.av) + '</span></span><span class="t"><b>' + esc(t.username) + vb(t.verified, 13) + lvBadge(t.xp) + stBadge(t.ern) + '</b></span><span class="v">' + COIN + fmt(t.c) + '</span></div>';
+    return '<div class="li" data-person="' + esc(t.username) + '"><span class="rk" style="font-size:' + (i < 3 ? 22 : 14) + 'px">' + medal + '</span><span class="a ' + (i < 3 ? "r" + (i + 1) : "") + '"><span>' + avHTML(t.username, t.av) + '</span></span><span class="t"><b>' + esc(t.username) + vb(t.verified, 13) + lvBadge(t.xp) + stBadge(t.ern) + '</b></span><span class="v">' + COIN + fmt(t.c) + '</span></div>';
   }).join("") + '</div>';
   if (recipients().length) h += '<button type="button" class="btn big" id="rkGift">🎁 Send a gift</button>';
   h += '</div>';
@@ -2081,28 +2074,10 @@ function openViewers() {
   h += list.filter(function(m) { return nameForMe(m) || (host && m.req > 0); }).map(function(m) {
     var act = "";
     if (host) act = m.stage === 1 ? '<button type="button" class="btn ghost" data-rm="' + m.uid + '">Remove</button>' : '<button type="button" class="btn" data-add="' + m.uid + '">Add to live</button>';
-    var who = ' data-who="' + esc(m.username) + '"';
+    var who = ' data-person="' + esc(m.username) + '"';
     return '<div class="li"><span class="a"' + who + '><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"' + who + '><b>' + esc(m.username) + vb(m.verified, 13) + lvBadge(m.xp) + stBadge(m.ern) + '</b><span>' + roleLabel(m) + '</span></span>' + act + '</div>';
   }).join("") + '</div></div>';
   showSheet(h, openViewers);
-}
-// A person's profile inside the sheet. Leaving the page would end the host's camera, so the LIVE stays open behind it.
-async function openPerson(name) {
-  var top = '<div class="sh"><div class="hd"></div><h3><button type="button" class="x" data-back="1" aria-label="Back">‹</button><span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
-  var mark = top + '<div class="empty" data-load="' + esc(name) + '">Loading…</div></div>';
-  showSheet(mark);
-  var d, err = "";
-  try { d = await api("/api/user/" + encodeURIComponent(name)); } catch (e) { err = e.message || "Try again"; }
-  var sh = $("sheet");
-  if (sh.classList.contains("hidden") || sh.dataset.h !== mark) return;   // closed, or something else was opened meanwhile
-  if (err) { showSheet(top + '<div class="empty">' + esc(err) + '</div></div>'); return; }
-  var u = d.user, c = d.counts || {};
-  var stat = function(n, t) { return '<div><b>' + fmt(n) + '</b><span>' + t + '</span></div>'; };
-  var folTxt = d.requested ? "Requested" : d.is_following ? "Following" : "Follow";
-  showSheet(top + '<div class="who"><span class="a">' + avHTML(u.username, u.avatar_key) + '</span><b>' + esc(u.username) + vb(u.verified, 15) + lvBadge(u.xp) + stBadge(u.ern) + '</b>' +
-    (u.bio ? '<p>' + esc(u.bio) + '</p>' : "") +
-    '<div class="nums">' + stat(c.posts, "Posts") + stat(c.followers, "Followers") + stat(c.following, "Following") + '</div></div>' +
-    (me && u.id === me.id ? "" : '<button type="button" class="btn big' + (d.is_following || d.requested ? " ghost" : "") + '" data-fol="' + u.id + '" data-name="' + esc(u.username) + '">' + folTxt + '</button>') + '</div>');
 }
 function openGuestsSheet() {
   var reqs = S.members.filter(function(m) { return m.req > 0 && m.stage !== 1 && m.uid !== L.host; });
@@ -2110,13 +2085,13 @@ function openGuestsSheet() {
   var rest = S.members.filter(function(m) { return m.uid !== L.host && m.stage !== 1 && !(m.req > 0) && nameForMe(m); });
   var h = '<div class="sh"><div class="hd"></div><h3>Guests on screen (' + (on.length + 1) + '/6)<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
   h += '<div class="sec">Requests</div>' + (reqs.length ? '<div class="lst">' + reqs.map(function(m) {
-    return '<div class="li"><span class="a"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"><b>' + esc(m.username) + vb(m.verified, 13) + '</b><span>✋ wants to join</span></span><button type="button" class="btn" data-add="' + m.uid + '">Accept</button> <button type="button" class="btn ghost" data-rm="' + m.uid + '">No</button></div>';
+    return '<div class="li"><span class="a" data-person="' + esc(m.username) + '"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t" data-person="' + esc(m.username) + '"><b>' + esc(m.username) + vb(m.verified, 13) + '</b><span>✋ wants to join</span></span><button type="button" class="btn" data-add="' + m.uid + '">Accept</button> <button type="button" class="btn ghost" data-rm="' + m.uid + '">No</button></div>';
   }).join("") + '</div>' : '<div class="empty" style="padding:10px">No requests yet. Viewers tap “Join” to ask.</div>');
   h += '<div class="sec">On screen</div>' + (on.length ? '<div class="lst">' + on.map(function(m) {
-    return '<div class="li"><span class="a"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"><b>' + esc(m.username) + vb(m.verified, 13) + '</b><span>' + (m.sid ? "Live with you" : "Joining…") + '</span></span><button type="button" class="btn red" data-rm="' + m.uid + '">Remove</button></div>';
+    return '<div class="li"><span class="a" data-person="' + esc(m.username) + '"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t" data-person="' + esc(m.username) + '"><b>' + esc(m.username) + vb(m.verified, 13) + '</b><span>' + (m.sid ? "Live with you" : "Joining…") + '</span></span><button type="button" class="btn red" data-rm="' + m.uid + '">Remove</button></div>';
   }).join("") + '</div>' : '<div class="empty" style="padding:10px">Only you are on screen.</div>');
   if (rest.length) h += '<div class="sec">Invite a viewer</div><div class="lst">' + rest.slice(0, 30).map(function(m) {
-    return '<div class="li"><span class="a"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"><b>' + esc(m.username) + vb(m.verified, 13) + '</b><span>Watching</span></span><button type="button" class="btn" data-add="' + m.uid + '">Add</button></div>';
+    return '<div class="li"><span class="a" data-person="' + esc(m.username) + '"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t" data-person="' + esc(m.username) + '"><b>' + esc(m.username) + vb(m.verified, 13) + '</b><span>Watching</span></span><button type="button" class="btn" data-add="' + m.uid + '">Add</button></div>';
   }).join("") + '</div>';
   h += '</div>';
   showSheet(h, openGuestsSheet);
@@ -2132,18 +2107,6 @@ function showSheet(h, refresh) {
   sh.onclick = async function(e) {
     if (e.target === sh || e.target.closest("[data-x]")) { sheetRefresh = null; closeSheet(); return; }
     var b;
-    if ((b = e.target.closest("[data-who]"))) { openPerson(b.dataset.who); return; }
-    if (e.target.closest("[data-back]")) { openViewers(); return; }
-    if ((b = e.target.closest("[data-fol]"))) {
-      b.disabled = true;
-      var name = b.dataset.name;
-      try {
-        var r = await post("/api/follow/" + b.dataset.fol);
-        if (+b.dataset.fol === L.host) { S.fol = !!(r && r.following); S.reqSent = !!(r && r.requested); renderTop(); }
-      } catch (er) { toast(er.message); }
-      openPerson(name);
-      return;
-    }
     if ((b = e.target.closest("[data-add]"))) {
       b.disabled = true;
       try { await post("/api/room/" + L.id + "/stage", { user_id: +b.dataset.add, on: 1 }); toast("Added to the live"); await poll(true); } catch (er) { toast(er.message); }
@@ -2258,6 +2221,9 @@ $("followBtn").onclick = async function() {
 $("rankBtn").onclick = openRanking;
 $("giftersBtn").onclick = openRanking;
 $("viewersBtn").onclick = openViewers;
+TVPerson.init({ api: api, API: API, me: function() { return me; }, onFollow: function(uid, r) {
+  if (L && uid === L.host) { S.fol = !!r.following; S.reqSent = !!r.requested; renderTop(); }
+} });
 $("closeBtn").onclick = function() {
   if (!isHost()) { leaveNow(); goBack(); return; }
   var h = '<div class="sh"><div class="hd"></div><h3>End your LIVE?<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>' +
@@ -2333,7 +2299,7 @@ $("msg").addEventListener("keydown", function(e) { if (e.key === "Enter") sendCo
 // ---------------- swipe to next / previous live (viewers) ----------------
 (function() {
   var y0 = 0, t0 = 0, x0 = 0;
-  document.addEventListener("touchstart", function(e) { if (e.target.closest(".sheet,.center,.bottom,.rail,.comments")) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); }, { passive: true });
+  document.addEventListener("touchstart", function(e) { if (e.target.closest(".sheet,.center,.bottom,.rail,.comments,.pp")) { y0 = null; return; } y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; t0 = Date.now(); }, { passive: true });
   document.addEventListener("touchend", function(e) {
     if (y0 == null || !L || amOnStage() || S.lives.length < 2) return;
     var dy = e.changedTouches[0].clientY - y0, dx = e.changedTouches[0].clientX - x0;
@@ -2382,7 +2348,7 @@ async function poll(force) {
     // join notices
     var newcomers = [];
     S.members.forEach(function(m) { if (!S.seen[m.uid]) { S.seen[m.uid] = 1; if (!S.first && (!me || m.uid !== me.id) && nameForMe(m)) newcomers.push(m); } });
-    newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span> ' + esc(L18("joined")) + ' 👋', "sys"); });
+    newcomers.slice(0, 3).forEach(function(m) { addComment('<span class="cn" data-person="' + esc(m.username) + '">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span> ' + esc(L18("joined")) + ' 👋', "sys"); });
     stageNotices();
     (d.msgs || []).forEach(function(x) { if (x.id <= S.after) return; S.after = Math.max(S.after, x.id); handleMsg(x, !S.first); });
     // my own status
@@ -2422,8 +2388,8 @@ function stageNotices() {
   S.members.forEach(function(m) {
     if (m.uid === L.host || m.stage !== 1) return;
     on[m.uid] = 1;
-    if (!STAGED[m.uid]) addComment('<span class="cn">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span> <span translate="no">' + esc(w.on) + '</span>', "sys");
-    if (!VIA_SAID && m.uid === VIA && me && me.id !== VIA && !isHost()) { VIA_SAID = true; addComment('<span translate="no">' + esc(w.via) + '</span> <span class="cn">@' + esc(m.username) + '</span> 🎁', "sys"); }
+    if (!STAGED[m.uid]) addComment('<span class="cn" data-person="' + esc(m.username) + '">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span> <span translate="no">' + esc(w.on) + '</span>', "sys");
+    if (!VIA_SAID && m.uid === VIA && me && me.id !== VIA && !isHost()) { VIA_SAID = true; addComment('<span translate="no">' + esc(w.via) + '</span> <span class="cn" data-person="' + esc(m.username) + '">@' + esc(m.username) + '</span> 🎁', "sys"); }
   });
   STAGED = on;
 }
