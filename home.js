@@ -351,6 +351,7 @@ function newPost(){
     <textarea id="npT" rows="3" placeholder="What's on your mind?" maxlength="600" style="margin-top:8px"></textarea>
     ${multiPicker("npP")}
     ${placePicker("npL")}
+    <label style="display:flex;align-items:center;gap:10px;margin-top:12px;font-weight:700;font-size:14px;cursor:pointer"><input type="checkbox" id="npOff" style="width:20px;height:20px;margin:0;flex:none;accent-color:#e8c36a"><span>Turn off comments</span></label>
     <div class="err" id="npE"></div>
     <button class="btn" id="npS" style="margin-top:8px">Publish</button>
     <button id="npC">Cancel</button>
@@ -374,6 +375,9 @@ function newPost(){
       return up.key;
     };
     try{
+      const off=$("npOff").checked;
+      // a server that is not updated yet would publish with the comments open
+      if(off)await post("/api/post/0/comments",{off}).catch(()=>{throw new Error("Locking comments is not switched on yet. Please try again later.")});
       for(let i=0;i<list.length;i++){
         const x=list[i];
         if(gone())return;
@@ -387,7 +391,7 @@ function newPost(){
         }
       }
       if(gone())return;
-      const body={text,place:loc.place||undefined};
+      const body={text,place:loc.place||undefined,no_comments:off||undefined};
       if(several)body.media=list.map(x=>x.video?{k:x.key,p:x.cover}:{k:x.key});
       else body.image=list.length?list[0].key:null;
       const res=await post("/api/post",body);
@@ -604,7 +608,7 @@ function reelCard(p,refresh){
     const show=async()=>{
       await comments(p.id,box,again);
       const rows=box.querySelectorAll(".cm-row").length;
-      if(!rows&&box.querySelector("input")){const e=document.createElement("div");e.className="rf-cm-empty";e.textContent="No comments yet. Be the first!";box.prepend(e)}
+      if(!rows&&box.querySelector("input")&&!box.querySelector(".cm-off")){const e=document.createElement("div");e.className="rf-cm-empty";e.textContent="No comments yet. Be the first!";box.prepend(e)}
       p.comments=rows;const b=$q("[data-c] span");if(b)b.textContent=fmt(rows);
       const inp=box.querySelector("input");
       if(inp)inp.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();const sb=box.querySelector(".btn");if(sb)sb.click()}};

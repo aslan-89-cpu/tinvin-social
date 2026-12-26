@@ -441,12 +441,14 @@ async function comments(id,box,refresh){
       const delHtml=(cid&&canDel(x))
         ?`<button type="button" class="ic cm-del-btn" data-del-cm="${esc(cid)}" aria-label="Delete comment" title="Delete comment" style="margin-left:auto;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;color:var(--mut,#9ca3af);opacity:.82">${TRASH_SVG}</button>`
         :"";
+      const reply=cres.off?"":`<button type="button" data-re-cm="${esc(cid)}">${esc(L("Reply"))}</button>`;
       const acts=(cid&&x.likes!=null)
-        ?`<div class="cm-acts"><button type="button" class="cm-like${x.liked?" on":""}" data-lk-cm="${esc(cid)}" aria-label="Like" aria-pressed="${!!x.liked}">${CM_HEART}<span>${+x.likes||""}</span></button><button type="button" data-re-cm="${esc(cid)}">${esc(L("Reply"))}</button></div>`
+        ?`<div class="cm-acts"><button type="button" class="cm-like${x.liked?" on":""}" data-lk-cm="${esc(cid)}" aria-label="Like" aria-pressed="${!!x.liked}">${CM_HEART}<span>${+x.likes||""}</span></button>${reply}</div>`
         :"";
       return `<div class="row cm-row${x.reply?" cm-reply":""}" data-cid="${esc(cid)}" data-pid="${x.reply?esc(x.parent_id):""}" data-ct="${esc(x.created_at||"")}" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b class="cm-u" data-cu="${esc(x.username)}" style="cursor:pointer">${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span>${acts}</div>${delHtml}</div>`;
     }).join("")+
-      `<div style="position:relative;margin-top:8px">
+      (cres.off?`<div class="mut cm-off" style="text-align:center;padding:14px 0">${esc(L("Comments are turned off for this post."))}</div>`:"")+
+      `<div style="position:relative;margin-top:8px${cres.off?";display:none":""}">
         <div id="cmMentions" class="hidden" style="position:absolute;bottom:100%;left:0;right:0;max-height:150px;overflow-y:auto;background:var(--card,#141418);border:1px solid var(--line,#2a2a32);border-radius:10px;padding:4px;z-index:25;margin-bottom:4px"></div>
         <div class="cm-to hidden"><span translate="no"></span><button type="button" aria-label="Cancel">&#10005;</button></div>
         <div class="row" style="gap:8px;align-items:center">
@@ -596,7 +598,8 @@ function menu(p,refresh){
   const s=$("sheet");if(!s)return;
   s.classList.remove("hidden");
   const own=!!(me&&p.uid===me.id);
-  s.innerHTML=`<div>${own?`<button class="d" data-a="del">Delete post</button>`:
+  // (an older server does not send no_cm: then there is nothing to switch)
+  s.innerHTML=`<div>${own?`${p.no_cm===undefined?"":`<button data-a="cm">${p.no_cm?"Turn on comments":"Turn off comments"}</button>`}<button class="d" data-a="del">Delete post</button>`:
     `<button data-r="Spam">Report: spam</button><button data-r="Harassment or hate">Report: harassment or hate</button>
      <button data-r="Nudity or violence">Report: nudity or violence</button><button data-r="False information">Report: false information</button>
      <button class="d" data-a="block">Block @${esc(p.username)}</button>`}<button data-a="x">Cancel</button></div>`;
@@ -606,6 +609,11 @@ function menu(p,refresh){
     try{
       if(b.dataset.r){await post("/api/report/"+p.id,{reason:b.dataset.r});alert("Thanks. We will review this post.")}
       else if(b.dataset.a==="block"){if(await sure("Block @"+p.username+"?","Block"))await post("/api/block/"+p.uid)}
+      else if(b.dataset.a==="cm"){
+        const off=!p.no_cm;
+        await post("/api/post/"+p.id+"/comments",{off});
+        p.no_cm=off?1:0;toast(off?"Comments turned off":"Comments turned on");
+      }
       else if(b.dataset.a==="del"){if(await sure("Delete this post?","Delete"))await api("/api/post/"+p.id,{method:"DELETE"})}
       if(typeof refresh==="function")refresh();
     }catch(e){alert(e.message)}
