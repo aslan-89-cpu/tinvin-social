@@ -1,22 +1,16 @@
-/* TinVin room games: Ludo (2 to 4 players, everyone else watches).
-   The server rolls the dice and picks the winner; this file only draws. Loaded by room.html. */
+/* TinVin room games: Ludo and Dominoes (2 to 4 players, everyone else watches).
+   The server rolls the dice and deals the tiles; this file only draws. Loaded by room.html. */
 (function () {
   "use strict";
 
-  var L = {
-    ckb: ["یارییەکان", "لودۆ", "٢ تا ٤ کەس یاری دەکەن، ئەوانی تر تەماشا دەکەن", "چەرخی بەخت", "دەسوڕێت و لەسەر کەسێکی ناو ژوورەکە دەوەستێت", "کردنەوەی مێز", "چوونە ناو", "بیسوڕێنە", "چاوەڕێی خاوەن ژوور یان ئەدمین بە", "دانیشە", "هەستە", "دەستپێکردن", "بە لایەنی کەمەوە ٢ یاریزان پێویستە", "نۆرەی تۆیە، زار هەڵبدە", "پارچەیەک هەڵبژێرە", "نۆرەی {n}", "تەماشا دەکەیت", "{n} بردییەوە!", "دووبارە", "داخستنی یاری", "دڵنیایت یارییەکە دابخەیت؟", "{n} ٦ی سێیەمی هێنا، نۆرەکەی ڕۆیشت", "{n} لە یاری دەرچوو", "تۆ!", "مێزی لودۆ کرایەوە 🎲", "بەختەوەر", "داخستن", "بەڵێ", "نەخێر", "شاهانە", "نیۆن", "کریستاڵ"],
-    ar: ["الألعاب", "لودو", "من ٢ إلى ٤ لاعبين والبقية يشاهدون", "عجلة الحظ", "تدور وتتوقف على أحد الموجودين في الغرفة", "فتح طاولة", "دخول", "أدرها", "انتظر صاحب الغرفة أو المشرف", "اجلس", "قم", "ابدأ", "يلزم لاعبان على الأقل", "دورك، ارمِ النرد", "اختر قطعة", "دور {n}", "أنت تشاهد", "فاز {n}!", "مرة أخرى", "إغلاق اللعبة", "هل تريد إغلاق اللعبة؟", "{n} رمى ٦ ثلاث مرات، ضاع دوره", "خرج {n} من اللعبة", "أنت!", "فُتحت طاولة لودو 🎲", "المحظوظ", "إغلاق", "نعم", "لا", "ملكي", "نيون", "كريستال"],
-    kmr: ["Lîstik", "Ludo", "2 heta 4 kes dilîzin, yên din temaşe dikin", "Çerxa bextê", "Dizivire û li ser kesekî di odeyê de radiweste", "Maseyekê veke", "Têkeve", "Bizivirîne", "Li benda xwediyê odeyê an admîn bimîne", "Rûne", "Rabe", "Dest pê bike", "Herî kêm 2 lîstikvan divên", "Dora te ye, zar bavêje", "Kevirekî hilbijêre", "Dora {n}", "Tu temaşe dikî", "{n} bi ser ket!", "Dîsa", "Lîstikê bigire", "Lîstik were girtin?", "{n} sê caran 6 anî, dora wî çû", "{n} ji lîstikê derket", "Tu!", "Maseya Ludo vebû 🎲", "Bextewar", "Bigire", "Erê", "Na", "Şahane", "Neon", "Krîstal"],
-    en: ["Games", "Ludo", "2 to 4 players, everyone else watches", "Lucky wheel", "Spins and lands on someone in the room", "Open a table", "Open", "Spin it", "Waiting for the host or an admin", "Sit", "Stand up", "Start", "At least 2 players are needed", "Your turn, roll the dice", "Pick a piece", "{n}'s turn", "You are watching", "{n} wins!", "Play again", "Close the game", "Close the game for everyone?", "{n} rolled a third 6 and lost the turn", "{n} is out of the game", "You!", "A Ludo table is open 🎲", "The lucky one", "Close", "Yes", "No", "Royal", "Neon", "Crystal"]
-  };
-  var K = ["games", "ludo", "ludoSub", "wheel", "wheelSub", "open", "enter", "spin", "wait", "sit", "stand", "start", "need2", "yourRoll", "pick", "turnOf", "watch", "wins", "again", "closeGame", "closeAsk", "three", "out", "you", "tableOpen", "lucky", "close", "yes", "no", "royal", "neon", "ice"];
+  var L = {"en": {"games": "Games", "ludo": "Ludo", "domino": "Domino", "ludoSub": "2 to 4 players, everyone else watches", "dominoSub": "Draw, Block and All Fives, 2 to 4 players", "open": "Open a table", "enter": "Open", "busyTable": "Another game is open", "wait": "Waiting for the host or an admin", "sit": "Sit", "stand": "Stand up", "start": "Start", "need2": "At least 2 players are needed", "yourRoll": "Your turn, roll the dice", "pick": "Pick a piece", "turnOf": "{n}'s turn", "watch": "You are watching", "wins": "{n} wins!", "again": "Play again", "closeGame": "Close the game", "closeAsk": "Close the game for everyone?", "three": "{n} rolled a third 6 and lost the turn", "out": "{n} is out of the game", "tableOpen": "A game table is open 🎲", "close": "Close", "yes": "Yes", "royal": "Royal", "neon": "Neon", "ice": "Crystal", "v_draw": "Draw", "v_block": "Block", "v_fives": "All Fives", "v_drawInfo": "No tile fits? Draw from the pile", "v_blockInfo": "No tile fits? Your turn passes", "v_fivesInfo": "Score when the ends add up to 5, 10, 15…", "draw": "Draw", "yourTile": "Your turn, pick a tile", "pickEnd": "Tap the end to play on", "mustDraw": "No tile fits, draw", "passes": "{n} passed", "handWin": "{n} wins the hand", "blocked": "The line is blocked", "next": "Next hand", "prize": "🪙 +{n} coins for the winner", "gift": "Gift", "chat": "Chat"}, "ckb": {"games": "یارییەکان", "ludo": "لودۆ", "domino": "دۆمینە", "ludoSub": "٢ تا ٤ کەس یاری دەکەن، ئەوانی تر تەماشا دەکەن", "dominoSub": "Draw و Block و All Fives، ٢ تا ٤ کەس", "open": "کردنەوەی مێز", "enter": "چوونە ناو", "busyTable": "یارییەکی تر کراوەیە", "wait": "چاوەڕێی خاوەن ژوور یان ئەدمین بە", "sit": "دانیشە", "stand": "هەستە", "start": "دەستپێکردن", "need2": "بە لایەنی کەمەوە ٢ یاریزان پێویستە", "yourRoll": "نۆرەی تۆیە، زار هەڵبدە", "pick": "پارچەیەک هەڵبژێرە", "turnOf": "نۆرەی {n}", "watch": "تەماشا دەکەیت", "wins": "{n} بردییەوە!", "again": "دووبارە", "closeGame": "داخستنی یاری", "closeAsk": "دڵنیایت یارییەکە دابخەیت؟", "three": "{n} ٦ی سێیەمی هێنا، نۆرەکەی ڕۆیشت", "out": "{n} لە یاری دەرچوو", "tableOpen": "مێزی یاری کرایەوە 🎲", "close": "داخستن", "yes": "بەڵێ", "royal": "شاهانە", "neon": "نیۆن", "ice": "کریستاڵ", "v_draw": "Draw", "v_block": "Block", "v_fives": "All Fives", "v_drawInfo": "پارچەت نەگونجا؟ لە کۆگاکە ڕابکێشە", "v_blockInfo": "پارچەت نەگونجا؟ نۆرەکەت دەڕوات", "v_fivesInfo": "کۆی سەرەکان بوو بە ٥، ١٠، ١٥… خاڵ وەردەگریت", "draw": "ڕاکێشان", "yourTile": "نۆرەی تۆیە، پارچەیەک هەڵبژێرە", "pickEnd": "ئەو سەرە دابگرە کە دەتەوێت", "mustDraw": "هیچ پارچەیەک ناگونجێت، ڕابکێشە", "passes": "{n} تێپەڕی", "handWin": "{n} ئەم دەستەی بردەوە", "blocked": "یارییەکە داخرا", "next": "دەستی داهاتوو", "prize": "🪙 +{n} کۆین بۆ براوە", "gift": "دیاری", "chat": "چات"}, "ar": {"games": "الألعاب", "ludo": "لودو", "domino": "دومينو", "ludoSub": "من ٢ إلى ٤ لاعبين والبقية يشاهدون", "dominoSub": "سحب وإغلاق وخمسات، من ٢ إلى ٤", "open": "فتح طاولة", "enter": "دخول", "busyTable": "هناك لعبة أخرى مفتوحة", "wait": "انتظر صاحب الغرفة أو المشرف", "sit": "اجلس", "stand": "قم", "start": "ابدأ", "need2": "يلزم لاعبان على الأقل", "yourRoll": "دورك، ارمِ النرد", "pick": "اختر قطعة", "turnOf": "دور {n}", "watch": "أنت تشاهد", "wins": "فاز {n}!", "again": "مرة أخرى", "closeGame": "إغلاق اللعبة", "closeAsk": "هل تريد إغلاق اللعبة؟", "three": "{n} رمى ٦ ثلاث مرات، ضاع دوره", "out": "خرج {n} من اللعبة", "tableOpen": "فُتحت طاولة لعب 🎲", "close": "إغلاق", "yes": "نعم", "royal": "ملكي", "neon": "نيون", "ice": "كريستال", "v_draw": "سحب", "v_block": "إغلاق", "v_fives": "الخمسات", "v_drawInfo": "لا توجد قطعة مناسبة؟ اسحب", "v_blockInfo": "لا توجد قطعة مناسبة؟ يمر دورك", "v_fivesInfo": "سجّل عندما يكون مجموع الطرفين ٥ أو ١٠ أو ١٥…", "draw": "اسحب", "yourTile": "دورك، اختر قطعة", "pickEnd": "اضغط على الطرف", "mustDraw": "لا توجد قطعة، اسحب", "passes": "{n} مرّر", "handWin": "{n} فاز بالجولة", "blocked": "اللعبة مغلقة", "next": "الجولة التالية", "prize": "🪙 +{n} عملة للفائز", "gift": "هدية", "chat": "دردشة"}, "kmr": {"games": "Lîstik", "ludo": "Ludo", "domino": "Domîno", "ludoSub": "2 heta 4 kes dilîzin, yên din temaşe dikin", "dominoSub": "Draw, Block û All Fives, 2 heta 4 kes", "open": "Maseyekê veke", "enter": "Têkeve", "busyTable": "Lîstikeke din vekirî ye", "wait": "Li benda xwediyê odeyê an admîn bimîne", "sit": "Rûne", "stand": "Rabe", "start": "Dest pê bike", "need2": "Herî kêm 2 lîstikvan divên", "yourRoll": "Dora te ye, zar bavêje", "pick": "Kevirekî hilbijêre", "turnOf": "Dora {n}", "watch": "Tu temaşe dikî", "wins": "{n} bi ser ket!", "again": "Dîsa", "closeGame": "Lîstikê bigire", "closeAsk": "Lîstik were girtin?", "three": "{n} sê caran 6 anî, dora wî çû", "out": "{n} ji lîstikê derket", "tableOpen": "Maseya lîstikê vebû 🎲", "close": "Bigire", "yes": "Erê", "royal": "Şahane", "neon": "Neon", "ice": "Krîstal", "v_draw": "Draw", "v_block": "Block", "v_fives": "All Fives", "v_drawInfo": "Kevir li hev nayê? Ji komê bikişîne", "v_blockInfo": "Kevir li hev nayê? Dora te derbas dibe", "v_fivesInfo": "Dema serî bibin 5, 10, 15… xal distînî", "draw": "Bikişîne", "yourTile": "Dora te ye, kevirekî hilbijêre", "pickEnd": "Serê ku dixwazî bitikîne", "mustDraw": "Kevir li hev nayê, bikişîne", "passes": "{n} derbas kir", "handWin": "{n} ev dest bir", "blocked": "Rê hat girtin", "next": "Destê din", "prize": "🪙 +{n} coin ji bo serketî", "gift": "Diyarî", "chat": "Sohbet"}};
   var ERR = {
-    ckb: { "Only the host or an admin can do this.": "تەنها خاوەن ژوور یان ئەدمین دەتوانێت.", "The wheel is still spinning.": "چەرخەکە هێشتا دەسوڕێت.", "The wheel needs at least 2 people in the room.": "چەرخ بە لایەنی کەمەوە ٢ کەسی دەوێت.", "This place is taken.": "ئەم شوێنە گیراوە.", "The game already started.": "یارییەکە دەستی پێکردووە.", "There is no game now.": "ئێستا هیچ یارییەک نییە.", "It is not your turn.": "نۆرەی تۆ نییە.", "That piece can't move.": "ئەو پارچەیە ناجوڵێت.", "Sit down to play first.": "سەرەتا دانیشە بۆ یاریکردن.", "Ludo needs at least 2 players.": "لودۆ بە لایەنی کەمەوە ٢ یاریزانی دەوێت.", "The connection is slow. Trying again…": "هێڵ خاوە، دووبارە هەوڵ دەدرێتەوە…" }
+    ckb: { "Only the host or an admin can do this.": "تەنها خاوەن ژوور یان ئەدمین دەتوانێت.", "This place is taken.": "ئەم شوێنە گیراوە.", "The game already started.": "یارییەکە دەستی پێکردووە.", "There is no game now.": "ئێستا هیچ یارییەک نییە.", "It is not your turn.": "نۆرەی تۆ نییە.", "That piece can't move.": "ئەو پارچەیە ناجوڵێت.", "Sit down to play first.": "سەرەتا دانیشە بۆ یاریکردن.", "At least 2 players are needed.": "بە لایەنی کەمەوە ٢ یاریزان پێویستە.", "The connection is slow. Trying again…": "هێڵ خاوە، دووبارە هەوڵ دەدرێتەوە…" }
   };
   var lang = (window.I18N && I18N.lang) || "en";
   function T(k, n) {
     var l = L[(window.I18N && I18N.lang) || lang] || L.en;
-    var s = l[K.indexOf(k)] || L.en[K.indexOf(k)];
+    var s = l[k] || L.en[k] || k;
     return n == null ? s : s.replace("{n}", "\u2068" + n + "\u2069");
   }
   function E(m) { var d = ERR[(window.I18N && I18N.lang) || lang]; return (d && d[m]) || m; }
@@ -37,7 +31,7 @@
   var HOME = [[6.5, 7.5], [7.5, 6.5], [8.5, 7.5], [7.5, 8.5]];
   var BOUT = [[2, 2], [4, 2], [2, 4], [4, 4]];
 
-  var el = {}, on = false, G = null, view = null, evSeen = 0, tid = 0, busy = false, pending, acting = false, lastAct = 0, poll = 0, size = 0, bg = null, pickD = 0, turnEnd = 0, clock = 0;
+  var el = {}, on = false, G = null, view = null, evSeen = 0, tid = 0, busy = false, pending, acting = false, lastAct = 0, poll = 0, size = 0, bg = null, server = 1, pickD = 0, turnEnd = 0, clock = 0, sel = null, sizeH = 0, seen = {};
 
   function uid() { return me ? Number(me.id) : 0; }
   function mine() { return G ? G.p.findIndex(function (x) { return x && x.u === uid(); }) : -1; }
@@ -93,13 +87,23 @@
     '.gm-time{--t:0deg;position:relative;flex:0 0 58px;width:58px;height:58px;border-radius:50%;display:grid;place-items:center;color:#f1d584;background:radial-gradient(circle,#08231e 58%,transparent 60%),conic-gradient(#f1d584 var(--t),rgba(214,178,94,.2) 0)}.gm-time svg{width:24px;height:24px}.gm-time span{position:absolute;bottom:5px;font-size:10px;font-weight:900}' +
     '.gm-act{flex:1;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}' +
     '.gm-side{display:flex;flex-direction:column;gap:3px;align-items:stretch;flex:0 0 96px}.gm-b.roll{height:42px;border-radius:13px;border:1px solid #fff1bd;background:linear-gradient(180deg,#f7e3a1,#c9a04a 55%,#8a6417);color:#2c1c02;display:grid;place-items:center;box-shadow:0 5px 12px -4px #000,inset 0 1px 2px #fff}.gm-b.roll svg{width:28px;height:28px}.gm-b.roll:disabled{filter:grayscale(.55) brightness(.7);opacity:1}.gm-b.roll.go{animation:gmPulse 1s ease-in-out infinite}' +
-    '.gm-two{display:flex;justify-content:center;gap:8px}.gm-two .gm-b.ic{height:28px;min-height:28px}' +
+    '.gm-two{display:flex;justify-content:center;gap:8px}.gm-b.roll svg{margin:0 auto}.gm-two .gm-b.ic{height:28px;min-height:28px}' +
+    '.gm-vars{display:flex;gap:6px;justify-content:center;padding:6px 0 0}.gm-vars:empty{display:none}.gm-vars .gm-b{flex:1;min-height:28px;padding:0 6px;font-size:12px}.gm-vars .gm-b.on{background:linear-gradient(180deg,#f7e3a1,#c9a04a);color:#2c1c02;border-color:#fff1bd;opacity:1}' +
+    '.gm-hand{flex-shrink:0;min-height:90px;box-sizing:border-box;display:flex;gap:4px;max-width:100%;overflow-x:auto;padding:8px 6px 4px;margin-top:-12px;position:relative;z-index:4;direction:ltr;scrollbar-width:none}.gm-hand .gm-t:first-child{margin-left:auto}.gm-hand .gm-t:last-child{margin-right:auto}' +
+    '.gm-t{flex:0 0 38px;width:38px;height:74px;padding:2px 3px;border-radius:8px;border:1px solid rgba(214,178,94,.65);background:linear-gradient(145deg,#3a4442,#1b2221 45%,#0b100f);box-shadow:0 5px 9px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.18);display:flex;flex-direction:column;filter:brightness(.62)}' +
+    '.gm-t span{flex:1;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center}.gm-t span+span{border-top:1.5px solid #c9a552}.gm-t i{width:6px;height:6px;border-radius:50%}.gm-t i.on{background:radial-gradient(circle at 35% 30%,#fff3c6,#d9b458 60%,#8a6a1c)}' +
+    '.gm-t.can{filter:none;transform:translateY(-5px);border-color:#f1d584}.gm-t.sel{transform:translateY(-10px);box-shadow:0 0 0 2px #7dffb0,0 0 16px #7dffb0}' +
+    '.gm-res{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:74%;padding:12px;border-radius:16px;border:1.5px solid #e2c06a;background:rgba(5,24,19,.96);line-height:1.4;text-align:center;z-index:5;box-shadow:0 14px 30px rgba(0,0,0,.6);animation:gmIn .4s cubic-bezier(.2,1.5,.4,1)}.gm-res b{display:block;color:#f1d584;font-size:16px;margin-bottom:6px}.gm-res div{display:flex;justify-content:space-between;gap:10px;padding:2px 6px;border-left:4px solid var(--c);margin-top:4px;font-weight:700;font-size:13px}.gm-res em{font-style:normal}' +
+    '.gm-react{display:flex;justify-content:center;gap:12px;flex-shrink:0;padding:2px 0 6px}.gm-react button{width:32px;height:32px;padding:0;border-radius:50%;border:1px solid rgba(214,178,94,.4);background:rgba(255,255,255,.06);font-size:18px;line-height:1}.gm-react button:active{transform:scale(1.3)}' +
+    '.gm-fly{position:fixed;z-index:60;font-style:normal;font-size:34px;pointer-events:none;transform:translate(-50%,-50%);animation:gmFly 2.2s ease-out forwards;filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}@keyframes gmFly{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}15%{opacity:1;transform:translate(-50%,-90%) scale(1.5)}100%{opacity:0;transform:translate(-50%,-320%) scale(1)}}' +
+    '.gm-frame .gm-react{position:absolute;right:9px;top:50%;transform:translateY(-50%);flex-direction:column;gap:5px;padding:0;z-index:3;line-height:1}.gm-frame .gm-react button{width:26px;height:26px;font-size:14px;background:rgba(4,20,16,.75)}@media (max-height:619px){#gm_ludo .gm-who{display:none}}.gm-b.roll small{display:block;font-size:10px;font-weight:900;line-height:1}.gm-b.roll small+small{display:none}' +
     '@keyframes gmTwinkle{50%{opacity:.2;transform:scale(.6)}}' +
     '@keyframes gmPulse{50%{scale:1.08}}@keyframes gmRoll{40%{transform:translateY(-22px) rotate(220deg) scale(1.15)}to{transform:rotate(360deg)}}' +
     ".gm-cf{position:fixed;top:-14px;width:8px;height:13px;pointer-events:none;animation:gmFall 2.6s ease-in forwards}@keyframes gmFall{to{transform:translateY(105vh) rotate(700deg)}}";
 
-  function init() {
+  function init(version) {
     if (on) return;
+    server = version || 1;
     var host = document.querySelector(".rm-chat-wrap");
     if (!host) return;
     on = true;
@@ -133,9 +137,12 @@
       if (label) c.appendChild(btn(label, "gold", fn));
       s.appendChild(c);
     }
-    card("🎲", T("ludo"), T("ludoSub"), "linear-gradient(135deg,rgba(47,125,225,.45),rgba(229,56,59,.4))", G ? T("enter") : (isMod() ? T("open") : ""), function () {
-      shut("menu");
-      if (G) openLudo(); else act({ do: "open" }, openLudo);
+    [["ludo", "🎲", "linear-gradient(135deg,rgba(47,125,225,.45),rgba(229,56,59,.4))"], ["domino", "🁫", "linear-gradient(135deg,rgba(15,143,79,.55),rgba(201,165,82,.4))"]].slice(0, server >= 2 ? 2 : 1).forEach(function (x) {
+      var k = x[0], here = G && (G.kind || "ludo") === k;
+      card(x[1], T(k), G && !here ? T("busyTable") : T(k + "Sub"), x[2], here ? T("enter") : (!G && isMod() ? T("open") : ""), function () {
+        shut("menu");
+        if (here) openLudo(); else act({ do: "open", kind: k }, openLudo);
+      });
     });
     if (!isMod()) s.appendChild(mk("div", "gm-msg", T("wait")));
     el.menu.innerHTML = ""; el.menu.appendChild(s); el.menu.classList.add("open");
@@ -188,22 +195,26 @@
     glass: '<path d="M7 3h10M7 21h10M8 3c0 5 8 7 8 9s-8 4-8 9M16 3c0 5-8 7-8 9s8 4 8 9"/>',
     dice: '<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9"/>',
     star: '<path d="M12 2.500l2.800 6 6.500.8-4.800 4.500 1.300 6.500-5.800-3.300-5.800 3.300 1.300-6.500L2.700 9.300l6.500-.8z"/>',
+    gift: '<path d="M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7C9 7 7 6 7 4.500S9 3 12 7c3-4 5-4 5-2.500S15 7 12 7"/>',
     smile: '<circle cx="12" cy="12" r="8.500"/><path d="M8.500 14.500a4.500 4.500 0 007 0M9 9.500h.1M15 9.500h.1"/>'
   };
   function ico(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + IC[k] + "</svg>"; }
   function round_(label, icon, fn) { var b = btn(ico(icon), "ic", fn); b.title = label; b.setAttribute("aria-label", label); return b; }
   function sizeBoard() {
-    var s = Math.floor(Math.min(window.innerWidth - 34, window.innerHeight - 262, 440));
-    s = Math.max(236, s);
-    if (s === size) return;
-    size = s; bg = null;
+    var dom = G.kind === "domino", w, h;
+    if (dom) {
+      w = Math.max(280, Math.floor(Math.min(window.innerWidth - 34, 440)));
+      h = Math.max(190, Math.floor(Math.min(window.innerHeight - (window.innerHeight < 620 ? 336 : 394), w * 1.05)));
+    } else w = h = Math.max(236, Math.floor(Math.min(window.innerWidth - 34, window.innerHeight - 296, 440)));
+    if (w === size && h === sizeH) return;
+    size = w; sizeH = h; bg = null; sprites = [];
     var r = Math.min(2, window.devicePixelRatio || 1);
-    el.cv.width = el.cv.height = Math.round(s * r); el.cv.style.width = el.cv.style.height = s + "px"; el.cv.getContext("2d").setTransform(r, 0, 0, r, 0, 0);
+    el.cv.width = Math.round(w * r); el.cv.height = Math.round(h * r); el.cv.style.width = w + "px"; el.cv.style.height = h + "px"; el.cv.getContext("2d").setTransform(r, 0, 0, r, 0, 0);
   }
   function openLudo() {
     if (!G) return;
     el.menu.classList.remove("open");
-    if (!el.ludo.firstChild || el.ludo.dataset.lang !== lang + dir()) buildLudo();
+    if (!el.ludo.firstChild || el.ludo.dataset.lang !== G.kind + lang + dir()) buildLudo();
     el.ludo.classList.add("open");
     sizeBoard();
     if (!poll) poll = setInterval(function () { if (!acting && !document.hidden) refresh(); }, 1300);
@@ -218,10 +229,12 @@
     el.sound.classList.toggle("off", !spkOn);
   }
   function buildLudo() {
-    el.ludo.dataset.lang = lang + dir(); size = 0;
+    var dom = G.kind === "domino";
+    el.ludo.dataset.lang = G.kind + lang + dir(); size = 0;
     el.ludo.innerHTML = ""; el.key = "";
     var s = el.sheet = mk("div", "gm-sheet " + theme); s.dir = dir();
-    var head = mk("div", "gm-head"), top = mk("div", "gm-top", '<i class="gm-badge">' + ico("star") + "</i><b>" + T("ludo") + "</b>");
+    var head = mk("div", "gm-head"), top = mk("div", "gm-top", '<i class="gm-badge">' + ico("star") + "</i><b></b>");
+    el.title = top.lastChild; el.title.textContent = T(dom ? "domino" : "ludo");
     el.sound = round_("Sound", "sound", function () { var b = document.getElementById("btnSpk"); if (b) b.click(); tick(); });
     el.end = round_(T("closeGame"), "power", function () { rmSure(T("closeAsk"), T("yes")).then(function (ok) { if (ok) act({ do: "close" }); }); });
     top.appendChild(el.sound);
@@ -237,15 +250,18 @@
         try { localStorage.setItem("tvs_ludo_theme", k); } catch (e) {}
         [].forEach.call(el.th.children, function (c) { c.classList.toggle("on", c === b); });
         el.th.classList.remove("open");
-        if (!busy) { draw(); controls(); }
+        el.key = ""; paint();
       });
       el.th.appendChild(b);
     });
     head.appendChild(el.th);
+    el.vars = mk("div", "gm-vars");
+    if (dom) VARIANTS.forEach(function (v) { var b = btn(T("v_" + v), "", function () { act({ do: "variant", v: v }); }); b.dataset.v = v; el.vars.appendChild(b); });
+    head.appendChild(el.vars);
     el.who = mk("div", "gm-who"); head.appendChild(el.who);
     s.appendChild(head);
     var mid = mk("div", "gm-mid"), fr = mk("div", "gm-frame");
-    el.cv = mk("canvas"); el.cv.id = "gmBoard"; el.cv.onclick = tapBoard; fr.appendChild(el.cv);
+    el.cv = mk("canvas"); el.cv.id = "gmBoard"; el.cv.onclick = dom ? tapTable : tapBoard; fr.appendChild(el.cv);
     el.tags = mk("div", "gm-tags"); fr.appendChild(el.tags);
     el.die = mk("button"); el.die.id = "gmDie"; el.die.type = "button"; el.die.setAttribute("aria-label", "Dice");
     for (var i = 0; i < 9; i++) el.die.appendChild(mk("i"));
@@ -255,23 +271,59 @@
       var h = hand().filter(function (d, i, a) { return a.indexOf(d) === i && usable(d); });
       if (h.length > 1) { pickD = h[(h.indexOf(picked()) + 1) % h.length]; draw(); controls(); }
     };
-    fr.appendChild(el.die); mid.appendChild(fr);
+    if (!dom) fr.appendChild(el.die);
+    el.res = mk("div", "gm-res"); el.res.style.display = "none"; fr.appendChild(el.res);
+    mid.appendChild(fr);
+    el.hand = mk("div", "gm-hand"); el.hand.style.display = "none"; if (dom) mid.appendChild(el.hand);
     el.msg = mk("div", "gm-msg"); mid.appendChild(el.msg);
     s.appendChild(mid);
+    var rx = mk("div", "gm-react");                 // quick reactions everyone at the table sees
+    REACT.forEach(function (n) { var b = mk("button", "", EMOJIS[n][0]); b.type = "button"; b.onclick = function () { sendReact(n); }; rx.appendChild(b); });
+    if (dom) fr.appendChild(rx); else s.appendChild(rx);
     var bar = mk("div", "gm-bar");
     el.ring = mk("div", "gm-time", ico("glass") + "<span></span>");
     el.act = mk("div", "gm-act");
     var side = mk("div", "gm-side");
-    el.roll = btn(ico("dice"), "roll", function () { el.die.onclick(); }); el.roll.id = "gmRollBtn"; el.roll.setAttribute("aria-label", T("yourRoll"));
+    el.roll = btn(ico("dice"), "roll", function () { if (dom) act({ do: "draw" }); else el.die.onclick(); }); el.roll.id = "gmRollBtn"; el.roll.setAttribute("aria-label", T(dom ? "draw" : "yourRoll"));
     var two = mk("div", "gm-two");
-    two.appendChild(round_("Chat", "chat", function () { shut("ludo"); var i = document.getElementById("rmInp"); if (i) i.focus(); }));
-    el.emo = round_("Emoji", "smile", function () { openEmojiSheet(); });
-    two.appendChild(el.emo);
+    two.appendChild(round_(T("chat"), "chat", function () { shut("ludo"); var i = document.getElementById("rmInp"); if (i) i.focus(); }));
+    two.appendChild(round_(T("gift"), "gift", function () { openGiftSheet(); }));
     side.appendChild(el.roll); side.appendChild(two);
     bar.appendChild(el.ring); bar.appendChild(el.act); bar.appendChild(side);
     s.appendChild(bar);
     el.ludo.appendChild(s);
   }
+  function tag(c, info, turn) {                   // a player's name; while playing, a tap on another player sends them a gift
+    var p = G.p[c], g = G, d = mk("button", "gm-p t" + c + (turn ? " turn" : "") + (p ? "" : " free"));
+    d.type = "button"; d.dataset.c = c; d.style.setProperty("--c", COL[c]);
+    var av = p && p.av ? '<img src="' + API + "/img/" + esc(p.av) + '" alt="">' : esc(p ? p.n.slice(0, 1).toUpperCase() : "+");
+    d.innerHTML = '<i class="gm-av">' + av + "</i><span>" + esc(p ? p.n : T("sit")) + "</span>" + info;
+    d.onclick = function () {
+      if (!p) { if (g.phase === "lobby") act({ do: "sit", c: c }); }
+      else if (p.u !== uid()) openGiftSheet(p.u);
+    };
+    return d;
+  }
+  var REACT = [3, 1, 10, 7, 5], reacted = 0;       // 😂 😍 ❤️ 🤔 😡 (the room's own emoji list)
+  function floatEmoji(from, n) {
+    if (!on || !el.ludo.classList.contains("open") || !EMOJIS[n]) return;
+    var c = G ? G.p.findIndex(function (x) { return x && x.u === Number(from); }) : -1;
+    var at = c >= 0 && el.tags.querySelector('[data-c="' + c + '"]'), r = (at || el.cv).getBoundingClientRect();
+    var e = mk("i", "gm-fly", EMOJIS[n][0]);
+    e.style.left = (at ? r.left + r.width / 2 : r.right - 30 - Math.random() * 60) + "px";
+    e.style.top = (at ? r.top + r.height / 2 : r.bottom - 30) + "px";
+    el.ludo.appendChild(e);
+    setTimeout(function () { e.remove(); }, 2300);
+  }
+  async function sendReact(n) {
+    if (Date.now() - reacted < 1500) return;
+    reacted = Date.now();
+    floatEmoji(uid(), n);
+    try { await apiReq("/api/room/" + encodeURIComponent(roomId) + "/msg", { method: "POST", body: JSON.stringify({ text: "react:" + n }) }); }
+    catch (e) { notify(e.message); }
+  }
+  function isPlayer(u) { return !!(G && G.p.some(function (x) { return x && x.u === Number(u); })); }
+
   // the people of the room along the top: the host, then the mics, then everyone else
   function people() {
     var host = roomState.host ? Number(roomState.host.id) : 0;
@@ -317,6 +369,8 @@
   // show what happened since the last picture (dice spins, then the pieces walking), then the new state
   function paint() {
     if (!G || !el.ludo.classList.contains("open") || busy) return;
+    if (el.ludo.dataset.lang !== G.kind + lang + dir()) return openLudo();
+    if (G.kind === "domino") { controls(); drawDom(); return; }
     var ev = G.ev, fresh = G.tid !== tid;
     if (fresh) { tid = G.tid; view = copy(G.tk); evSeen = ev ? ev.n : 0; }
     else if (ev && ev.n !== evSeen) {
@@ -357,21 +411,17 @@
     if (!G) return;
     var g = G, seat = mine();
     el.end.style.display = isMod() ? "" : "none";
-    el.emo.style.display = me && typeof onStage === "function" && onStage(me.id) ? "" : "none";
     people();
-    var key = [g.tid, g.phase, g.turn, g.need, g.ev && g.ev.n, (g.dice || []).join(""), pickD, busy, acting, seat, isMod(), theme, lang, g.p.map(function (x) { return x ? x.u : 0; }), g.tk].join("|");
+    var key = [g.tid, g.phase, g.turn, g.need, g.ev && g.ev.n, (g.dice || []).join(""), pickD, busy, acting, seat, isMod(), theme, lang, g.p.map(function (x) { return x ? x.u : 0; }), g.tk, g.v, g.hand, g.counts, g.pile, g.scores, sel].join("|");
     if (!ev && el.key === key) return tick();
     el.key = ev ? "" : key;
+    if (g.kind === "domino") { domControls(); return tick(); }
     el.tags.innerHTML = "";
     [0, 1, 3, 2].forEach(function (c) {            // each name sits on its own gem
-      var p = g.p[c], d = mk("button", "gm-p t" + c + (g.phase === "play" && g.turn === c ? " turn" : "") + (p ? "" : " free"));
+      var p = g.p[c];
       if (!p && g.phase !== "lobby") return;
-      d.type = "button"; d.style.setProperty("--c", COL[c]);
-      var av = p && p.av ? '<img src="' + API + "/img/" + esc(p.av) + '" alt="">' : esc(p ? p.n.slice(0, 1).toUpperCase() : "+");
       var home = p ? g.tk[c].filter(function (q) { return q === 56; }).length : 0;
-      d.innerHTML = '<i class="gm-av">' + av + "</i><span>" + esc(p ? p.n : T("sit")) + "</span>" + (home ? "<em>" + "★★★★".slice(0, home) + "</em>" : "");
-      d.onclick = function () { if (g.phase === "lobby" && !p) act({ do: "sit", c: c }); };
-      el.tags.appendChild(d);
+      el.tags.appendChild(tag(c, home ? "<em>" + "★★★★".slice(0, home) + "</em>" : "", g.phase === "play" && g.turn === c));
     });
     var cur = g.p[g.turn], msg = "", a = el.act;
     a.innerHTML = "";
@@ -389,7 +439,7 @@
       if (seat >= 0) a.appendChild(btn(T("stand"), "", function () { act({ do: "stand" }); }));
     } else if (g.phase === "over") {
       if (el.party !== g.tid) { el.party = g.tid; confetti(el.ludo); }
-      msg = g.p[g.win] ? "🏆 " + T("wins", g.p[g.win].n) : "";
+      msg = g.p[g.win] ? "🏆 " + T("wins", g.p[g.win].n) + (g.prize ? " · " + T("prize", g.prize) : "") : "";
       if (seat >= 0 || isMod()) a.appendChild(btn(T("again"), "gold", function () { act({ do: "again" }); }));
     } else {
       if (ev && ev.k === "three" && g.p[ev.c]) msg = T("three", g.p[ev.c].n);
@@ -401,6 +451,205 @@
     el.msg.textContent = msg;
     tick();
   }
+
+  // ---------- dominoes ----------
+  var VARIANTS = ["draw", "block", "fives"];
+  function domSides(t) {                           // the ends of the line this tile fits
+    if (!G.line.length) return ["R"];
+    var a = G.line[0][0], z = G.line[G.line.length - 1][1], out = [];
+    if (t[0] === a || t[1] === a) out.push("L");
+    if (t[0] === z || t[1] === z) out.push("R");
+    return out;
+  }
+  function myDomTurn() { return !busy && !acting && G && G.phase === "play" && G.turn === mine(); }
+  function same(a, b) { return a && b && ((a[0] === b[0] && a[1] === b[1]) || (a[0] === b[1] && a[1] === b[0])); }
+
+  // Where every tile of the line lies (in tile widths). The line starts in the middle, one arm snakes down, the other up.
+  function layout(line, first) {
+    var LIM = 6.5, out = [], o = line[first];
+    if (!o) return out;
+    var dbl = o[0] === o[1];
+    out.push(dbl ? { x: -.5, y: -1, w: 1, h: 2, a: o[0], b: o[1], i: first } : { x: -1, y: -.5, w: 2, h: 1, a: o[0], b: o[1], i: first });
+    function arm(from, step, dir, sdir) {
+      var x = dir * (dbl ? .5 : 1), y = 0, turned = false;
+      for (var i = from; i >= 0 && i < line.length; i += step) {
+        var t = line[i], near = step > 0 ? t[0] : t[1], far = step > 0 ? t[1] : t[0];
+        var across = near === far && !turned, len = across ? 1 : 2;
+        if (dir * (x + dir * len) <= LIM) {
+          var nx = x + dir * len, left = Math.min(x, nx);
+          out.push(across ? { x: left, y: y - 1, w: 1, h: 2, a: near, b: far, i: i } : { x: left, y: y - .5, w: 2, h: 1, a: dir > 0 ? near : far, b: dir > 0 ? far : near, i: i });
+          x = nx; turned = false;
+        } else {                                   // the corner: one tile standing, then the line comes back
+          var top = sdir > 0 ? y - .5 : y - 1.5;
+          out.push({ x: dir > 0 ? x : x - 1, y: top, w: 1, h: 2, a: sdir > 0 ? near : far, b: sdir > 0 ? far : near, i: i });
+          x = x + dir; y += 2 * sdir; dir = -dir; turned = true;
+        }
+      }
+    }
+    arm(first + 1, 1, 1, 1);
+    arm(first - 1, -1, -1, -1);
+    return out;
+  }
+  var DOTS = [[], [[.5, .5]], [[.27, .27], [.73, .73]], [[.27, .27], [.5, .5], [.73, .73]], [[.27, .27], [.73, .27], [.27, .73], [.73, .73]], [[.27, .27], [.73, .27], [.5, .5], [.27, .73], [.73, .73]], [[.27, .24], [.73, .24], [.27, .5], [.73, .5], [.27, .76], [.73, .76]]];
+  function halfDots(x, n, px, py, s, side) {
+    DOTS[n].forEach(function (d) {
+      var dx = d[0], dy = d[1];
+      if (side) { var k = dx; dx = dy; dy = k; }      // a lying tile: the six dots turn with it
+      var cx = px + dx * s, cy = py + dy * s, r = s * .095;
+      var g = x.createRadialGradient(cx - r * .3, cy - r * .4, r * .1, cx, cy, r);
+      g.addColorStop(0, "#fff3c6"); g.addColorStop(.6, "#d9b458"); g.addColorStop(1, "#8a6a1c");
+      x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill();
+    });
+  }
+  function tile(x, r, u, glow) {
+    var px = r.x * u + 1, py = r.y * u + 1, w = r.w * u - 2, h = r.h * u - 2, side = r.w > r.h;
+    x.shadowColor = glow ? "#ffe08a" : "rgba(0,0,0,.6)"; x.shadowBlur = glow ? 14 : 6; x.shadowOffsetY = glow ? 0 : 3;
+    var g = x.createLinearGradient(px, py, px + w, py + h);
+    g.addColorStop(0, "#3a4442"); g.addColorStop(.45, "#1b2221"); g.addColorStop(1, "#0b100f");
+    round(x, px, py, w, h, u * .16); x.fillStyle = g; x.fill();
+    x.shadowColor = "transparent"; x.shadowBlur = 0; x.shadowOffsetY = 0;
+    x.strokeStyle = glow ? "#ffe08a" : "rgba(214,178,94,.55)"; x.lineWidth = glow ? 2 : 1; x.stroke();
+    x.strokeStyle = "rgba(255,255,255,.14)"; x.beginPath(); x.moveTo(px + u * .15, py + 1.5); x.lineTo(px + w - u * .15, py + 1.5); x.stroke();
+    x.strokeStyle = "#c9a552"; x.lineWidth = Math.max(1, u * .06); x.beginPath();
+    if (side) { x.moveTo(px + w / 2, py + h * .14); x.lineTo(px + w / 2, py + h * .86); } else { x.moveTo(px + w * .14, py + h / 2); x.lineTo(px + w * .86, py + h / 2); }
+    x.stroke();
+    var s = u - 2;
+    halfDots(x, r.a, px, py, s, side);
+    halfDots(x, r.b, side ? px + w - s : px, side ? py : py + h - s, s, side);
+  }
+  function domBoard() {                             // the marble table with its gold lines
+    var th = THEMES[theme], c = document.createElement("canvas"), r = Math.min(2, window.devicePixelRatio || 1);
+    c.width = Math.round(size * r); c.height = Math.round(sizeH * r);
+    var x = c.getContext("2d"); x.scale(r, r);
+    var ice = theme === "ice", neon = theme === "neon";
+    var g = x.createRadialGradient(size / 2, sizeH / 2, 0, size / 2, sizeH / 2, size * .75);
+    g.addColorStop(0, ice ? "#3b83b4" : neon ? "#171246" : "#15443a"); g.addColorStop(1, ice ? "#123455" : neon ? "#060514" : "#061d18");
+    x.fillStyle = g; x.fillRect(0, 0, size, sizeH);
+    var seed = 11; function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    for (var v = 0; v < 40; v++) {
+      var a = rnd() * size, b = rnd() * sizeH;
+      x.beginPath(); x.moveTo(a, b);
+      for (var k = 0; k < 4; k++) { a += (rnd() - .35) * 46; b += (rnd() - .5) * 36; x.lineTo(a, b); }
+      x.strokeStyle = "rgba(170,225,200," + (.04 + rnd() * .08) + ")"; x.lineWidth = .5 + rnd() * 1.3; x.stroke();
+    }
+    x.strokeStyle = th.line; x.lineWidth = 1;
+    round(x, 8, 8, size - 16, sizeH - 16, 4); x.stroke(); round(x, 12, 12, size - 24, sizeH - 24, 3); x.stroke();
+    [[8, 8, 1, 1], [size - 8, 8, -1, 1], [8, sizeH - 8, 1, -1], [size - 8, sizeH - 8, -1, -1]].forEach(function (p) {
+      x.beginPath(); x.moveTo(p[0] + p[2] * 26, p[1] + p[3] * 8); x.lineTo(p[0] + p[2] * 8, p[1] + p[3] * 8); x.lineTo(p[0] + p[2] * 8, p[1] + p[3] * 26);
+      x.moveTo(p[0], p[1] + p[3] * 16); x.lineTo(p[0] + p[2] * 16, p[1]); x.stroke();
+    });
+    [[size / 2, 5], [size / 2, sizeH - 5], [5, sizeH / 2], [size - 5, sizeH / 2]].forEach(function (p) { dot(x, p[0], p[1], 4); });
+    return c;
+  }
+  function drawDom() {
+    if (!size) return;
+    if (!bg) bg = domBoard();
+    var x = el.cv.getContext("2d");
+    x.drawImage(bg, 0, 0, size, sizeH);
+    var rects = layout(G.line, G.first);
+    el.ends = null;
+    if (!rects.length) return;
+    var x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    rects.forEach(function (r) { x0 = Math.min(x0, r.x); x1 = Math.max(x1, r.x + r.w); y0 = Math.min(y0, r.y); y1 = Math.max(y1, r.y + r.h); });
+    var u = Math.min((size - 74) / Math.max(x1 - x0, 11), (sizeH - 60) / Math.max(y1 - y0, 6));
+    var ox = (size - 30) / 2 - (x0 + x1) / 2 * u, oy = sizeH / 2 - (y0 + y1) / 2 * u;
+    x.save(); x.translate(ox, oy);
+    var last = G.ev && G.ev.k === "play" ? G.ev.t : null;
+    rects.forEach(function (r) { tile(x, r, u, last && same(last, [r.a, r.b])); });
+    var ends = { L: rects.filter(function (r) { return r.i === 0; })[0], R: rects.filter(function (r) { return r.i === G.line.length - 1; })[0] };
+    if (sel && myDomTurn()) domSides(sel).forEach(function (s) {
+      var r = ends[s];
+      x.strokeStyle = "#7dffb0"; x.lineWidth = 3; x.setLineDash([5, 4]);
+      round(x, r.x * u - 3, r.y * u - 3, r.w * u + 6, r.h * u + 6, u * .22); x.stroke(); x.setLineDash([]);
+    });
+    x.restore();
+    el.ends = { L: [ox + (ends.L.x + ends.L.w / 2) * u, oy + (ends.L.y + ends.L.h / 2) * u], R: [ox + (ends.R.x + ends.R.w / 2) * u, oy + (ends.R.y + ends.R.h / 2) * u] };
+  }
+  function play1(t, side) { sel = null; act({ do: "move", t: t, side: side }); }
+  function tapTable(e) {                            // choosing which end, when the tile fits both
+    if (!sel || !el.ends || !myDomTurn()) return;
+    var r = el.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    var d = ["L", "R"].map(function (s) { return Math.hypot(el.ends[s][0] - x, el.ends[s][1] - y); });
+    play1(sel, d[0] < d[1] ? "L" : "R");
+  }
+  function tapTile(t) {
+    if (!myDomTurn()) return;
+    var s = domSides(t);
+    if (!s.length) return;
+    if (s.length === 1 || G.line[0][0] === G.line[G.line.length - 1][1]) return play1(t, s[0]);
+    if (sel && same(sel, t)) return play1(t, s[1]);
+    sel = t; el.key = ""; paint();
+  }
+  function handTile(t, on) {
+    var b = mk("button", "gm-t" + (on ? " can" : "") + (sel && same(sel, t) ? " sel" : ""));
+    b.type = "button"; b.setAttribute("aria-label", t[0] + " | " + t[1]);
+    t.forEach(function (n) {
+      var half = mk("span");
+      for (var i = 0; i < 9; i++) half.appendChild(mk("i", PIPS6[n].indexOf(i) >= 0 ? "on" : ""));
+      b.appendChild(half);
+    });
+    b.onclick = function () { tapTile(t); };
+    return b;
+  }
+  var PIPS6 = [[], [4], [2, 6], [2, 4, 6], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+
+  function domControls() {
+    var g = G, seat = mine();
+    el.title.textContent = T("domino") + " · " + g.target;
+    [].forEach.call(el.vars.children, function (b) {
+      b.classList.toggle("on", b.dataset.v === g.v);
+      b.disabled = !(g.phase === "lobby" && (seat >= 0 || isMod()));
+    });
+    el.tags.innerHTML = "";
+    [0, 1, 3, 2].forEach(function (c) {
+      var p = g.p[c];
+      if (!p && g.phase !== "lobby") return;
+      var info = p && g.phase !== "lobby" ? "<em>▮" + g.counts[c] + " · " + g.scores[c] + "</em>" : "";
+      el.tags.appendChild(tag(c, info, p && g.phase === "play" && g.turn === c));
+    });
+    var a = el.act, msg = "", cur = g.p[g.turn];
+    a.innerHTML = ""; el.res.innerHTML = ""; el.res.style.display = "none";
+    el.hand.innerHTML = "";
+    var myTurn = myDomTurn(), fit = false;
+    if (sel && !(myTurn && (g.hand || []).some(function (t) { return same(t, sel); }))) sel = null;
+    (g.hand || []).forEach(function (t) {
+      var ok = myTurn && domSides(t).length > 0;
+      if (ok) fit = true;
+      el.hand.appendChild(handTile(t, ok));
+    });
+    el.hand.style.display = g.phase === "lobby" || !g.hand ? "none" : "flex";
+    var canDraw = myTurn && !fit && g.v !== "block" && g.pile > 0;
+    el.roll.disabled = !canDraw;
+    el.roll.className = "gm-b roll" + (canDraw ? " go" : "");
+    el.roll.innerHTML = ico("dice") + "<small>" + T("draw") + (g.phase === "play" && g.v !== "block" ? " " + g.pile : "") + "</small>";
+    if (g.phase === "lobby") {
+      var n = g.p.filter(Boolean).length;
+      msg = n < 2 ? T("need2") : T("v_" + g.v + "Info");
+      if (seat >= 0 || isMod()) { var b = btn(T("start"), "gold", function () { act({ do: "start" }); }); b.disabled = n < 2; a.appendChild(b); }
+      if (seat >= 0) a.appendChild(btn(T("stand"), "", function () { act({ do: "stand" }); }));
+    } else if (g.phase === "play") {
+      var ev = g.ev || {}, passed = (ev.passed || []).filter(function (c) { return g.p[c]; }).map(function (c) { return g.p[c].n; });
+      if (ev.k === "out") msg = T("out", ev.u);
+      else if (myTurn) msg = sel ? T("pickEnd") : fit ? T("yourTile") : T("mustDraw");
+      else if (cur) msg = T("turnOf", cur.n) + (seat < 0 ? " · " + T("watch") : "");
+      if (passed.length) msg = T("passes", passed.join(", ")) + " · " + msg;
+      if (ev.pts && g.p[ev.c]) msg = "+" + ev.pts + " " + g.p[ev.c].n + " · " + msg;
+      if (seat >= 0) a.appendChild(btn(T("stand"), "", function () { rmSure(T("stand") + "?", T("yes")).then(function (ok) { if (ok) act({ do: "stand" }); }); }));
+    } else {
+      var res = g.res, winner = g.p[g.win];
+      var head = winner ? (g.phase === "over" ? "🏆 " + T("wins", winner.n) : T("handWin", winner.n)) : T("blocked");
+      msg = g.phase === "over" && g.prize ? T("prize", g.prize) : res && res.blocked && winner ? T("blocked") : "";
+      var html = "<b>" + esc(head) + (res && res.pts ? " +" + res.pts : "") + "</b>";
+      seatsIn(g).forEach(function (c) { html += '<div style="--c:' + COL[c] + '"><span>' + esc(g.p[c].n) + "</span><em>" + g.scores[c] + "</em></div>"; });
+      el.res.innerHTML = html; el.res.style.display = "block";
+      if (g.phase === "over") {
+        if (el.party !== g.tid) { el.party = g.tid; confetti(el.ludo); }
+        if (seat >= 0 || isMod()) a.appendChild(btn(T("again"), "gold", function () { act({ do: "again" }); }));
+      } else if (seat >= 0 || isMod()) a.appendChild(btn(T("next"), "gold", function () { act({ do: "next" }); }));
+    }
+    el.msg.textContent = msg;
+  }
+  function seatsIn(g) { return [0, 1, 2, 3].filter(function (c) { return g.p[c]; }); }
 
   // ---------- board ----------
   function cellOf(c, i, p) {                       // centre of a piece, in cells (the board is 15 x 15)
@@ -636,5 +885,5 @@
     }
   }
 
-  window.TVGames = { init: init, sync: sync };
+  window.TVGames = { init: init, sync: sync, react: floatEmoji, isPlayer: isPlayer };
 })();
