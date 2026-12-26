@@ -25,7 +25,7 @@
 </script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=13"></script>
+<script src="i18n.js?v=14"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
 <script src="beasts.js?v=15"></script>
@@ -51,8 +51,10 @@ input{font:inherit}
 
 /* ---------- video area ---------- */
 #stage{position:fixed;inset:0;display:grid;gap:4px;background:#000;transition:all .35s ease}
-#stage.multi{top:calc(var(--st) + 100px);left:6px;right:6px;bottom:auto;height:50dvh;background:transparent}
-body.multi .comments{max-height:calc(50dvh - 100px - var(--st) - var(--sb));max-height:24dvh}
+:root{--mh:min(108vw,50dvh,600px)}
+@media (max-height:720px){:root{--mh:min(108vw,46dvh)}}
+#stage.multi{top:calc(var(--st) + 100px);left:6px;right:6px;bottom:auto;height:var(--mh);background:transparent}
+body.multi .comments{max-height:max(96px,calc(100dvh - var(--mh) - var(--st) - var(--sb) - 178px))}
 body.multi .rail{gap:7px}
 body.multi .rb .c{width:40px;height:40px}
 body.multi .rb .c svg{width:21px;height:21px}
@@ -61,18 +63,36 @@ body.multi .rb.gift img{width:38px;height:38px}
 body.multi .rb>span:last-child{display:none}
 body.multi .rb.like>span:last-child{display:block}
 body.multi .tav small{display:none}
-body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
+body.multi .banners{top:calc(var(--st) + 100px + var(--mh) - 110px)}
 #bgGlow{position:fixed;inset:0;background:
   radial-gradient(120% 60% at 50% 0%,rgba(212,175,55,.22),transparent 60%),
   radial-gradient(90% 50% at 50% 100%,rgba(120,40,160,.25),transparent 70%),#07060a}
 #stage.n1{grid-template:1fr/1fr}
-#stage.n2{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
-#stage.n3{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
-#stage.n3 .tile:first-child{grid-row:span 2}
-#stage.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
-#stage.n5{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr}
-#stage.n5 .tile:first-child{grid-row:span 2}
-#stage.n6{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr}
+/* guests on screen: the host and one guest large, then rows of four (10 people) */
+#stage.multi{grid-template-columns:repeat(4,1fr);grid-template-rows:2.2fr;grid-auto-rows:1fr}
+#stage.multi>.tile:nth-child(-n+2){grid-column:span 2}
+.slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:2px;border-radius:14px;
+  background:rgba(232,195,106,.07);border:1px dashed rgba(232,195,106,.38);color:#ffe39a;font-size:11px;font-weight:800}
+.slot i{font-style:normal;font-size:24px;font-weight:400;line-height:1}
+.slot.on{border-style:solid;background:rgba(232,195,106,.2)}
+/* half a screen is too narrow for the level badge: the name comes first */
+#stage.multi .tname .mini,#stage.multi .tname .tlv{display:none}
+/* a small box: picture, name, coins and the mic */
+#stage.multi .tile.sm{border-radius:14px}
+.tile.sm .tav{gap:0;padding-bottom:16px}
+.tile.sm .tav .ring{width:52%;min-width:0;max-width:64px;padding:2px}
+.tile.sm .tav .ring::after{inset:-4px;border-width:1px}
+.tile.sm .tav .ring>span{font-size:18px}
+.tile.sm .tav small{display:none}
+.tile.sm .tname{left:3px;right:3px;bottom:3px;gap:2px}
+.tile.sm .tname .pill{min-width:0;padding:2px 6px;gap:3px;font-size:10px;-webkit-backdrop-filter:none;backdrop-filter:none}
+.tile.sm .tname .pill>:not(.nm):not(.host):not(.coins){display:none}
+.tile.sm .tname .coins{position:absolute;left:1px;top:auto;bottom:calc(100% + 1px);padding:1px 5px;border-radius:99px;background:rgba(0,0,0,.55);font-size:9px}
+.tile.sm .tname .mic{width:15px;height:15px;margin-inline-start:auto}
+.tile.sm .tact{left:auto;right:3px;top:3px;bottom:auto;gap:3px}
+.tile.sm .tact button,.tile.sm .tact .lkn{min-width:24px;height:24px;font-size:11px}
+.tile.sm .tact b{display:none}
+.tile.sm .tact .tg,.tile.sm .tact .lkn{display:none}
 .tile{position:relative;overflow:hidden;background:#111;min-height:0;min-width:0}
 #stage.multi .tile{border-radius:16px;border:1px solid rgba(232,195,106,.35);box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
@@ -120,7 +140,7 @@ body.multi .banners{top:calc(var(--st) + 100px + 50dvh - 110px)}
 .tname .coins{display:inline-flex;align-items:center;gap:3px;color:var(--gold);font-size:11px;font-weight:800;white-space:nowrap}
 .tname .mic{width:18px;height:18px;border-radius:50%;background:#e11d48;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
 #stage.n1 .tname{display:none}
-/* like + gift buttons on each person's box (2-6 people on screen) */
+/* like + gift buttons on each person's box (2-10 people on screen) */
 .tact{position:absolute;left:6px;bottom:36px;display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2}
 .tact:empty{display:none}
 .tact button,.tact .lkn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0;border-radius:99px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.2);color:#fff;font-size:15px;line-height:1}
@@ -570,7 +590,7 @@ function defaultTo() { return VIA && me && VIA !== me.id && stageList().some(fun
 // people on screen together (host and guests) do not like or gift each other: only viewers do
 function canLike() { return !isHost() && !S.myStage; }
 function amOnStage() { return isHost() || S.myStage; }
-// In a LIVE with 2-6 people a viewer is on one person's side: the top of the screen and the likes are that person's.
+// In a LIVE with 2-10 people a viewer is on one person's side: the top of the screen and the likes are that person's.
 // Every video stays on screen. (0 = not a viewer of a multi-person LIVE.)
 function soloUid() { return !amOnStage() && stageList().length > 1 ? defaultTo() : 0; }
 // the new beasts are listed only when the server can sell them (S.bz), so nobody sees a gift that fails
@@ -756,18 +776,20 @@ async function announce() {
   }
 }
 // Keep my video light enough for normal internet, not only strong internet (viewers download every picture on screen).
-// 1 person: up to 1 Mbit/s. 2 people: 0.65 each. 3-6 people: 0.42 each, half size. Voice is kept first when the internet is weak.
-function capFor(n) { return n <= 1 ? { br: 1000000, sc: 1 } : n === 2 ? { br: 650000, sc: 1 } : { br: 420000, sc: 2 }; }
+// 1 person: up to 1 Mbit/s. 2 people: 0.65 each. 3 or more: the two large boxes 0.42 (half size), each small box 0.18
+// (a third of the size). Voice is kept first when the internet is weak.
+function capFor(k) { return k === 1 ? { br: 1000000, sc: 1 } : k === 2 ? { br: 650000, sc: 1 } : k === 3 ? { br: 420000, sc: 2 } : { br: 180000, sc: 3 }; }
 async function setEnc(sender, fn) {
   try { var p = sender.getParameters(); if (!p.encodings || !p.encodings.length) return false; fn(p.encodings[0]); await sender.setParameters(p); return true; } catch (e) { return false; }
 }
 async function applyPubCaps(force) {
   var pc = PUB.pc;
   if (!pc || PUB.capBusy) { if (pc) PUB.capAgain = true; return; }
-  var n = Math.max(1, stageList().length), key = n <= 1 ? 1 : n === 2 ? 2 : 3;
+  var on = stageList(), n = Math.max(1, on.length);
+  var key = n <= 1 ? 1 : n === 2 ? 2 : on.findIndex(function(m) { return me && m.uid === me.id; }) > 1 ? 4 : 3;
   if (!force && PUB.capK === key && PUB.capPc === pc) return;
   PUB.capBusy = true; PUB.capK = key; PUB.capPc = pc;
-  var c = capFor(n), vs = videoSender(), au = PUB.tx.find(function(t) { return t.sender.track && t.sender.track.kind === "audio"; });
+  var c = capFor(key), vs = videoSender(), au = PUB.tx.find(function(t) { return t.sender.track && t.sender.track.kind === "audio"; });
   // one setting at a time: a phone that does not know one of them still takes the others
   if (vs) {
     await setEnc(vs.sender, function(e) { e.maxBitrate = c.br; });
@@ -1349,13 +1371,20 @@ function enableSound() {
 document.addEventListener("pointerdown", function() { if (!SOUND.on && Object.keys(SUB.streams).length) enableSound(); }, true);
 
 // ---------------- screen tiles ----------------
+// 10 people; 6 on a server that has not been updated yet
+function maxOn() { return S.mg || 6; }
 function stageList() {
   if (!L) return [];
   var host = S.byUid[L.host] || { uid: L.host, username: L.hostName || "host", av: L.hostAv, verified: L.hostV, stage: 1, away: S.first ? 0 : 1 };
   var list = [host];
-  S.members.forEach(function(m) { if (m.uid !== L.host && m.stage === 1 && list.length < 6) list.push(m); });
-  if (S.myStage && me && !list.some(function(m) { return m.uid === me.id; }) && list.length < 6) {
+  S.members.forEach(function(m) { if (m.uid !== L.host && m.stage === 1 && list.length < maxOn()) list.push(m); });
+  if (S.myStage && me && !list.some(function(m) { return m.uid === me.id; }) && list.length < maxOn()) {
     list.push({ uid: me.id, username: me.username, av: me.avatar_key, verified: me.verified, stage: 1 });
+  }
+  // the guest in the crown challenge sits in the large box beside the host
+  if (DU.d) {
+    var i = list.findIndex(function(m) { return m.uid !== L.host && (m.uid === DU.d.a || m.uid === DU.d.b); });
+    if (i > 1) list.splice(1, 0, list.splice(i, 1)[0]);
   }
   return list;
 }
@@ -1379,6 +1408,7 @@ function renderStage() {
       tileEls[mb.uid] = el;
     }
     if (st.children[i] !== el) st.insertBefore(el, st.children[i] || null);
+    el.classList.toggle("sm", n > 1 && i > 1);
     var mine = me && mb.uid === me.id;
     var v = el.querySelector("video.main");
     var hasVideo, micOff, note = "";
@@ -1425,6 +1455,29 @@ function renderStage() {
   Object.keys(tileEls).forEach(function(uid) {
     if (!keep[uid]) { tileEls[uid].querySelectorAll("video").forEach(function(v) { v.srcObject = null; }); tileEls[uid].remove(); delete tileEls[uid]; }
   });
+  renderSlots(st, n);
+}
+
+// The free places once a guest is on screen: a viewer asks to join from one, the host adds someone from one.
+function renderSlots(st, n) {
+  var want = n > 1 && !S.ended ? Math.max(0, maxOn() - n) : 0;
+  var slots = st.querySelectorAll(".slot"), i;
+  for (i = slots.length; i > want; i--) slots[i - 1].remove();
+  for (i = slots.length; i < want; i++) {
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "slot"; b.innerHTML = "<i></i><span></span>";
+    b.onclick = function(e) {
+      e.stopPropagation();
+      if (isHost()) openGuestsSheet(); else if (!amOnStage()) toggleRequest();
+    };
+    st.appendChild(b);
+  }
+  var asked = !isHost() && !amOnStage() && S.myReq;
+  var icon = asked ? "✋" : "+", word = isHost() ? "Add" : asked ? "Requested" : amOnStage() ? "" : "Join";
+  st.querySelectorAll(".slot").forEach(function(x) {
+    x.classList.toggle("on", !!asked);
+    if (x.dataset.k !== icon + word) { x.dataset.k = icon + word; x.firstChild.textContent = icon; x.lastChild.textContent = word; }
+  });
 }
 
 // like + gift buttons on a person's box; my own box only shows how many likes I got
@@ -1455,7 +1508,7 @@ function tileActions(el, mb, mine, n) {
   if (n > 1 && was !== undefined && now > +was && now > (S.lkLocal[mb.uid] || 0)) tileHearts(el, Math.min(4, now - +was));
 }
 
-// With 2-6 people on screen each of them has their own audience: the viewers who came in through their LIVE (the host's
+// With 2-10 people on screen each of them has their own audience: the viewers who came in through their LIVE (the host's
 // are those who opened the LIVE itself). The count, the lists, the chat and the gifts a phone shows are of one audience:
 // my own when I am on screen, else the one I am watching from. An older server does not send m.via: then all is shared.
 function splitLive(m) { return !!(me && m && typeof m.via === "number" && stageList().length > 1); }
@@ -1778,7 +1831,7 @@ function tapHeart(x, y) {
       last = 0; return;
     }
     last = t; lx = x; ly = y;
-    // 2-6 people on screen: one tap on someone (not me) = send that person a gift
+    // 2-10 people on screen: one tap on someone (not me) = send that person a gift
     var tile = tg && tg.closest && tg.closest("#stage.multi .tile");
     var uid = tile ? +tile.dataset.uid : 0;
     if (uid && (!me || uid !== me.id)) oneT = setTimeout(function() { if (last === t) giftTo(uid); }, 330);
@@ -2106,7 +2159,7 @@ function roleLabel(m) {
 }
 // the people in the LIVE apart from the host, who is never counted or listed as a viewer
 function watching() { return S.members.filter(function(m) { return !L || m.uid !== L.host; }); }
-// With 2-6 people on screen the list opens on my own audience; one tap on a name shows that person's viewers (like TikTok)
+// With 2-10 people on screen the list opens on my own audience; one tap on a name shows that person's viewers (like TikTok)
 var VSIDE = 0;
 function openViewers(e) {
   var host = isHost(), people = stageList(), split = splitLive(S.members[0]);
@@ -2132,7 +2185,7 @@ function openGuestsSheet() {
   var reqs = S.members.filter(function(m) { return m.req > 0 && m.stage !== 1 && m.uid !== L.host; });
   var on = S.members.filter(function(m) { return m.stage === 1 && m.uid !== L.host; });
   var rest = S.members.filter(function(m) { return m.uid !== L.host && m.stage !== 1 && !(m.req > 0) && nameForMe(m); });
-  var h = '<div class="sh"><div class="hd"></div><h3>Guests on screen (' + (on.length + 1) + '/6)<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
+  var h = '<div class="sh"><div class="hd"></div><h3>Guests on screen (' + (on.length + 1) + '/' + maxOn() + ')<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>';
   h += '<div class="sec">Requests</div>' + (reqs.length ? '<div class="lst">' + reqs.map(function(m) {
     return '<div class="li"><span class="a" data-person="' + esc(m.username) + '"><span>' + avHTML(m.username, m.av) + '</span></span><span class="t" data-person="' + esc(m.username) + '"><b>' + esc(m.username) + vb(m.verified, 13) + '</b><span>✋ wants to join</span></span><button type="button" class="btn" data-add="' + m.uid + '">Accept</button> <button type="button" class="btn ghost" data-rm="' + m.uid + '">No</button></div>';
   }).join("") + '</div>' : '<div class="empty" style="padding:10px">No requests yet. Viewers tap “Join” to ask.</div>');
@@ -2171,7 +2224,7 @@ function showSheet(h, refresh) {
 // ---------------- viewer: ask to join / leave screen ----------------
 async function toggleRequest() {
   var on = !S.myReq;
-  try { await post("/api/room/" + L.id + "/req", { on: on ? 1 : 0 }); S.myReq = on; renderRail(); toast(on ? "Request sent to the host ✋" : "Request cancelled"); }
+  try { await post("/api/room/" + L.id + "/req", { on: on ? 1 : 0 }); S.myReq = on; renderRail(); renderStage(); toast(on ? "Request sent to the host ✋" : "Request cancelled"); }
   catch (e) { toast(e.message); }
 }
 async function leaveStage() {
@@ -2566,7 +2619,7 @@ async function init() {
   var j;
   try { j = await joinP; }
   catch (e) { openFail(e); return; }
-  S.gi = !!j.gi; S.bz = +j.bz || 0; S.wsOn = !!j.ws;
+  S.gi = !!j.gi; S.mg = +j.mg || 0; S.bz = +j.bz || 0; S.wsOn = !!j.ws;
   if (j.kind && j.kind !== "live") { location.replace("room.html?id=" + encodeURIComponent(roomId)); return; }
   L = { id: roomId, host: j.host, title: j.title || "LIVE", started: j.started || Math.floor(Date.now() / 1000) };
   if (typeof j.coins === "number") S.coins = j.coins;
