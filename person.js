@@ -26,7 +26,7 @@
     ".pp-fol{width:100%;max-width:320px;height:42px;border-radius:12px;border:0;background:linear-gradient(135deg,#f3d77f,#d4af37);font-weight:800}" +
     ".pp .pp-fol{color:#1a1405}.pp .pp-fol.on{background:none;border:1px solid rgba(232,195,106,.55);color:#ffe39a}" +
     ".pp-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:16px;border-top:1px solid rgba(232,195,106,.25);padding-top:3px}" +
-    ".pp .pp-tile{aspect-ratio:1;border:0;padding:0;background:#17150f;overflow:hidden}" +
+    ".pp .pp-tile{position:relative;aspect-ratio:1;border:0;padding:0;background:#17150f;overflow:hidden}" +
     ".pp-tile img{width:100%;height:100%;object-fit:cover}" +
     ".pp-tile span{display:block;padding:8px;font-size:12px;line-height:1.35;overflow-wrap:anywhere}" +
     ".pp-note{text-align:center;opacity:.65;font-size:14px;padding:28px 10px}" +
@@ -62,9 +62,11 @@
 
   function openPost(p) {
     var box = layer("@" + p.username);
-    box.innerHTML = '<div class="pp-post">' + (p.image_key ? '<img src="' + img(p.image_key) + '" alt="">' : "") +
+    var rich = window.TVM && TVM.rich(p);
+    box.innerHTML = '<div class="pp-post">' + (p.image_key && !rich ? '<img src="' + img(p.image_key) + '" alt="">' : "") +
       (p.text ? '<p dir="auto" translate="no">' + esc(p.text) + '</p>' : "") +
       '<small>&#9825; ' + fmt(p.likes) + ' &nbsp; &#128172; ' + fmt(p.comments) + '</small></div>';
+    if (rich) box.firstChild.insertBefore(TVM.view(TVM.items(p), cfg.API, { card: true }), box.firstChild.firstChild);
   }
 
   function draw(box, d) {
@@ -81,7 +83,7 @@
       '<div class="pp-msg"></div></div>' +
       (d.locked ? '<div class="pp-note">&#128274; This account is private</div>' : !posts.length ? '<div class="pp-note">No posts yet.</div>' :
         '<div class="pp-grid">' + posts.map(function (p, i) {
-          return '<button type="button" class="pp-tile" data-i="' + i + '">' + (p.image_key ? '<img loading="lazy" src="' + img(p.image_key) + '" alt="">' : '<span translate="no">' + esc(String(p.text || "Post").slice(0, 80)) + '</span>') + '</button>';
+          return '<button type="button" class="pp-tile" data-i="' + i + '">' + (p.image_key ? '<img loading="lazy" src="' + img(p.image_key) + '" alt="">' : '<span translate="no">' + esc(String(p.text || "Post").slice(0, 80)) + '</span>') + (window.TVM ? TVM.mark(p) : "") + '</button>';
         }).join("") + '</div>');
     box.querySelectorAll("[data-i]").forEach(function (b) { b.onclick = function () { openPost(posts[+b.dataset.i]); }; });
     var fol = box.querySelector(".pp-fol");

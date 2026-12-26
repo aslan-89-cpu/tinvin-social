@@ -318,9 +318,10 @@ function viewImage(src){
 function card(p,refresh){
   const d=document.createElement("div");d.className="card post";
   d.innerHTML=`<div class="row"><span class="u">${av(p.username,p.av,46)}</span><div style="min-width:0"><b class="u">${nm(p.username,p.verified)}</b><div class="mut" style="font-size:12px">${ago(p.created_at)}</div></div><span class="sp"></span>${p.sponsored?`<span class="adtag">Sponsored</span>`:""}<button class="ic" data-m aria-label="More">&#8943;</button></div>
-  ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:""}
+  ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key&&!TVM.rich(p)?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:""}
   <div class="row" style="gap:10px"><button class="act" data-l aria-label="Like">${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes||0}</button><button class="act" data-c aria-label="Comments">${ic2("chat",20)}${p.comments||0}</button><button class="act" data-s aria-label="Share">${ic2("share",20)}</button></div>
   <div class="cm hidden"></div>`;
+  if(TVM.rich(p))d.insertBefore(TVM.view(TVM.items(p),API,{card:true}),d.children[d.children.length-2]);
   d.querySelectorAll(".u").forEach(x=>x.onclick=()=>go("user",p.username));
   d.querySelector("[data-l]").onclick=async()=>{
     p.liked=!p.liked;
@@ -349,7 +350,7 @@ function openPostModal(p,refresh){
 }
 function gridTile(p,refresh,showAuthor=false){
   const el=document.createElement("div");el.className="ptile";
-  el.innerHTML=`${p.image_key?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:`<div class="ptxt">${esc((p.text||"Post").slice(0,95))}</div>`}
+  el.innerHTML=`${p.image_key?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:`<div class="ptxt">${esc((p.text||"Post").slice(0,95))}</div>`}${TVM.mark(p)}
     ${showAuthor?`<div class="pwho"><span>@${esc(p.username)}</span></div>`:""}
     <div class="pbadge"><span>&#9655; ${p.likes||0}</span><span>${ago(p.created_at)}</span></div>`;
   el.onclick=()=>openPostModal(p,refresh);
