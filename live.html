@@ -568,6 +568,9 @@ function defaultTo() { return VIA && me && VIA !== me.id && stageList().some(fun
 // people on screen together (host and guests) do not like or gift each other: only viewers do
 function canLike() { return !isHost() && !S.myStage; }
 function amOnStage() { return isHost() || S.myStage; }
+// In a LIVE with 2-6 people a viewer is on one person's side: the top of the screen and the likes are that person's.
+// Every video stays on screen. (0 = not a viewer of a multi-person LIVE.)
+function soloUid() { return !amOnStage() && stageList().length > 1 ? defaultTo() : 0; }
 // the new beasts are listed only when the server can sell them (S.bz), so nobody sees a gift that fails
 function giftList() { var l = typeof GIFT_LIST !== "undefined" ? GIFT_LIST : []; return l.length && S.bz && window.TVBEAST ? (S.bz >= 6 ? TVBEAST.NEW5 || [] : []).concat(S.bz >= 5 ? TVBEAST.NEW4 || [] : [], S.bz >= 3 ? TVBEAST.NEW3 || [] : [], S.bz >= 2 ? TVBEAST.NEW2 || [] : [], TVBEAST.NEW, l) : l; }
 function giftPrice(id) { var g = giftList().find(function(x) { return x[0] === id; }); return g ? g[1] : 0; }
@@ -1423,7 +1426,8 @@ function renderStage() {
 
 // like + gift buttons on a person's box; my own box only shows how many likes I got
 function tileActions(el, mb, mine, n) {
-  var box = el.querySelector(".tact"), lk = S.canLk ? likesOf(mb) : 0, h = "";
+  var box = el.querySelector(".tact"), h = "";
+  var lk = S.canLk && (amOnStage() || mb.uid === defaultTo()) ? likesOf(mb) : 0;
   if (n > 1) {
     // a viewer gets the buttons on the box of their own side only (adam_mzuri can gift every box)
     var side = !mine && !amOnStage() && mb.uid === defaultTo();
@@ -1442,6 +1446,9 @@ function tileActions(el, mb, mine, n) {
   // others liked this person since the last look: hearts rise from the box
   var was = el.dataset.lk, now = mb.lk || 0;
   el.dataset.lk = now;
+  // a viewer sees likes on their own side only (on the host's side the room's hearts already fly)
+  var solo = soloUid();
+  if (solo && (mb.uid !== solo || solo === L.host)) return;
   if (n > 1 && was !== undefined && now > +was && now > (S.lkLocal[mb.uid] || 0)) tileHearts(el, Math.min(4, now - +was));
 }
 
@@ -1454,21 +1461,38 @@ function nameForMe(m) {
 }
 
 // ---------------- top bar ----------------
+// does a viewer on a guest's side follow that guest?
+var FACE = { uid: 0, fol: false, req: false, known: false };
+function faceAsk(uid, name) {
+  if (FACE.uid === uid) return;
+  FACE = { uid: uid, fol: false, req: false, known: false };
+  api("/api/user/" + encodeURIComponent(name)).then(function(r) { if (FACE.uid !== uid) return; FACE.fol = !!r.is_following; FACE.req = !!r.requested; FACE.known = true; renderTop(); })
+    .catch(function() { setTimeout(function() { if (FACE.uid === uid) FACE.uid = 0; }, 5000); });
+}
+function faceUid() { var u = soloUid(); return u && S.byUid[u] ? u : L.host; }
+function topLikes() {
+  var f = faceUid(), n = f !== L.host && S.canLk ? likesOf(S.byUid[f]) : Math.max(S.likes, S.likeLocal);
+  $("hostLikes").textContent = fmt(n) + " likes";
+}
 function renderTop() {
   var h = S.byUid[L.host];
-  var name = (h && h.username) || L.hostName || "host";
-  var avk = (h && h.av) || L.hostAv;
-  var ver = (h && h.verified) || L.hostV;
-  L.hostName = name; L.hostAv = avk; L.hostV = ver;
+  if (h) { L.hostName = h.username || L.hostName; L.hostAv = h.av || L.hostAv; L.hostV = h.verified || L.hostV; }
+  var f = faceUid(), guest = f !== L.host, p = guest ? S.byUid[f] : h;
+  var name = (p && p.username) || L.hostName || "host";
+  var avk = guest ? p.av : L.hostAv;
+  var ver = guest ? p.verified : L.hostV;
   var hk = (avk || "") + name;
   if ($("hostAv").dataset.k !== hk) { $("hostAv").dataset.k = hk; $("hostAv").innerHTML = "<span>" + avHTML(name, avk) + "</span>"; }
   $("hostAv").dataset.person = name; $("hostName").dataset.person = name;
-  $("hostName").innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(name) + "</span>" + vb(ver, 14) + (h ? stBadge(h.ern) : "");
-  $("hostLikes").textContent = fmt(Math.max(S.likes, S.likeLocal)) + " likes";
-  var hc = $("hostCoins"), hv = S.recv[L.host] || 0;
+  $("hostName").innerHTML = '<span style="overflow:hidden;text-overflow:ellipsis">' + esc(name) + "</span>" + vb(ver, 14) + (p ? stBadge(p.ern) : "");
+  topLikes();
+  var hc = $("hostCoins"), hv = S.recv[f] || 0;
+  if (+hc.dataset.u !== f) { hc.dataset.u = f; hc.dataset.n = 0; hc.innerHTML = ""; }
   if (hv > 0) { if (!hc.firstChild) hc.innerHTML = COIN + "<b></b>"; hc.classList.remove("hidden"); countUp(hc, hv); }
+  else hc.classList.add("hidden");
+  if (guest) faceAsk(f, name);
   var fb = $("followBtn");
-  fb.classList.toggle("hidden", isHost() || S.fol || !!S.reqSent);
+  fb.classList.toggle("hidden", isHost() || (guest ? !FACE.known || FACE.fol || FACE.req : S.fol || !!S.reqSent));
   fb.textContent = "+";
   fb.setAttribute("aria-label", "Follow");
   $("vNum").textContent = fmt(watching().length);
@@ -1563,7 +1587,7 @@ function updateLikeNum() {
   // the number on my heart button belongs to the person whose side I am on
   var mineSide = S.canLk && to !== L.host && !amOnStage() && S.byUid[to] ? likesOf(S.byUid[to]) : all;
   if ($("likeNum")) $("likeNum").textContent = fmt(mineSide);
-  $("hostLikes").textContent = fmt(all) + " likes";
+  if (L) topLikes(); else $("hostLikes").textContent = fmt(all) + " likes";
 }
 
 // ---------------- challenge: the host and one guest; gifts are the score; a line beside each one grows with the coins ----------------
@@ -2216,6 +2240,12 @@ async function shareLive() {
 }
 $("followBtn").onclick = async function() {
   // A private host gets a follow request; hide the button so a second tap can't cancel it
+  var f = faceUid();
+  if (f !== L.host) {
+    var who = S.byUid[f].username;
+    try { var q = await post("/api/follow/" + f); FACE.req = !!(q && q.requested); FACE.fol = !!(q && q.following); toast((FACE.req ? "Follow request sent to @" : "Following @") + who); renderTop(); } catch (e) { toast(e.message); }
+    return;
+  }
   try { var r = await post("/api/follow/" + L.host); if (r && r.requested) { S.reqSent = true; toast("Follow request sent to @" + L.hostName); } else { S.fol = !!(r && r.following); if (S.fol) toast("Following @" + L.hostName); } renderTop(); } catch (e) { toast(e.message); }
 };
 $("rankBtn").onclick = openRanking;
@@ -2332,7 +2362,7 @@ async function poll(force) {
     S.peak = Math.max(S.peak, watching().length);
     if (d.room) {
       var lk = d.room.likes || 0;
-      if (!S.first && S.likesBase != null && lk > S.likesBase) heartsFromOthers(lk - S.likesBase);
+      if (!S.first && S.likesBase != null && lk > S.likesBase && (!soloUid() || soloUid() === L.host)) heartsFromOthers(lk - S.likesBase);
       S.likesBase = Math.max(S.likesBase || 0, lk);
       S.likes = Math.max(S.likes, lk); if (d.room.started) L.started = d.room.started; L.title = d.room.title;
       wxFromServer(d.room.wx, wxSeq);
