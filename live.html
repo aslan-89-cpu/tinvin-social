@@ -25,7 +25,7 @@
 </script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=14"></script>
+<script src="i18n.js?v=15"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
 <script src="beasts.js?v=15"></script>
@@ -70,7 +70,7 @@ body.multi .banners{top:calc(var(--st) + 100px + var(--mh) - 110px)}
 #stage.n1{grid-template:1fr/1fr}
 /* guests on screen: the host and one guest large, then rows of four (10 people) */
 #stage.multi{grid-template-columns:repeat(4,1fr);grid-template-rows:2.2fr;grid-auto-rows:1fr}
-#stage.multi>.tile:nth-child(-n+2){grid-column:span 2}
+#stage.multi>.lg{grid-column:span 2}
 .slot{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:0;padding:2px;border-radius:14px;
   background:rgba(232,195,106,.07);border:1px dashed rgba(232,195,106,.38);color:#ffe39a;font-size:11px;font-weight:800}
 .slot i{font-style:normal;font-size:24px;font-weight:400;line-height:1}
@@ -590,6 +590,7 @@ function defaultTo() { return VIA && me && VIA !== me.id && stageList().some(fun
 // people on screen together (host and guests) do not like or gift each other: only viewers do
 function canLike() { return !isHost() && !S.myStage; }
 function amOnStage() { return isHost() || S.myStage; }
+function bigLive() { return stageList().length > 6; }
 // In a LIVE with 2-10 people a viewer is on one person's side: the top of the screen and the likes are that person's.
 // Every video stays on screen. (0 = not a viewer of a multi-person LIVE.)
 function soloUid() { return !amOnStage() && stageList().length > 1 ? defaultTo() : 0; }
@@ -786,7 +787,7 @@ async function applyPubCaps(force) {
   var pc = PUB.pc;
   if (!pc || PUB.capBusy) { if (pc) PUB.capAgain = true; return; }
   var on = stageList(), n = Math.max(1, on.length);
-  var key = n <= 1 ? 1 : n === 2 ? 2 : on.findIndex(function(m) { return me && m.uid === me.id; }) > 1 ? 4 : 3;
+  var key = n <= 1 ? 1 : n === 2 ? 2 : me && L && placesOf(on)[me.id] > 1 ? 4 : 3;
   if (!force && PUB.capK === key && PUB.capPc === pc) return;
   PUB.capBusy = true; PUB.capK = key; PUB.capPc = pc;
   var c = capFor(key), vs = videoSender(), au = PUB.tx.find(function(t) { return t.sender.track && t.sender.track.kind === "audio"; });
@@ -1381,12 +1382,27 @@ function stageList() {
   if (S.myStage && me && !list.some(function(m) { return m.uid === me.id; }) && list.length < maxOn()) {
     list.push({ uid: me.id, username: me.username, av: me.avatar_key, verified: me.verified, stage: 1 });
   }
-  // the guest in the crown challenge sits in the large box beside the host
-  if (DU.d) {
-    var i = list.findIndex(function(m) { return m.uid !== L.host && (m.uid === DU.d.a || m.uid === DU.d.b); });
-    if (i > 1) list.splice(1, 0, list.splice(i, 1)[0]);
+  // in the order of their boxes
+  var at = placesOf(list);
+  return list.sort(function(a, b) { return at[a.uid] - at[b.uid]; });
+}
+// Which box each person is in: the host has box 0, a guest who moved keeps that box, the others take the first free one
+// (the same rule as the server). The guest in the crown challenge is shown in the large box beside the host.
+function placesOf(list) {
+  var at = {}, used = {};
+  at[L.host] = 0;
+  list.forEach(function(m) { if (m.uid !== L.host && m.pos >= 1 && m.pos < maxOn() && !used[m.pos]) { at[m.uid] = m.pos; used[m.pos] = m.uid; } });
+  list.forEach(function(m) {
+    if (m.uid === L.host || at[m.uid]) return;
+    var i = 1; while (used[i]) i++;
+    at[m.uid] = i; used[i] = m.uid;
+  });
+  var d = DU.d, duel = d && list.find(function(m) { return m.uid !== L.host && (m.uid === d.a || m.uid === d.b); });
+  if (duel && at[duel.uid] !== 1) {
+    if (used[1]) at[used[1]] = at[duel.uid];
+    at[duel.uid] = 1;
   }
-  return list;
+  return at;
 }
 var tileEls = {};
 function renderStage() {
@@ -1397,6 +1413,7 @@ function renderStage() {
   st.className = "n" + n + (n > 1 ? " multi" : "");
   document.body.classList.toggle("multi", n > 1);
   if (n > 1 && window.TVSIDE) TVSIDE.load();   // ready before the first gift
+  var at = L ? placesOf(list) : {};
   var keep = {};
   list.forEach(function(mb, i) {
     keep[mb.uid] = 1;
@@ -1408,7 +1425,9 @@ function renderStage() {
       tileEls[mb.uid] = el;
     }
     if (st.children[i] !== el) st.insertBefore(el, st.children[i] || null);
-    el.classList.toggle("sm", n > 1 && i > 1);
+    el.classList.toggle("sm", n > 1 && at[mb.uid] > 1);
+    el.classList.toggle("lg", n > 1 && at[mb.uid] < 2);
+    el.style.order = at[mb.uid];
     var mine = me && mb.uid === me.id;
     var v = el.querySelector("video.main");
     var hasVideo, micOff, note = "";
@@ -1455,12 +1474,14 @@ function renderStage() {
   Object.keys(tileEls).forEach(function(uid) {
     if (!keep[uid]) { tileEls[uid].querySelectorAll("video").forEach(function(v) { v.srcObject = null; }); tileEls[uid].remove(); delete tileEls[uid]; }
   });
-  renderSlots(st, n);
+  renderSlots(st, n, list.map(function(m) { return at[m.uid]; }));
 }
 
 // The free places once a guest is on screen: a viewer asks to join from one, the host adds someone from one.
-function renderSlots(st, n) {
-  var want = n > 1 && !S.ended ? Math.max(0, maxOn() - n) : 0;
+function renderSlots(st, n, taken) {
+  var free = [];
+  if (n > 1 && !S.ended) for (var c = 1; c < maxOn(); c++) if (taken.indexOf(c) < 0) free.push(c);
+  var want = free.length;
   var slots = st.querySelectorAll(".slot"), i;
   for (i = slots.length; i > want; i--) slots[i - 1].remove();
   for (i = slots.length; i < want; i++) {
@@ -1468,13 +1489,15 @@ function renderSlots(st, n) {
     b.type = "button"; b.className = "slot"; b.innerHTML = "<i></i><span></span>";
     b.onclick = function(e) {
       e.stopPropagation();
-      if (isHost()) openGuestsSheet(); else if (!amOnStage()) toggleRequest();
+      if (isHost()) openGuestsSheet(); else if (!amOnStage()) toggleRequest(); else if (S.mv) moveTo(+this.dataset.cell);
     };
     st.appendChild(b);
   }
   var asked = !isHost() && !amOnStage() && S.myReq;
-  var icon = asked ? "✋" : "+", word = isHost() ? "Add" : asked ? "Requested" : amOnStage() ? "" : "Join";
-  st.querySelectorAll(".slot").forEach(function(x) {
+  var icon = asked ? "✋" : "+", word = isHost() ? "Add" : asked ? "Requested" : !amOnStage() ? "Join" : S.mv ? "Move here" : "";
+  st.querySelectorAll(".slot").forEach(function(x, k) {
+    x.dataset.cell = free[k]; x.style.order = free[k];
+    x.classList.toggle("lg", free[k] < 2);
     x.classList.toggle("on", !!asked);
     if (x.dataset.k !== icon + word) { x.dataset.k = icon + word; x.firstChild.textContent = icon; x.lastChild.textContent = word; }
   });
@@ -1834,7 +1857,11 @@ function tapHeart(x, y) {
     // 2-10 people on screen: one tap on someone (not me) = send that person a gift
     var tile = tg && tg.closest && tg.closest("#stage.multi .tile");
     var uid = tile ? +tile.dataset.uid : 0;
-    if (uid && (!me || uid !== me.id)) oneT = setTimeout(function() { if (last === t) giftTo(uid); }, 330);
+    if (uid && (!me || uid !== me.id)) oneT = setTimeout(function() {
+      if (last !== t) return;
+      // a guest taps another guest to swap places (the host stays in the first box)
+      if (!isHost() && S.myStage && S.mv && uid !== L.host) openSwap(uid); else giftTo(uid);
+    }, 330);
   }
   ["stage", "bgGlow"].forEach(function(id) {
     $(id).addEventListener("click", function(e) { onTap(e.clientX, e.clientY, e.target); });
@@ -2040,13 +2067,29 @@ function recipients() {
   if (isHost()) return [];   // the host only receives gifts, also by tapping a box or from Top gifters
   var list = stageList().filter(function(m) { return !me || m.uid !== me.id; });
   var onStage = amOnStage();
-  list = onStage ? [] : list.filter(function(m) { return m.uid === defaultTo(); });
+  // with more than 6 on screen a viewer may gift anyone there; with 2-6 only the person they watch from
+  list = onStage ? [] : bigLive() ? list : list.filter(function(m) { return m.uid === defaultTo(); });
   if (isOwner()) {
     // adam_mzuri can send gifts to anyone watching, not only the host and guests.
     var seen = {}; (onStage ? stageList() : list).forEach(function(m) { seen[m.uid] = 1; });
     (S.members || []).forEach(function(m) { if (!seen[m.uid] && (!me || m.uid !== me.id)) { seen[m.uid] = 1; list.push(m); } });
   }
   return list;
+}
+// A guest moves to another box; whoever is there takes the old one. Not while the crown challenge runs.
+async function moveTo(cell) {
+  if (DU.d && DU.d.left > 0) { toast("Places are locked during the challenge."); return; }
+  try { await post("/api/room/" + L.id + "/place", { to: cell }); closeSheet(); await poll(true); }
+  catch (e) { toast(e.message); }
+}
+// a guest tapped someone else's box
+function openSwap(uid) {
+  var m = stageList().find(function(x) { return x.uid === uid; });
+  if (!m) return;
+  showSheet('<div class="sh"><div class="hd"></div><h3><span translate="no">' + esc(m.username) + '</span><span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>' +
+    '<button type="button" class="btn big" id="swapBtn">Swap places</button>' + (isOwner() ? '<button type="button" class="btn ghost big" id="swapGift">Gift</button>' : "") + '</div>');
+  $("swapBtn").onclick = function() { moveTo(placesOf(stageList())[uid]); };
+  if ($("swapGift")) $("swapGift").onclick = function() { closeSheet(); giftTo(uid); };
 }
 function giftTo(uid) {
   if (!recipients().some(function(m) { return m.uid === uid; })) return;
@@ -2067,8 +2110,8 @@ function drawGiftSheet() {
   items.forEach(function(g) { if (!GIFT_IMG[g[0]]) loadChunk(0, giftChunk(g[0], 0), true); });
   var h = '<div class="sh"><div class="hd"></div><h3>Send a gift<span class="sp"></span><span class="coinpill">' + COIN + (owner ? "FREE" : fmt(S.coins)) + '</span><button type="button" class="x" data-x="1">✕</button></h3>';
   // a viewer sees only the name of the person whose side they are on (the box they tapped, else the one they came in through,
-  // else the host). People on screen (and adam_mzuri) pick from the row.
-  var chips = amOnStage() || owner ? rc : rc.filter(function(m) { return m.uid === GS.to; });
+  // else the host). With more than 6 on screen, and for people on screen and adam_mzuri, the whole row is there to pick from.
+  var chips = amOnStage() || owner || bigLive() ? rc : rc.filter(function(m) { return m.uid === GS.to; });
   if (rc.length > 1 || stageList().length > 1) {
     h += '<div class="torow">' + chips.map(function(m) { return '<button type="button" class="to' + (m.uid === GS.to ? " on" : "") + '" data-to="' + m.uid + '"><span class="a">' + avHTML(m.username, m.av) + '</span>' + esc(m.uid === L.host ? "Host" : m.username) + (S.recv[m.uid] ? '<small class="tc">' + COIN + fmt(S.recv[m.uid]) + '</small>' : "") + '</button>'; }).join("") + '</div>';
   }
@@ -2462,7 +2505,7 @@ async function poll(force) {
       if (x.id <= S.after) return;
       S.after = Math.max(S.after, x.id);
       var from = S.byUid[x.uid];
-      if (!from || mySideHas(from)) handleMsg(x, !S.first);   // another person's audience: not shown here
+      if (!from || mySideHas(from) || (bigLive() && GIFT_RE.test(x.text))) handleMsg(x, !S.first);   // another person's audience: not shown here
     });
     // my own status
     var mine = me && S.byUid[me.id];
@@ -2619,7 +2662,7 @@ async function init() {
   var j;
   try { j = await joinP; }
   catch (e) { openFail(e); return; }
-  S.gi = !!j.gi; S.mg = +j.mg || 0; S.bz = +j.bz || 0; S.wsOn = !!j.ws;
+  S.gi = !!j.gi; S.mg = +j.mg || 0; S.mv = !!j.mv; S.bz = +j.bz || 0; S.wsOn = !!j.ws;
   if (j.kind && j.kind !== "live") { location.replace("room.html?id=" + encodeURIComponent(roomId)); return; }
   L = { id: roomId, host: j.host, title: j.title || "LIVE", started: j.started || Math.floor(Date.now() / 1000) };
   if (typeof j.coins === "number") S.coins = j.coins;
