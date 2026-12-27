@@ -339,6 +339,71 @@ async function createRoomFromTab() {
   };
 }
 
+/* A tap on a World post opens them all full screen: swipe up for the next post, down for the one before. */
+function worldViewerCss() {
+  if (document.getElementById("wvCss")) return;
+  var s = document.createElement("style"); s.id = "wvCss";
+  s.textContent = ".wv .wv-sc{position:relative;flex:1;min-height:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}" +
+    ".wv .wv-sc::-webkit-scrollbar{display:none}" +
+    ".wv .wv-s{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;display:flex;flex-direction:column}" +
+    ".wv .wv-s>.rf-it{flex:0 0 100%;width:100%;max-width:520px;height:100%;min-height:0;max-height:none;margin:0 auto;border:0;border-radius:0}" +
+    /* a text post is a card in the middle of its screen; a very long one scrolls inside it */
+    ".wv .wv-s.wv-tx{overflow-y:auto;padding:calc(64px + env(safe-area-inset-top,0px)) 14px calc(24px + env(safe-area-inset-bottom,0px));box-sizing:border-box}" +
+    ".wv .wv-s.wv-tx>.rf-it{flex:0 0 auto;height:auto;margin:auto;border:1px solid rgba(232,199,101,.3);border-radius:22px}";
+  (document.head || document.documentElement).appendChild(s);
+}
+
+// items = what the grid shows, in the same order: {p: post} or {ad: sponsored}
+function openWorldViewer(items, start) {
+  reelCss();
+  worldViewerCss();
+  var o = document.createElement("div"); o.className = "sv wv"; o.style.background = "#000";
+  o.innerHTML = '<div class="wv-sc"></div><button type="button" class="rf-more" data-x aria-label="Close" style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:5;font-size:17px">&#10005;</button>';
+  var sc = o.querySelector(".wv-sc");
+  var close = function() {
+    o.remove();
+    items.forEach(function(x) {
+      var n = x.tile && x.p && x.tile.querySelector(".pbadge span");
+      if (n) n.textContent = "\u25B7 " + (x.p.likes || 0);
+    });
+  };
+  // after Delete / Block / Report the grid is read again
+  var changed = function() { close(); loadWorldFeed(); };
+  items.forEach(function(x) {
+    var slide = document.createElement("div"); slide.className = "wv-s";
+    var it = x.ad ? adReel(x.ad) : reelCard(x.p, changed);
+    if (it.classList.contains("rf-text")) slide.classList.add("wv-tx");
+    else if (!x.ad) {
+      it.querySelector(".rf-top").style.top = "calc(12px + env(safe-area-inset-top,0px))";
+      it.querySelector(".rf-bot").style.bottom = "calc(20px + env(safe-area-inset-bottom,0px))";
+    }
+    slide.appendChild(it);
+    sc.appendChild(slide);
+  });
+  // the pictures just before and after the one on screen are fetched ahead, so a swipe does not land on black
+  var near = function(i) {
+    for (var k = i - 1; k <= i + 2; k++) {
+      var s = sc.children[k];
+      if (s) s.querySelectorAll('img[loading="lazy"]').forEach(function(img) { img.loading = "eager"; });
+    }
+  };
+  sc.addEventListener("scroll", function() {
+    if (sc.clientHeight) near(Math.round(sc.scrollTop / sc.clientHeight));
+  }, { passive: true });
+  o.querySelector("[data-x]").onclick = close;
+  document.body.appendChild(o);
+  sc.scrollTop = sc.children[start].offsetTop;
+  near(start);
+}
+
+// one square of the grid; tapping it opens the viewer at this post
+function worldTile(p, items) {
+  var el = renderWorldItem(p), i = items.length;
+  items.push({ p: p, tile: el });
+  el.onclick = function() { openWorldViewer(items, i); };
+  return el;
+}
+
 function renderWorldItem(p) {
   if (typeof gridTile === "function") {
     return gridTile(p, loadWorldFeed, true);
@@ -448,12 +513,14 @@ async function loadWorldFeed() {
       return;
     }
     if (wads.banner.length && !wf) box.appendChild(adBanner(wads.banner[0]));
+    var items = [];
+    var addAd = function(ad) { box.appendChild(adTile(ad)); items.push({ ad: ad }); };
     posts.forEach(function(p, i) {
-      box.appendChild(renderWorldItem(p));
+      box.appendChild(worldTile(p, items));
       // a sponsored tile after every 9th post (3 rows)
-      if (wads.feed.length && (i + 1) % 9 === 0) box.appendChild(adTile(wads.feed[Math.floor(i / 9) % wads.feed.length]));
+      if (wads.feed.length && (i + 1) % 9 === 0) addAd(wads.feed[Math.floor(i / 9) % wads.feed.length]);
     });
-    if (wads.feed.length && posts.length > 0 && posts.length < 9) box.appendChild(adTile(wads.feed[0]));
+    if (wads.feed.length && posts.length > 0 && posts.length < 9) addAd(wads.feed[0]);
   } catch (e) {
     var fallback = typeof mergeWorldPosts === "function" ? mergeWorldPosts([]) : [];
     box.innerHTML = "";
@@ -461,7 +528,8 @@ async function loadWorldFeed() {
       box.innerHTML = '<p class="mut" style="grid-column:1/-1">No world posts yet.</p>';
       return;
     }
-    fallback.forEach(function(p) { box.appendChild(renderWorldItem(p)); });
+    var kept = [];
+    fallback.forEach(function(p) { box.appendChild(worldTile(p, kept)); });
   }
 }
 
