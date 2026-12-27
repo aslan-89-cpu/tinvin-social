@@ -5,6 +5,7 @@
   "use strict";
 
   // new gifts: shown only when the server says it can sell them (join answer "bz")
+  var NEW6 = [["k04", 50000], ["a13", 30000], ["g439", 7000], ["g438", 5000], ["g256", 1500], ["g340", 1000]];
   var NEW = [["d01", 60000], ["l01", 55000], ["l02", 45000], ["e01", 30000]];
   // gifts that are only a film; the server sells these from bz 2
   var NEW2 = [["f01", 70000], ["c01", 65000], ["h01", 50000], ["s01", 35000], ["p01", 25000]];
@@ -55,6 +56,10 @@
     fire: { back: "255,90,30", p: ["#fff1b8", "#ffb02e", "#ff5a1f"] }
   };
 
+  // 3-second gifts (they take over ids the server already prices; set after the old drawn ones so they win): two films, four drawn ones with a see-through background
+  B.k04 = { video: "gift-k04.mp4?v=1", key: 4, open: 1, name: "ROYAL KNIGHT" };
+  B.a13 = { video: "gift-a13.mp4?v=1", key: 4, open: 1, wide: 1, name: "SKY EAGLE" };
+  [["g439", "FIREWORKS"], ["g438", "LOVE HEARTS"], ["g256", "ROSE BOUQUET"], ["g340", "SO FUNNY"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, name: x[1] }; });
   function has(id) { return !!B[id]; }
   function duration(id, price) { return B[id].full ? 8500 : price > 3000 ? 6400 : 4200; }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -719,7 +724,7 @@
     load();
   }
 
-  var api = { NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, NEW5: NEW5, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
+  var api = { NEW6: NEW6, NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, NEW5: NEW5, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root.document) {
     root.TVBEAST = api;
