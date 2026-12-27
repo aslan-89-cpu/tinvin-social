@@ -845,6 +845,7 @@ async function flipCamera() {
     nt.enabled = PUB.cam;
     PUB.stream.addTrack(nt);
     PUB.facing = next;
+    setZoom(1);
     var el = tileEls[me.id];
     if (el) { freshVideos(el); setTileSrc(el, ownViewStream(), true); }
     renderStage();
@@ -897,14 +898,14 @@ async function widestZoom(track) {
 
 // ---------------- filters (everyone watching sees them) ----------------
 // The filters live in fx.js (also used for photos and stories). Face filters download the face model once (with a % on the button).
-var FX = { id: "none", on: false, eng: null, vid: null, track: null, viewMs: null, color: 0, busy: false };
+var FX = { id: "none", zoom: 1, on: false, eng: null, vid: null, track: null, viewMs: null, color: 0, busy: false };
 function fxLoad() {
   // iPhone: the face model runs on the CPU (the GPU one opens a second WebGL context and the tab can run out of memory)
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) window.TVFX_CPU = true;
   if (window.TVFX) return Promise.resolve();
   if (fxLoad.p) return fxLoad.p;
   fxLoad.p = new Promise(function(res, rej) {
-    var sc = document.createElement("script"); sc.src = "fx.js?v=3";
+    var sc = document.createElement("script"); sc.src = "fx.js?v=4";
     sc.onload = function() { window.TVFX ? res() : rej(new Error("fx")); };
     sc.onerror = function() { fxLoad.p = null; sc.remove(); rej(new Error("fx")); };
     document.head.appendChild(sc);
@@ -919,7 +920,8 @@ async function setFilter(id, progress) {
   var raw = PUB.stream && PUB.stream.getVideoTracks()[0];
   if (!raw) return;
   var vtx = videoSender();
-  if (id === "none") {
+  // with no filter the camera goes out as it is, except while zoomed in (the zoomed picture is drawn by the engine)
+  if (id === "none" && FX.zoom === 1) {
     FX.id = "none";
     if (FX.on) { FX.on = false; if (vtx) await vtx.sender.replaceTrack(raw); }
     if (FX.eng) FX.eng.stop();
@@ -939,7 +941,7 @@ async function setFilter(id, progress) {
   }
   try { await FX.eng.setFilter(id, { color: FX.color, progress: progress }); }
   catch (e) { toast(L18(e && e.unsupported ? "Filters are not supported on this phone." : "Filters could not load. Check your internet and try again.")); return; }
-  FX.id = id; FX.hinted = false;
+  FX.id = id; FX.hinted = false; FX.eng.zoom = FX.zoom;
   if (!FX.vid.srcObject || FX.vid.srcObject.getVideoTracks()[0] !== raw) FX.vid.srcObject = new MediaStream([raw]);
   try { await FX.vid.play(); } catch (e) {}
   FX.eng.setSource(FX.vid); FX.eng.start();
@@ -953,13 +955,48 @@ async function setFilter(id, progress) {
   }
 }
 function fxStop() {
-  FX.on = false; FX.id = "none";
+  FX.on = false; FX.id = "none"; FX.zoom = 1; showZoom();
   if (FX.eng) FX.eng.stop();
   if (FX.track) { try { FX.track.stop(); } catch (e) {} }
   FX.track = null; FX.viewMs = null;
   if (FX.vid) FX.vid.srcObject = null;
   if (window.TVFX) TVFX.release();
 }
+// ---------------- zoom (everyone watching sees it) ----------------
+var ZMAX = 3;
+function zoomText() { return String(Math.floor(FX.zoom * 10 + 0.001) / 10) + "\u00d7"; }
+function showZoom() { var t = $("zoomNum"); if (t) { t.textContent = zoomText(); t.parentNode.classList.toggle("on", FX.zoom > 1); } }
+function setZoom(z) {
+  FX.zoom = Math.round(Math.min(ZMAX, Math.max(1, z)) * 100) / 100;
+  if (FX.eng) FX.eng.zoom = FX.zoom;
+  showZoom();
+  syncZoom();
+}
+// switch between the plain camera and the zoomed picture when needed
+async function syncZoom() {
+  if (FX.busy || !PUB.stream) return;
+  var need = FX.zoom > 1 && !FX.on, drop = FX.zoom === 1 && FX.on && FX.id === "none" && !FX.pinching;
+  if (!need && !drop) return;
+  FX.busy = true;
+  try { await setFilter(FX.id); } finally { FX.busy = false; }
+  if (FX.zoom > 1 && !FX.on) { FX.zoom = 1; showZoom(); }   // this phone can't draw it
+  else syncZoom();
+}
+(function() {
+  var pinch = null;
+  function gap(e) { return Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1; }
+  function can(e) { return amOnStage() && PUB.on && !e.target.closest(".sheet,.center,.pp"); }
+  document.addEventListener("touchstart", function(e) { if (e.touches.length === 2 && can(e)) { pinch = { d: gap(e), z: FX.zoom }; FX.pinching = true; } }, { passive: true });
+  document.addEventListener("touchmove", function(e) {
+    if (!pinch || e.touches.length < 2) return;
+    e.preventDefault();
+    setZoom(pinch.z * gap(e) / pinch.d);
+  }, { passive: false });
+  function end(e) { if (pinch && e.touches.length < 2) { pinch = null; FX.pinching = false; syncZoom(); } }
+  document.addEventListener("touchend", end, { passive: true });
+  document.addEventListener("touchcancel", end, { passive: true });
+  document.addEventListener("gesturestart", function(e) { if (amOnStage() && PUB.on) e.preventDefault(); });
+})();
 async function openFilters() {
   try { await fxLoad(); } catch (e) { toast(L18("Filters could not load. Check your internet and try again.")); return; }
   var h = '<div class="sh fxsh"><div class="hd"></div><h3>Filters<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3>' +
@@ -986,6 +1023,7 @@ async function openFilters() {
       await setFilter(fid, function(p) { TVFX.setLoading(sh, fid, p); });
       TVFX.setLoading(sh, fid, null);
       FX.busy = false;
+      syncZoom();
       sh.querySelectorAll(".tvfx-b").forEach(function(x) { x.classList.toggle("on", x.dataset.fx === FX.id); });
       renderRail();
     }
@@ -1627,6 +1665,7 @@ function renderRail() {
   if (!isHost()) h += '<button type="button" class="rb like" id="likeBtn"><span class="c">' + IC.heart + '</span><span id="likeNum"></span></button>';
   if (amOnStage() && PUB.on) {
     h += '<button type="button" class="rb" id="fxBtn"><span class="c' + (FX.id !== "none" ? " on" : "") + '">' + IC.wand + '</span><span>Filters</span></button>';
+    h += '<button type="button" class="rb" id="zoomBtn" aria-label="Zoom"><span class="c' + (FX.zoom > 1 ? " on" : "") + '"><b id="zoomNum">' + zoomText() + '</b></span><span>Zoom</span></button>';
     h += '<button type="button" class="rb" id="flipBtn"><span class="c">' + IC.flip + '</span><span>Flip</span></button>';
   }
   if (isHost()) {
@@ -1666,6 +1705,7 @@ function renderRail() {
     var r = this.getBoundingClientRect(); for (var i = 0; i < 2; i++) floatHeart(r.left + r.width / 2, r.top);
   };
   $("shareBtn").onclick = shareLive;
+  if ($("zoomBtn")) $("zoomBtn").onclick = function(e) { e.stopPropagation(); setZoom(FX.zoom >= 3 ? 1 : Math.floor(FX.zoom) + 1); };
   if ($("giftBtn")) $("giftBtn").onclick = openGiftSheet;
   if ($("fxBtn")) $("fxBtn").onclick = openFilters;
   if ($("flipBtn")) $("flipBtn").onclick = flipCamera;
