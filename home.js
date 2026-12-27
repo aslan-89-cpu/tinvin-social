@@ -89,6 +89,8 @@ async function home(){
   v.innerHTML=`<div id="storyBar" class="stb"></div><div id="feed" class="rf"><div class="mut" style="padding:30px 0;text-align:center">Loading...</div></div>`;
   reelCss();
   document.documentElement.classList.add("rf-on");
+  document.documentElement.classList.remove("rf-full");
+  rfFol=null;
   loadStoryBar();
   try{
     const [d,fads]=await Promise.all([api(mode==="following"?"/api/feed?f=1":"/api/feed"),mode==="following"||typeof adsFetch!=="function"?[]:adsFetch("feed")]);
@@ -522,6 +524,48 @@ function reelCss(){
   .rf-cm .row input{flex:1;min-width:0}
   .rf-cm .row .btn{flex:0 0 auto;width:auto;padding:0 22px}
   .rf-cm-empty{text-align:center;color:var(--mut);font-size:13.5px;padding:14px 0 16px}
+  /* picture posts: glass name pill on top, glass action bar at the bottom */
+  .rf-glass,.rf-top>.rf-who{background:rgba(120,116,108,.3);border:1px solid rgba(255,255,255,.22);box-shadow:0 6px 20px rgba(0,0,0,.18);-webkit-backdrop-filter:blur(16px) saturate(1.3);backdrop-filter:blur(16px) saturate(1.3)}
+  .rf-top{direction:ltr}
+  .rf-pill{display:flex;align-items:center;gap:10px;min-width:0;max-width:100%;border-radius:18px;padding:7px 8px}
+  .rf-pill .rf-who{gap:9px;padding-right:3px}
+  .rf-pill .rf-av,.rf-top>.rf-who .rf-av{padding:0;background:none}
+  .rf-pill .rf-av .avw,.rf-top>.rf-who .rf-av .avw{border:0}
+  .rf-pill .rf-time{font-size:11.5px}
+  .rf-top>.rf-who{border-radius:18px;padding:7px 16px 7px 8px}
+  .rf-fol{flex:0 0 auto;border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:99px;padding:9px 14px;font-size:13.5px;font-weight:700;line-height:1.1;cursor:pointer;white-space:nowrap}
+  .rf-fol[hidden]{display:none}
+  .rf-bot{position:absolute;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;flex-direction:column;gap:9px;pointer-events:none;transition:opacity .18s ease}
+  .rf-bot>*{pointer-events:auto}
+  .rf-bot .rf-info{position:static;padding:0 4px}
+  .rf-bar{direction:ltr;align-self:center;width:max-content;max-width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(8px,4vw,22px);border-radius:99px;padding:3px 18px}
+  .rf-bar .rf-btn{width:auto;min-width:30px;min-height:42px;flex:0 0 auto;flex-direction:row;justify-content:center;gap:7px;padding:0;font-size:15px;font-weight:600;text-shadow:none}
+  .rf-bar .rf-btn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+  .rf-bar .rf-btn.on svg{fill:currentColor;stroke:currentColor}
+  .rf-bar [data-s] span,.rf-bar [data-sv] span{display:none}
+  .rf-bar [data-m] svg{fill:currentColor;stroke:none}
+  .rf-it.short .rf-bot{bottom:calc(84px + env(safe-area-inset-bottom,0px));gap:6px}
+  .rf-it.hold .rf-bot{opacity:0}
+  .rf-it.hold .rf-bot>*{pointer-events:none}
+  /* tall pictures fill the screen; holding a finger on one shows all of it */
+  .rf-img.rf-cover,.rf-it .mc .mc-s.rf-cover>img,.rf-it .mc .mc-s.rf-cover>video{object-fit:cover}
+  .rf-it.hold .rf-img.rf-cover,.rf-it.hold .mc .mc-s.rf-cover>img,.rf-it.hold .mc .mc-s.rf-cover>video{object-fit:contain}
+  .rf-it .mc-dots{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+  .rf-it .mc:not(.one)~.rf-bot{bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+  .sv .rf-it .mc:not(.one)~.rf-bot{bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+  .rf-it .mc-n,.rf-it .mc-snd{top:74px!important}
+  .sv .rf-it .mc-dots{bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
+  @media (max-width:599px){
+    html.rf-on{scroll-snap-type:y proximity}
+    .rf .rf-it:not(.rf-text){height:100dvh;max-height:none;margin:0 -6px 6px;border:0;border-radius:0;scroll-snap-align:start;scroll-snap-stop:always}
+    /* the first post sits under the stories: opening Home rests at the very top, not on that post */
+    .rf .rf-it:not(.rf-text):first-child{scroll-snap-align:none;scroll-snap-stop:normal}
+    html.rf-on #view::before{content:"";display:block;height:1px;margin-bottom:-1px;scroll-snap-align:start;scroll-margin-top:240px}
+    html.rf-on .hdr{transition:opacity .2s ease}
+    html.rf-on.rf-full .hdr{opacity:0;pointer-events:none}
+    html.rf-full .rf .rf-top{top:calc(12px + env(safe-area-inset-top,0px))}
+    html.rf-full .rf .rf-it .mc-n,html.rf-full .rf .rf-it .mc-snd{top:calc(74px + env(safe-area-inset-top,0px))!important}
+  }
   `;
   document.head.appendChild(st);
 }
@@ -532,19 +576,70 @@ const RF_IC={
   save:'<path d="M6.2 2.7h11.6c.8 0 1.5.7 1.5 1.5v16.5c0 .7-.8 1.1-1.3.7L12 17.6l-6 3.8c-.5.4-1.3 0-1.3-.7V4.2c0-.8.7-1.5 1.5-1.5z"/>'
 };
 const rfIcon=n=>`<svg viewBox="0 0 24 24" fill="currentColor">${RF_IC[n]}</svg>`;
+/* thin outline drawings, for the glass bar on a picture post */
+const RF_LINE={
+  heart:RF_IC.heart,
+  chat:'<path d="M12 3.2c-5.1 0-9 3.5-9 8 0 2.2.9 4.2 2.6 5.7L4.8 21l4.6-1.9c.8.2 1.7.3 2.6.3 5.1 0 9-3.6 9-8.2s-3.9-8-9-8z"/>',
+  share:'<path d="M21 3.5L2.8 10.2l7.4 3.4 3.5 7.6z"/><path d="M10.2 13.6L21 3.5"/>',
+  save:'<path d="M6.2 3h11.6c.6 0 1 .4 1 1v16.6L12 16.2l-6.8 4.4V4c0-.6.4-1 1-1z"/>',
+  more:'<circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/>'
+};
+const rfLine=n=>`<svg viewBox="0 0 24 24">${RF_LINE[n]}</svg>`;
 function rfCaption(t){
   return esc(t||"").replace(/(^|\s)#([\p{L}\p{N}_]+)/gu,'$1<span class="tag" data-ht="$2">#$2</span>').replace(/(^|\s)@([A-Za-z0-9_]{3,20})/g,'$1<span class="tag" data-mn="$2">@$2</span>');
 }
+/* Who I follow, for the Follow button on a post. Read again each time Home opens. */
+let rfFol=null;
+function rfFollowing(){
+  if(!rfFol)rfFol=api("/api/following/"+encodeURIComponent(me.id)).then(r=>new Set((r.users||[]).map(u=>+u.id))).catch(()=>{rfFol=null;return null});
+  return rfFol;
+}
+function rfFollowBtn(b,p){
+  const uid=+p.uid;
+  rfFollowing().then(s=>{if(s&&!s.has(uid))b.hidden=false});
+  b.onclick=async e=>{
+    e.stopPropagation();b.disabled=true;
+    try{
+      // the follow address also un-follows, so check first that I do not follow this person already
+      const u=await api("/api/user/"+encodeURIComponent(p.username));
+      const r=u.is_following?{following:true}:u.requested?{requested:true}:await post("/api/follow/"+uid);
+      const s=await rfFollowing();
+      if(r.following){
+        if(s)s.add(uid);
+        document.querySelectorAll('.rf-fol[data-fol="'+uid+'"]').forEach(x=>x.hidden=true);
+        toast("You follow @"+p.username);
+      }else if(r.requested){b.textContent="Requested";return}
+    }catch(err){toast(err.message)}
+    b.disabled=false;
+  };
+}
+/* The top bar of the app fades away while a picture post covers the screen */
+(function(){
+  let waiting=false;
+  const check=()=>{
+    waiting=false;
+    const full=[...document.querySelectorAll("#feed .rf-it:not(.rf-text)")].some(x=>{const r=x.getBoundingClientRect();return r.top<=30&&r.bottom>=window.innerHeight*.6});
+    document.documentElement.classList.toggle("rf-full",full);
+  };
+  window.addEventListener("scroll",()=>{if(!waiting){waiting=true;requestAnimationFrame(check)}},{passive:true});
+})();
 function reelCard(p,refresh){
   if(p.place)placeCss();
   const d=document.createElement("article");d.className="rf-it";
   const img=p.image_key?`${API}/img/${esc(p.image_key)}`:"";
   const fmt=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1e3)+"K":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n)};
-  const whoHTML=`<div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}${p.place?` &middot; <span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""}</span></span></div>`;
+  const whoHTML=`<div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,p.image_key?34:40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}${p.place?` &middot; <span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""}</span></span></div>`;
+  // on a picture the pill holds the name only (and the place, when there is one), not the time
+  const pillWho=img?whoHTML.replace(/<span class="rf-time">.*<\/span><\/span><\/div>$/,(p.sponsored||p.place?`<span class="rf-time">${p.sponsored?"Sponsored":""}${p.sponsored&&p.place?" &middot; ":""}${p.place?`<span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""}</span>`:"")+"</span></div>"):whoHTML;
   const railHTML=`<button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfIcon("heart")}<span>${fmt(p.likes)}</span></button>
       <button type="button" class="rf-btn" data-c aria-label="Comments">${rfIcon("chat")}<span>${fmt(p.comments)}</span></button>
       <button type="button" class="rf-btn" data-s aria-label="Share">${rfIcon("share")}<span>Share</span></button>
       <button type="button" class="rf-btn save-post-btn${p.saved?" on":""}" data-sv aria-label="Save">${rfIcon("save")}<span>${p.saved?"Saved":"Save"}</span></button>`;
+  const barHTML=`<button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfLine("heart")}<span>${fmt(p.likes)}</span></button>
+      <button type="button" class="rf-btn" data-c aria-label="Comments">${rfLine("chat")}<span>${fmt(p.comments)}</span></button>
+      <button type="button" class="rf-btn save-post-btn${p.saved?" on":""}" data-sv aria-label="Save">${rfLine("save")}<span>${p.saved?"Saved":"Save"}</span></button>
+      <button type="button" class="rf-btn" data-s aria-label="Share">${rfLine("share")}<span>Share</span></button>
+      <button type="button" class="rf-btn" data-m aria-label="More">${rfLine("more")}</button>`;
   if(!img){
     // A text post is a text card (its height follows the text), not a full-screen picture
     d.classList.add("rf-text");
@@ -554,15 +649,23 @@ function reelCard(p,refresh){
       <div class="rft-acts">${railHTML}</div>`;
   }else
   d.innerHTML=(TVM.rich(p)?"":`<canvas class="rf-bg" width="18" height="24"></canvas><img class="rf-img" src="${img}" alt="" loading="lazy" decoding="async">`)+
-    `<div class="rf-tshade"></div><div class="rf-shade"></div><div class="rf-rshade"></div>
+    `<div class="rf-tshade"></div><div class="rf-shade"></div>
     <div class="rf-top">
-      ${whoHTML}
-      <span class="sp"></span><button type="button" class="rf-more" data-m aria-label="More">&#8943;</button></div>
-    <div class="rf-rail">
-      ${railHTML}
+      <div class="rf-pill rf-glass">${pillWho}${me&&p.uid&&+p.uid!==+me.id&&!p.sponsored?`<button type="button" class="rf-fol" data-fol="${+p.uid}" hidden>+ Follow</button>`:""}</div>
     </div>
-    ${img&&p.text?`<div class="rf-info"><div class="rf-cap">${rfCaption(p.text)}</div></div>`:""}`;
+    <div class="rf-bot">
+      <div class="rf-bar rf-glass">${barHTML}</div>
+      ${p.text?`<div class="rf-info"><div class="rf-cap">${rfCaption(p.text)}</div></div>`:""}
+    </div>`;
   if(img&&TVM.rich(p))d.prepend(TVM.view(TVM.items(p),API));
+  // a tall picture or video is shown edge to edge; a square or wide one is shown whole
+  const fill=(el,w,h,on)=>{if(w&&h/w>=1.3)on.classList.add("rf-cover")};
+  d.querySelectorAll(".rf-img,.mc-s>img,.mc-s>video").forEach(el=>{
+    const video=el.tagName==="VIDEO",on=el.classList.contains("rf-img")?el:el.parentElement;
+    const check=()=>fill(el,video?el.videoWidth:el.naturalWidth,video?el.videoHeight:el.naturalHeight,on);
+    el.addEventListener(video?"loadedmetadata":"load",check);check();
+  });
+  const fol=d.querySelector("[data-fol]");if(fol)rfFollowBtn(fol,p);
   const $q=sel=>d.querySelector(sel);
   const mainImg=$q(".rf-img"),cv=$q(".rf-bg");
   if(mainImg&&cv){
@@ -581,11 +684,11 @@ function reelCard(p,refresh){
   $q("[data-l]").onclick=toggleLike;
   d.showLike=()=>{const b=$q("[data-l]");b.classList.add("seen");pop(b);setTimeout(()=>b.classList.remove("seen"),2600)};
   // hold on the picture = hide the buttons and writing over it, so the picture can be read
-  if(img)holdToHide(d,d,"button,.rf-who,.rf-cap,.tag");
+  if(img)holdToHide(d,d,"button,.rf-who,.rf-cap,.rf-bar,.tag");
   // double tap on the picture = like
   let lastTap=0;
   d.addEventListener("click",e=>{
-    if(e.target.closest("button,.rf-who,.rf-cap,.tag"))return;
+    if(e.target.closest("button,.rf-who,.rf-cap,.rf-bar,.tag"))return;
     if(d.justHeld&&d.justHeld()){lastTap=0;return}
     const t=Date.now();
     if(t-lastTap<320){
@@ -658,7 +761,7 @@ function holdToHide(el,target,skip){
 function openPostModal(p,refresh){
   reelCss();
   const o=document.createElement("div");o.className="sv";o.style.background="#000";
-  o.innerHTML=`<button type="button" class="rf-more" data-x aria-label="Close" style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:56px;z-index:5;font-size:17px">&#10005;</button>`;
+  o.innerHTML=`<button type="button" class="rf-more" data-x aria-label="Close" style="position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;z-index:5;font-size:17px">&#10005;</button>`;
   const it=reelCard(p,()=>{o.remove();if(refresh)refresh()});
   if(it.classList.contains("rf-text")){
     o.style.justifyContent="center";o.style.padding="64px 14px 24px";o.style.overflowY="auto";
@@ -668,8 +771,7 @@ function openPostModal(p,refresh){
   }
   it.style.height="100dvh";it.style.maxHeight="none";it.style.margin="0";it.style.borderRadius="0";it.style.border="0";
   it.querySelector(".rf-top").style.top="calc(12px + env(safe-area-inset-top,0px))";
-  it.querySelector(".rf-rail").style.bottom="calc(28px + env(safe-area-inset-bottom,0px))";
-  const inf=it.querySelector(".rf-info");if(inf)inf.style.bottom="calc(28px + env(safe-area-inset-bottom,0px))";
+  it.querySelector(".rf-bot").style.bottom="calc(20px + env(safe-area-inset-bottom,0px))";
   o.appendChild(it);
   document.body.appendChild(o);
   o.querySelector("[data-x]").onclick=()=>{o.remove();if(refresh)refresh()};
@@ -689,7 +791,9 @@ function fitFirstReel(){
     const hb=hdr?Math.round(hdr.getBoundingClientRect().height):64;
     document.documentElement.style.setProperty("--hdrH",hb+"px");
     const above=Math.max(0,Math.round(f.getBoundingClientRect().top+sy-hb));
-    first.style.height=above>12?`max(330px, calc(100dvh - ${hb+above+16}px))`:"";
+    // on a phone the first picture reaches the bottom edge of the screen
+    const gap=window.innerWidth<600?0:16;
+    first.style.height=above>12?`max(330px, calc(100dvh - ${hb+above+gap}px))`:"";
     first.classList.toggle("short",first.offsetHeight<470);
   };
   fit();
