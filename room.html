@@ -687,6 +687,8 @@ function askText(title,val){return new Promise(function(res){var b=document.getE
 var API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
 var token = localStorage.getItem("tvs_token") || "";
 var params = new URLSearchParams(location.search);
+// the room number goes into server addresses: anything that is not a plain number is dropped, so a crafted link can't steer them
+if (!/^\d+$/.test(params.get("id") || "")) params.delete("id");
 
 if (!params.get("id")) {
   location.replace("index.html");
@@ -1944,7 +1946,8 @@ async function handleShopAction(itemId) {
       if (typeof res.coins === "number") coinsBalance = res.coins;
       else coinsBalance = Math.max(0, coinsBalance - item.coins);
     } catch (e) {
-      coinsBalance = Math.max(0, coinsBalance - item.coins);
+      // the server did not sell it: nothing is marked as owned and no coins are taken off
+      return notify("The shop is not open yet.");
     }
     ownedItems.add(itemId);
     localStorage.setItem("tvs_room_owned", JSON.stringify(Array.from(ownedItems)));

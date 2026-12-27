@@ -534,6 +534,8 @@ var API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
 var token = "";
 try { token = localStorage.getItem("tvs_token") || ""; } catch (e) {}
 var roomId = new URLSearchParams(location.search).get("id");
+// the number goes into server addresses: anything that is not a plain number is dropped, so a crafted link can't steer them
+if (roomId && !/^\d+$/.test(roomId)) roomId = null;
 // Like TikTok: the person whose link (or notification) brought me here gets my gifts by default
 var VIA = +(new URLSearchParams(location.search).get("via")) || 0;
 var $ = function(id) { return document.getElementById(id); };
