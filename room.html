@@ -466,10 +466,12 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
 /* shorter phones: smaller pictures, so the chat and the bottom bar stay on the screen */
 @media (max-width:699px) and (max-height:820px){.mic-wrap{--fd:40px}.ring-host{--fd:66px}.mic-seat.framed .mic-wrap{height:44px;margin:11px 0 8px}.mic-seat.framed .mic-orb{width:40px;height:40px}.rm-grid{gap:4px}.rm-chat-wrap{min-height:24px}.seat-host.framed .pedestal{margin-top:-4px}.rm-ann{margin-top:4px}.rm-stage{padding-top:0}}
 @media (max-width:699px) and (max-height:700px){.rm-grid{padding-top:2px}.rm-ann{display:none}.mic-wrap{--fd:34px}.ring-host{--fd:56px}.mic-seat.framed .mic-wrap{height:36px;margin:9px 0 7px}.mic-seat.framed .mic-orb{width:34px;height:34px}}
-/* the host sits lower, away from the header. This gap only takes spare height: it closes by itself
-   before the seats could reach the dice and gift buttons */
+/* the host sits in the middle between the header and the announcement: a gap above and a gap below.
+   The gaps only take spare height: they close by themselves before the seats could reach the dice and gift
+   buttons. The lower one is larger because there is already space built in above the host. */
 .rm-drop{display:none}
-@media (max-width:699px){.rm-drop{display:block;min-height:0;flex:0 1 clamp(6px,calc((100vh - 700px) * .4 + 20px),52px);flex-basis:clamp(6px,calc((100dvh - 700px) * .4 + 20px),52px)}}
+@media (max-width:699px){.rm-drop{display:block;min-height:0;flex:0 1 30px;flex-basis:clamp(10px,calc((100dvh - 700px) * .25 + 23px),52px)}
+.rm-drop.low{flex-basis:clamp(24px,calc((100dvh - 700px) * .25 + 33px),62px)}}
 @media (max-width:699px) and (min-height:701px) and (max-height:820px){.rm-chat-wrap{min-height:58px}}
 .seat-host.framed .ring-host{background:none!important;border:0!important;box-shadow:none!important;animation:none!important;padding:0!important}
 .seat-host.framed .ring-host::before{display:none!important}
@@ -648,6 +650,7 @@ img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:non
     </div>
   </div>
 
+  <div class="rm-drop low"></div>
   <div class="rm-ann" id="rmAnn"></div>
 
   <div class="rm-grid" id="rmSeats"></div>
