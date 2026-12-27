@@ -28,7 +28,7 @@
 <script src="i18n.js?v=14"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
-<script src="assets/frames/frames.js?v=2"></script>
+<script src="assets/frames/frames.js?v=3"></script>
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
@@ -1226,7 +1226,7 @@ function setHostCrown() {
 // growing too wide by making the picture a little smaller instead.
 // Free frames everybody has, and the mic frames that come with VIP (the Worker checks the same lists).
 // The owner can use every frame.
-var FREE_SEAT = "s03", VIP_SEAT = ["s01", "s11", "s17", "s22", "s23", "s44"], FREE_HOST = "v04";
+var FREE_SEAT = "s03", VIP_SEAT = ["s01", "s11", "s17", "s22", "s23", "s44"], FREE_HOST = "s03";   // the same frame on the host and the mics unless somebody picks another
 function setFrame(wrap, id, maxW, big) {
   var pic = wrap.querySelector(".mic-orb, .av-in"), img = wrap.querySelector(".av-frame");
   var f = id && typeof FRAMES !== "undefined" ? FRAMES[id] : null;
@@ -1234,7 +1234,7 @@ function setFrame(wrap, id, maxW, big) {
   var w = f[0], h = f[1], cx = f[2], cy = f[3], d = f[4];
   var k = big ? maxW / w : Math.min(1.04 / d, maxW / w);   // the host frame is always shown large   // screen size of one picture pixel, in units of --fd
   if (!img) { img = document.createElement("img"); img.className = "av-frame"; img.alt = ""; img.draggable = false; wrap.appendChild(img); }
-  var src = "assets/frames/" + id + ".webp";
+  var src = "assets/frames/" + id + ".webp?v=3";
   if (img.getAttribute("src") !== src) img.src = src;
   img.style.width = "calc(var(--fd) * " + (w * k) + ")";
   img.style.marginLeft = "calc(var(--fd) * " + (-cx * k) + ")";
@@ -1251,6 +1251,7 @@ function syncBadges() {
   $("vipHost").style.display = h.is_vip ? "inline-block" : "none";
   var fid = h.hf || FREE_HOST, ring = $("avHost").parentNode;
   var wide = window.innerHeight > 820 || window.innerWidth >= 700 ? 2.6 : 2.35;   // a bit smaller on short phones
+  if (fid.charAt(0) !== "v") wide = 2.2;   // a round frame has no wings, so it needs less width
   var framed = setFrame(ring, fid, wide, true);
   $("seatHost").classList.toggle("framed", framed);
   if (framed) {
@@ -1385,8 +1386,8 @@ function openFrameSheet() {
   function grid(ids, free, field, now) {
     return '<div class="fr-grid">' + ids.map(function(k) {
       var on = (now || free) === k, lock = k !== free && !vip;
-      return '<button type="button" class="fr-item ' + (on ? "on" : "") + (lock ? " lock" : "") + '" data-f="' + k + '" data-k="' + field + '">' +
-        '<img loading="lazy" alt="" src="assets/frames/' + k + '.webp">' + (k === free ? '<em>FREE</em>' : lock ? '<em>VIP</em>' : '') + '</button>';
+      return '<button type="button" class="fr-item ' + (on ? "on" : "") + (lock ? " lock" : "") + '" data-f="' + (k === free ? "" : k) + '" data-k="' + field + '">' +
+        '<img loading="lazy" alt="" src="assets/frames/' + k + '.webp?v=3">' + (k === free ? '<em>FREE</em>' : lock ? '<em>VIP</em>' : '') + '</button>';
     }).join("") + '</div>';
   }
   function set(p) { return Object.keys(FRAMES).filter(function(k) { return k.charAt(0) === p; }); }
