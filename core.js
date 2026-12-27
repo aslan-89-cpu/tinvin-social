@@ -398,6 +398,7 @@ async function deleteCommentItem(commentId,postId){
 }
 
 // Like and Reply under a comment. The server sends "likes" only when it knows them: an older server gets no buttons.
+const CM_GIFT='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7C9 7 7 5.5 8 4s4 0 4 3c0-3 3-4.500 4-3s-1 3-4 3z"/></svg>';
 const CM_HEART='<svg viewBox="0 0 24 24" width="17" height="17" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.1c-.3 0-.6-.1-.8-.3C7 17.5 2.4 13.8 2.4 9.1c0-3 2.4-5.3 5.3-5.3 1.8 0 3.3.9 4.3 2.3 1-1.4 2.5-2.3 4.3-2.3 2.9 0 5.3 2.3 5.3 5.3 0 4.7-4.6 8.4-8.8 11.7-.2.2-.5.3-.8.3z"/></svg>';
 (function(){
   const st=document.createElement("style");
@@ -445,14 +446,22 @@ async function comments(id,box,refresh){
       const acts=(cid&&x.likes!=null)
         ?`<div class="cm-acts"><button type="button" class="cm-like${x.liked?" on":""}" data-lk-cm="${esc(cid)}" aria-label="Like" aria-pressed="${!!x.liked}">${CM_HEART}<span>${+x.likes||""}</span></button>${reply}</div>`
         :"";
-      return `<div class="row cm-row${x.reply?" cm-reply":""}" data-cid="${esc(cid)}" data-pid="${x.reply?esc(x.parent_id):""}" data-ct="${esc(x.created_at||"")}" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b class="cm-u" data-cu="${esc(x.username)}" style="cursor:pointer">${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span>${acts}</div>${delHtml}</div>`;
+      const gift=x.gift&&(CG_PICK.includes(x.gift)||CG_QUICK.includes(x.gift))?x.gift:"";
+      const extra=(gift?`<div class="cm-gl">${esc(L("Sent a gift"))}</div>`:"")+
+        (x.image_key?`<img class="cm-pic" data-pic="${esc(x.image_key)}" src="${API}/img/${esc(x.image_key)}" alt="" loading="lazy">`:"");
+      return `<div class="row cm-row${x.reply?" cm-reply":""}${gift?" cm-gift":""}" data-cid="${esc(cid)}" data-pid="${x.reply?esc(x.parent_id):""}" data-ct="${esc(x.created_at||"")}" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b class="cm-u" data-cu="${esc(x.username)}" style="cursor:pointer">${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span>${extra}${acts}</div>${gift?cgGift(gift,72):""}${delHtml}</div>`;
     }).join("")+
       (cres.off?`<div class="mut cm-off" style="text-align:center;padding:14px 0">${esc(L("Comments are turned off for this post."))}</div>`:"")+
-      `<div style="position:relative;margin-top:8px${cres.off?";display:none":""}">
+      `<div class="cm-bar" style="position:relative;margin-top:8px${cres.off?";display:none":""}">
         <div id="cmMentions" class="hidden" style="position:absolute;bottom:100%;left:0;right:0;max-height:150px;overflow-y:auto;background:var(--card,#141418);border:1px solid var(--line,#2a2a32);border-radius:10px;padding:4px;z-index:25;margin-bottom:4px"></div>
         <div class="cm-to hidden"><span translate="no"></span><button type="button" aria-label="Cancel">&#10005;</button></div>
+        ${cres.rich?`<div class="cm-quick">${CG_QUICK.map(g=>`<button type="button" data-q="${g}" aria-label="Gift">${cgGift(g,32)}</button>`).join("")}</div>
+        <div class="cm-att hidden"></div>`:""}
         <div class="row" style="gap:8px;align-items:center">
+          <div class="${cres.rich?"cm-in":""}" style="flex:1;min-width:0;display:flex;align-items:center">
           <input placeholder="Add a comment (@username to tag)" maxlength="300" autocomplete="off" style="flex:1;min-width:0;border-radius:999px;padding-left:16px">
+          ${cres.rich?`<button type="button" data-photo aria-label="Add a photo">${ic2("img",24)}</button><button type="button" data-gift aria-label="Gift">${CM_GIFT}</button><input type="file" accept="image/*" hidden>`:""}
+          </div>
           <button type="button" class="btn cm-send" aria-label="Send" title="Send" disabled style="flex:none;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;opacity:.45;transition:opacity .15s,transform .12s"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
         </div>
       </div>`;
@@ -577,14 +586,43 @@ async function comments(id,box,refresh){
     }
 
     const sendBtn=box.querySelector(".cm-send");
-    const syncSend=()=>{const on=!!(inp&&inp.value.trim());sendBtn.disabled=!on;sendBtn.style.opacity=on?"1":".45"};
+    // what goes with the comment: nothing, one gift, or one photo
+    let gift="",photo=null,photoUrl="";
+    const att=box.querySelector(".cm-att");
+    const attach=(g,f)=>{
+      if(photoUrl)URL.revokeObjectURL(photoUrl);
+      gift=g||"";photo=f||null;photoUrl=f?URL.createObjectURL(f):"";
+      att.classList.toggle("hidden",!gift&&!photo);
+      att.innerHTML=(gift?cgGift(gift,56):photo?`<img src="${photoUrl}" alt="">`:"")+(gift||photo?'<button type="button" aria-label="Remove">&#10005;</button>':"");
+      const x=att.querySelector("button");
+      if(x)x.onclick=e=>{e.stopPropagation();attach()};
+      syncSend();
+    };
+    const syncSend=()=>{const on=!!(inp&&inp.value.trim())||!!gift||!!photo;sendBtn.disabled=!on;sendBtn.style.opacity=on?"1":".45"};
     if(inp)inp.addEventListener("input",syncSend);
+    if(att){
+      const file=box.querySelector('input[type="file"]');
+      box.querySelector("[data-photo]").onclick=e=>{e.stopPropagation();file.click()};
+      file.onchange=()=>{const f=file.files[0];file.value="";if(f)attach("",f)};
+      box.querySelectorAll("[data-q]").forEach(b=>b.onclick=e=>{e.stopPropagation();attach(b.dataset.q)});
+      box.querySelector("[data-gift]").onclick=e=>{e.stopPropagation();cgPicker(g=>{attach(g);sendBtn.onclick()})};
+      box.querySelectorAll("[data-pic]").forEach(im=>im.onclick=e=>{e.stopPropagation();cgPhoto(im.dataset.pic)});
+    }
     sendBtn.onclick=async()=>{
-      if(!inp||!inp.value.trim()||sendBtn.dataset.busy)return;
+      if(!inp||(!inp.value.trim()&&!gift&&!photo)||sendBtn.dataset.busy)return;
       hideMentions();
       sendBtn.dataset.busy="1";sendBtn.disabled=true;sendBtn.style.opacity=".45";
       try{
-        await post("/api/comments/"+id,replyTo?{text:inp.value.trim(),reply_to:+replyTo}:{text:inp.value.trim()});
+        const body={text:inp.value.trim()};
+        if(replyTo)body.reply_to=+replyTo;
+        if(gift)body.gift=gift;
+        if(photo){
+          const small=await shrink(photo,1280);
+          body.image=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":small.type||photo.type||"image/jpeg"},body:small})).key;
+        }
+        const res=await post("/api/comments/"+id,body);
+        if(res&&res.held)toast("Sent to the admin for review");
+        else if(gift)cgBurst(gift);
         if(typeof refresh==="function")refresh();
       }catch(e){
         delete sendBtn.dataset.busy;syncSend();
