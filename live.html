@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
 <script>
 /* Safari with "Block All Cookies" turned on does not let any site keep data, so nobody can stay logged in.
    Show a clear message instead of an error. */
@@ -25,7 +26,7 @@
 </script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=17"></script>
+<script src="i18n.js?v=18"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
 <script src="beasts.js?v=16"></script>
@@ -503,6 +504,7 @@ img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:non
   <span class="livepill"><i></i>LIVE <span id="timer">00:00</span></span>
   <button type="button" class="rankpill" id="rankBtn">🏆 Top gifters</button>
   <button type="button" class="rankpill hidden" id="modeBtn"></button>
+  <button type="button" class="rankpill hidden" id="reportBtn">⚑ Report</button>
   <span class="ttl" id="title"></span>
 </div>
 <div class="setupbar hidden" id="setupBar"></div>
@@ -533,6 +535,8 @@ var API = "https://tinvin-social-api.aslan89aslan1.workers.dev";
 var token = "";
 try { token = localStorage.getItem("tvs_token") || ""; } catch (e) {}
 var roomId = new URLSearchParams(location.search).get("id");
+// the number goes into server addresses: anything that is not a plain number is dropped, so a crafted link can't steer them
+if (roomId && !/^\d+$/.test(roomId)) roomId = null;
 // Like TikTok: the person whose link (or notification) brought me here gets my gifts by default
 var VIA = +(new URLSearchParams(location.search).get("via")) || 0;
 var $ = function(id) { return document.getElementById(id); };
@@ -1982,6 +1986,7 @@ function addComment(html, cls) {
   } else {
     $("newC").classList.remove("hidden");
   }
+  return d;
 }
 $("comments").addEventListener("scroll", function() {
   var box = this;
@@ -1989,6 +1994,66 @@ $("comments").addEventListener("scroll", function() {
 }, { passive: true });
 function personHTML(m) { return '<span class="cav" data-person="' + esc(m.username) + '">' + avHTML(m.username, m.av) + '</span>'; }
 function nameHTML(m) { return '<span class="cn" data-person="' + esc(m.username) + '">' + esc(m.username) + vb(m.verified, 12) + lvBadge(m.xp) + stBadge(m.ern) + '</span>'; }
+// ---------------- report, delete, mute, remove, block ----------------
+// Tap a comment (not the name: that opens the profile). The host gets the tools; everyone can report and block.
+var HIDDEN = {};                       // people I blocked while this LIVE was open
+function dropComments(sel) { $("comments").querySelectorAll(sel).forEach(function(el) { el.remove(); }); }
+var REASONS = ["Spam", "Harassment or hate", "Nudity or violence", "False information"];
+function modHead(title) { return '<div class="sh"><div class="hd"></div><h3>' + title + '<span class="sp"></span><button type="button" class="x" data-x="1">✕</button></h3><div class="lst">'; }
+function modBtn(k, label, red) { return '<button type="button" class="btn ghost big" data-m="' + k + '"' + (red ? ' style="color:#ff8a8a"' : "") + '>' + label + '</button>'; }
+// ban and block ask for a second tap
+function twice(b, run) {
+  if (b.dataset.sure) return run();
+  b.dataset.sure = "1"; b.textContent = L18x("Tap again to confirm");
+}
+function L18x(t) { return window.I18N ? I18N.t(t) : t; }
+function openPersonMod(uid, name, mid) {
+  if (!me || uid === me.id && !(mid && S.mod)) return;
+  var m = S.byUid[uid] || {}, own = uid === me.id, tools = S.mod && !own && uid !== L.host;
+  var h = modHead('<span translate="no">@' + esc(name) + '</span>');
+  if (mid && (S.mod || isHost())) h += modBtn("del", "Delete comment", true);
+  if (tools) h += (m.mu > Math.floor(Date.now() / 1000) || m.muted ? modBtn("unmute", "Unmute") : modBtn("mute", "Mute 10 minutes")) +
+    modBtn("kick", "Remove from LIVE for 10 minutes", true) + modBtn("ban", "Ban from this LIVE", true);
+  if (!own) h += modBtn("block", "Block", true) + modBtn("report", "Report");
+  showSheet(h + '</div></div>');
+  $("sheet").querySelectorAll("[data-m]").forEach(function(b) {
+    var k = b.dataset.m;
+    var run = async function() {
+      try {
+        if (k === "del") { await post("/api/room/" + L.id + "/delmsg", { msg_id: mid }); dropComments('[data-mid="' + mid + '"]'); toast("Comment deleted"); }
+        else if (k === "block") {
+          // the one who runs the LIVE also removes the person from it
+          if (tools) await post("/api/room/" + L.id + "/mod", { user_id: uid, action: "ban" }).catch(function() {});
+          await post("/api/block/" + uid, {});
+          HIDDEN[uid] = 1; dropComments('[data-uid="' + uid + '"]'); toast("Blocked");
+        }
+        else if (k === "report") {
+          var said = mid ? $("comments").querySelector('[data-mid="' + mid + '"] .ct') : null;
+          return openReasons("Report", function(r) { return post("/api/report/user/" + uid, { reason: (r + (said ? " | LIVE: " + said.textContent : " | LIVE")).slice(0, 100) }); });
+        }
+        else { await post("/api/room/" + L.id + "/mod", { user_id: uid, action: k, minutes: 10 }); toast("Done"); }
+        closeSheet(); await poll(true);
+      } catch (e) { toast(e.message); }
+    };
+    b.onclick = function(ev) { ev.stopPropagation(); if (k === "ban" || k === "block") twice(b, run); else run(); };
+  });
+}
+function openReasons(title, send) {
+  showSheet(modHead(title) + REASONS.map(function(r, i) { return modBtn(i, "Report: " + r.toLowerCase()); }).join("") + '</div></div>');
+  $("sheet").querySelectorAll("[data-m]").forEach(function(b) {
+    b.onclick = async function(ev) {
+      ev.stopPropagation();
+      try { await send(REASONS[+b.dataset.m]); closeSheet(); toast("Report sent. Thank you."); } catch (e) { toast(e.message); }
+    };
+  });
+}
+$("comments").addEventListener("click", function(e) {
+  if (e.target.closest("[data-person]")) return;
+  var c = e.target.closest(".cm[data-mid]");
+  if (c && L) openPersonMod(+c.dataset.uid, c.dataset.name, +c.dataset.mid);
+});
+$("reportBtn").onclick = function() { openReasons("Report LIVE", function(r) { return post("/api/room/" + L.id + "/report", { reason: r }); }); };
+
 // ---------------- levels (1-100): from the coins a person paid for gifts they sent ----------------
 // Lv1-10: 1,000 coins each (easy) | 10-20: 25,000 | 20-30: 75,000 | 30-40: 150,000 | 40-50: 300,000
 // 50-60: 600,000 | 60-70: 1,000,000 | 70-80: 1,500,000 | 80-90: 2,250,000 | 90-100: 3,500,000 (very hard)
@@ -2027,6 +2092,10 @@ function lvUp(l) {
 
 var GIFT_RE = /^gift:([a-z0-9_]+):(\d+)(?::(\d+))?$/;
 function handleMsg(x, live) {
+  var del = /^del:(\d+)$/.exec(String(x.text || ""));
+  // only the host or an admin can take a comment off (the old server let anyone type such a line)
+  if (del) { if (x.uid === L.host || (S.byUid[x.uid] || {}).adm === 1) dropComments('[data-mid="' + del[1] + '"]'); return; }
+  if (HIDDEN[x.uid]) return;
   var gm = GIFT_RE.exec(String(x.text || ""));
   if (gm) {
     var to = +gm[3] || L.host;
@@ -2040,7 +2109,8 @@ function handleMsg(x, live) {
     }
     return;
   }
-  addComment(personHTML(x) + '<div>' + nameHTML(x) + '<span class="ct">' + esc(x.text) + '</span></div>');
+  var el = addComment(personHTML(x) + '<div>' + nameHTML(x) + '<span class="ct">' + esc(x.text) + '</span></div>');
+  el.dataset.mid = x.id; el.dataset.uid = x.uid; el.dataset.name = x.username;
 }
 
 // ---------------- gift effects ----------------
@@ -2311,10 +2381,17 @@ function openViewers(e) {
   h += rows.map(function(m) {
     var act = "";
     if (host) act = m.stage === 1 ? '<button type="button" class="btn ghost" data-rm="' + m.uid + '">Remove</button>' : '<button type="button" class="btn" data-add="' + m.uid + '">Add to live</button>';
+    if (me && m.uid !== me.id) act += '<button type="button" class="btn ghost" data-more="' + m.uid + '" data-name="' + esc(m.username) + '" aria-label="More">⋯</button>';
     var who = ' data-person="' + esc(m.username) + '"';
     return '<div class="li"><span class="a"' + who + '><span>' + avHTML(m.username, m.av) + '</span></span><span class="t"' + who + '><b>' + esc(m.username) + vb(m.verified, 13) + lvBadge(m.xp) + stBadge(m.ern) + '</b><span>' + roleLabel(m) + '</span></span>' + act + '</div>';
-  }).join("") + '</div></div>';
+  }).join("");
+  if (S.mod && S.banned.length) h += '<div class="sec">Removed</div>' + S.banned.map(function(u) {
+    return '<div class="li"><span class="t"><b translate="no">@' + esc(u.username) + '</b></span><button type="button" class="btn ghost" data-unban="' + u.uid + '">Let back in</button></div>';
+  }).join("");
+  h += '</div></div>';
   showSheet(h, openViewers);
+  $("sheet").querySelectorAll("[data-more]").forEach(function(x) { x.onclick = function(ev) { ev.stopPropagation(); openPersonMod(+x.dataset.more, x.dataset.name, 0); }; });
+  $("sheet").querySelectorAll("[data-unban]").forEach(function(x) { x.onclick = async function(ev) { ev.stopPropagation(); try { await post("/api/room/" + L.id + "/mod", { user_id: +x.dataset.unban, action: "unban" }); await poll(true); } catch (e) { toast(e.message); } }; });
   $("sheet").querySelectorAll("[data-vside]").forEach(function(x) { x.onclick = function(ev) { ev.stopPropagation(); VSIDE = +x.dataset.vside; openViewers(); }; });
 }
 function openGuestsSheet() {
@@ -2586,6 +2663,8 @@ async function poll(force) {
       trFromServer(d.room.tree, trSeq);
     }
     S.top = d.top || [];
+    S.mod = !!d.mod; S.banned = d.banned || [];
+    $("reportBtn").classList.toggle("hidden", isHost());
     applyRecv(d.recv);
     S.fol = !!d.fol;
     if (typeof d.coins === "number") S.coins = d.coins;

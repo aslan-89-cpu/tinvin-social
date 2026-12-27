@@ -161,6 +161,8 @@ function settings(){
     <div id="pL" class="spanel hidden" translate="no">${langCodes().map(k=>`<button class="btn ${k===lang||(k==="kmr"&&lang==="ku")?"":"ghost"}" data-lg="${k}" style="margin:3px">${esc((window.I18N&&I18N.native[k])||LANGS[k]||k)}</button>`).join("")}</div>
   </div>
   <div class="glass"><h4>${T("Security")}</h4>
+    ${R("s2f","shield","Authenticator",`<span class="pill" id="tfPill">…</span>`)}
+    <div id="p2f" class="spanel hidden"></div>
     ${R("sA","devices","Log out of all devices")}
     ${R("sK","block","Blocked accounts")}
     <div id="pK" class="spanel hidden"><div id="bl" class="mut">...</div></div>
@@ -180,6 +182,7 @@ function settings(){
     $("pushPill").textContent=pushLabel();
   };
   tg("sBad","pBad");
+  authenticatorPanel();
   document.querySelectorAll("[data-bd]").forEach(b=>b.onclick=()=>openBadgeDetail(+b.dataset.bd));
   $("sMot").onclick=()=>go("motivation");
   $("sAds").onclick=()=>go("ads");
@@ -196,7 +199,10 @@ function settings(){
   if($("sNb")){$("sNb").onclick=()=>go("nearby");api("/api/nearby").then(r=>{const p=$("nbPill");if(p)p.textContent=r.visible?"Visible":"Hidden"}).catch(()=>{})}
   document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("tvs_theme",b.dataset.th)}catch{}applyTheme();if(typeof tvRefreshThemePlans==="function")tvRefreshThemePlans();settings()});
   $("sN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _). You can change it only once every 30 days.",me.username);if(n===null||n.trim()===me.username)return;try{await post("/api/me",{username:n});me.username=n.trim();settings()}catch(e){alert(e.message)}};
-  $("eS").onclick=async()=>{const m=$("eM");m.style.color="";m.textContent="";try{const r=await post("/api/email",{email:$("eN").value,password:$("eP").value});me.email=r.email;settings()}catch(e){m.textContent=e.message}};
+  $("eS").onclick=async()=>{const m=$("eM");m.style.color="";m.textContent="";const body={email:$("eN").value,password:$("eP").value};
+    for(;;){try{const r=await post("/api/email",body);me.email=r.email;settings()}catch(e){
+      if(e.need_code){const c=await ask(T("Enter the 6-digit code from your Authenticator app."));if(c){body.code=c;continue}}
+      m.textContent=e.message}break}};
   if($("sV")){
     const vSay=(t,ok)=>{const m=$("vM");m.style.color=ok?"#22c55e":"";m.textContent=t||""};
     const vSend=async()=>{vSay("");try{const r=await post("/api/email/verify/send",{lang:lang==="ku"?"kmr":lang});if(r.verified){me.email_ok=1;return settings()}$("vN").textContent=T("We sent a 6-digit code to")+" "+me.email;vSay(r.already?T("We already sent you a code. Check your email."):T("Code sent. Check your email (also Spam)."),true);setTimeout(()=>$("vC").focus(),50)}catch(e){vSay(e.message)}};
@@ -228,7 +234,60 @@ function settings(){
   $("lo").onclick=()=>logout();
   $("del").onclick=async()=>{
     if(!await sure("Delete your account and all your content? This can't be undone.","Delete account"))return;
-    try{await api("/api/me",{method:"DELETE"});logout(true)}catch(e){alert(e.message)}
+    let on=false;try{on=!!(await api("/api/2fa")).on}catch{}
+    const v=await askSecret(T("Enter your password to delete your account."),on,T("Delete account"));
+    if(!v)return;
+    try{await api("/api/me",{method:"DELETE",body:JSON.stringify(v)});logout(true)}catch(e){alert(e.message)}
+  };
+}
+
+// ---------- Authenticator (a second step at sign-in: a 6-digit code from an app on the phone) ----------
+function askSecret(msg,needCode,ok){
+  return new Promise(res=>{
+    const s=$("sheet");
+    if(!s)return res(null);
+    s.classList.remove("hidden");
+    s.innerHTML=`<div><p style="margin:6px 0 10px">${esc(msg)}</p><input id="dPw" type="password" placeholder="${T("Password")}" autocomplete="current-password">${needCode?`<input id="dCd" inputmode="numeric" autocomplete="one-time-code" maxlength="11" placeholder="${T("Authenticator code")}">`:""}<button class="btn" id="dY">${esc(ok||T("Continue"))}</button><button id="dN">${T("Cancel")}</button></div>`;
+    const done=v=>{s.classList.add("hidden");s.innerHTML="";res(v)};
+    s.onclick=e=>{if(e.target===s)done(null)};
+    $("dY").onclick=()=>done({password:$("dPw").value,code:needCode?$("dCd").value:""});
+    $("dN").onclick=()=>done(null);
+    setTimeout(()=>{const i=$("dPw");if(i)i.focus()},60);
+  });
+}
+async function authenticatorPanel(){
+  const pill=$("tfPill"),box=$("p2f"),row=$("s2f");
+  if(!row)return;
+  let st;try{st=await api("/api/2fa")}catch{row.classList.add("hidden");return}   // an older server: nothing to show
+  pill.textContent=st.on?T("On"):T("Off");
+  row.onclick=()=>box.classList.toggle("hidden");
+  const note=t=>`<p class="mut" style="margin:0 0 8px">${esc(t)}</p>`;
+  const copy=async t=>{try{await navigator.clipboard.writeText(t);toast(T("Copied"))}catch{}};
+  if(st.on){
+    box.innerHTML=note(T("Signing in asks for a code from your Authenticator app."))+note(T("Backup codes left: {n}").replace("{n}",st.backup))+`<button class="btn ghost" id="tfOff">${T("Turn off")}</button><div class="err" id="tfM"></div>`;
+    $("tfOff").onclick=async()=>{const v=await askSecret(T("Enter your password and a code to turn it off."),true);if(!v)return;try{await post("/api/2fa/disable",v);settings()}catch(e){$("tfM").textContent=e.message}};
+    return;
+  }
+  box.innerHTML=note(T("Protect your account: after your password, signing in also asks for a code from an app on your phone."))+`<button class="btn" id="tfOn">${T("Turn on")}</button><div class="err" id="tfM"></div>`;
+  $("tfOn").onclick=async()=>{
+    const v=await askSecret(T("Enter your password to continue."),false);if(!v)return;
+    let r;try{r=await post("/api/2fa/setup",{password:v.password})}catch(e){$("tfM").textContent=e.message;return}
+    box.innerHTML=note(T("1. Add TinVin to your Authenticator app (Google Authenticator, or Passwords on iPhone)."))+
+      `<a class="btn" id="tfOpen" href="${esc(r.uri)}" style="display:block;text-align:center;text-decoration:none">${T("Open Authenticator")}</a>`+
+      note(T("Or type this key in the app:"))+`<button type="button" class="btn ghost" id="tfKey" translate="no" style="word-break:break-all;font-family:monospace">${esc(r.secret.replace(/(.{4})/g,"$1 ").trim())}</button>`+
+      note(T("2. Type the 6-digit code the app shows."))+`<input id="tfC" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="------" style="text-align:center;letter-spacing:8px;font-size:20px"><button class="btn" id="tfGo">${T("Verify")}</button><div class="err" id="tfM"></div>`;
+    $("tfKey").onclick=()=>copy(r.secret);
+    $("tfGo").onclick=async()=>{
+      try{
+        const d=await post("/api/2fa/enable",{code:$("tfC").value});
+        pill.textContent=T("On");
+        const list=d.codes.join("\n");
+        box.innerHTML=note(T("Authenticator is on. Save these backup codes somewhere safe. Each works once if you lose your phone. They are shown only now."))+
+          `<pre translate="no" style="text-align:center;font-size:18px;line-height:1.7;user-select:all">${esc(list)}</pre><button class="btn" id="tfCp">${T("Copy")}</button><button class="btn ghost" id="tfDone" style="margin-top:8px">${T("I saved them")}</button>`;
+        $("tfCp").onclick=()=>copy(list);
+        $("tfDone").onclick=()=>settings();
+      }catch(e){$("tfM").textContent=e.message}
+    };
   };
 }
 

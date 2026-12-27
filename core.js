@@ -99,7 +99,7 @@ async function api(path,opt={}){
   if(token)h.Authorization="Bearer "+token;
   const r=await fetch(API+path,{...opt,headers:h});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok){if(r.status===401&&token){logout(true)}throw new Error(d.error||"Request failed.")}
+  if(!r.ok){if(r.status===401&&token){logout(true)}const err=new Error(d.error||"Request failed.");err.need_code=!!d.need_code;throw err}
   return d;
 }
 const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
@@ -855,10 +855,18 @@ function initAuth(){
   if($("aB"))$("aB").onclick=async()=>{
     if($("aM")){$("aM").textContent="";$("aM").style.color="";}
     if(mode==="reset"){try{await post("/api/reset",{token:resetTok,password:$("aP")?$("aP").value:""});alert("Password changed. Please log in.");history.replaceState(null,"",location.pathname);setTimeout(()=>location.reload(),1300)}catch(e){if($("aM"))$("aM").textContent=e.message}return}
-    try{
-      const d=await post("/api/"+mode,{email:$("aE")?$("aE").value:"",username:$("aU")?$("aU").value:"",password:$("aP")?$("aP").value:""});
-      token=d.token;safeSet("tvs_token",token);start();
-    }catch(e){if($("aM"))$("aM").textContent=e.message}
+    const body={email:$("aE")?$("aE").value:"",username:$("aU")?$("aU").value:"",password:$("aP")?$("aP").value:""};
+    for(;;){
+      try{
+        const d=await post("/api/"+mode,body);
+        token=d.token;safeSet("tvs_token",token);start();
+      }catch(e){
+        // accounts with an Authenticator: ask for the 6-digit code and try again
+        if(e.need_code){const c=await ask(T("Enter the 6-digit code from your Authenticator app."));if(c){if(body.code&&$("aM"))$("aM").textContent=e.message;body.code=c;continue}}
+        if($("aM"))$("aM").textContent=e.message;
+      }
+      break;
+    }
   };
   if($("aEye"))$("aEye").onclick=()=>{const p=$("aP");if(!p)return;const show=p.type==="password";p.type=show?"text":"password";$("aEye").innerHTML=show?EYE:EYEOFF};
   if($("aF"))$("aF").onclick=async()=>{
