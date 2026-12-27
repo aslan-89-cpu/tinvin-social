@@ -108,6 +108,7 @@ async function home(){
       if(fads.length&&((i+1)%5===0||(posts.length<5&&i===posts.length-1)))box.appendChild(adReel(fads[Math.floor(i/5)%fads.length]));
     });
     fitFirstReel();
+    if(typeof addLiveCards==="function")addLiveCards(box,mode==="following").catch(()=>{});
   }catch(e){
     if($("feed"))$("feed").textContent=e.message;
   }

@@ -766,6 +766,7 @@ function openMaps(lat,lng){
   const w=window.open(u,"_blank","noopener");if(!w)location.href=u;
 }
 function go(v,arg){
+  if(typeof lcStop==="function")lcStop();
   if(v==="user")navPush();else if(v!=="create")navReset();
   clearInterval(chatT);
   if(v!=="create")document.documentElement.classList.remove("rf-on");
