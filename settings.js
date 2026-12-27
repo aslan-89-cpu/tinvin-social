@@ -262,7 +262,7 @@ async function adminPage(){
       </div></div>`;
   };
   const wait=h=>`<div class="card" data-h="${h.id}" style="margin-bottom:12px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b data-u="${esc(h.username)}" style="cursor:pointer" translate="no">@${esc(h.username)}</b><span class="pill">${T(h.kind==="story"?"Story":"Post")} · ${T(h.reason)}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b data-u="${esc(h.username)}" style="cursor:pointer" translate="no">@${esc(h.username)}</b><span class="pill">${T(h.kind==="story"?"Story":h.kind==="comment"?"Comment":"Post")} · ${T(h.reason)}</span></div>
       ${h.image_key&&TVM.rich(h)?`<div data-media="h${h.id}"></div>`:h.image_key?`<img src="${API}/img/${esc(h.image_key)}" alt="" style="width:100%;max-height:300px;object-fit:contain;border-radius:12px;margin:6px 0">`:""}${h.text?`<p translate="no" style="margin:6px 0;white-space:pre-wrap">${esc(h.text)}</p>`:""}
       <div class="mut" style="font-size:12px;margin-bottom:8px">${when(h.created_at)}</div>
       <div class="row" style="gap:8px"><button class="btn sp" data-a="approve">${T("Approve")}</button><button class="btn ghost sp" data-a="reject">${T("Reject")}</button></div></div>`;
