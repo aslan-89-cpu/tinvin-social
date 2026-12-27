@@ -657,9 +657,10 @@ function navPush(){
   // a post opened full screen stays where it was, hidden for now
   const layers=[...document.querySelectorAll("body > .sv")].filter(x=>x.style.display!=="none");
   if(empty&&!layers.length)return;
+  // read the scroll places before the layers are hidden (a hidden element reports 0)
+  const sc=[];[view,...layers].forEach(r=>r.querySelectorAll("*").forEach(el=>{if(el.scrollTop||el.scrollLeft)sc.push([el,el.scrollTop,el.scrollLeft])}));
   layers.forEach(x=>x.style.display="none");
   const sh=$("sheet");if(sh)sh.classList.add("hidden");
-  const sc=[];view.querySelectorAll("*").forEach(el=>{if(el.scrollTop||el.scrollLeft)sc.push([el,el.scrollTop,el.scrollLeft])});
   const nav=$("nav"),onB=document.querySelector("nav button.on");
   const e={frag:document.createDocumentFragment(),sc,y:window.scrollY||0,layers,cls:document.documentElement.className,
     navHidden:!!(nav&&nav.classList.contains("hidden")),on:onB?onB.dataset.v:null,chat:$("cWho")&&window.__chatArgs?window.__chatArgs.slice():null};
