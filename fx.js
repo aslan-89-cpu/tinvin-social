@@ -115,6 +115,11 @@ var CSS = [
   ".tvfx-msg{position:relative;z-index:2;align-self:center;margin-top:14px;padding:8px 14px;border-radius:99px;background:rgba(0,0,0,.6);border:1px solid rgba(232,195,106,.45);font-size:13px;font-weight:700;color:#ffe39a}",
   ".tvfx-msg.hide{display:none}",
   ".tvfx-bot{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:12px 8px calc(env(safe-area-inset-bottom,0px) + 14px);background:linear-gradient(180deg,rgba(0,0,0,0),rgba(0,0,0,.72) 30%)}",
+  ".tvfx-zoom{display:flex;justify-content:center;width:max-content;margin:0 auto 10px;gap:4px;padding:4px;border-radius:99px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.12)}",
+  ".tvfx-zoom.hide{display:none}",
+  ".tvfx-zoom button{min-width:36px;height:36px;padding:0 6px;border-radius:99px;border:0;background:transparent;color:#fff;font:800 12px system-ui,-apple-system,sans-serif;cursor:pointer;transition:background .2s,color .2s,transform .2s}",
+  ".tvfx-zoom button.on{background:rgba(0,0,0,.6);color:#ffe39a;transform:scale(1.1);box-shadow:0 0 0 1px rgba(232,195,106,.55)}",
+  ".tvfx-cam .tvfx-view{touch-action:none}",
   ".tvfx-ctl{display:flex;align-items:center;justify-content:space-around;padding-top:8px}",
   ".tvfx-ctl.hide,.tvfx-done.hide{display:none}",
   ".tvfx-shut{width:76px;height:76px;border-radius:50%;border:4px solid #e8c36a;background:radial-gradient(circle,#fff 0 60%,rgba(255,255,255,.2) 61%);box-shadow:0 0 22px rgba(232,195,106,.5);cursor:pointer}",
@@ -618,7 +623,7 @@ function Engine(opts) {
 
   var E = {
     canvas: cv, id: "none", f: BY.none, color: 0, src: null, still: false, running: false, lm: null, lost: 99, onFace: null, faceOk: false,
-    dets: 0, detMs: 0, stillT: 100
+    dets: 0, detMs: 0, stillT: 100, zoom: 1
   };
   var W = 720, H = 1280, sm = null, lastT = 0, skip = 0;
   function srcSize(s) { return s.videoWidth ? [s.videoWidth, s.videoHeight] : [s.naturalWidth || s.width, s.naturalHeight || s.height]; }
@@ -825,7 +830,9 @@ function Engine(opts) {
   }
   function draw() {
     if (!E.src || !fitSize()) return;
-    gl.viewport(0, 0, W, H);
+    // zoom: a larger viewport, so only the middle of the picture stays on the canvas
+    var zm = Math.max(1, E.zoom || 1), zw = Math.round(W * zm), zh = Math.round(H * zm);
+    gl.viewport(Math.round((W - zw) / 2), Math.round((H - zh) / 2), zw, zh);
     gl.activeTexture(gl.TEXTURE0);
     try { upload(tSrc, E.src); } catch (e) { return; }
     var f = E.f, face = f.face && sm && E.lost < 8;
@@ -834,7 +841,7 @@ function Engine(opts) {
     setMain(0, 3);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tMask); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tSrc);
     gl.bindBuffer(gl.ARRAY_BUFFER, bQuad); attrs(); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    if (f.ar && !f.face) airFx(f.id, clock());
+    if (f.ar && !f.face) { gl.viewport(0, 0, W, H); airFx(f.id, clock()); }   // snow, sparkles: over the whole screen, not zoomed
     if (!face) return;
     var q = warpPts(p, f.warp);
     buildFace(p, q);
@@ -922,7 +929,7 @@ function camera(opt) {
     root.innerHTML = '<div class="tvfx-view"></div>' +
       '<div class="tvfx-top"><button type="button" class="tvfx-rb" data-k="x" aria-label="Close">' + ICO.x + '</button><button type="button" class="tvfx-rb" data-k="flip" aria-label="Flip">' + ICO.flip + '</button></div>' +
       '<div class="tvfx-msg hide"></div>' +
-      '<div class="tvfx-bot">' + colorsHTML(0, false) + stripHTML("none") +
+      '<div class="tvfx-bot"><div class="tvfx-zoom">' + [1, 2, 3].map(function (n) { return '<button type="button" data-z="' + n + '">' + n + '\u00d7</button>'; }).join("") + '</div>' + colorsHTML(0, false) + stripHTML("none") +
       '<div class="tvfx-ctl"><button type="button" class="tvfx-rb" data-k="gal" aria-label="Gallery">' + ICO.gal + '</button><button type="button" class="tvfx-shut" data-k="shot" aria-label="Photo"></button><span class="tvfx-rb hide"></span></div>' +
       '<div class="tvfx-done hide"><button type="button" class="tvfx-re" data-k="re">' + (opt.file ? "Cancel" : "Retake") + '</button><button type="button" class="tvfx-use" data-k="use">Use photo</button></div></div>' +
       '<input type="file" accept="image/*" hidden>';
@@ -933,11 +940,36 @@ function camera(opt) {
     vid.style.cssText = "position:absolute;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none";
     root.appendChild(vid);   // phones only update a video's frames while it is on the page
     var stream = null, facing = "user", still = null, mirror = false, cur = "none", busy = false, done = false, gen = 0;
+    var ZMAX = 5, zoom = 1;
+    function setZoom(z) {
+      zoom = Math.round(Math.min(ZMAX, Math.max(1, z)) * 100) / 100;
+      eng.zoom = zoom;
+      // the lit button is the nearest step and shows the real number (1.6x)
+      var at = zoom >= 3 ? 3 : zoom >= 2 ? 2 : 1;
+      root.querySelectorAll("[data-z]").forEach(function (b) {
+        var n = +b.dataset.z; b.classList.toggle("on", n === at);
+        b.textContent = (n === at ? String(Math.floor(zoom * 10 + 0.001) / 10) : n) + "\u00d7";
+      });
+    }
+    setZoom(1);
+    // two fingers: pinch in and out (also stops Safari zooming the page itself)
+    var pinch = null;
+    function gap(e) { return Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1; }
+    root.addEventListener("touchstart", function (e) { if (e.touches.length === 2 && !still) pinch = { d: gap(e), z: zoom }; }, { passive: true });
+    root.addEventListener("touchmove", function (e) {
+      if (e.touches.length < 2) return;
+      e.preventDefault();
+      if (pinch && !still) setZoom(pinch.z * gap(e) / pinch.d);
+    }, { passive: false });
+    ["touchend", "touchcancel"].forEach(function (n) { root.addEventListener(n, function (e) { if (e.touches.length < 2) pinch = null; }, { passive: true }); });
+    root.addEventListener("gesturestart", function (e) { e.preventDefault(); });
+    view.addEventListener("wheel", function (e) { e.preventDefault(); if (!still) setZoom(zoom * Math.exp(-e.deltaY / 400)); }, { passive: false });
     function say(t) { msg.textContent = t || ""; msg.classList.toggle("hide", !t); }
     function mode(isStill) {
       root.querySelector(".tvfx-ctl").classList.toggle("hide", isStill);
       root.querySelector(".tvfx-done").classList.toggle("hide", !isStill);
       root.querySelector('[data-k="flip"]').classList.toggle("hide", isStill);
+      root.querySelector(".tvfx-zoom").classList.toggle("hide", isStill);
       view.classList.toggle("fit", isStill && !mirror);
     }
     function setMirror(m) { mirror = m; eng.canvas.style.transform = m ? "scaleX(-1)" : ""; }
@@ -947,7 +979,7 @@ function camera(opt) {
       var g = ++gen;
       stopCam();
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject(new Error("no camera"));
-      return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } } }).then(function (s) {
+      return navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 } } }).then(function (s) {
         if (g !== gen || done) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
         stream = s; vid.srcObject = s;
         return vid.play().catch(function () {}).then(function () {
@@ -985,20 +1017,23 @@ function camera(opt) {
     }
     root.addEventListener("click", function (e) {
       var b = e.target.closest("[data-fx]"); if (b) { pick(b.dataset.fx); return; }
+      if ((b = e.target.closest("[data-z]"))) { setZoom(+b.dataset.z); return; }
       if ((b = e.target.closest("[data-hc]"))) { eng.color = +b.dataset.hc; root.querySelectorAll(".tvfx-c").forEach(function (x) { x.classList.toggle("on", x === b); }); if (still) eng.render(); return; }
       b = e.target.closest("[data-k]"); if (!b) return;
       var k = b.dataset.k;
       if (k === "x") close(null);
-      else if (k === "flip") { facing = facing === "user" ? "environment" : "user"; startCam().catch(function () {}); }
+      else if (k === "flip") { facing = facing === "user" ? "environment" : "user"; setZoom(1); startCam().catch(function () {}); }
       else if (k === "gal") inp.click();
       else if (k === "shot") {
         if (!vid.videoWidth) return;
-        var z = eng.size(), c = document.createElement("canvas"); c.width = z[0]; c.height = z[1];
-        c.getContext("2d").drawImage(vid, 0, 0, z[0], z[1]);
+        var z = eng.size(), c = document.createElement("canvas"); c.width = vid.videoWidth; c.height = vid.videoHeight;
+        c.getContext("2d").drawImage(vid, 0, 0);
         var lm = eng.faceOk ? eng.landmarks() : null;
+        // the face points move to the size the still picture is drawn at (at most 1600)
+        if (lm) { var sk = Math.min(1600, Math.max(c.width, c.height)) / Math.max(z[0], z[1]); for (var li = 0; li < lm.length; li++) lm[li] *= sk; }
         stopCam(); showStill(c, facing === "user", lm);
       }
-      else if (k === "re") { if (opt.file) close(null); else startCam().catch(function () { inp.click(); }); }
+      else if (k === "re") { if (opt.file) close(null); else setZoom(1), startCam().catch(function () { inp.click(); }); }
       else if (k === "use") {
         eng.render();
         var z2 = eng.size(), out = document.createElement("canvas"); out.width = z2[0]; out.height = z2[1];
@@ -1006,7 +1041,7 @@ function camera(opt) {
         out.toBlob(function (bl) { close(bl ? new File([bl], "photo.jpg", { type: "image/jpeg" }) : null); }, "image/jpeg", 0.92);
       }
     });
-    inp.onchange = function () { var f = inp.files && inp.files[0]; inp.value = ""; if (!f) return; readImage(f).then(function (c) { stopCam(); showStill(c, false, null); }).catch(function () {}); };
+    inp.onchange = function () { var f = inp.files && inp.files[0]; inp.value = ""; if (!f) return; readImage(f).then(function (c) { stopCam(); setZoom(1); showStill(c, false, null); }).catch(function () {}); };
     if (opt.file) readImage(opt.file).then(function (c) { showStill(c, false, null); }).catch(function () { close(null); });
     else startCam().catch(function () { mode(true); inp.click(); });
   });
