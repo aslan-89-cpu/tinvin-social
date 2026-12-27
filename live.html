@@ -2093,7 +2093,8 @@ function lvUp(l) {
 var GIFT_RE = /^gift:([a-z0-9_]+):(\d+)(?::(\d+))?$/;
 function handleMsg(x, live) {
   var del = /^del:(\d+)$/.exec(String(x.text || ""));
-  if (del) { dropComments('[data-mid="' + del[1] + '"]'); return; }
+  // only the host or an admin can take a comment off (the old server let anyone type such a line)
+  if (del) { if (x.uid === L.host || (S.byUid[x.uid] || {}).adm === 1) dropComments('[data-mid="' + del[1] + '"]'); return; }
   if (HIDDEN[x.uid]) return;
   var gm = GIFT_RE.exec(String(x.text || ""));
   if (gm) {
