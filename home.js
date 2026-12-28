@@ -513,6 +513,8 @@ function reelCss(){
   .rft-acts [data-sv]{margin-left:auto}
   /* finger held on a picture: everything drawn over it fades away, and comes back when the finger lifts */
   .rf-it:not(.rf-text){-webkit-touch-callout:none}
+  /* iPhone lifts a long-pressed picture and draws it stretched over the whole post: keep the finger off the picture itself */
+  .rf-it .rf-img,.rf-it .mc .mc-s>img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none}
   .rf-top,.rf-rail,.rf-info,.rf-tshade,.rf-shade,.rf-rshade,.sv>[data-x]{transition:opacity .18s ease}
   .rf-it.hold .rf-top,.rf-it.hold .rf-rail,.rf-it.hold .rf-info,.rf-it.hold .rf-tshade,.rf-it.hold .rf-shade,.rf-it.hold .rf-rshade,.sv:has(.rf-it.hold)>[data-x]{opacity:0;pointer-events:none}
   .rf-cm{min-height:70px}
@@ -535,7 +537,7 @@ function reelCss(){
   .rf-top>.rf-who{border-radius:18px;padding:7px 16px 7px 8px}
   .rf-fol{flex:0 0 auto;border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:99px;padding:9px 14px;font-size:13.5px;font-weight:700;line-height:1.1;cursor:pointer;white-space:nowrap}
   .rf-fol[hidden]{display:none}
-  .rf-bot{position:absolute;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;flex-direction:column;gap:9px;pointer-events:none;transition:opacity .18s ease}
+  .rf-bot{position:absolute;left:12px;right:12px;bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;flex-direction:column;gap:9px;pointer-events:none;transition:opacity .18s ease}
   .rf-bot>*{pointer-events:auto}
   .rf-bot .rf-info{position:static;padding:0 4px}
   .rf-bar{direction:ltr;align-self:center;width:max-content;max-width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(8px,4vw,22px);border-radius:99px;padding:3px 18px}
@@ -544,14 +546,14 @@ function reelCss(){
   .rf-bar .rf-btn.on svg{fill:currentColor;stroke:currentColor}
   .rf-bar [data-s] span,.rf-bar [data-sv] span{display:none}
   .rf-bar [data-m] svg{fill:currentColor;stroke:none}
-  .rf-it.short .rf-bot{bottom:calc(84px + env(safe-area-inset-bottom,0px));gap:6px}
+  .rf-it.short .rf-bot{bottom:calc(76px + env(safe-area-inset-bottom,0px));gap:6px}
   .rf-it.hold .rf-bot{opacity:0}
   .rf-it.hold .rf-bot>*{pointer-events:none}
   /* tall pictures fill the screen; holding a finger on one shows all of it */
   .rf-img.rf-cover,.rf-it .mc .mc-s.rf-cover>img,.rf-it .mc .mc-s.rf-cover>video{object-fit:cover}
   .rf-it.hold .rf-img.rf-cover,.rf-it.hold .mc .mc-s.rf-cover>img,.rf-it.hold .mc .mc-s.rf-cover>video{object-fit:contain}
-  .rf-it .mc-dots{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
-  .rf-it .mc:not(.one)~.rf-bot{bottom:calc(108px + env(safe-area-inset-bottom,0px))}
+  .rf-it .mc-dots{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+  .rf-it .mc:not(.one)~.rf-bot{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
   .sv .rf-it .mc:not(.one)~.rf-bot{bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
   .rf-it .mc-n,.rf-it .mc-snd{top:74px!important}
   .sv .rf-it .mc-dots{bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
