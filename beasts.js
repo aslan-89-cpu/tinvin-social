@@ -641,11 +641,29 @@
     };
   }
 
+  // One video player, kept for all the films. An iPhone in Low Power Mode (yellow battery) refuses to start a video
+  // by itself, but it allows a player that the person has touched once, so we wake this one up at a tap on the page.
+  var VID = null, woke = false;
+  function player() {
+    if (!VID) {
+      VID = root.document.createElement("video");
+      VID.muted = true; VID.playsInline = true; VID.preload = "auto";
+      VID.setAttribute("muted", ""); VID.setAttribute("playsinline", "");
+    }
+    return VID;
+  }
+  function wakeVideo() {
+    if (woke) return;
+    var v = player(); if (v.parentNode) return;   // a film is on screen now
+    woke = true; v.load();
+  }
+
   // a gift that has its own film: show it with its own sound. If the phone can't play it, use the drawn one.
   function playVideo(box, b, caption, done, fallback) {
     box.className = "beast film" + (b.dim ? " dim" : "") + (b.cut ? " cut" : "") + (b.open ? " open" : "");   // dim: a film shot on black gets a dark stage
-    box.innerHTML = '<div class="bz-film"><div class="bz-name"></div><canvas></canvas><video muted playsinline preload="auto"></video></div>' + caption;
-    var v = box.querySelector("video"), over = false, started = false, snd = null, buf = null, soft = null;
+    box.innerHTML = '<div class="bz-film"><div class="bz-name"></div><canvas></canvas></div>' + caption;
+    var v = player(), over = false, started = false, snd = null, buf = null, soft = null, blob = "";
+    v.removeAttribute("style"); box.firstChild.appendChild(v);
     v.onloadedmetadata = function () {
       var cv = box.querySelector("canvas"), w = "min(100%," + Math.floor((b.open ? 72 : b.cut ? 68 : 66) * v.videoWidth / (v.videoHeight / (b.cut ? 2 : 1))) + "vh)";
       if (cv) cv.style.width = w;
@@ -659,7 +677,12 @@
     function frame() { if (over || !soft) return; try { soft.draw(); } catch (e) { soft = null; box.firstChild.classList.replace("soft", "plain"); return; } root.requestAnimationFrame(frame); }
     box.querySelector(".bz-name").textContent = b.name;
     function stopSound() { if (snd) { try { snd.stop(); } catch (e) {} snd = null; } }
-    function close() { over = true; clearTimeout(wait); clearTimeout(guard); stopSound(); if (soft) soft.stop(); }
+    function close() {
+      over = true; clearTimeout(wait); clearTimeout(guard); stopSound(); if (soft) soft.stop();
+      v.onloadedmetadata = v.onloadeddata = v.onplaying = v.onended = v.onerror = null;
+      v.pause(); v.removeAttribute("src"); v.load(); if (v.parentNode) v.parentNode.removeChild(v);
+      if (blob) root.URL.revokeObjectURL(blob);
+    }
     function end() { if (over) return; close(); done(); }
     function fail() { if (over) return; if (started) return end(); close(); fallback(); }
     function sound() {   // join the picture where it is now
@@ -667,13 +690,36 @@
       snd = AC.createBufferSource(); snd.buffer = buf; snd.connect(AC.destination); snd.start(0, v.currentTime);
     }
     var wait = setTimeout(fail, 6000), guard = setTimeout(end, 16000);
-    v.muted = true; v.setAttribute("muted", "");
-    v.onplaying = function () { if (started) return; started = true; clearTimeout(wait); box.firstChild.classList.add("on"); sound(); frame(); };
+    function begin() { if (over || started) return; started = true; clearTimeout(wait); box.firstChild.classList.add("on"); sound(); frame(); }
+    // the phone will not start the video: we move through the film ourselves, picture by picture, so it looks the same
+    function byHand() {
+      if (over || started || blob) return;
+      if (!soft || !root.fetch) return fail();
+      root.fetch(b.video).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (d) {
+        if (over || started) return;
+        blob = root.URL.createObjectURL(d);
+        v.onloadeddata = function () {
+          begin();
+          var t0 = 0;
+          root.requestAnimationFrame(function step(now) {
+            if (over) return;
+            if (!t0) t0 = now;
+            var t = (now - t0) / 1000;
+            if (t >= v.duration) return end();
+            if (!v.seeking) v.currentTime = t;
+            root.requestAnimationFrame(step);
+          });
+        };
+        v.src = blob; v.load();
+      }).catch(fail);
+    }
+    v.muted = true;
+    v.onplaying = begin;
     v.onended = end; v.onerror = fail;
     if (AC && AC.state === "running" && root.fetch) root.fetch(b.video).then(function (r) { return r.arrayBuffer(); })
       .then(function (a) { AC.decodeAudioData(a, function (d) { buf = d; sound(); }, function () {}); }).catch(function () {});
     v.src = b.video;
-    var p = v.play(); if (p && p.catch) p.catch(fail);
+    var p = v.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name === "NotAllowedError") byHand(); else fail(); });
   }
 
   // box = #giftFx, getSrc() = best picture we have right now, caption = the "who sent it" line
@@ -729,6 +775,7 @@
   if (root.document) {
     root.TVBEAST = api;
     ["pointerdown", "touchend", "click"].forEach(function (ev) { root.document.addEventListener(ev, unlock, { capture: true, passive: true }); });
+    ["touchend", "click"].forEach(function (ev) { root.document.addEventListener(ev, wakeVideo, { capture: true, passive: true }); });
     var st = root.document.createElement("style");
     st.textContent = "#giftFx.beast canvas{position:fixed;left:0;top:0;width:100%;height:100%}" +
       "#giftFx.beast .cb{position:fixed;left:50%;bottom:19%;margin:0;translate:-50% 0;z-index:2}" +
