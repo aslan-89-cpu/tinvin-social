@@ -30,7 +30,7 @@
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
 <script src="beasts.js?v=17"></script>
-<script src="giftside.js?v=1"></script>
+<script src="giftside.js?v=2"></script>
 <script src="media.js?v=1"></script>
 <script src="person.js?v=4"></script>
 <meta name="theme-color" content="#000000">
@@ -1468,7 +1468,7 @@ function renderStage() {
   st.className = ten ? "multi ten" : "n" + n + (n > 1 ? " multi" : "");
   document.body.classList.toggle("multi", ten || n > 1);
   document.body.classList.toggle("ten", ten);
-  if (n > 1 && window.TVSIDE) TVSIDE.load();   // ready before the first gift
+  if (L && window.TVSIDE) TVSIDE.load();   // ready before the first gift
   var at = L ? placesOf(list) : {};
   var keep = {};
   list.forEach(function(mb, i) {
