@@ -32,7 +32,7 @@
 <script src="beasts.js?v=16"></script>
 <script src="giftside.js?v=1"></script>
 <script src="media.js?v=1"></script>
-<script src="person.js?v=2"></script>
+<script src="person.js?v=3"></script>
 <meta name="theme-color" content="#000000">
 <title>LIVE - TinVin</title>
 <style>
@@ -542,7 +542,7 @@ var VIA = +(new URLSearchParams(location.search).get("via")) || 0;
 var $ = function(id) { return document.getElementById(id); };
 function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
 var BADGE = { 1: "#35a6e6", 2: "#eeb003", 3: "#ee5c9b" };
-function vb(v, s) { s = s || 13; return BADGE[v] ? '<svg viewBox="0 0 100 100" width="' + s + '" height="' + s + '" style="flex:0 0 auto"><path fill="' + BADGE[v] + '" d="M27 8H73Q77 8 80 11L95 32Q98 37 95 41L55 93Q50 98 45 93L5 41Q2 37 5 32L20 11Q23 8 27 8Z"/><path fill="#000" opacity=".16" d="M50 36H97Q97 39 95 41L55 93Q52 96 50 96Z"/><path fill="#fff" opacity=".18" d="M27 8H73Q77 8 80 11L97 36H3L20 11Q23 8 27 8Z"/><path d="M30 40L45 61L73 27" fill="none" stroke="#fff" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""; }
+function vb(v, s) { s = s || 13; return BADGE[v] ? '<svg viewBox="0 0 100 100" width="' + s + '" height="' + s + '" style="flex:0 0 auto"><circle cx="50" cy="50" r="45" fill="none" stroke="' + BADGE[v] + '" stroke-width="7"/><circle cx="50" cy="50" r="36" fill="' + BADGE[v] + '"/><path d="M32 51L45 64L69 37" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""; }
 function avHTML(name, key) { return key ? '<img src="' + API + "/img/" + esc(key) + '" alt="" draggable="false" class="avimg">' : esc(String(name || "?").charAt(0).toUpperCase()); }
 function fmt(n) { n = Number(n) || 0; if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace(/\.0$/, "") + "M"; if (n >= 1e3) return (n / 1e3).toFixed(n >= 1e4 ? 0 : 1).replace(/\.0$/, "") + "K"; return String(n); }
 var COIN = '<i class="coin"></i>';
