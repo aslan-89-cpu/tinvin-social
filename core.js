@@ -20,9 +20,9 @@ const API="https://tinvin-social-api.aslan89aslan1.workers.dev";
 let token=safeGet("tvs_token")||"",me=null,mode="login",__navSeq=0;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-// TinVin's own verified mark: a cut gem (our design, not the round seal other apps use)
+// TinVin's own verified mark: a disc inside a thin ring (our design, not the scalloped seal other apps use)
 const BADGE={1:"#35a6e6",2:"#eeb003",3:"#ee5c9b"};
-const badgeIcon=(v,sz=17)=>BADGE[v]?` <svg viewBox="0 0 100 100" width="${sz}" height="${sz}" style="vertical-align:middle"><path fill="${BADGE[v]}" d="M27 8H73Q77 8 80 11L95 32Q98 37 95 41L55 93Q50 98 45 93L5 41Q2 37 5 32L20 11Q23 8 27 8Z"/><path fill="#000" opacity=".16" d="M50 36H97Q97 39 95 41L55 93Q52 96 50 96Z"/><path fill="#fff" opacity=".18" d="M27 8H73Q77 8 80 11L97 36H3L20 11Q23 8 27 8Z"/><path d="M30 40L45 61L73 27" fill="none" stroke="#fff" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
+const badgeIcon=(v,sz=17)=>BADGE[v]?` <svg viewBox="0 0 100 100" width="${sz}" height="${sz}" style="vertical-align:middle"><circle cx="50" cy="50" r="45" fill="none" stroke="${BADGE[v]}" stroke-width="7"/><circle cx="50" cy="50" r="36" fill="${BADGE[v]}"/><path d="M32 51L45 64L69 37" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
 const vb=v=>badgeIcon(v,17);
 const nm=(u,v)=>`<span class="${v==2?"gold":""}" dir="ltr">@${esc(u)}</span>${vb(v)}`; // dir=ltr: "@name" stays right in Arabic/Kurdish
 // "5s ago", "3m ago", "2h ago", "4d ago", "1w ago", "2mo ago", "1y ago"

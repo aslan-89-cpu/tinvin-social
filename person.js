@@ -35,7 +35,7 @@
   (document.head || document.documentElement).appendChild(st);
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function check(v) { return BADGE[v] ? '<svg viewBox="0 0 100 100" width="16" height="16" style="flex:none"><path fill="' + BADGE[v] + '" d="M27 8H73Q77 8 80 11L95 32Q98 37 95 41L55 93Q50 98 45 93L5 41Q2 37 5 32L20 11Q23 8 27 8Z"/><path d="M30 40L45 61L73 27" fill="none" stroke="#fff" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""; }
+  function check(v) { return BADGE[v] ? '<svg viewBox="0 0 100 100" width="16" height="16" style="flex:none"><circle cx="50" cy="50" r="45" fill="none" stroke="' + BADGE[v] + '" stroke-width="7"/><circle cx="50" cy="50" r="36" fill="' + BADGE[v] + '"/><path d="M32 51L45 64L69 37" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/></svg>' : ""; }
   function fmt(n) { n = Number(n) || 0; if (n >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M"; if (n >= 1e4) return (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K"; return String(n); }
   function img(key) { return cfg.API + "/img/" + encodeURIComponent(key); }
 
