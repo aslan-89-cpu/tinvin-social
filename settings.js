@@ -261,6 +261,7 @@ async function authenticatorPanel(){
   let st;try{st=await api("/api/2fa")}catch{row.classList.add("hidden");return}   // an older server: nothing to show
   pill.textContent=st.on?T("On"):T("Off");
   row.onclick=()=>box.classList.toggle("hidden");
+  if(window.__tfOpen){window.__tfOpen=0;box.classList.remove("hidden");row.scrollIntoView({block:"start"})}   // came from the "turn it on" message
   const note=t=>`<p class="mut" style="margin:0 0 8px">${esc(t)}</p>`;
   const copy=async t=>{try{await navigator.clipboard.writeText(t);toast(T("Copied"))}catch{}};
   if(st.on){

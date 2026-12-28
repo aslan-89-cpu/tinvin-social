@@ -859,7 +859,7 @@ function initAuth(){
     for(;;){
       try{
         const d=await post("/api/"+mode,body);
-        token=d.token;safeSet("tvs_token",token);start();
+        token=d.token;safeSet("tvs_token",token);if(mode==="signup")safeSet("tvs_tfnew","1");start();
       }catch(e){
         // accounts with an Authenticator: ask for the 6-digit code and try again
         if(e.need_code){const c=await ask(T("Enter the 6-digit code from your Authenticator app."));if(c){if(body.code&&$("aM"))$("aM").textContent=e.message;body.code=c;continue}}
@@ -918,6 +918,7 @@ async function start(){
   if(mb)mb.classList.remove("hidden");
   ensureTopBarActions();
   refreshRequestsDot();
+  tfNudge();
   // star level check: once now, and again when the person comes back to the app (at most once a minute)
   window.__stChk=()=>{const t=Date.now();if(window.__stT&&t-window.__stT<60000)return;window.__stT=t;if(typeof stCelebrate!=="function"||!me)return;api("/api/user/"+encodeURIComponent(me.username)).then(r=>{(window.__profC||(window.__profC={}))[me.username.toLowerCase()]=r;stCelebrate(r.user.ern,me.id)}).catch(()=>{})};
   setTimeout(window.__stChk,2500);
@@ -938,6 +939,38 @@ async function start(){
   else go("home");
   if(typeof pollUnread==="function"){pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000)}
   if(typeof pollSignals==="function"){sigLast=0;clearInterval(sigT);sigT=setInterval(pollSignals,2000)}
+}
+
+/* A new account is asked once to turn on the Authenticator, and the bell keeps a line about it until it is on.
+   An older server has no /api/2fa: then nothing is shown, and the question waits for the new one. */
+const tfKey=()=>"tvs_tf"+(me?me.id:"");
+async function tfMissing(){
+  if(!me||!safeGet(tfKey()))return false;
+  try{const r=await api("/api/2fa");if(r.on){safeDel(tfKey());return false}return true}catch{return false}
+}
+function openTfSetup(){window.__tfOpen=1;go("settings")}
+async function tfNudge(){
+  window.__tfDot=false;
+  if(safeGet("tvs_tfnew")){safeDel("tvs_tfnew");safeSet(tfKey(),"ask")}
+  if(!await tfMissing()||safeGet(tfKey())!=="ask")return;
+  window.__tfDot=true;
+  const dot=$("alertDot");if(dot)dot.classList.remove("hidden");
+  setTimeout(()=>{
+    const s=$("sheet");
+    if(!me||!s||!s.classList.contains("hidden")||safeGet(tfKey())!=="ask")return;   // something else is open: next time
+    safeSet(tfKey(),"seen");
+    s.classList.remove("hidden");
+    s.innerHTML=`<div dir="${RTL.includes(lang)?"rtl":"ltr"}" style="text-align:center">
+      <div style="width:74px;height:74px;margin:4px auto 12px;border-radius:50%;display:grid;place-items:center;font-size:36px;background:linear-gradient(135deg,#f3d98a,#b8860b);box-shadow:0 6px 22px rgba(212,175,55,.35)">🔐</div>
+      <b style="font-size:19px;display:block">Protect your account</b>
+      <p style="margin:10px 4px;line-height:1.7">Turn on Authenticator: even if someone learns your password, they cannot get into your account. It takes one minute.</p>
+      <p class="mut" style="margin:0 0 14px;padding:10px 12px;line-height:1.7;font-size:12.5px;border:1px solid rgba(212,175,55,.4);border-radius:14px;background:rgba(212,175,55,.08)">If you choose not to turn it on, TinVin is not responsible if someone gets into your account.</p>
+      <button class="btn" id="tfYes">Turn on Authenticator</button><button id="tfNo" style="display:block;width:100%;text-align:center;border:0;margin-top:4px">Later</button></div>`;
+    const close=()=>{s.classList.add("hidden");s.innerHTML=""};
+    s.onclick=e=>{if(e.target===s)close()};
+    $("tfYes").onclick=()=>{close();openTfSetup()};
+    $("tfNo").onclick=close;
+  },1500);
 }
 
 function ensureTopBarActions(){
@@ -1091,20 +1124,24 @@ async function openActivitySheet(){
 
   const dot=$("alertDot");
   if(dot)dot.classList.add("hidden");
+  window.__tfDot=false;
   alertSeq++;drawAlertCounts({});
 
   let reqs=[];
   try{reqs=(await api("/api/requests")).requests||[]}catch{}
   const list=await fetchActivityItems();
+  const tfRow=await tfMissing()?`<div role="button" tabindex="0" id="actTf" style="display:flex;align-items:center;width:100%;gap:10px;padding:10px 8px;margin-bottom:8px;border-radius:14px;border:1px solid var(--line,rgba(212,175,55,.4));background:rgba(212,175,55,.08);color:var(--fg);cursor:pointer">
+      <span style="width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;font-size:22px">🔐</span>
+      <span style="flex:1"><b>Turn on Authenticator</b><div class="mut" style="font-size:12px">Turn on Authenticator so nobody can sign in with your password alone.</div></span></div>`:"";
   alertSeq++;markAlertsSeen(list,reqs);
   const box=$("actList");
   if(!box)return;
   const reqRow=reqs.length?`<div role="button" tabindex="0" id="actReq" style="display:flex;align-items:center;width:100%;gap:10px;padding:10px 8px;margin-bottom:8px;border-radius:14px;border:1px solid var(--line,rgba(212,175,55,.4));background:rgba(212,175,55,.08);color:var(--fg);cursor:pointer">
       <span style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#e8c765,#b8860b);color:#1a1405;font-weight:900">${reqs.length}</span>
       <span style="flex:1"><b>Follow requests</b><div class="mut" style="font-size:12px">${esc(reqs.slice(0,2).map(r=>"@"+r.username).join(", "))}${reqs.length>2?" and others":""}</div></span><span style="font-size:22px;color:var(--ac)">&#8250;</span></div>`:"";
-  const wireReq=()=>{const b=$("actReq");if(b)b.onclick=()=>{s.classList.add("hidden");if(typeof openFollowRequests==="function")openFollowRequests()}};
+  const wireReq=()=>{const t=$("actTf");if(t)t.onclick=()=>{s.classList.add("hidden");openTfSetup()};const b=$("actReq");if(b)b.onclick=()=>{s.classList.add("hidden");if(typeof openFollowRequests==="function")openFollowRequests()}};
   if(!list.length){
-    box.innerHTML=reqRow+(reqs.length?"":`<p class="mut">No recent follows, likes, or comments yet.</p>`);
+    box.innerHTML=tfRow+reqRow+(reqs.length?"":`<p class="mut">No recent follows, likes, or comments yet.</p>`);
     wireReq();
     return;
   }
@@ -1116,7 +1153,7 @@ async function openActivitySheet(){
     if(it.type==="comment")return it.actor===me.username?esc(it.text):who+`<span>commented on your post</span>`+(it.text?`<div translate="no" class="mut" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">“${esc(it.text)}”</div>`:"");
     return esc(it.text||("@"+it.actor));
   };
-  box.innerHTML=reqRow+list.map((it,i)=>`<div class="row" data-acti="${i}" style="padding:9px 4px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer">
+  box.innerHTML=tfRow+reqRow+list.map((it,i)=>`<div class="row" data-acti="${i}" style="padding:9px 4px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer">
     <span data-actn style="display:inline-flex;flex-shrink:0">${av(it.actor,it.avatar_key,36)}</span>
     <div style="min-width:0;flex:1">
       <div style="font-size:13px">${labelOf(it)}</div>
@@ -1219,7 +1256,7 @@ async function refreshRequestsDot(){
   const n=countNewAlerts(list,reqs||[]);
   drawAlertCounts(n);
   const dot=$("alertDot");
-  if(dot&&reqs)dot.classList.toggle("hidden",!reqs.length||Object.keys(n).length>0);
+  if(dot&&reqs)dot.classList.toggle("hidden",!window.__tfDot&&(!reqs.length||Object.keys(n).length>0));
 }
 setInterval(()=>{if(document.visibilityState==="visible")refreshRequestsDot()},30000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(refreshRequestsDot,500)});
