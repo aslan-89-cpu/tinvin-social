@@ -26,7 +26,7 @@
 </script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=20"></script>
+<script src="i18n.js?v=21"></script>
 <meta name="theme-color" content="#000000">
 <title>TinVin Social</title>
 <link rel="canonical" href="https://social.tin-vin.com/">
@@ -142,8 +142,9 @@ document.addEventListener("gestureend",function(e){e.preventDefault()});
 <script src="pwa.js?v=3"></script>
 <script src="home.js?v=48"></script>
 <script src="subscription.js?v=5"></script>
-<script src="world.js?v=44"></script>
+<script src="world.js?v=45"></script>
 <script src="nearby.js?v=1"></script>
+<script src="livemap.js?v=1"></script>
 <script src="chats.js?v=50"></script>
 <script src="profile.js?v=35"></script>
 <script src="settings.js?v=39"></script>
@@ -154,9 +155,12 @@ window.openCreateRoomSheet = function() {
   if (typeof createRoomFromTab === "function") createRoomFromTab();
   else toast("Rooms are still loading, try again.");
 };
-window.openCreateLiveSheet = async function(title) {
+window.openCreateLiveSheet = async function(title, city) {
   try {
-    const r = await post("/api/room", { kind: "live", title: title || "Live stream" });
+    // the city shown on the Live Map: the host picks it (never GPS)
+    if (city === undefined) city = window.LiveMap ? await LiveMap.pickCity() : "";
+    if (city === null) return;
+    const r = await post("/api/room", { kind: "live", title: title || "Live stream", city: city });
     const id = r && (r.id || r.roomId || (r.room && r.room.id));
     if (id) {
       location.href = "live.html?id=" + encodeURIComponent(id);
