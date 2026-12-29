@@ -7,11 +7,42 @@ async function chats(){
     box.innerHTML="";
     l.forEach(c=>{
       const r=document.createElement("button");r.className="srow";
-      const pv=c.audio_key?"Voice message":c.image_key?"Photo":LOC_RE.test(c.text||"")?'📍 <span>Location</span>':esc((c.text||"").slice(0,40));
+      const pv=c.av?"After view message":c.audio_key?"Voice message":c.image_key?"Photo":LOC_RE.test(c.text||"")?'📍 <span>Location</span>':esc((c.text||"").slice(0,40));
       r.innerHTML=`${av(c.username,c.avatar_key,46)}<span class="sl"><b style="color:var(--fg)">${nm(c.username,c.verified)}</b><br><span class="mut">${c.from_id===me.id?"You: ":""}${pv}</span></span><span class="mut">${ago(c.created_at)}</span>${c.unread?`<span class="pill">${c.unread}</span>`:""}`;
       r.onclick=()=>chat(c.id,c.username,c.avatar_key);box.appendChild(r);
     });
   }catch(e){if($("cl"))$("cl").textContent=e.message}
+}
+
+/* AFTER VIEW: messages that are gone once the other person has seen them and left the chat.
+   Each person switches it on for what THEY send, per chat; the choice is remembered on this phone. */
+const avOn=id=>{try{return localStorage.getItem("tvs_av_"+id)==="1"}catch{return false}};
+const avBody=(id,b)=>avOn(id)?{...b,av:1}:b;
+const AV_EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const avT=t=>window.I18N&&I18N.t?I18N.t(t):t; // (chat bubbles are not translated by the page)
+function avCss(){
+  if(document.getElementById("avCss"))return;
+  const st=document.createElement("style");st.id="avCss";
+  st.textContent=`
+  #cAv.on{color:#b8860b;background:rgba(232,199,101,.16);border-radius:50%}
+  .avbar{font-size:12px;text-align:center;font-weight:700;color:#b8860b;margin:0 14px 6px}
+  .cbar.av .cpill{border:1px dashed rgba(232,199,101,.85)}
+  .av-tag{font-size:10px;font-weight:700;opacity:.7;margin-top:3px}
+  .av-pic{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:150px;padding:18px 16px;border-radius:14px;border:1px dashed rgba(232,199,101,.85);background:#14120a;color:#f1d27a;font-weight:800;font-size:14px}
+  .av-more{position:absolute;top:2px;right:4px;border:0;background:none;color:#f1d27a;font-size:18px;padding:2px 6px}
+  .av-box{position:relative;overflow:hidden;max-width:100%;border-radius:12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .av-box img{display:block;pointer-events:none}
+  .av-wm{position:absolute;inset:-50%;display:flex;flex-wrap:wrap;align-content:space-around;justify-content:space-around;gap:34px 26px;transform:rotate(-28deg);pointer-events:none}
+  .av-wm span{font:800 15px system-ui;color:rgba(255,255,255,.42);text-shadow:0 0 3px rgba(0,0,0,.7);white-space:nowrap}
+  `;
+  document.head.appendChild(st);
+}
+// an after view photo, full screen, with the viewer's own name written all over it (a screenshot shows who took it)
+function avView(src){
+  avCss();
+  const o=document.createElement("div");o.className="sv";o.setAttribute("translate","no");
+  o.innerHTML=`<div class="sh"><span class="sp"></span><button class="ic" style="font-size:22px;color:#fff" aria-label="Close">&#10005;</button></div><div class="sm"><div class="av-box"><img src="${esc(src)}" alt=""><div class="av-wm">${("<span>@"+esc(me.username)+"</span>").repeat(60)}</div></div></div>`;
+  o.onclick=()=>o.remove();o.oncontextmenu=e=>e.preventDefault();document.body.appendChild(o);
 }
 
 async function chat(id,name,avk){
@@ -19,9 +50,11 @@ async function chat(id,name,avk){
   clearInterval(chatT);$("nav").classList.add("hidden");
   $("view").innerHTML=`<div class="chh"><button class="ic" id="cBk" aria-label="Back">${ic2("back",26)}</button>
     <div class="row u" id="cWho" style="gap:10px;flex:1;min-width:0">${av(name,avk,40)}<b>${esc(name)}</b></div>
+    <button class="ic hidden" id="cAv" aria-label="After view">${AV_EYE}</button>
     <button class="ic" id="cCall" aria-label="Voice call">${ic2("phone")}</button>
     <button class="ic" id="cVid" aria-label="Video call">${ic2("video")}</button></div>
     <div class="mut" style="font-size:11px;text-align:center;margin:0 0 6px">Tap a message to delete it</div>
+    <div class="avbar hidden" id="avBar">After view is on: your new messages disappear after they are seen</div>
     <div class="msgs" id="msgs"></div>
     <div id="imgPrevBar" class="hidden" style="padding:8px 12px;margin:0 10px 6px;border-radius:14px;background:rgba(20,20,24,.92);border:1px solid rgba(245,194,43,.35);display:none;align-items:center;gap:10px">
       <img id="imgPrevThumb" src="" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px">
@@ -35,6 +68,19 @@ async function chat(id,name,avk){
   const stickChh=()=>{const c=document.querySelector(".chh"),h=document.querySelector(".hdr");if(c)c.style.top=(h?h.offsetHeight:0)+"px"};
   stickChh();setTimeout(stickChh,300);window.removeEventListener("resize",window.__stickChh||(()=>{}));window.__stickChh=stickChh;window.addEventListener("resize",stickChh);
   let sig="", pendingPhotoFile=null, pendingPhotoUrl="";
+  // "first" tells the server the chat was just opened; "left" tells it when this chat is no longer on screen
+  let first=true, hasAv=false;
+  avCss();
+  const paintAv=()=>{const on=avOn(id);$("cAv").classList.toggle("on",on);$("cAv").setAttribute("aria-pressed",on);$("avBar").classList.toggle("hidden",!on);document.querySelector(".cbar").classList.toggle("av",on)};
+  const myBox=$("msgs");
+  const left=()=>{
+    if(!myBox||$("view").contains(myBox))return;
+    watch.disconnect();window.removeEventListener("pagehide",bye);
+    if(hasAv)post("/api/messages/"+id+"/leave").catch(()=>{});
+  };
+  const bye=()=>{if(hasAv&&$("view").contains(myBox))api("/api/messages/"+id+"/leave",{method:"POST",body:"{}",keepalive:true}).catch(()=>{})};
+  const watch=new MutationObserver(left);watch.observe($("view"),{childList:true});
+  window.addEventListener("pagehide",bye);
   const clearPhotoPreview=()=>{
     pendingPhotoFile=null;
     if(pendingPhotoUrl){try{URL.revokeObjectURL(pendingPhotoUrl)}catch{}pendingPhotoUrl=""}
@@ -46,7 +92,7 @@ async function chat(id,name,avk){
   const del=x=>{
     const s=$("sheet");s.classList.remove("hidden");
     const mine=x.from_id===me.id;
-    const viewBtn=x.image_key?`<button data-m="view">View photo</button>`:"";
+    const viewBtn=x.image_key&&!x.av?`<button data-m="view">View photo</button>`:"";
     s.innerHTML=`<div>${viewBtn}${mine?`<button class="d" data-m="all">Delete for everyone</button>`:""}<button class="d" data-m="me">Delete for me</button><button data-m="x">Cancel</button></div>`;
     s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
     s.querySelectorAll("button").forEach(b=>b.onclick=async()=>{
@@ -65,7 +111,12 @@ async function chat(id,name,avk){
   const draw=async()=>{
     const box=$("msgs");if(!box)return clearInterval(chatT);
     try{
-      const m=(await api("/api/messages/"+id+"?after=0")).messages,g=m.map(x=>x.id+(x.seen?"s":"")).join();
+      const r=await api("/api/messages/"+id+"?after=0"+(first?"&first=1":"")+(document.visibilityState==="hidden"?"&hidden=1":""));
+      if(box!==$("msgs"))return; // left the chat while waiting
+      first=false;
+      if(r.av_ok){$("cAv").classList.remove("hidden");paintAv()} // (only when the server knows after view)
+      const m=r.messages,g=m.map(x=>x.id+(x.seen?"s":"")).join()+"|";
+      hasAv=m.some(x=>x.av);
       if(g===sig)return;
       sig=g;box.innerHTML="";
       let prev=0,lastMine=-1;m.forEach((x,i)=>{if(x.from_id===me.id)lastMine=i});
@@ -78,6 +129,12 @@ async function chat(id,name,avk){
           const vfn=(typeof voiceEl==="function")?voiceEl:((typeof window.voiceEl==="function")?window.voiceEl:null);
           if(vfn)d.appendChild(vfn(x.audio_key,x,()=>{sig="";draw()},()=>del(x)));
           else{const a=document.createElement("audio");a.controls=true;a.src=API+"/img/"+x.audio_key;d.appendChild(a)}
+        }
+        else if(x.image_key&&x.av){
+          // the photo is not in the bubble: it opens full screen on a tap
+          d.classList.add("pic");
+          d.innerHTML='<div class="av-pic">'+AV_EYE+'<span>'+esc(avT("Tap to view"))+'</span><button type="button" class="av-more" aria-label="Message options">&#8943;</button></div>';
+          d.querySelector(".av-more").onclick=e=>{e.stopPropagation();del(x)};
         }
         else if(x.image_key){
           const im=document.createElement("img");
@@ -132,7 +189,13 @@ async function chat(id,name,avk){
           }
           else d.textContent=x.text;
         }
-        if(!x.audio_key)d.onclick=()=>del(x);
+        const opened=()=>{if(!mine)post("/api/message/"+x.id+"/open").catch(()=>{})};
+        if(x.av&&x.image_key)d.onclick=()=>{opened();avView(API+"/img/"+x.image_key)};
+        else if(!x.audio_key)d.onclick=()=>del(x);
+        if(x.av){
+          if(x.audio_key)d.addEventListener("click",e=>{if(e.target.closest(".vc-play,.vc-wave"))opened()},true);
+          const tg=document.createElement("div");tg.className="av-tag";tg.textContent="👁 "+avT("After view");d.appendChild(tg);
+        }
         if(!mine)w.innerHTML=av(name,avk,26);
         w.appendChild(d);box.appendChild(w);
         if(i===lastMine&&x.seen){const sn=document.createElement("div");sn.className="seen";sn.textContent="Seen";box.appendChild(sn)}
@@ -140,7 +203,7 @@ async function chat(id,name,avk){
       window.scrollTo(0,document.body.scrollHeight);
     }catch{}
   };
-  const send=async()=>{const i=$("mI"),t=i.value.trim();if(!t)return;i.value="";i.oninput();try{await post("/api/message/"+id,{text:t});draw()}catch(e){alert(e.message);i.value=t;i.oninput()}};
+  const send=async()=>{const i=$("mI"),t=i.value.trim();if(!t)return;i.value="";i.oninput();try{await post("/api/message/"+id,avBody(id,{text:t}));draw()}catch(e){alert(e.message);i.value=t;i.oninput()}};
   $("mI").oninput=()=>{const has=!!$("mI").value.trim();$("mS").classList.toggle("hidden",!has);$("mR").classList.toggle("hidden",has);$("mP").classList.toggle("hidden",has)};
   $("cBk").onclick=()=>{cancelVoice();clearPhotoPreview();go("chats")};
   $("cWho").onclick=()=>{cancelVoice();clearPhotoPreview();go("user",name)};
@@ -148,7 +211,7 @@ async function chat(id,name,avk){
   $("mL").onclick=async()=>{
     if(!await sure("Send your location to this person?","Send"))return;
     toast("Finding your location…");
-    try{const q=await getPos();await post("/api/message/"+id,{text:"📍 https://maps.google.com/?q="+q.lat.toFixed(5)+","+q.lng.toFixed(5)});draw()}
+    try{const q=await getPos();await post("/api/message/"+id,avBody(id,{text:"📍 https://maps.google.com/?q="+q.lat.toFixed(5)+","+q.lng.toFixed(5)}));draw()}
     catch(e){toast(e.message)}
   };
   $("mS").onclick=send;$("mI").onkeydown=e=>{if(e.key==="Enter")send()};
@@ -177,7 +240,7 @@ async function chat(id,name,avk){
       const shrinkFn=(typeof shrink==="function")?shrink:((typeof window.shrink==="function")?window.shrink:null);
       const b=(f.type!=="image/gif"&&shrinkFn)?await shrinkFn(f,1280):f;
       const key=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type||"image/jpeg"},body:b})).key;
-      await post("/api/message/"+id,{image:key});
+      await post("/api/message/"+id,avBody(id,{image:key}));
       clearPhotoPreview();
       sig="";draw();
     }catch(e){alert(e.message)}
@@ -185,7 +248,14 @@ async function chat(id,name,avk){
   };
   $("cCall").onclick=()=>startCall(id,name,avk,false);
   $("cVid").onclick=()=>startCall(id,name,avk,true);
-  await draw();chatT=setInterval(draw,3500);
+  $("cAv").onclick=()=>{
+    const on=!avOn(id);
+    try{on?localStorage.setItem("tvs_av_"+id,"1"):localStorage.removeItem("tvs_av_"+id)}catch{}
+    paintAv();toast(on?"After view is on":"After view is off");
+  };
+  await draw();
+  if(myBox!==$("msgs"))return;
+  clearInterval(chatT);chatT=setInterval(draw,3500);
   if(typeof pollUnread==="function")pollUnread();
 }
 
@@ -699,7 +769,7 @@ async function toggleRec(peerId,onSent){
         headers:{"Content-Type":blob.type||"audio/webm"},
         body:blob
       });
-      await post("/api/message/"+encodeURIComponent(peerId),{audio:up.key});
+      await post("/api/message/"+encodeURIComponent(peerId),avBody(peerId,{audio:up.key}));
       toast("Voice sent");
       if(doneCb)doneCb();
     }catch(e){
