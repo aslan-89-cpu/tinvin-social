@@ -92,6 +92,7 @@ async function home(){
   document.documentElement.classList.remove("rf-full");
   rfFol=null;
   loadStoryBar();
+  if(typeof inviteCard==="function")inviteCard();
   try{
     const [d,fads]=await Promise.all([api(mode==="following"?"/api/feed?f=1":"/api/feed"),mode==="following"||typeof adsFetch!=="function"?[]:adsFetch("feed")]);
     const box=$("feed");
