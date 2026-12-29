@@ -1,5 +1,5 @@
 /* TinVin Live Map: a gold globe with every country and its cities, and who is LIVE where.
-   A live shows the city its host picked (never GPS). Map files are loaded only when the map is opened. */
+   A live shows in the city its host's internet connection comes from (the server decides; never GPS). Map files are loaded only when the map is opened. */
 (function () {
   "use strict";
   var VER = 1, BASE = "livemap/";
@@ -94,19 +94,16 @@
       ".lm-pn{width:100%;max-width:560px;max-height:75%;display:flex;flex-direction:column;background:#0d0a03;border:1px solid #8a6f2e;border-bottom:0;border-radius:24px 24px 0 0;padding:14px 14px calc(env(safe-area-inset-bottom,0px) + 14px)}" +
       ".lm-pn h3{margin:0 0 4px;font-size:18px;color:#f0d482}.lm-pn p{margin:0 0 10px;font-size:13px;color:#c9b47a}" +
       ".lm-ls{overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:0}" +
-      ".lm-pn input{margin:0 0 8px;background:#171208;border:1px solid #6b5524;color:#fff}" +
       ".lm-row{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid #2b230e;color:#f8e9b8;padding:13px 4px;font-size:15px;font-family:inherit}" +
       ".lm-row span.t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lm-row small{color:#a99a62}" +
-      ".lm-sec{padding:12px 4px 4px;font-size:12px;font-weight:800;color:#d9b45a}" +
       ".lm-av{width:46px;height:46px;flex:none;border-radius:50%;border:2px solid #d9b45a;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;overflow:hidden;background:#171208}.lm-av img{width:100%;height:100%;object-fit:cover}" +
       ".lm-go{border:0;border-radius:99px;padding:10px 18px;font-weight:900;font-size:13px;color:#1a1405;background:linear-gradient(180deg,#fbe7a1,#c9992f);font-family:inherit}" +
-      ".lm-pn .lm-go.wide{width:100%;padding:14px;font-size:15px;margin-top:10px}" +
       ".lm-x{margin-top:10px;width:100%;background:none;border:1px solid #6b5524;color:#f0d482;border-radius:99px;padding:11px;font-family:inherit}";
     document.head.appendChild(s);
   }
 
   // a bottom sheet inside `host`; returns the list box and a close function
-  function sheet(host, title, sub, onClose) {
+  function sheet(host, title, sub) {
     var back = el("div", "lm-sh"), pn = el("div", "lm-pn"), ls = el("div", "lm-ls");
     pn.appendChild(el("h3", "", title));
     if (sub) pn.appendChild(el("p", "", sub));
@@ -115,17 +112,9 @@
     pn.appendChild(x);
     back.appendChild(pn); host.appendChild(back);
     function close() { back.remove(); }
-    var cancel = function () { close(); if (onClose) onClose(); };
-    x.onclick = cancel;
-    back.onclick = function (e) { if (e.target === back) cancel(); };
+    x.onclick = close;
+    back.onclick = function (e) { if (e.target === back) close(); };
     return { pn: pn, ls: ls, close: close };
-  }
-  function row(text, note, fn) {
-    var b = el("button", "lm-row"); b.type = "button";
-    b.appendChild(el("span", "t", text));
-    if (note) b.appendChild(el("small", "", note));
-    b.onclick = fn;
-    return b;
   }
   function liveRow(l) {
     var d = el("div", "lm-row"), av = el("span", "lm-av");
@@ -464,71 +453,7 @@
     var s = sheet(m.wrap, tName(city), list.length ? TN("{n} lives now", [list.length]) + " · " + cName(g) : cName(g));
     list.forEach(function (l) { s.ls.appendChild(liveRow(l)); });
     if (!list.length) s.ls.appendChild(el("p", "", T("No one is LIVE here")));
-    var go = el("button", "lm-go wide", "● " + T("Go LIVE from here")); go.type = "button";
-    go.onclick = async function () {
-      close();
-      var title = typeof ask === "function" ? await ask(T("Title of your LIVE"), "") : "";
-      if (title === null || title === undefined) return;
-      remember(city.id);
-      window.openCreateLiveSheet(String(title).trim() || "Live", city.id);
-    };
-    s.pn.insertBefore(go, s.ls.nextSibling);
   }
 
-  // ---------- "Where are you?" before going LIVE ----------
-  function remember(v) { try { localStorage.setItem("tvs_mapcity", v); } catch (e) {} }
-  function remembered() { try { return localStorage.getItem("tvs_mapcity") || ""; } catch (e) { return ""; } }
-
-  // resolves with a city id, "XX:" (country only), "" (not on the map) or null (cancelled)
-  function pickCity() {
-    css();
-    return loadData().then(function () {
-      return new Promise(function (done) {
-        var host = el("div", "lm");
-        host.style.background = "transparent"; host.style.zIndex = 9600;
-        host.setAttribute("translate", "no");
-        host.dir = rtl() ? "rtl" : "ltr";
-        document.body.appendChild(host);
-        function finish(v) { host.remove(); if (v !== null) remember(v); done(v); }
-        var s = sheet(host, T("Where are you?"), T("Pick the city shown on the Live Map. Your exact location is never used."), function () { finish(null); });
-        s.pn.style.height = "80%"; s.pn.style.maxHeight = "80%";
-        s.ls.style.flex = "1";
-        var q = el("input"); q.placeholder = T("Search country or city"); s.pn.insertBefore(q, s.ls);
-        var order = function (a, b) { return a.localeCompare(b, lang()); };
-        var countries = Object.keys(data.c).sort(function (a, b) { return order(cName(a), cName(b)); });
-        function cityRow(c) { return row(tName(c), cName(c.krd ? "KRD" : c.cc), function () { finish(c.id); }); }
-        function country(cc) {
-          s.ls.textContent = ""; s.ls.scrollTop = 0;
-          s.ls.appendChild(el("div", "lm-sec", cName(cc)));
-          if (cc !== "KRD") s.ls.appendChild(row(T("Whole country"), "", function () { finish(cc + ":"); }));
-          data.t.map(function (t) { return byId[t[0]]; }).filter(function (c) { return cc === "KRD" ? c.krd : c.cc === cc && !c.krd; })
-            .forEach(function (c) { s.ls.appendChild(cityRow(c)); });
-        }
-        function list() {
-          var v = q.value.trim().toLowerCase();
-          s.ls.textContent = "";
-          if (!v) {
-            var last = byId[remembered()];
-            if (last) s.ls.appendChild(cityRow(last));
-            s.ls.appendChild(row(T("Don't show me on the map"), "", function () { finish(""); }));
-            ["KRD"].concat(countries).forEach(function (cc) { s.ls.appendChild(row(cName(cc), "›", function () { country(cc); })); });
-            return;
-          }
-          var found = 0;
-          ["KRD"].concat(countries).forEach(function (cc) {
-            if (cName(cc).toLowerCase().indexOf(v) >= 0) { s.ls.appendChild(row(cName(cc), "›", function () { country(cc); })); found++; }
-          });
-          data.t.forEach(function (t) {
-            if (found > 60) return;
-            var c = byId[t[0]];
-            if (tName(c).toLowerCase().indexOf(v) >= 0 || c.en.toLowerCase().indexOf(v) >= 0) { s.ls.appendChild(cityRow(c)); found++; }
-          });
-        }
-        q.oninput = list;
-        list();
-      });
-    }).catch(function () { return ""; }); // the map files could not be loaded: go live without a city
-  }
-
-  window.LiveMap = { open: open, pickCity: pickCity, lives: fetchLives };
+  window.LiveMap = { open: open, lives: fetchLives };
 })();
