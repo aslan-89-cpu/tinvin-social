@@ -27,7 +27,8 @@ function avCss(){
   #cAv.on{color:#b8860b;background:rgba(232,199,101,.16);border-radius:50%}
   .avbar{font-size:12px;text-align:center;font-weight:700;color:#b8860b;margin:0 14px 6px}
   .cbar.av .cpill{border:1px dashed rgba(232,199,101,.85)}
-  .av-tag{font-size:10px;font-weight:700;opacity:.7;margin-top:3px}
+  .av-tag{display:flex;align-items:center;gap:4px;font-size:10px;font-weight:700;opacity:.7;margin-top:3px}
+  .av-tag svg{width:13px;height:13px;flex:0 0 13px}
   .av-pic{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;min-width:150px;padding:18px 16px;border-radius:14px;border:1px dashed rgba(232,199,101,.85);background:#14120a;color:#f1d27a;font-weight:800;font-size:14px}
   .av-more{position:absolute;top:2px;right:4px;border:0;background:none;color:#f1d27a;font-size:18px;padding:2px 6px}
   .av-box{position:relative;overflow:hidden;max-width:100%;border-radius:12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -194,7 +195,7 @@ async function chat(id,name,avk){
         else if(!x.audio_key)d.onclick=()=>del(x);
         if(x.av){
           if(x.audio_key)d.addEventListener("click",e=>{if(e.target.closest(".vc-play,.vc-wave"))opened()},true);
-          const tg=document.createElement("div");tg.className="av-tag";tg.textContent="👁 "+avT("After view");d.appendChild(tg);
+          const tg=document.createElement("div");tg.className="av-tag";tg.innerHTML=AV_EYE+"<span>"+esc(avT("After view"))+"</span>";d.appendChild(tg);
         }
         if(!mine)w.innerHTML=av(name,avk,26);
         w.appendChild(d);box.appendChild(w);
