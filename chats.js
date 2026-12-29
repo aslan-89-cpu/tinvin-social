@@ -15,9 +15,7 @@ async function chats(){
 }
 
 /* AFTER VIEW: messages that are gone once the other person has seen them and left the chat.
-   Each person switches it on for what THEY send, per chat; the choice is remembered on this phone. */
-const avOn=id=>{try{return localStorage.getItem("tvs_av_"+id)==="1"}catch{return false}};
-const avBody=(id,b)=>avOn(id)?{...b,av:1}:b;
+   One switch per chat, shared by both people: either of them turns it on or off (the server keeps it). */
 const AV_EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const avT=t=>window.I18N&&I18N.t?I18N.t(t):t; // (chat bubbles are not translated by the page)
 function avCss(){
@@ -55,7 +53,7 @@ async function chat(id,name,avk){
     <button class="ic" id="cCall" aria-label="Voice call">${ic2("phone")}</button>
     <button class="ic" id="cVid" aria-label="Video call">${ic2("video")}</button></div>
     <div class="mut" style="font-size:11px;text-align:center;margin:0 0 6px">Tap a message to delete it</div>
-    <div class="avbar hidden" id="avBar">After view is on: your new messages disappear after they are seen</div>
+    <div class="avbar hidden" id="avBar">After view is on: new messages disappear after they are seen</div>
     <div class="msgs" id="msgs"></div>
     <div id="imgPrevBar" class="hidden" style="padding:8px 12px;margin:0 10px 6px;border-radius:14px;background:rgba(20,20,24,.92);border:1px solid rgba(245,194,43,.35);display:none;align-items:center;gap:10px">
       <img id="imgPrevThumb" src="" alt="" style="width:52px;height:52px;object-fit:cover;border-radius:10px">
@@ -70,9 +68,9 @@ async function chat(id,name,avk){
   stickChh();setTimeout(stickChh,300);window.removeEventListener("resize",window.__stickChh||(()=>{}));window.__stickChh=stickChh;window.addEventListener("resize",stickChh);
   let sig="", pendingPhotoFile=null, pendingPhotoUrl="";
   // "first" tells the server the chat was just opened; "left" tells it when this chat is no longer on screen
-  let first=true, hasAv=false;
+  let first=true, hasAv=false, avIsOn=false;
   avCss();
-  const paintAv=()=>{const on=avOn(id);$("cAv").classList.toggle("on",on);$("cAv").setAttribute("aria-pressed",on);$("avBar").classList.toggle("hidden",!on);document.querySelector(".cbar").classList.toggle("av",on)};
+  const paintAv=()=>{const on=avIsOn;$("cAv").classList.toggle("on",on);$("cAv").setAttribute("aria-pressed",on);$("avBar").classList.toggle("hidden",!on);document.querySelector(".cbar").classList.toggle("av",on)};
   const myBox=$("msgs");
   const left=()=>{
     if(!myBox||$("view").contains(myBox))return;
@@ -115,7 +113,7 @@ async function chat(id,name,avk){
       const r=await api("/api/messages/"+id+"?after=0"+(first?"&first=1":"")+(document.visibilityState==="hidden"?"&hidden=1":""));
       if(box!==$("msgs"))return; // left the chat while waiting
       first=false;
-      if(r.av_ok){$("cAv").classList.remove("hidden");paintAv()} // (only when the server knows after view)
+      if(r.av_ok){avIsOn=!!r.av_on;$("cAv").classList.remove("hidden");paintAv()} // (only when the server knows after view)
       const m=r.messages,g=m.map(x=>x.id+(x.seen?"s":"")).join()+"|";
       hasAv=m.some(x=>x.av);
       if(g===sig)return;
@@ -204,7 +202,7 @@ async function chat(id,name,avk){
       window.scrollTo(0,document.body.scrollHeight);
     }catch{}
   };
-  const send=async()=>{const i=$("mI"),t=i.value.trim();if(!t)return;i.value="";i.oninput();try{await post("/api/message/"+id,avBody(id,{text:t}));draw()}catch(e){alert(e.message);i.value=t;i.oninput()}};
+  const send=async()=>{const i=$("mI"),t=i.value.trim();if(!t)return;i.value="";i.oninput();try{await post("/api/message/"+id,{text:t});draw()}catch(e){alert(e.message);i.value=t;i.oninput()}};
   $("mI").oninput=()=>{const has=!!$("mI").value.trim();$("mS").classList.toggle("hidden",!has);$("mR").classList.toggle("hidden",has);$("mP").classList.toggle("hidden",has)};
   $("cBk").onclick=()=>{cancelVoice();clearPhotoPreview();go("chats")};
   $("cWho").onclick=()=>{cancelVoice();clearPhotoPreview();go("user",name)};
@@ -212,7 +210,7 @@ async function chat(id,name,avk){
   $("mL").onclick=async()=>{
     if(!await sure("Send your location to this person?","Send"))return;
     toast("Finding your location…");
-    try{const q=await getPos();await post("/api/message/"+id,avBody(id,{text:"📍 https://maps.google.com/?q="+q.lat.toFixed(5)+","+q.lng.toFixed(5)}));draw()}
+    try{const q=await getPos();await post("/api/message/"+id,{text:"📍 https://maps.google.com/?q="+q.lat.toFixed(5)+","+q.lng.toFixed(5)});draw()}
     catch(e){toast(e.message)}
   };
   $("mS").onclick=send;$("mI").onkeydown=e=>{if(e.key==="Enter")send()};
@@ -241,7 +239,7 @@ async function chat(id,name,avk){
       const shrinkFn=(typeof shrink==="function")?shrink:((typeof window.shrink==="function")?window.shrink:null);
       const b=(f.type!=="image/gif"&&shrinkFn)?await shrinkFn(f,1280):f;
       const key=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type||"image/jpeg"},body:b})).key;
-      await post("/api/message/"+id,avBody(id,{image:key}));
+      await post("/api/message/"+id,{image:key});
       clearPhotoPreview();
       sig="";draw();
     }catch(e){alert(e.message)}
@@ -249,10 +247,10 @@ async function chat(id,name,avk){
   };
   $("cCall").onclick=()=>startCall(id,name,avk,false);
   $("cVid").onclick=()=>startCall(id,name,avk,true);
-  $("cAv").onclick=()=>{
-    const on=!avOn(id);
-    try{on?localStorage.setItem("tvs_av_"+id,"1"):localStorage.removeItem("tvs_av_"+id)}catch{}
-    paintAv();toast(on?"After view is on":"After view is off");
+  $("cAv").onclick=async()=>{
+    const on=!avIsOn;
+    try{await post("/api/messages/"+id+"/av",{on});avIsOn=on;paintAv();toast(on?"After view is on":"After view is off")}
+    catch(e){alert(e.message)}
   };
   await draw();
   if(myBox!==$("msgs"))return;
@@ -770,7 +768,7 @@ async function toggleRec(peerId,onSent){
         headers:{"Content-Type":blob.type||"audio/webm"},
         body:blob
       });
-      await post("/api/message/"+encodeURIComponent(peerId),avBody(peerId,{audio:up.key}));
+      await post("/api/message/"+encodeURIComponent(peerId),{audio:up.key});
       toast("Voice sent");
       if(doneCb)doneCb();
     }catch(e){
