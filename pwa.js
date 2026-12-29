@@ -49,6 +49,7 @@
     if ((m = h.match(/^#chat=(\d+):(\w+)/))) whenReady(function () { go("chats"); setTimeout(function () { if (typeof chat === "function") chat(+m[1], m[2]); }, 250); });
     else if (!all) return; // #user / #post on first load are opened by core.js
     else if ((m = h.match(/^#user=(\w+)/))) whenReady(function () { go("user", m[1]); });
+    else if ((m = h.match(/^#(blood|bloodadmin)$/))) whenReady(function () { go(m[1]); });
     else if ((m = h.match(/^#post=(\d+)/))) whenReady(function () { if (typeof openPostById === "function") openPostById(m[1]); });
   }
   window.addEventListener("hashchange", function () { route(true); });
