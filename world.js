@@ -421,7 +421,12 @@ function renderWorldItem(p) {
 function worldCss() {
   if (document.getElementById("worldCss")) return;
   var s = document.createElement("style"); s.id = "worldCss";
-  s.textContent = ".wh-hero{display:block;width:100%;border-radius:16px;margin:2px 0 12px;cursor:pointer;box-shadow:0 0 0 1px rgba(212,175,55,.35),0 8px 24px rgba(0,0,0,.45)}" +
+  s.textContent = ".wh-hero{position:relative;width:100%;margin:2px 0 12px;cursor:pointer;border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px rgba(212,175,55,.35),0 8px 24px rgba(0,0,0,.45);container-type:inline-size}" +
+    ".wh-hero img{display:block;width:100%}.wh-plain,.wh-ov{display:none!important}html:not([lang=en]) .wh-en{display:none}html:not([lang=en]) .wh-plain{display:block!important}" +
+    "html:not([lang=en]) .wh-ov{display:flex!important;position:absolute;left:0;right:0;top:52%;bottom:0;flex-direction:column;align-items:center;justify-content:center;gap:1.2cqw;text-align:center;padding:0 14% 2%;color:#f6e7b0;text-shadow:0 1px 6px #000,0 0 3px #000}" +
+    ".wh-ov b{font-size:7.4cqw;line-height:1.1;color:#f3d77f}.wh-ov p{unicode-bidi:plaintext;margin:0;font-size:3.1cqw;line-height:1.35}.wh-ov span{margin-top:1cqw;padding:1.4cqw 6cqw;border-radius:99px;font-size:3.4cqw;font-weight:800;color:#1a1405;text-shadow:none;background:linear-gradient(180deg,#fbe7a1,#c9992f)}" +
+    ".wh-map{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:0 0 12px;padding:14px;border-radius:99px;border:2px solid #fff3c4;background:linear-gradient(180deg,#fbe7a1,#c9992f);color:#1a1405;font-weight:900;font-size:16px;box-shadow:0 0 22px rgba(255,200,61,.35)}" +
+    ".wh-map i{width:9px;height:9px;border-radius:50%;background:#e11d48;box-shadow:0 0 8px 2px rgba(225,29,72,.6)}.wh-map em{font-style:normal;background:#1a1405;color:#fbe7a1;border-radius:99px;padding:1px 9px;font-size:13px}" +
     ".wh-sec{border:1px solid rgba(212,175,55,.38);border-radius:16px;padding:12px 10px 12px;margin:0 0 12px;background:linear-gradient(180deg,rgba(212,175,55,.06),rgba(0,0,0,0))}" +
     ".wh-hd{display:flex;align-items:center;gap:8px;margin:0 4px 10px;font-weight:800;font-size:17px;color:#f0d98c}" +
     ".wh-hd svg{flex:none}.wh-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding:0 2px 2px}.wh-row::-webkit-scrollbar{display:none}" +
@@ -439,7 +444,7 @@ function worldCss() {
 var WH_PIN = '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 function whFlag(c) { return String(c).toUpperCase().replace(/./g, function(x) { return String.fromCodePoint(127397 + x.charCodeAt(0)); }); }
 function whCountry(c) {
-  try { var lg = (window.I18N && I18N.lang) || localStorage.getItem("tvs_lang") || "en"; return new Intl.DisplayNames([lg === "ckb" ? "ar" : lg, "en"], { type: "region" }).of(c) || c; } catch (e) { return c; }
+  try { var lg = (window.I18N && I18N.lang) || localStorage.getItem("tvs_lang") || "en"; return new Intl.DisplayNames([lg === "ckb" ? "ckb" : lg === "kmr" ? "ku" : lg, lg === "ckb" ? "ar" : "en"], { type: "region" }).of(c) || c; } catch (e) { return c; }
 }
 function whFmt(n) { n = +n || 0; return n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, "") + "M" : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, "") + "K" : String(n); }
 function whSetFilter(f) { wState.f = f; worldPage(); }
@@ -449,11 +454,17 @@ async function worldPage() {
   if (!view) return;
   worldCss();
   var seq = window.__tvsActiveNavSeq;
-  view.innerHTML = '<img class="wh-hero" id="wHero" src="world-banner.webp" alt="World">' +
+  // the English banner has its words in the picture; other languages get a picture without words, and the words on top
+  view.innerHTML = '<div class="wh-hero" id="wHero"><img class="wh-en" src="world-banner.webp" alt="World"><img class="wh-plain" src="world-banner-plain.webp" alt="">' +
+      '<div class="wh-ov"><b>World</b><p>Explore posts, people and stories from around the world.</p><span>Explore World</span></div></div>' +
+    '<button type="button" class="wh-map" id="whMap"><i></i><span>Live Map</span></button>' +
     '<div id="wInfo"></div><div id="wFilt"></div><div id="wfeed" class="pgrid">Loading...</div>';
   renderWorldTopBar("world");
   var hero = document.getElementById("wHero");
   hero.onclick = function() { var f = document.getElementById("wFilt"); if (f) f.scrollIntoView({ behavior: "smooth", block: "start" }); };
+  var mb = document.getElementById("whMap");
+  mb.onclick = function() { if (window.LiveMap) LiveMap.open(); };
+  if (window.LiveMap) LiveMap.lives().then(function(l) { if (l.length) mb.insertAdjacentHTML("beforeend", '<em translate="no">' + l.length + '</em>'); }).catch(function() {});
   var f = wState.f;
   var fl = document.getElementById("wFilt");
   if (f) {
@@ -471,9 +482,9 @@ async function worldPage() {
   var places = info.places || [];
   h += '<div class="wh-sec"><div class="wh-hd">' + WH_PIN.replace('width="38" height="38"', 'width="22" height="22"') + '<span>Trending Locations</span></div>';
   h += places.length ? '<div class="wh-row">' + places.map(function(p, i) {
-    return '<button type="button" class="wh-pl' + (f && f.place && f.place.toLowerCase() === p.place.toLowerCase() ? " on" : "") + '" data-pl="' + i + '" translate="no">' +
+    return '<button type="button" class="wh-pl' + (f && f.place && f.place.toLowerCase() === p.place.toLowerCase() ? " on" : "") + '" data-pl="' + i + '">' +
       (p.img ? '<img loading="lazy" src="' + API + '/img/' + esc(p.img) + '" alt="">' : '<span class="wh-pin">' + WH_PIN + '</span>') +
-      '<div><b>' + esc(p.place) + '</b><span>' + whFmt(p.n) + (p.n === 1 ? " post" : " posts") + '</span></div></button>';
+      '<div><b translate="no">' + esc(p.place) + '</b><span>' + whFmt(p.n) + (p.n === 1 ? " post" : " posts") + '</span></div></button>';
   }).join("") + '</div>' : '<p class="wh-hint">No places yet. When you post, tap &ldquo;Add location&rdquo; and your place appears here.</p>';
   h += '</div>';
   var topics = info.topics || [];
@@ -735,7 +746,7 @@ function showLiveBanner(r) {
   liveCss();
   var b = document.createElement("div");
   b.className = "lvb";
-  b.innerHTML = '<span class="lvs-ring"><span>' + liveFace(r) + '</span></span><div class="t"><b>@' + esc(r.username || "") + ' is LIVE now</b><span>' + esc(r.title || "Tap to watch") + '</span></div><button type="button" class="go">Watch</button><button type="button" class="x" aria-label="Close">&#10005;</button>';
+  b.innerHTML = '<span class="lvs-ring"><span>' + liveFace(r) + '</span></span><div class="t"><b><bdi translate="no">@' + esc(r.username || "") + '</bdi> <span style="display:inline;font-size:inherit;color:inherit">is LIVE now</span></b><span>' + esc(r.title || "Tap to watch") + '</span></div><button type="button" class="go">Watch</button><button type="button" class="x" aria-label="Close">&#10005;</button>';
   document.body.appendChild(b);
   requestAnimationFrame(function() { requestAnimationFrame(function() { b.classList.add("on"); }); });
   var done = function() {
