@@ -144,7 +144,7 @@ document.addEventListener("gestureend",function(e){e.preventDefault()});
 <script src="subscription.js?v=5"></script>
 <script src="world.js?v=45"></script>
 <script src="nearby.js?v=1"></script>
-<script src="livemap.js?v=1"></script>
+<script src="livemap.js?v=2"></script>
 <script src="chats.js?v=50"></script>
 <script src="profile.js?v=35"></script>
 <script src="settings.js?v=39"></script>
@@ -155,12 +155,9 @@ window.openCreateRoomSheet = function() {
   if (typeof createRoomFromTab === "function") createRoomFromTab();
   else toast("Rooms are still loading, try again.");
 };
-window.openCreateLiveSheet = async function(title, city) {
+window.openCreateLiveSheet = async function(title) {
   try {
-    // the city shown on the Live Map: the host picks it (never GPS)
-    if (city === undefined) city = window.LiveMap ? await LiveMap.pickCity() : "";
-    if (city === null) return;
-    const r = await post("/api/room", { kind: "live", title: title || "Live stream", city: city });
+    const r = await post("/api/room", { kind: "live", title: title || "Live stream" });
     const id = r && (r.id || r.roomId || (r.room && r.room.id));
     if (id) {
       location.href = "live.html?id=" + encodeURIComponent(id);
