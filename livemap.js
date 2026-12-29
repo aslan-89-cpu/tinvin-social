@@ -350,7 +350,11 @@
         var q = seen([x.city.lon, x.city.lat]); if (!q) return;
         var text = tName(x.city) + (x.n ? "  " + num(x.n) : "");
         var tap = function () { citySheet(x.city); };
-        if (pill(q[0], q[1] + 17, text, 12, x.n > 0, tap, x.n > 0)) { glow(q[0], q[1], x.n ? 5.5 : 3); m.hits.push({ b: [q[0] - 12, q[1] - 12, q[0] + 12, q[1] + 12], fn: tap }); drawn++; }
+        // the name goes under the city, or above or beside it where there is no room
+        c.font = "700 12px " + font;
+        var side = c.measureText(text).width / 2 + 16;
+        var spots = x.n ? [[0, 17]] : [[0, 17], [0, -17], [side, 0], [-side, 0]];
+        if (spots.some(function (o) { return pill(q[0] + o[0], q[1] + o[1], text, 12, x.n > 0, tap, x.n > 0); })) { glow(q[0], q[1], x.n ? 5.5 : 3); m.hits.push({ b: [q[0] - 12, q[1] - 12, q[0] + 12, q[1] + 12], fn: tap }); drawn++; }
       });
     }
 
@@ -392,7 +396,7 @@
   }
   function focus(cc) {
     var m = M, pts, lon, lat;
-    if (cc === "KRD") { fly(43.1, 36.6, Math.max(9, 0.9 * m.w / (m.R * 11.5 * D2R)), "KRD"); return; }
+    if (cc === "KRD") { fly(43.6, 36.4, Math.max(9, 0.9 * m.w / (m.R * 8 * D2R)), "KRD"); return; }
     var f = land50.list.filter(function (x) { return x.cc === cc; })[0];
     lon = data.c[cc][0]; lat = data.c[cc][1];
     var span = Math.sqrt(data.c[cc][2]) || 1;
