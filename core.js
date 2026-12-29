@@ -799,6 +799,8 @@ function go(v,arg){
   if(v==="user"&&typeof profile==="function")return profile(arg);
   if(v==="settings"&&typeof settings==="function")return settings();
   if(v==="motivation"&&typeof motivationPage==="function")return motivationPage();
+  if(v==="blood"&&typeof bloodPage==="function")return bloodPage();
+  if(v==="bloodadmin"&&typeof bloodAdminPage==="function")return bloodAdminPage();
   if(v==="ads"&&typeof adsPage==="function")return adsPage();
   if(v==="adreview"&&typeof adReviewPage==="function")return adReviewPage();
   if(v==="admin"&&typeof adminPage==="function")return adminPage();
@@ -922,11 +924,12 @@ async function start(){
   // star level check: once now, and again when the person comes back to the app (at most once a minute)
   window.__stChk=()=>{const t=Date.now();if(window.__stT&&t-window.__stT<60000)return;window.__stT=t;if(typeof stCelebrate!=="function"||!me)return;api("/api/user/"+encodeURIComponent(me.username)).then(r=>{(window.__profC||(window.__profC={}))[me.username.toLowerCase()]=r;stCelebrate(r.user.ern,me.id)}).catch(()=>{})};
   setTimeout(window.__stChk,2500);
+  setTimeout(()=>{if(typeof bloodNudge==="function")bloodNudge()},6000);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(window.__stChk,800)});
   const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];
   const dp=(location.hash.match(/^#post=(\d+)/)||[])[1];
   if(dp)setTimeout(()=>openPostById(dp),600);
-  const dh=(location.hash.match(/^#(ads|adreview|admin)$/)||[])[1];
+  const dh=(location.hash.match(/^#(ads|adreview|admin|blood|bloodadmin)$/)||[])[1];
   if(dh)setTimeout(()=>go(dh),500);
   const ot=safeGet("tvs_open_tab");
   if(ot)safeDel("tvs_open_tab");

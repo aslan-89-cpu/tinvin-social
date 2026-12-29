@@ -426,6 +426,7 @@ function worldCss() {
     "html:not([lang=en]) .wh-ov{display:flex!important;position:absolute;left:0;right:0;top:51%;bottom:3%;flex-direction:column;align-items:center;justify-content:center;gap:.8cqw;text-align:center;padding:0 14% 2%;color:#f6e7b0;text-shadow:0 1px 6px #000,0 0 3px #000}" +
     ".wh-ov b{font-size:6.6cqw;line-height:1.1;color:#f3d77f}.wh-ov p{unicode-bidi:plaintext;margin:0;font-size:3.1cqw;line-height:1.35}.wh-ov span{margin-top:1cqw;padding:1.4cqw 6cqw;border-radius:99px;font-size:3.4cqw;font-weight:800;color:#1a1405;text-shadow:none;background:linear-gradient(180deg,#fbe7a1,#c9992f)}" +
     ".wh-map{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:0 0 12px;padding:14px;border-radius:99px;border:2px solid #fff3c4;background:linear-gradient(180deg,#fbe7a1,#c9992f);color:#1a1405;font-weight:900;font-size:16px;box-shadow:0 0 22px rgba(255,200,61,.35)}" +
+    ".wh-blood{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:0 0 12px;padding:13px;border-radius:99px;border:1px solid rgba(239,68,68,.7);background:linear-gradient(180deg,#dc2626,#7f1d1d);color:#fff;font-weight:900;font-size:15px}" +
     ".wh-map i{width:9px;height:9px;border-radius:50%;background:#e11d48;box-shadow:0 0 8px 2px rgba(225,29,72,.6)}.wh-map em{font-style:normal;background:#1a1405;color:#fbe7a1;border-radius:99px;padding:1px 9px;font-size:13px}" +
     ".wh-sec{border:1px solid rgba(212,175,55,.38);border-radius:16px;padding:12px 10px 12px;margin:0 0 12px;background:linear-gradient(180deg,rgba(212,175,55,.06),rgba(0,0,0,0))}" +
     ".wh-hd{display:flex;align-items:center;gap:8px;margin:0 4px 10px;font-weight:800;font-size:17px;color:#f0d98c}" +
@@ -458,6 +459,7 @@ async function worldPage() {
   view.innerHTML = '<div class="wh-hero" id="wHero"><img class="wh-en" src="world-banner.webp" alt="World"><img class="wh-plain" src="world-banner-plain.webp" alt="">' +
       '<div class="wh-ov"><b>World</b><p>Explore posts, people and stories from around the world.</p><span>Explore World</span></div></div>' +
     '<button type="button" class="wh-map" id="whMap"><i></i><span>Live Map</span></button>' +
+    '<button type="button" class="wh-blood" id="whBlood"><span>🩸</span> <span>Blood needed</span></button>' +
     '<div id="wInfo"></div><div id="wFilt"></div><div id="wfeed" class="pgrid">Loading...</div>';
   renderWorldTopBar("world");
   var hero = document.getElementById("wHero");
@@ -465,6 +467,7 @@ async function worldPage() {
   var mb = document.getElementById("whMap");
   mb.onclick = function() { if (window.LiveMap) LiveMap.open(); };
   if (window.LiveMap) LiveMap.lives().then(function(l) { if (l.length) mb.insertAdjacentHTML("beforeend", '<em translate="no">' + l.length + '</em>'); }).catch(function() {});
+  document.getElementById("whBlood").onclick = function() { go("blood"); };
   var f = wState.f;
   var fl = document.getElementById("wFilt");
   if (f) {

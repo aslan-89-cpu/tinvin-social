@@ -125,7 +125,7 @@ function settings(){
   $("view").innerHTML=`<div dir="${dir}">
   <div class="glass" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0 6px">${av(me.username,me.avatar_key,72)}</div>
     <b style="font-size:18px">${nm(me.username,me.verified)}</b><p class="mut" style="margin:4px 0 12px;${me.email_ok?"":"color:#ef4444"}" translate="no">${esc(me.email)} <span ${me.email_ok?"":`id="evTap"`} style="font-size:12px;font-weight:700;color:${me.email_ok?"#22c55e":"#ef4444"};${me.email_ok?"":"cursor:pointer;text-decoration:underline"}" translate="yes">${me.email_ok?"&#10003; "+T("Verified"):"&#10007; "+T("Not verified")}</span></p></div>
-  ${isAppOwner()?`<div class="glass"><h4>Admin</h4>${R("sAdm","shield","Reports & accounts",`<span class="pill" id="admPill">…</span>`)}${R("sAdq","ad","Ad requests",`<span class="pill" id="adqPill">…</span>`)}</div>`:""}
+  ${isAppOwner()?`<div class="glass"><h4>Admin</h4>${R("sAdm","shield","Reports & accounts",`<span class="pill" id="admPill">…</span>`)}${R("sAdq","ad","Ad requests",`<span class="pill" id="adqPill">…</span>`)}${R("sAdb","shield","Blood requests",`<span class="pill" id="adbPill">…</span>`)}</div>`:""}
   <div class="glass"><h4>TinVin</h4>
     ${R("sBad","shield","Verification Badges",`<span class="pill">3 Tiers</span>`)}
     <div id="pBad" class="spanel hidden">
@@ -219,6 +219,7 @@ function settings(){
     // the whole app switches right away (no reload)
     if(window.I18N){b.textContent="…";I18N.setLang(lang,()=>{applyLang();settings();const p=$("pL");if(p)p.classList.remove("hidden");if(window.TVPWA&&TVPWA.sync)TVPWA.sync()})}else{applyLang();settings()}
   });
+  if($("sAdb")){$("sAdb").onclick=()=>go("bloodadmin");api("/api/blood").then(d=>{const p=$("adbPill");if(p)p.textContent=d.pending?d.pending+" ⚠️":"0"}).catch(()=>{})}
   if($("sAdm")){$("sAdm").onclick=()=>go("admin");api("/api/admin/stats").then(d=>{const p=$("admPill");const w=(d.reports||0)+(d.held||0);if(p)p.textContent=w?w+" ⚠️":"0";const q=$("adqPill");if(q)q.textContent=d.ads_pending?d.ads_pending+" ⚠️":"0"}).catch(()=>{});if($("sAdq"))$("sAdq").onclick=()=>go("adreview")}
   $("sA").onclick=async()=>{if(!await sure("Log out of all devices, including this one?","Log out"))return;try{await post("/api/logout-all");logout(true)}catch(e){alert(e.message)}};
   const loadBlocks=async()=>{const box=$("bl");
