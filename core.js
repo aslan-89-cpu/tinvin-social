@@ -293,7 +293,13 @@ async function shareToPeopleSheet(opt){
   }
 }
 
-const av=(name,key,sz=40,extra="")=>`<span class="avw" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${esc(key)}" alt="" loading="lazy" draggable="false">`:esc((name||"?")[0].toUpperCase())}</span>`;
+// people who won the gold frame (by inviting friends): their pictures get a gold ring
+window.tvsGold=new Set();
+try{window.tvsGold=new Set(JSON.parse(localStorage.getItem("tvs_gold")||"[]"))}catch{}
+async function loadGold(){
+  try{const r=await api("/api/goldframes");window.tvsGold=new Set(r.names);safeSet("tvs_gold",JSON.stringify(r.names))}catch{}
+}
+const av=(name,key,sz=40,extra="")=>`<span class="avw${window.tvsGold.has(name)?" gfr":""}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${esc(key)}" alt="" loading="lazy" draggable="false">`:esc((name||"?")[0].toUpperCase())}</span>`;
 const IC2={pin:'<path d="M12 21.5s-7-6.3-7-11.7a7 7 0 0 1 14 0c0 5.4-7 11.7-7 11.7z"/><circle cx="12" cy="9.6" r="2.6"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',video:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',back:'<path d="M15 5l-7 7 7 7"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',share:'<path d="M14 4l7 7-7 7M21 11H9a5 5 0 0 0-5 5v3"/>'};
 const ic2=(n,sz=22,f="none")=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="${f}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC2[n]}</svg>`;
 function shrink(file,max=1280){
@@ -798,6 +804,7 @@ function go(v,arg){
   }
   if(v==="user"&&typeof profile==="function")return profile(arg);
   if(v==="settings"&&typeof settings==="function")return settings();
+  if(v==="invite"&&typeof invitePage==="function")return invitePage();
   if(v==="motivation"&&typeof motivationPage==="function")return motivationPage();
   if(v==="blood"&&typeof bloodPage==="function")return bloodPage();
   if(v==="bloodadmin"&&typeof bloodAdminPage==="function")return bloodAdminPage();
@@ -919,6 +926,7 @@ async function start(){
   if(n)n.classList.remove("hidden");
   if(mb)mb.classList.remove("hidden");
   ensureTopBarActions();
+  loadGold();
   refreshRequestsDot();
   tfNudge();
   // star level check: once now, and again when the person comes back to the app (at most once a minute)
