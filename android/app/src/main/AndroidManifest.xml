@@ -33,6 +33,11 @@
 
         <activity android:name=".IncomingCallActivity" android:exported="false" android:launchMode="singleInstance" android:excludeFromRecents="true" android:showOnLockScreen="true" android:theme="@android:style/Theme.Material.NoActionBar" />
 
+        <!-- the library switches this on at every start: without it the app closes on opening -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://social.tin-vin.com/" />
+        </activity>
+
         <!-- phone notifications show as TinVin's own, with TinVin's name and icon -->
         <service android:name=".CallService" android:enabled="true" android:exported="true">
             <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_notification" />
