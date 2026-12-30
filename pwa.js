@@ -12,10 +12,10 @@
 
   function api(path, opt) {
     opt = opt || {};
-    var h = { "Content-Type": "application/json" }, tk = LS.get("tvs_token");
+    var h = { "Content-Type": "application/json" }, tk = opt.token || LS.get("tvs_token");
     if (tk) h.Authorization = "Bearer " + tk;
     return fetch(API_URL + path, { method: opt.method || "GET", headers: h, body: opt.body }).then(function (r) {
-      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || "Request failed"); return j; });
+      return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Request failed"); e.status = r.status; throw e; } return j; });
     });
   }
   function keyBytes(b64) {
@@ -35,7 +35,13 @@
 
   // a tapped notification opens the right screen
   function openUrl(u) {
-    var url = new URL(u, location.origin);
+    var url = new URL(u, location.origin), acc = url.searchParams.get("acc");
+    if (acc && window.TVAcc) {
+      var a = TVAcc.find(acc);
+      // the notification is for another account: switch to it, then open the link with a fresh page
+      if (a && a.token && a.token !== LS.get("tvs_token")) { TVAcc.use(acc); location.href = url.href; return; }
+      url.searchParams.delete("acc");
+    }
     if (url.pathname === "/" || url.pathname === "/index.html") { if (location.hash === url.hash) route(true); else location.hash = url.hash; }
     else location.href = url.href;
   }
@@ -61,8 +67,11 @@
     if (Notification.permission === "denied") return "blocked";
     return LS.get("tvs_push") === "1" && Notification.permission === "granted" ? "on" : "off";
   }
-  function subBody(sub) {
-    var j = sub.toJSON(), np = typeof getNotifPrefs === "function" ? getNotifPrefs() : {};
+  // the accounts added on this phone: each of them gets its notifications here
+  function accounts() { return window.TVAcc ? TVAcc.list().filter(function (a) { return a.token; }) : []; }
+  function subBody(sub, accId) {
+    var j = sub.toJSON(), np = accId ? TVAcc.prefs(accId) : typeof getNotifPrefs === "function" ? getNotifPrefs() : {};
+    j.keep = accounts().map(function (a) { return a.id; }); // the server forgets this phone for anyone else
     j.mute = np.message === false ? ["message"] : [];
     // phone notifications come in the app's language
     j.lang = (window.I18N && I18N.lang) || LS.get("tvs_lang") || "en";
@@ -81,22 +90,35 @@
       });
     }).then(function (sub) {
       return api("/api/push/sub", { method: "POST", body: subBody(sub) });
-    }).then(function () { LS.set("tvs_push", "1"); return "on"; });
+    }).then(function () { LS.set("tvs_push", "1"); sync(); return "on"; });
   }
   function disable() {
     LS.set("tvs_push", "0");
     if (!canPush) return Promise.resolve("off");
     return getReg().then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) {
       if (!s) return "off";
-      var ep = s.endpoint;
-      return s.unsubscribe().then(function () { return api("/api/push/unsub", { method: "POST", body: JSON.stringify({ endpoint: ep }) }); }).then(function () { return "off"; });
+      var ep = s.endpoint, body = JSON.stringify({ endpoint: ep }), cur = LS.get("tvs_token");
+      return s.unsubscribe().then(function () {
+        // notifications off is for this phone: every added account
+        accounts().forEach(function (a) { if (a.token !== cur) api("/api/push/unsub", { method: "POST", body: body, token: a.token }).catch(function () {}); });
+        return api("/api/push/unsub", { method: "POST", body: body });
+      }).then(function () { return "off"; });
     });
   }
-  // keep this phone linked to the account that is signed in now
+  // keep this phone linked to every account added on it
   function sync() {
     if (!canPush || Notification.permission !== "granted" || LS.get("tvs_push") !== "1" || !LS.get("tvs_token")) return;
     getReg().then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) {
-      if (s) api("/api/push/sub", { method: "POST", body: subBody(s) }).catch(function () {});
+      if (!s) return;
+      var cur = LS.get("tvs_token"), all = accounts();
+      var mine = all.filter(function (a) { return a.token === cur; })[0];
+      api("/api/push/sub", { method: "POST", body: subBody(s, mine && mine.id), token: cur }).catch(function () {});
+      // a brand new sign-in is not in the list yet: the others are linked again once it is (start() calls sync)
+      if (!mine) return;
+      all.forEach(function (a) {
+        if (a.token === cur) return;
+        api("/api/push/sub", { method: "POST", body: subBody(s, a.id), token: a.token }).catch(function (e) { if (e.status === 401) TVAcc.expire(a.token); });
+      });
     }).catch(function () {});
   }
 
@@ -226,9 +248,18 @@
 
   if (typeof window.logout === "function") {
     var coreLogout = window.logout;
-    window.logout = function (silent) {
-      var tk = LS.get("tvs_token");
-      if (!(tk && canPush && LS.get("tvs_push") === "1")) return coreLogout.apply(this, arguments);
+    window.logout = function (silent, keep) {
+      var tk = LS.get("tvs_token"), self = this;
+      if (keep || !(tk && canPush && LS.get("tvs_push") === "1")) return coreLogout.apply(this, arguments);
+      if (window.TVAcc && TVAcc.others(tk).length) {
+        // other accounts stay: unlink only this one (the page reloads, so wait for the server first)
+        var go = function () { coreLogout.call(self, true); };
+        if (silent) return go();
+        getReg().then(function (r) { return r.pushManager.getSubscription(); }).then(function (s) {
+          return api("/api/logout", { method: "POST", token: tk, body: JSON.stringify({ endpoint: (s && s.endpoint) || "" }) });
+        }).catch(function () {}).then(go);
+        return;
+      }
       LS.set("tvs_push", "0");
       var out = function (ep) {
         if (silent) return; // "log out of all devices" already removed every phone on the server
