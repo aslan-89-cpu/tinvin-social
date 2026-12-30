@@ -170,11 +170,21 @@ function showLink(url){
   if($("lc"))$("lc").onclick=()=>s.classList.add("hidden");
   setTimeout(()=>{const i=$("lk");if(i){i.focus();i.select();try{i.setSelectionRange(0,url.length)}catch{}}},60);
 }
+// Resolves to false when the person closed the phone's share menu without sharing.
 async function shareIt(text,url){
-  try{if(navigator.share){await navigator.share({title:"TinVin Social",text,url});return}}
-  catch(e){if(e&&e.name==="AbortError")return}
-  if(await copyText(url)){alert("Link copied");return}
+  try{if(navigator.share){await navigator.share({title:"TinVin Social",text,url});return true}}
+  catch(e){if(e&&e.name==="AbortError")return false}
+  if(await copyText(url)){alert("Link copied");return true}
   showLink(url);
+  return true;
+}
+// Count a share of a post. to = the person it was sent to, 0 = shared outside TinVin.
+// onCount gets the new number. An older server has no share counts: then nothing changes.
+async function countShare(p,to,onCount){
+  try{
+    const r=await post("/api/post/"+encodeURIComponent(p.id)+"/share",{to});
+    if(r&&r.shares!=null){p.shares=r.shares;if(onCount)onCount()}
+  }catch{}
 }
 async function fetchShareTargets(){
   const map=new Map();
@@ -193,15 +203,16 @@ async function fetchShareTargets(){
   return [...map.values()];
 }
 // Share something to people inside TinVin (as a chat message), or outside the app (WhatsApp, Messages...).
-// opt: {head, preview, note, outText, outUrl}
-function sharePostToUserSheet(p){
+// opt: {head, preview, note, outText, outUrl, onShared}
+function sharePostToUserSheet(p,onCount){
   const previewText=p.text?p.text.slice(0,90):"Post by @"+p.username;
   const url="https://social.tin-vin.com/#post="+p.id;
   return shareToPeopleSheet({
     head:"Share post to someone in TinVin",
     preview:"@"+p.username+": "+previewText,
     note:`Shared post from @${p.username}: ${p.text?p.text.slice(0,140):"[Photo]"}\n${url}`,
-    outText:"@"+p.username+" on TinVin Social",outUrl:url
+    outText:"@"+p.username+" on TinVin Social",outUrl:url,
+    onShared:to=>countShare(p,to,onCount)
   });
 }
 function shareProfileSheet(username,url){
@@ -224,7 +235,7 @@ async function shareToPeopleSheet(opt){
     <button id="shOut" type="button" class="btn" style="margin-bottom:6px">More ways to share…</button>
     <button id="shClose">Cancel</button>
   </div>`;
-  if($("shOut"))$("shOut").onclick=()=>{s.classList.add("hidden");shareIt(opt.outText,opt.outUrl)};
+  if($("shOut"))$("shOut").onclick=()=>{s.classList.add("hidden");shareIt(opt.outText,opt.outUrl).then(ok=>{if(ok&&opt.onShared)opt.onShared(0)})};
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   if($("shClose"))$("shClose").onclick=()=>s.classList.add("hidden");
 
@@ -240,6 +251,7 @@ async function shareToPeopleSheet(opt){
       await post("/api/message/"+encodeURIComponent(targetUser.id),{text:note});
       s.classList.add("hidden");
       toast("Sent to @"+targetUser.username);
+      if(opt.onShared)opt.onShared(targetUser.id);
     }catch(e){
       if($("shErr"))$("shErr").textContent=e.message||"Could not send.";
       btns.forEach(b=>b.disabled=false);
@@ -325,7 +337,7 @@ function card(p,refresh){
   const d=document.createElement("div");d.className="card post";
   d.innerHTML=`<div class="row"><span class="u">${av(p.username,p.av,46)}</span><div style="min-width:0"><b class="u">${nm(p.username,p.verified)}</b><div class="mut" style="font-size:12px">${ago(p.created_at)}</div></div><span class="sp"></span>${p.sponsored?`<span class="adtag">Sponsored</span>`:""}<button class="ic" data-m aria-label="More">&#8943;</button></div>
   ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key&&!TVM.rich(p)?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:""}
-  <div class="row" style="gap:10px"><button class="act" data-l aria-label="Like">${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes||0}</button><button class="act" data-c aria-label="Comments">${ic2("chat",20)}${p.comments||0}</button><button class="act" data-s aria-label="Share">${ic2("share",20)}</button></div>
+  <div class="row" style="gap:10px"><button class="act" data-l aria-label="Like">${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes||0}</button><button class="act" data-c aria-label="Comments">${ic2("chat",20)}${p.comments||0}</button><button class="act" data-s aria-label="Share">${ic2("share",20)}${p.shares||""}</button></div>
   <div class="cm hidden"></div>`;
   if(TVM.rich(p))d.insertBefore(TVM.view(TVM.items(p),API,{card:true}),d.children[d.children.length-2]);
   d.querySelectorAll(".u").forEach(x=>x.onclick=()=>go("user",p.username));
@@ -336,7 +348,9 @@ function card(p,refresh){
     if(btn)btn.innerHTML=`${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes}`;
     try{await post("/api/like/"+p.id)}catch{}
   };
-  d.querySelector("[data-s]").onclick=()=>sharePostToUserSheet(p);
+  d.querySelector("[data-s]").onclick=()=>sharePostToUserSheet(p,()=>{
+    const btn=d.querySelector("[data-s]");if(btn)btn.innerHTML=`${ic2("share",20)}${p.shares||""}`;
+  });
   const cm=d.querySelector(".cm");
   d.querySelector("[data-c]").onclick=()=>{cm.classList.toggle("hidden");if(!cm.classList.contains("hidden"))comments(p.id,cm,refresh)};
   d.querySelector("[data-m]").onclick=()=>menu(p,refresh);
