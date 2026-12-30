@@ -423,8 +423,30 @@ async function startCall(id,name,avk,video){
 }
 window.startCall=startCall;
 
+// stop the phone's ringing notification once the call is answered, declined or over
+function hushCall(c){
+  if(!c||c.role!=="callee"||!navigator.serviceWorker)return;
+  navigator.serviceWorker.ready.then(r=>r.getNotifications({tag:"call-"+c.peer})).then(l=>l.forEach(n=>n.close())).catch(()=>{});
+}
+// "Answer" on the Android app's ringing screen opens #chat=<id>:<name>&answer=1
+let answerWanted=null;
+function readAnswer(){
+  const m=location.hash.match(/^#chat=(\d+):\w+&answer=1$/);if(!m)return;
+  answerWanted={peer:+m[1],t:Date.now()};
+  history.replaceState(history.state,"",location.pathname+location.search+location.hash.replace("&answer=1",""));
+  answerIfWanted();
+}
+function answerIfWanted(){
+  if(!answerWanted||!call||!call.ringing||call.peer!==answerWanted.peer||Date.now()-answerWanted.t>60000)return;
+  answerWanted=null;acceptCall();
+}
+window.addEventListener("hashchange",readAnswer);
+// after pwa.js has read the address
+setTimeout(readAnswer,0);
+
 async function acceptCall(){
   const c=call;if(!c||!c.ringing)return;
+  hushCall(c);
   let st;try{st=await navigator.mediaDevices.getUserMedia({audio:true,video:c.video?{facingMode:"user"}:false})}catch(e){alert(callErrText(e,c.video));endCall(true);return}
   clearTimeout(c.to);c.ringing=false;c.stream=st;c.status="Connecting...";callUI();
   try{
@@ -442,6 +464,7 @@ async function acceptCall(){
 function endCall(notify){
   if(!call)return;
   const c=call;call=null;
+  hushCall(c);
   clearTimeout(c.to);clearInterval(c.tick);clearTimeout(c.chk);
   if(notify)qSig(c,"end").catch(()=>{});
   try{c.pc&&c.pc.close()}catch{}
@@ -460,6 +483,7 @@ async function onSignal(x){
     const c=call={peer:x.from_id,name:x.username,av:x.av,video:!!m.v,role:"callee",cid:m.c,pend:[],offer:d,ringing:true,status:m.v?"Incoming video call":"Incoming voice call"};
     callUI();
     c.to=setTimeout(()=>{if(call===c&&c.ringing)endCall(false)},50000);
+    answerIfWanted();
     return;
   }
   if(!call||call.peer!==x.from_id||call.cid!==m.c)return;
