@@ -988,6 +988,7 @@ async function start(){
   if(dp)setTimeout(()=>openPostById(dp),600);
   const dh=(location.hash.match(/^#(ads|adreview|admin|blood|bloodadmin)$/)||[])[1];
   if(dh)setTimeout(()=>go(dh),500);
+  if(window.tvCleanAddress)tvCleanAddress(); // the link has been read: show only social.tin-vin.com
   const ot=safeGet("tvs_open_tab");
   if(ot)safeDel("tvs_open_tab");
   if(dl)go("user",dl);
