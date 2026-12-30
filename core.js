@@ -661,7 +661,7 @@ async function comments(id,box,refresh){
       box.querySelector("[data-photo]").onclick=e=>{e.stopPropagation();file.click()};
       file.onchange=()=>{const f=file.files[0];file.value="";if(f)attach("",f)};
       box.querySelectorAll("[data-q]").forEach(b=>b.onclick=e=>{e.stopPropagation();attach(b.dataset.q)});
-      box.querySelector("[data-gift]").onclick=e=>{e.stopPropagation();cgPicker(g=>{attach(g);sendBtn.onclick()})};
+      box.querySelector("[data-gift]").onclick=e=>{e.stopPropagation();cgPicker(g=>{attach(g);sendBtn.onclick()},cres.faces)};
       box.querySelectorAll("[data-pic]").forEach(im=>im.onclick=e=>{e.stopPropagation();cgPhoto(im.dataset.pic)});
     }
     sendBtn.onclick=async()=>{
