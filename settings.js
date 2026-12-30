@@ -134,6 +134,7 @@ function settings(){
     </div>
     ${R("sMot","spark","Motivation")}
     ${R("sAds","ad","Ads",`<span class="pill">Sponsor</span>`)}
+    ${window.TVPWA&&TVPWA.android?R("sApk","devices","Download the Android app"):""}
     ${R("sNot","bell","Notifications")}
     <div id="pNot" class="spanel hidden">
       <div class="row" style="padding:8px 2px;border-bottom:1px solid var(--line)"><span class="sl">${T("Phone notifications")}</span><button type="button" class="btn" id="sNo" style="padding:6px 14px;min-width:64px"><span id="pushPill">${pushLabel()}</span></button></div>
@@ -191,6 +192,7 @@ function settings(){
   $("sInv").onclick=()=>go("invite");
   $("sMot").onclick=()=>go("motivation");
   $("sAds").onclick=()=>go("ads");
+  if($("sApk"))$("sApk").onclick=()=>TVPWA.download();
   tg("sNot","pNot");
   document.querySelectorAll("[data-nk]").forEach(btn=>btn.onclick=()=>{
     const k=btn.dataset.nk,next=!btn.classList.contains("on");

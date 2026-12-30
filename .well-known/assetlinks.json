@@ -1,0 +1,4 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": { "namespace": "android_app", "package_name": "com.tinvin.social", "sha256_cert_fingerprints": ["14:73:0E:6D:CB:52:9F:57:09:21:AE:12:F8:CA:9C:8F:06:1C:58:DB:ED:38:0F:39:85:8B:37:1C:60:F2:CF:17"] }
+}]
