@@ -30,8 +30,8 @@
 <script src="i18n.js?v=25"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
-<script src="beasts.js?v=17"></script>
-<script src="giftside.js?v=1"></script>
+<script src="beasts.js?v=18"></script>
+<script src="giftside.js?v=3"></script>
 <script src="media.js?v=2"></script>
 <script src="person.js?v=5"></script>
 <meta name="theme-color" content="#000000">
@@ -1387,7 +1387,8 @@ function ownPreview(el) {
     if (!vv || !c) return;
     c.style.display = PUB.cam ? "" : "none";
     if (!PUB.cam || !vv.videoWidth || vv.readyState < 2) return;
-    var dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(tile.clientWidth * dpr), H = Math.round(tile.clientHeight * dpr);
+    // no sharper than the camera itself: a bigger canvas only costs the phone
+    var dpr = Math.min(2, window.devicePixelRatio || 1, Math.max(1, vv.videoHeight / (tile.clientHeight || 1))), W = Math.round(tile.clientWidth * dpr), H = Math.round(tile.clientHeight * dpr);
     if (!W || !H) return;
     if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     var vw = vv.videoWidth, vh = vv.videoHeight, wide = tile.classList.contains("wide") && $("stage").classList.contains("n1");
@@ -1469,7 +1470,8 @@ function renderStage() {
   st.className = ten ? "multi ten" : "n" + n + (n > 1 ? " multi" : "");
   document.body.classList.toggle("multi", ten || n > 1);
   document.body.classList.toggle("ten", ten);
-  if (n > 1 && window.TVSIDE) TVSIDE.load();   // ready before the first gift
+  // ready before the first gift, but not while the picture is still arriving (the file is big)
+  if (L && window.TVSIDE && !renderStage.fx) renderStage.fx = setTimeout(TVSIDE.load, 15000);
   var at = L ? placesOf(list) : {};
   var keep = {};
   list.forEach(function(mb, i) {
