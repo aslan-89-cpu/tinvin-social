@@ -151,11 +151,14 @@ function settings(){
     ${R("sP","lock","Change password")}
     <div id="pf" class="spanel hidden"><input id="pC" type="password" placeholder="${T("Current password")}" autocomplete="current-password"><input id="pN" type="password" placeholder="${T("New password (8+ characters)")}" autocomplete="new-password"><button class="btn" id="pS">${T("Save")}</button><div class="err" id="pM2"></div></div>
     ${R("sPr","lock","Profile Privacy",`<span class="pill">${priv==="private"?"Private":"Public"}</span>`)}
-    ${R("sNb","pin","People nearby",`<span class="pill" id="nbPill">…</span>`)}
     <div id="pPr" class="spanel hidden">
       <button class="btn ${priv==="public"?"":"ghost"}" data-pr="public" style="margin:3px">Public</button>
       <button class="btn ${priv==="private"?"":"ghost"}" data-pr="private" style="margin:3px">Private</button>
+      ${me.hide_followers===undefined?"":`<div style="margin-top:8px;border-top:1px solid var(--line)">
+        ${[["hide_followers","Hide my followers list"],["hide_following","Hide my following list"]].map(([k,t])=>`<div class="row" style="padding:10px 2px;border-bottom:1px solid var(--line)"><span class="sl">${hlT(t)}</span><button type="button" class="tgl ${me[k]?"on":""}" data-hl="${k}" aria-label="${hlT(t)}" aria-pressed="${!!me[k]}"></button></div>`).join("")}
+        <div class="mut" style="font-size:12px;padding:6px 2px 2px">${hlT("The numbers stay visible. Only you can open a hidden list.")}</div></div>`}
     </div>
+    ${R("sNb","pin","People nearby",`<span class="pill" id="nbPill">…</span>`)}
     ${R("sT","sun","Theme")}
     <div id="pTh" class="spanel hidden">${["auto","light","dark"].map(k=>`<button class="btn ${themePref()===k?"":"ghost"}" data-th="${k}" style="margin:3px">${{auto:"Auto",light:"Light",dark:"Dark"}[k]}</button>`).join("")}</div>
     ${R("sL","globe","Language",`<span class="pill">${langCodes().length}</span>`)}
@@ -197,6 +200,14 @@ function settings(){
   });
   tg("sE","pE");tg("sP","pf");tg("sPr","pPr");tg("sL","pL");tg("sT","pTh");
   document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=async()=>{await setProfilePrivacy(b.dataset.pr);settings()});
+  document.querySelectorAll("[data-hl]").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.hl,v=me[k]?0:1;b.disabled=true;
+    try{
+      const r=await post("/api/listprivacy",{[k]:v});
+      me[k]=r[k];b.classList.toggle("on",!!r[k]);b.setAttribute("aria-pressed",String(!!r[k]));
+    }catch(e){toast(e.message)}
+    b.disabled=false;
+  });
   // People nearby: Visible / Hidden (switched on its own page, where it is explained)
   if($("sNb")){$("sNb").onclick=()=>go("nearby");api("/api/nearby").then(r=>{const p=$("nbPill");if(p)p.textContent=r.visible?"Visible":"Hidden"}).catch(()=>{})}
   document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("tvs_theme",b.dataset.th)}catch{}applyTheme();if(typeof tvRefreshThemePlans==="function")tvRefreshThemePlans();settings()});
