@@ -80,7 +80,24 @@ function makeSaveBtnEl(p) {
   }
 })();
 
+/* A new Home always starts at the very top. The snap is switched off until the new posts are on screen:
+   otherwise the iPhone remembers which post it was resting on and jumps straight back down to it. */
+let rfTopSeq=0;
 async function home(){
+  const seq=++rfTopSeq,root=document.documentElement;
+  root.classList.add("rf-nosnap");
+  void root.offsetHeight; // the iPhone must see "no snap" before the page moves
+  window.scrollTo(0,0);
+  try{await homeLoad()}
+  finally{
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(seq!==rfTopSeq)return;
+      if(document.getElementById("feed"))window.scrollTo(0,0);
+      root.classList.remove("rf-nosnap");
+    }));
+  }
+}
+async function homeLoad(){
   const v=$("view");
   if(!v)return;
   const oldTabs=document.getElementById("feedTopTabs");
@@ -561,7 +578,7 @@ function reelCss(){
   @media (max-width:599px){
     /* like Reels: every post fills the screen and one swipe moves exactly one post.
        :has() = only while posts are really on screen, so other pages are never pulled by the snap */
-    html.rf-on:has(#feed .rf-it){scroll-snap-type:y mandatory}
+    html.rf-on:not(.rf-nosnap):has(#feed .rf-it){scroll-snap-type:y mandatory}
     /* the black strip under a post keeps the next one from peeking below Safari's address bar */
     .rf .rf-it{margin:0 -6px 90px;box-shadow:0 90px 0 #000;border:0;border-radius:0;scroll-snap-align:start;scroll-snap-stop:always}
     .rf .rf-it:not(.rf-text){height:100dvh;max-height:none}
