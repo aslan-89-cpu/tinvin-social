@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">TinVin</string>
+    <string name="app_name" translatable="false">TinVin</string>
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://social.tin-vin.com\"}}]</string>
     <color name="black">#000000</color>
+    <string name="answer">Answer</string>
+    <string name="decline">Decline</string>
 </resources>
