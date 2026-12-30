@@ -175,7 +175,7 @@ function settings(){
   // Phone notifications (messages, follows, gifts, lives)
   $("sNo").onclick=async()=>{
     const P=window.TVPWA;if(!P)return;const st=P.state();
-    if(st==="install")return toast(T("iPhone: open TinVin in Safari, tap Share, then “Add to Home Screen”. Open TinVin from the new icon and turn notifications on here."));
+    if(st==="install")return P.guide();
     if(st==="unsupported")return toast(T("This browser can't show notifications."));
     if(st==="blocked")return toast(T("Notifications are blocked. Allow them for TinVin in your phone's Settings."));
     try{await(st==="on"?P.disable():P.enable());toast(T(st==="on"?"Notifications are off":"Notifications are on ✅"))}
