@@ -415,12 +415,37 @@ const CM_HEART='<svg viewBox="0 0 24 24" width="17" height="17" stroke-width="2"
   .cm-like.on{color:#eeb003!important}
   .cm-like.on svg{fill:currentColor}
   .cm-like span:empty{display:none}
+  .cm-like{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .cm-like i{font-style:normal;font-size:14px;letter-spacing:1px}
+  .cm-acts .cm-like.rx{gap:6px;min-height:28px;padding:2px 10px;border:1px solid var(--line,#2a2a32);border-radius:999px}
+  .cm-acts .cm-like.rx.on{border-color:#eeb003;background:rgba(238,176,3,.14)}
+  .cm-pick{position:fixed;z-index:10000;display:flex;gap:2px;box-sizing:border-box;width:min(340px,calc(100vw - 16px));padding:6px 8px;border-radius:999px;background:#202024;border:1px solid #8a7124;box-shadow:0 8px 24px rgba(0,0,0,.6);direction:ltr}
+  .cm-pick button{flex:1;min-width:0;height:40px;padding:0;margin:0;border:0;border-radius:999px;background:none;font-size:25px;line-height:40px;cursor:pointer}
+  .cm-pick button.on{background:rgba(238,176,3,.25)}
   .cm-row.cm-reply{margin-inline-start:26px}
   .cm-to{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding-inline:14px 6px;border-radius:10px;background:rgba(212,175,55,.12);font-size:13px}
   .cm-to.hidden{display:none}
   .cm-to button{min-width:36px;justify-content:center;font-size:15px}`;
   document.head.appendChild(st);
 })();
+// Hold the heart: a bar of emoji opens. A normal tap stays the gold heart.
+const CM_EMOJI=["❤️","😂","😍","👍","👌","🔥","👏","😢"];
+let cmPickEnd=null;
+function cmPicker(btn,mine,pick){
+  if(cmPickEnd)cmPickEnd();
+  const bar=document.createElement("div");bar.className="cm-pick";bar.setAttribute("role","menu");
+  bar.innerHTML=CM_EMOJI.map(e=>`<button type="button" role="menuitem" data-e="${e}"${e===mine?' class="on"':""}>${e}</button>`).join("");
+  document.body.appendChild(bar);
+  const r=btn.getBoundingClientRect(),w=bar.offsetWidth,h=bar.offsetHeight;
+  bar.style.left=Math.max(8,Math.min(r.left-8,innerWidth-w-8))+"px";
+  bar.style.top=(r.top-h-6>8?r.top-h-6:r.bottom+6)+"px";
+  const away=e=>{if(!bar.contains(e.target))end()};
+  const end=()=>{bar.remove();document.removeEventListener("pointerdown",away,true);document.removeEventListener("scroll",end,true);cmPickEnd=null};
+  cmPickEnd=end;
+  document.addEventListener("pointerdown",away,true);
+  document.addEventListener("scroll",end,true);
+  bar.onclick=e=>{e.stopPropagation();const b=e.target.closest("[data-e]");if(b){end();pick(b.dataset.e)}};
+}
 // Replies come right after the comment they belong to
 function threadComments(list){
   const ids=new Set(list.map(x=>String(x.id)));
@@ -506,18 +531,43 @@ async function comments(id,box,refresh){
     const byId={};c.forEach(x=>{byId[String(x.id)]=x});
     box.querySelectorAll("[data-lk-cm]").forEach(btn=>{
       const x=byId[btn.dataset.lkCm];
-      const paint=()=>{btn.classList.toggle("on",!!x.liked);btn.setAttribute("aria-pressed",!!x.liked);btn.querySelector("span").textContent=x.likes||""};
-      btn.onclick=async e=>{
-        e.stopPropagation();
+      // hearts only: the heart as before. Any other emoji: the emoji most used, then the number
+      const paint=()=>{
+        const rx=String(x.rx||""),faces=rx&&rx!=="❤️";
+        btn.classList.toggle("on",!!x.liked);btn.classList.toggle("rx",!!faces);
+        btn.setAttribute("aria-pressed",!!x.liked);
+        btn.innerHTML=(faces?"<i>"+esc(rx)+"</i>":CM_HEART)+"<span>"+(+x.likes||"")+"</span>";
+      };
+      paint();
+      const send=async(liked,emoji)=>{
         if(btn.dataset.busy)return;
         btn.dataset.busy="1";
-        const was=!!x.liked,n=+x.likes||0;
-        x.liked=!was;x.likes=Math.max(0,n+(was?-1:1));paint();
+        const old={liked:x.liked,likes:x.likes,mine:x.mine,rx:x.rx};
+        x.likes=Math.max(0,(+x.likes||0)+(liked?1:0)-(x.liked?1:0));x.liked=liked;x.mine=liked&&emoji!=="❤️"?emoji:"";
+        if(!x.likes)x.rx="";
+        else if(liked&&emoji!=="❤️"&&!String(x.rx||"").includes(emoji))x.rx=String(x.rx||"")+emoji;
+        paint();
         try{
-          const d=await post("/api/comments/"+encodeURIComponent(x.id)+"/like",{liked:x.liked});
-          x.liked=!!d.liked;x.likes=+d.likes||0;
-        }catch(err){x.liked=was;x.likes=n;toast(err.message||"Request failed.")}
+          const d=await post("/api/comments/"+encodeURIComponent(x.id)+"/like",{liked,emoji});
+          x.liked=!!d.liked;x.likes=+d.likes||0;x.mine=d.mine||"";x.rx=d.rx||"";
+        }catch(err){Object.assign(x,old);toast(err.message||"Request failed.")}
         paint();delete btn.dataset.busy;
+      };
+      let timer=0,held=false,sx=0,sy=0;
+      const stop=()=>{clearTimeout(timer);timer=0};
+      // emo: only a server that saves emoji gets the bar
+      const open=()=>{stop();held=true;cmPicker(btn,x.liked?x.mine||"❤️":"",e=>send(true,e))};
+      if(cres.emo){
+        btn.onpointerdown=e=>{held=false;stop();sx=e.clientX;sy=e.clientY;timer=setTimeout(open,400)};
+        btn.onpointermove=e=>{if(timer&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)stop()};
+        btn.onpointerup=btn.onpointercancel=btn.onpointerleave=stop;
+        btn.oncontextmenu=e=>{e.preventDefault();if(!held)open()};
+      }
+      btn.onclick=e=>{
+        e.stopPropagation();
+        if(held){held=false;return}   // the finger that opened the bar is lifting
+        if(cmPickEnd)cmPickEnd();
+        send(!x.liked,"❤️");
       };
     });
 
