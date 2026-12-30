@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var VER = 1, BASE = "livemap/";
-  var D2R = Math.PI / 180, KRD = [43.8, 36.7];
+  var D2R = Math.PI / 180;
   var data = null, land50 = null, land110 = null, names = {}, byId = {}, libP = null;
 
   function T(s) { return window.I18N && I18N.t ? I18N.t(s) : s; }
@@ -156,7 +156,7 @@
 
     var m = M = {
       root: root, wrap: wrap, cv: cv, ctx: cv.getContext("2d"), title: title, sub: sub, back: back, foot: foot,
-      lon: 38, lat: 33, k: 1, focus: null, hits: [], moving: false, ready: false, t: tally([]), raf: 0, anim: 0
+      lon: 20, lat: 30, k: 1, focus: null, hits: [], moving: false, ready: false, t: tally([]), raf: 0, anim: 0
     };
     history.pushState(Object.assign({}, history.state || {}, { tvlm: 1 }), "");
     m.pop = function (e) { if (!(e.state && e.state.tvlm)) destroy(); };
@@ -267,21 +267,6 @@
     var center = [m.lon, m.lat];
     function seen(ll) { if (d3.geoDistance(ll, center) > 1.45) return null; var q = p(ll); return q && q[0] > -10 && q[0] < w + 10 && q[1] > -10 && q[1] < h + 10 ? q : null; }
 
-    // Kurdistan glows in gold
-    var k = seen(KRD);
-    if (k) {
-      var gr = Math.max(26, r * 0.11), g = c.createRadialGradient(k[0], k[1], 0, k[0], k[1], gr);
-      g.addColorStop(0, "rgba(255,213,107,.55)"); g.addColorStop(1, "rgba(255,213,107,0)");
-      c.fillStyle = g; c.beginPath(); c.arc(k[0], k[1], gr, 0, 7); c.fill();
-      if (m.k < 3) Object.keys(m.t.g).forEach(function (cc) {
-        if (cc === "KRD") return;
-        var q = seen(data.c[cc]); if (!q) return;
-        var len = Math.hypot(q[0] - k[0], q[1] - k[1]), mx = (q[0] + k[0]) / 2, my = (q[1] + k[1]) / 2 - len * 0.4;
-        c.beginPath(); c.moveTo(k[0], k[1]); c.quadraticCurveTo(mx, my, q[0], q[1]);
-        c.strokeStyle = "rgba(255,213,107,.22)"; c.lineWidth = 5; c.stroke();
-        c.strokeStyle = "#ffe29a"; c.lineWidth = 1.1; c.stroke();
-      });
-    }
     labels(c, seen);
   }
 
@@ -324,15 +309,13 @@
     }
     var near = m.k >= 3.5;
 
-    // Kurdistan first (when zoomed far in, its cities speak for it)
-    var kn = (m.t.g.KRD || []).length, k = seen(KRD);
-    if (k && m.k < 6) pill(k[0], k[1] - 18, "♛ " + cName("KRD") + (kn ? "  " + num(kn) : ""), 14, true, function () { focus("KRD"); }, true);
-
     // cities
     if (near) {
-      var list = data.t.map(function (t, i) { var city = byId[t[0]]; return { city: city, i: i, n: (m.t.city[t[0]] || []).length, mine: m.focus === (city.krd ? "KRD" : city.cc) }; })
-        .filter(function (x) { return x.n || x.mine || (m.k >= 6 && m.focus !== "KRD"); })
-        .sort(function (a, b) { return (b.n - a.n) || (b.mine - a.mine) || (a.i - b.i); });
+      // (rank = the city's place in its own country's list, so no country's names win over the others')
+      var ranks = {};
+      var list = data.t.map(function (t) { var city = byId[t[0]], g = city.krd ? "KRD" : city.cc; ranks[g] = (ranks[g] || 0) + 1; return { city: city, rank: ranks[g], n: (m.t.city[t[0]] || []).length, mine: m.focus === (city.krd ? "KRD" : city.cc) }; })
+        .filter(function (x) { return x.n || x.mine || m.k >= 6; })
+        .sort(function (a, b) { return (b.n - a.n) || (b.mine - a.mine) || (a.rank - b.rank) || (a.city.krd - b.city.krd); });
       var drawn = 0;
       list.forEach(function (x) {
         if (drawn > 60) return;
@@ -348,7 +331,7 @@
     }
 
     // countries: those with lives first, then the big ones; more names appear as you zoom in
-    var cs = Object.keys(data.c).map(function (cc) { return { cc: cc, v: data.c[cc], n: (m.t.g[cc] || []).length }; })
+    var cs = Object.keys(data.c).concat("KRD").map(function (cc) { return { cc: cc, v: place2(cc), n: (m.t.g[cc] || []).length }; })
       .sort(function (a, b) { return (b.n - a.n) || (b.v[2] - a.v[2]); });
     cs.forEach(function (x) {
       if (x.cc === m.focus) return;
@@ -366,6 +349,9 @@
       m.hits.push({ b: b, fn: tap });
     });
   }
+
+  // label point and size of a country; Kurdistan has no outline on the map, so it is given the size of a mid-sized one
+  function place2(cc) { return cc === "KRD" ? [43.8, 36.7, data.c.SY[2]] : data.c[cc]; }
 
   // ---------- moving ----------
   function clamp(k) { return Math.max(0.8, Math.min(40, k)); }
@@ -405,7 +391,6 @@
     if (!m.p) return;
     if (Math.hypot(x - m.w / 2, y - m.h / 2) > m.R * m.k) return;
     var ll = m.p.invert([x, y]); if (!ll) return;
-    if (m.k < 6 && d3.geoDistance(ll, KRD) < 3 * D2R) { focus("KRD"); return; }
     var f = land50.list.filter(function (q) { return q.cc && data.c[q.cc] && d3.geoContains(q, ll); })[0];
     if (f) focus(f.cc);
   }
