@@ -816,13 +816,12 @@ function go(v,arg){
 
 function create(){
   const s=$("sheet");if(!s)return;s.classList.remove("hidden");
-  s.innerHTML=`<div><button data-c="p">New post</button><button data-c="s">New story (24 hours)</button><button data-c="r">Start a voice room</button><button data-c="l">Go live (video)</button><button data-c="x">Cancel</button></div>`;
+  s.innerHTML=`<div><button data-c="p">New post</button><button data-c="s">New story (24 hours)</button><button data-c="l">Go live (video)</button><button data-c="x">Cancel</button></div>`;
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   s.querySelectorAll("button").forEach(b=>b.onclick=()=>{
     s.classList.add("hidden");
     if(b.dataset.c==="p"&&typeof newPost==="function")newPost();
     else if(b.dataset.c==="s"&&typeof newStory==="function")newStory();
-    else if(b.dataset.c==="r"&&typeof newRoom==="function")newRoom("room");
     else if(b.dataset.c==="l"&&typeof newRoom==="function")newRoom("live");
   });
 }
@@ -1184,18 +1183,6 @@ async function openActivitySheet(){
   });
 }
 
-(function lowerCreatePlusButton(){
-  if(!document.getElementById("tvsCreatePlusStyle")){
-    const st=document.createElement("style");
-    st.id="tvsCreatePlusStyle";
-    st.textContent=`
-      nav button[data-v="create"]{
-        transform:translateY(6px);
-      }
-    `;
-    document.head.appendChild(st);
-  }
-})();
 /* Under the bell: how many new ones of each type (like, follow, comment...) since the person last opened it.
    Gold dot on the bell while someone is still waiting for you to accept their follow request. */
 const ALERT_IC={
