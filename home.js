@@ -559,11 +559,22 @@ function reelCss(){
   .rf-it .mc-n,.rf-it .mc-snd{top:74px!important}
   .sv .rf-it .mc-dots{bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
   @media (max-width:599px){
-    html.rf-on{scroll-snap-type:y proximity}
-    .rf .rf-it:not(.rf-text){height:100dvh;max-height:none;margin:0 -6px 6px;border:0;border-radius:0;scroll-snap-align:start;scroll-snap-stop:always}
+    /* like Reels: every post fills the screen and one swipe moves exactly one post.
+       :has() = only while posts are really on screen, so other pages are never pulled by the snap */
+    html.rf-on:has(#feed .rf-it){scroll-snap-type:y mandatory}
+    /* the black strip under a post keeps the next one from peeking below Safari's address bar */
+    .rf .rf-it{margin:0 -6px 90px;box-shadow:0 90px 0 #000;border:0;border-radius:0;scroll-snap-align:start;scroll-snap-stop:always}
+    .rf .rf-it:not(.rf-text){height:100dvh;max-height:none}
+    /* a text post gets a screen of its own too, its card in the middle; a very long one scrolls inside */
+    .rf .rf-it.rf-text{height:100dvh!important;display:flex;flex-direction:column;overflow-y:auto;padding:calc(64px + env(safe-area-inset-top,0px)) 14px calc(96px + env(safe-area-inset-bottom,0px))}
+    .rf .rf-it.rf-text>*{flex:0 0 auto}
+    .rf .rf-it.rf-text>:first-child{margin-top:auto}
+    .rf .rf-it.rf-text>:last-child{margin-bottom:auto}
     /* the first post sits under the stories: opening Home rests at the very top, not on that post */
-    .rf .rf-it:not(.rf-text):first-child{scroll-snap-align:none;scroll-snap-stop:normal}
-    html.rf-on #view::before{content:"";display:block;height:1px;margin-bottom:-1px;scroll-snap-align:start;scroll-margin-top:240px}
+    .rf .rf-it:first-child{scroll-snap-align:none;scroll-snap-stop:normal}
+    .rf .rf-it.rf-text:first-child{padding-top:14px}
+    /* the large margin makes this resting point the top of the page, however tall the rows above the posts are */
+    html.rf-on #view::before{content:"";display:block;height:1px;margin-bottom:-1px;scroll-snap-align:start;scroll-margin-top:100vh}
     html.rf-on .hdr{transition:opacity .2s ease}
     html.rf-on.rf-full .hdr{opacity:0;pointer-events:none}
     html.rf-full .rf .rf-top{top:calc(12px + env(safe-area-inset-top,0px))}
@@ -621,7 +632,7 @@ function rfFollowBtn(b,p){
   let waiting=false;
   const check=()=>{
     waiting=false;
-    const full=[...document.querySelectorAll("#feed .rf-it:not(.rf-text)")].some(x=>{const r=x.getBoundingClientRect();return r.top<=30&&r.bottom>=window.innerHeight*.6});
+    const full=[...document.querySelectorAll("#feed .rf-it")].some(x=>{const r=x.getBoundingClientRect();return r.top<=30&&r.bottom>=window.innerHeight*.6});
     document.documentElement.classList.toggle("rf-full",full);
   };
   window.addEventListener("scroll",()=>{if(!waiting){waiting=true;requestAnimationFrame(check)}},{passive:true});
@@ -789,14 +800,17 @@ function fitFirstReel(){
   if(!f)return;
   const fit=()=>{
     const first=f.querySelector(".rf-it");if(!first||!document.body.contains(f))return;
-    if(first.classList.contains("rf-text")){first.style.height="";return}
+    // on a computer a text post is only as tall as its text
+    const text=first.classList.contains("rf-text");
+    if(text&&window.innerWidth>=600){first.style.height="";return}
     const sy=window.scrollY||0;
     const hb=hdr?Math.round(hdr.getBoundingClientRect().height):64;
     document.documentElement.style.setProperty("--hdrH",hb+"px");
     const above=Math.max(0,Math.round(f.getBoundingClientRect().top+sy-hb));
     // on a phone the first picture reaches the bottom edge of the screen
     const gap=window.innerWidth<600?0:16;
-    first.style.height=above>12?`max(330px, calc(100dvh - ${hb+above+gap}px))`:"";
+    // "important" so that it also beats the full-screen height of a text post
+    first.style.setProperty("height",above>12?`max(330px, calc(100dvh - ${hb+above+gap}px))`:"",text?"important":"");
     first.classList.toggle("short",first.offsetHeight<470);
   };
   fit();
