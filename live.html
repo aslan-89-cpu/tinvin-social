@@ -1592,6 +1592,15 @@ function splitLive(m) { return !!(me && m && typeof m.via === "number" && stageL
 function sideOfMember(m) { return stageList().some(function(x) { return x.uid === m.via; }) ? m.via : L.host; }
 function mySide() { return amOnStage() ? me.id : defaultTo(); }
 function mySideHas(m) { return !splitLive(m) || m.uid === me.id || m.uid === L.host || m.stage === 1 || sideOfMember(m) === mySide(); }
+// A gift follows the person who gets it: when they are on screen, only they, their viewers and the sender see it.
+function giftMine(x) {
+  var g = GIFT_RE.exec(String(x.text || "")), from = S.byUid[x.uid];
+  if (!g) return !from || mySideHas(from);
+  if (isReq()) return true;
+  var to = +g[3] || L.host;
+  if (stageList().some(function(m) { return m.uid === to; }) && splitLive(from || S.members[0])) return x.uid === (me && me.id) || to === mySide();
+  return !from || to === (me && me.id) || mySideHas(from);
+}
 // the viewers counted on this phone
 function audience() { return watching().filter(function(m) { return !splitLive(m) || (m.stage !== 1 && sideOfMember(m) === mySide()); }); }
 // a viewer's name (the "joined" line and the lists) is shown only to the person they came in through
@@ -2677,8 +2686,7 @@ async function poll(force) {
     (d.msgs || []).forEach(function(x) {
       if (x.id <= S.after) return;
       S.after = Math.max(S.after, x.id);
-      var from = S.byUid[x.uid];
-      if (!from || mySideHas(from) || (isReq() && GIFT_RE.test(x.text))) handleMsg(x, !S.first);   // another person's audience: not shown here
+      if (giftMine(x)) handleMsg(x, !S.first);   // another person's audience: not shown here
     });
     // my own status
     var mine = me && S.byUid[me.id];
