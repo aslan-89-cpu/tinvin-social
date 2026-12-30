@@ -69,6 +69,10 @@ function hlT(k){
   const l=(window.I18N&&I18N.lang)||"en",i=["ckb","kmr","ar","fa","tr"].indexOf(l);
   return (i>=0&&HL_W[k][i])||k;
 }
+/* "Follow back": does this person follow me? Read from my own followers list. */
+async function followsMe(uid){
+  try{return ((await api("/api/followers/"+encodeURIComponent(me.id))).users||[]).some(u=>+u.id===+uid)}catch(e){return false}
+}
 async function usersPage(title,kind,id,back){
   $("view").innerHTML=`<div class="chh"><button class="ic" id="uBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:18px">${esc(title)}</b></div><div id="ul" class="mut">Loading...</div>`;
   $("uBk").onclick=()=>profile(back);
@@ -77,10 +81,17 @@ async function usersPage(title,kind,id,back){
     if(!box)return; // left the page before the list arrived
     if(res.hidden){box.textContent=hlT("This list is hidden");return}
     if(!l.length){box.textContent="No one yet.";return}
+    // everyone on my own followers list follows me; on other lists, look each one up
+    const mine=+id===+me.id&&kind==="followers";
+    let fans=new Set();
+    if(!mine&&l.some(u=>!u.fol&&!u.req&&u.id!==me.id)){
+      try{fans=new Set(((await api("/api/followers/"+encodeURIComponent(me.id))).users||[]).map(u=>+u.id))}catch(e){}
+      if(!box.isConnected)return;
+    }
     box.innerHTML="";
     l.forEach(u=>{
       const r=document.createElement("div");r.className="card row";r.style.padding="10px 12px";r.style.marginBottom="8px";
-      r.innerHTML=`${av(u.username,u.avatar_key,46)}<div class="sl u" style="min-width:0"><b style="color:var(--fg)">${nm(u.username,u.verified)}</b><div class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.bio||"")}</div></div>${u.id!==me.id?`<button class="btn ${u.fol||u.req?"ghost":""} sm">${u.fol?"Following":u.req?"Requested":"Follow"}</button>`:""}`;
+      r.innerHTML=`${av(u.username,u.avatar_key,46)}<div class="sl u" style="min-width:0"><b style="color:var(--fg)">${nm(u.username,u.verified)}</b><div class="mut" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(u.bio||"")}</div></div>${u.id!==me.id?`<button class="btn ${u.fol||u.req?"ghost":""} sm">${u.fol?"Following":u.req?"Requested":mine||fans.has(+u.id)?"Follow back":"Follow"}</button>`:""}`;
       r.querySelector(".sl").onclick=()=>go("user",u.username);
       const b=r.querySelector("button");
       if(b)b.onclick=async()=>{
@@ -159,7 +170,9 @@ async function profileDraw(name,pre){
     const isPriv=!!d.locked;
     const privOn=own?!!(me.is_private||d.user.is_private):!!d.user.is_private;
     const privLabel=privOn?"&#128274; Private":"Public";
-    const fLabel=d.is_following?"Following":d.requested?"Requested":"Follow";
+    const back=!own&&!d.is_following&&!d.requested&&d.counts.following>0&&await followsMe(d.user.id);
+    if(seq!==window.__tvsActiveNavSeq)return;
+    const fLabel=d.is_following?"Following":d.requested?"Requested":back?"Follow back":"Follow";
     // lists this person hid from everyone else
     const shut1=!own&&!!d.user.hide_followers,shut2=!own&&!!d.user.hide_following;
     const hidToast=()=>toast(hlT("This list is hidden"));
