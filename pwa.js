@@ -160,6 +160,29 @@
     Array.prototype.forEach.call(d.querySelectorAll(".cp,.ln"), function (b) { b.onclick = copyLink; });
   }
 
+  // ---------- Android: the TinVin app (APK) ----------
+  // hidden inside the app itself: it opens the site as "standalone"
+  var android = /Android/.test(UA) && !standalone;
+  var APK = "/tinvin.apk";
+  var HOWTO = "When the file is downloaded, open it and tap Install. If your phone asks, allow installing from this browser.";
+  function download() {
+    var a = document.createElement("a");
+    a.href = APK; a.download = "TinVin.apk";
+    document.body.appendChild(a); a.click(); a.remove();
+    LS.set("tvs_pwaInst", String(Date.now() + 30 * 864e5));
+    if (typeof alert === "function") alert(t(HOWTO));
+  }
+  (function () {
+    var box = document.getElementById("auth");
+    if (!android || !box) return;
+    var a = document.createElement("a");
+    a.className = "btn ghost"; a.href = APK; a.download = "TinVin.apk";
+    a.style.cssText = "display:block;text-align:center;text-decoration:none;margin-top:14px";
+    a.textContent = "Download the Android app";
+    a.onclick = function () { setTimeout(function () { alert(t(HOWTO)); }, 300); };
+    box.appendChild(a);
+  })();
+
   // ---------- small cards: "Install TinVin" and "Turn on notifications" ----------
   var css = document.createElement("style");
   css.textContent = ".tvpwa{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:9000;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:linear-gradient(160deg,rgba(30,24,12,.97),rgba(12,10,6,.97));border:1px solid rgba(232,195,106,.55);box-shadow:0 14px 40px rgba(0,0,0,.55);color:#f3e6c4;font:600 13.5px/1.35 -apple-system,system-ui,sans-serif;animation:tvpIn .35s ease-out}" +
@@ -194,8 +217,9 @@
   function later(id, days) { var x = +LS.get("tvs_" + id) || 0; return Date.now() - x < days * 864e5; }
   function offer() {
     if (!loggedIn() || /room\.html|live\.html/.test(location.pathname)) return;
-    if (!standalone && !later("pwaInst", 7) && (ios || deferred)) {
-      if (ios) card("pwaInst", "<b>" + t("Install TinVin as an app") + "</b>" + t("Faster, full screen, with notifications."), t("Install"), function (d) { d.remove(); LS.set("tvs_pwaInst", String(Date.now())); guide(); });
+    if (!standalone && !later("pwaInst", 7) && (ios || android || deferred)) {
+      if (android) card("pwaInst", "<b>" + t("Download the Android app") + "</b>" + t("Faster, full screen, with notifications."), t("Download"), function (d) { d.remove(); download(); });
+      else if (ios) card("pwaInst", "<b>" + t("Install TinVin as an app") + "</b>" + t("Faster, full screen, with notifications."), t("Install"), function (d) { d.remove(); LS.set("tvs_pwaInst", String(Date.now())); guide(); });
       else card("pwaInst", "<b>" + t("Install TinVin as an app") + "</b>" + t("Faster, full screen, with notifications."), t("Install"), function (d) {
         deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; d.remove(); });
       });
@@ -228,5 +252,5 @@
       return coreLogout.call(this, true);
     };
   }
-  window.TVPWA = { guide: guide, state: state, enable: enable, disable: disable, sync: sync, standalone: standalone, ios: ios };
+  window.TVPWA = { android: android, download: download, guide: guide, state: state, enable: enable, disable: disable, sync: sync, standalone: standalone, ios: ios };
 })();
