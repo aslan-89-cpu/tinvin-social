@@ -52,6 +52,9 @@
       ".rf-it.hold .mc-n,.rf-it.hold .mc-snd,.rf-it.hold .mc-dots,.rf-it.hold .mc-arr{opacity:0;pointer-events:none}" +
       /* mark on a small square in a profile */
       ".mc-mark{position:absolute;right:6px;top:6px;z-index:2;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:2px 6px;font-size:11px;font-weight:800;pointer-events:none}" +
+      /* one video: a drawn play button (the text arrow turns into a blue emoji on iPhone) */
+      ".mc-mark.mc-play{width:26px;height:26px;box-sizing:border-box;padding:0;border-radius:50%;background:rgba(10,10,10,.5);border:1px solid rgba(226,189,87,.75);box-shadow:0 1px 6px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}" +
+      ".mc-play svg{display:block;width:100%;height:100%}" +
       /* owner review: everything side by side */
       ".mc-strip{display:flex;gap:8px;overflow-x:auto;margin:6px 0}" +
       ".mc-strip>*{flex:0 0 78%;height:300px;object-fit:contain;background:#000;border-radius:12px;margin:0}";
@@ -167,12 +170,15 @@
     return d;
   }
 
+  var PLAY = '<svg viewBox="0 0 24 24"><path d="M9.5 7.6v8.8L16.6 12z" fill="#fff" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+
   // small mark for a profile square: how many, or "video"
   function mark(p) {
     var m = items(p);
     if (!rich(p)) return "";
     css();
-    return '<span class="mc-mark" translate="no">' + (m.length > 1 ? "&#10064; " + m.length : "&#9654;") + "</span>";
+    if (m.length > 1) return '<span class="mc-mark" translate="no">&#10064; ' + m.length + "</span>";
+    return '<span class="mc-mark mc-play" aria-hidden="true">' + PLAY + "</span>";
   }
 
   window.TVM = { MAX: MAX, items: items, rich: rich, view: view, strip: strip, mark: mark };
