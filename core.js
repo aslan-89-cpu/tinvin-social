@@ -791,7 +791,8 @@ function go(v,arg){
     if(typeof world==="function")return world();
   }
   if(v==="nearby"&&typeof nearbyPage==="function")return nearbyPage();
-  if(v==="home"&&typeof home==="function")return home();
+  // Home button: always back to the very top, with the first post, however far down the feed was
+  if(v==="home"&&typeof home==="function"){window.scrollTo(0,0);return home();}
   if(v==="search"&&typeof search==="function")return search();
   if(v==="me"&&typeof profile==="function"){
     if(me&&me.username)return profile(me.username);
