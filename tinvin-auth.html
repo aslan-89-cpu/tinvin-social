@@ -262,6 +262,16 @@
     <span id="swText">Already have an account?</span>
     <button id="swBtn">Sign In</button>
   </div>
+
+  <!-- Android phones only: the TinVin app (not shown inside the app itself, it is "standalone") -->
+  <a class="btn hidden" id="apk" href="/tinvin.apk" download="TinVin.apk" style="display:flex;align-items:center;justify-content:center;text-decoration:none;margin-top:22px">Download the Android app</a>
+  <script>
+  (function(){
+    if(!/Android/.test(navigator.userAgent)||matchMedia("(display-mode: standalone)").matches)return;
+    var a=document.getElementById("apk");a.classList.remove("hidden");
+    a.onclick=function(){var m="When the file is downloaded, open it and tap Install. If your phone asks, allow installing from this browser.";setTimeout(function(){alert(window.I18N?I18N.t(m):m)},300)};
+  })();
+  </script>
 </div>
 
 <script>

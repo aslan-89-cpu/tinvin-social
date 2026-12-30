@@ -172,17 +172,6 @@
     LS.set("tvs_pwaInst", String(Date.now() + 30 * 864e5));
     if (typeof alert === "function") alert(t(HOWTO));
   }
-  (function () {
-    var box = document.getElementById("auth");
-    if (!android || !box) return;
-    var a = document.createElement("a");
-    a.className = "btn ghost"; a.href = APK; a.download = "TinVin.apk";
-    a.style.cssText = "display:block;text-align:center;text-decoration:none;margin-top:14px";
-    a.textContent = "Download the Android app";
-    a.onclick = function () { setTimeout(function () { alert(t(HOWTO)); }, 300); };
-    box.appendChild(a);
-  })();
-
   // ---------- small cards: "Install TinVin" and "Turn on notifications" ----------
   var css = document.createElement("style");
   css.textContent = ".tvpwa{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:9000;display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:18px;background:linear-gradient(160deg,rgba(30,24,12,.97),rgba(12,10,6,.97));border:1px solid rgba(232,195,106,.55);box-shadow:0 14px 40px rgba(0,0,0,.55);color:#f3e6c4;font:600 13.5px/1.35 -apple-system,system-ui,sans-serif;animation:tvpIn .35s ease-out}" +
