@@ -170,11 +170,21 @@ function showLink(url){
   if($("lc"))$("lc").onclick=()=>s.classList.add("hidden");
   setTimeout(()=>{const i=$("lk");if(i){i.focus();i.select();try{i.setSelectionRange(0,url.length)}catch{}}},60);
 }
+// Resolves to false when the person closed the phone's share menu without sharing.
 async function shareIt(text,url){
-  try{if(navigator.share){await navigator.share({title:"TinVin Social",text,url});return}}
-  catch(e){if(e&&e.name==="AbortError")return}
-  if(await copyText(url)){alert("Link copied");return}
+  try{if(navigator.share){await navigator.share({title:"TinVin Social",text,url});return true}}
+  catch(e){if(e&&e.name==="AbortError")return false}
+  if(await copyText(url)){alert("Link copied");return true}
   showLink(url);
+  return true;
+}
+// Count a share of a post. to = the person it was sent to, 0 = shared outside TinVin.
+// onCount gets the new number. An older server has no share counts: then nothing changes.
+async function countShare(p,to,onCount){
+  try{
+    const r=await post("/api/post/"+encodeURIComponent(p.id)+"/share",{to});
+    if(r&&r.shares!=null){p.shares=r.shares;if(onCount)onCount()}
+  }catch{}
 }
 async function fetchShareTargets(){
   const map=new Map();
@@ -193,15 +203,16 @@ async function fetchShareTargets(){
   return [...map.values()];
 }
 // Share something to people inside TinVin (as a chat message), or outside the app (WhatsApp, Messages...).
-// opt: {head, preview, note, outText, outUrl}
-function sharePostToUserSheet(p){
+// opt: {head, preview, note, outText, outUrl, onShared}
+function sharePostToUserSheet(p,onCount){
   const previewText=p.text?p.text.slice(0,90):"Post by @"+p.username;
   const url="https://social.tin-vin.com/#post="+p.id;
   return shareToPeopleSheet({
     head:"Share post to someone in TinVin",
     preview:"@"+p.username+": "+previewText,
     note:`Shared post from @${p.username}: ${p.text?p.text.slice(0,140):"[Photo]"}\n${url}`,
-    outText:"@"+p.username+" on TinVin Social",outUrl:url
+    outText:"@"+p.username+" on TinVin Social",outUrl:url,
+    onShared:to=>countShare(p,to,onCount)
   });
 }
 function shareProfileSheet(username,url){
@@ -224,7 +235,7 @@ async function shareToPeopleSheet(opt){
     <button id="shOut" type="button" class="btn" style="margin-bottom:6px">More ways to share…</button>
     <button id="shClose">Cancel</button>
   </div>`;
-  if($("shOut"))$("shOut").onclick=()=>{s.classList.add("hidden");shareIt(opt.outText,opt.outUrl)};
+  if($("shOut"))$("shOut").onclick=()=>{s.classList.add("hidden");shareIt(opt.outText,opt.outUrl).then(ok=>{if(ok&&opt.onShared)opt.onShared(0)})};
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   if($("shClose"))$("shClose").onclick=()=>s.classList.add("hidden");
 
@@ -240,6 +251,7 @@ async function shareToPeopleSheet(opt){
       await post("/api/message/"+encodeURIComponent(targetUser.id),{text:note});
       s.classList.add("hidden");
       toast("Sent to @"+targetUser.username);
+      if(opt.onShared)opt.onShared(targetUser.id);
     }catch(e){
       if($("shErr"))$("shErr").textContent=e.message||"Could not send.";
       btns.forEach(b=>b.disabled=false);
@@ -293,7 +305,13 @@ async function shareToPeopleSheet(opt){
   }
 }
 
-const av=(name,key,sz=40,extra="")=>`<span class="avw" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${esc(key)}" alt="" loading="lazy" draggable="false">`:esc((name||"?")[0].toUpperCase())}</span>`;
+// people who won the gold frame (by inviting friends): their pictures get a gold ring
+window.tvsGold=new Set();
+try{window.tvsGold=new Set(JSON.parse(localStorage.getItem("tvs_gold")||"[]"))}catch{}
+async function loadGold(){
+  try{const r=await api("/api/goldframes");window.tvsGold=new Set(r.names);safeSet("tvs_gold",JSON.stringify(r.names))}catch{}
+}
+const av=(name,key,sz=40,extra="")=>`<span class="avw${window.tvsGold.has(name)?" gfr":""}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${esc(key)}" alt="" loading="lazy" draggable="false">`:esc((name||"?")[0].toUpperCase())}</span>`;
 const IC2={pin:'<path d="M12 21.5s-7-6.3-7-11.7a7 7 0 0 1 14 0c0 5.4-7 11.7-7 11.7z"/><circle cx="12" cy="9.6" r="2.6"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',video:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',back:'<path d="M15 5l-7 7 7 7"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',share:'<path d="M14 4l7 7-7 7M21 11H9a5 5 0 0 0-5 5v3"/>'};
 const ic2=(n,sz=22,f="none")=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="${f}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC2[n]}</svg>`;
 function shrink(file,max=1280){
@@ -319,7 +337,7 @@ function card(p,refresh){
   const d=document.createElement("div");d.className="card post";
   d.innerHTML=`<div class="row"><span class="u">${av(p.username,p.av,46)}</span><div style="min-width:0"><b class="u">${nm(p.username,p.verified)}</b><div class="mut" style="font-size:12px">${ago(p.created_at)}</div></div><span class="sp"></span>${p.sponsored?`<span class="adtag">Sponsored</span>`:""}<button class="ic" data-m aria-label="More">&#8943;</button></div>
   ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key&&!TVM.rich(p)?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:""}
-  <div class="row" style="gap:10px"><button class="act" data-l aria-label="Like">${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes||0}</button><button class="act" data-c aria-label="Comments">${ic2("chat",20)}${p.comments||0}</button><button class="act" data-s aria-label="Share">${ic2("share",20)}</button></div>
+  <div class="row" style="gap:10px"><button class="act" data-l aria-label="Like">${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes||0}</button><button class="act" data-c aria-label="Comments">${ic2("chat",20)}${p.comments||0}</button><button class="act" data-s aria-label="Share">${ic2("share",20)}${p.shares||""}</button></div>
   <div class="cm hidden"></div>`;
   if(TVM.rich(p))d.insertBefore(TVM.view(TVM.items(p),API,{card:true}),d.children[d.children.length-2]);
   d.querySelectorAll(".u").forEach(x=>x.onclick=()=>go("user",p.username));
@@ -330,7 +348,9 @@ function card(p,refresh){
     if(btn)btn.innerHTML=`${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes}`;
     try{await post("/api/like/"+p.id)}catch{}
   };
-  d.querySelector("[data-s]").onclick=()=>sharePostToUserSheet(p);
+  d.querySelector("[data-s]").onclick=()=>sharePostToUserSheet(p,()=>{
+    const btn=d.querySelector("[data-s]");if(btn)btn.innerHTML=`${ic2("share",20)}${p.shares||""}`;
+  });
   const cm=d.querySelector(".cm");
   d.querySelector("[data-c]").onclick=()=>{cm.classList.toggle("hidden");if(!cm.classList.contains("hidden"))comments(p.id,cm,refresh)};
   d.querySelector("[data-m]").onclick=()=>menu(p,refresh);
@@ -409,12 +429,37 @@ const CM_HEART='<svg viewBox="0 0 24 24" width="17" height="17" stroke-width="2"
   .cm-like.on{color:#eeb003!important}
   .cm-like.on svg{fill:currentColor}
   .cm-like span:empty{display:none}
+  .cm-like{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .cm-like i{font-style:normal;font-size:14px;letter-spacing:1px}
+  .cm-acts .cm-like.rx{gap:6px;min-height:28px;padding:2px 10px;border:1px solid var(--line,#2a2a32);border-radius:999px}
+  .cm-acts .cm-like.rx.on{border-color:#eeb003;background:rgba(238,176,3,.14)}
+  .cm-pick{position:fixed;z-index:10000;display:flex;gap:2px;box-sizing:border-box;width:min(340px,calc(100vw - 16px));padding:6px 8px;border-radius:999px;background:#202024;border:1px solid #8a7124;box-shadow:0 8px 24px rgba(0,0,0,.6);direction:ltr}
+  .cm-pick button{flex:1;min-width:0;height:40px;padding:0;margin:0;border:0;border-radius:999px;background:none;font-size:25px;line-height:40px;cursor:pointer}
+  .cm-pick button.on{background:rgba(238,176,3,.25)}
   .cm-row.cm-reply{margin-inline-start:26px}
   .cm-to{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;padding-inline:14px 6px;border-radius:10px;background:rgba(212,175,55,.12);font-size:13px}
   .cm-to.hidden{display:none}
   .cm-to button{min-width:36px;justify-content:center;font-size:15px}`;
   document.head.appendChild(st);
 })();
+// Hold the heart: a bar of emoji opens. A normal tap stays the gold heart.
+const CM_EMOJI=["❤️","😂","😍","👍","👌","🔥","👏","😢"];
+let cmPickEnd=null;
+function cmPicker(btn,mine,pick){
+  if(cmPickEnd)cmPickEnd();
+  const bar=document.createElement("div");bar.className="cm-pick";bar.setAttribute("role","menu");
+  bar.innerHTML=CM_EMOJI.map(e=>`<button type="button" role="menuitem" data-e="${e}"${e===mine?' class="on"':""}>${e}</button>`).join("");
+  document.body.appendChild(bar);
+  const r=btn.getBoundingClientRect(),w=bar.offsetWidth,h=bar.offsetHeight;
+  bar.style.left=Math.max(8,Math.min(r.left-8,innerWidth-w-8))+"px";
+  bar.style.top=(r.top-h-6>8?r.top-h-6:r.bottom+6)+"px";
+  const away=e=>{if(!bar.contains(e.target))end()};
+  const end=()=>{bar.remove();document.removeEventListener("pointerdown",away,true);document.removeEventListener("scroll",end,true);cmPickEnd=null};
+  cmPickEnd=end;
+  document.addEventListener("pointerdown",away,true);
+  document.addEventListener("scroll",end,true);
+  bar.onclick=e=>{e.stopPropagation();const b=e.target.closest("[data-e]");if(b){end();pick(b.dataset.e)}};
+}
 // Replies come right after the comment they belong to
 function threadComments(list){
   const ids=new Set(list.map(x=>String(x.id)));
@@ -500,18 +545,43 @@ async function comments(id,box,refresh){
     const byId={};c.forEach(x=>{byId[String(x.id)]=x});
     box.querySelectorAll("[data-lk-cm]").forEach(btn=>{
       const x=byId[btn.dataset.lkCm];
-      const paint=()=>{btn.classList.toggle("on",!!x.liked);btn.setAttribute("aria-pressed",!!x.liked);btn.querySelector("span").textContent=x.likes||""};
-      btn.onclick=async e=>{
-        e.stopPropagation();
+      // hearts only: the heart as before. Any other emoji: the emoji most used, then the number
+      const paint=()=>{
+        const rx=String(x.rx||""),faces=rx&&rx!=="❤️";
+        btn.classList.toggle("on",!!x.liked);btn.classList.toggle("rx",!!faces);
+        btn.setAttribute("aria-pressed",!!x.liked);
+        btn.innerHTML=(faces?"<i>"+esc(rx)+"</i>":CM_HEART)+"<span>"+(+x.likes||"")+"</span>";
+      };
+      paint();
+      const send=async(liked,emoji)=>{
         if(btn.dataset.busy)return;
         btn.dataset.busy="1";
-        const was=!!x.liked,n=+x.likes||0;
-        x.liked=!was;x.likes=Math.max(0,n+(was?-1:1));paint();
+        const old={liked:x.liked,likes:x.likes,mine:x.mine,rx:x.rx};
+        x.likes=Math.max(0,(+x.likes||0)+(liked?1:0)-(x.liked?1:0));x.liked=liked;x.mine=liked&&emoji!=="❤️"?emoji:"";
+        if(!x.likes)x.rx="";
+        else if(liked&&emoji!=="❤️"&&!String(x.rx||"").includes(emoji))x.rx=String(x.rx||"")+emoji;
+        paint();
         try{
-          const d=await post("/api/comments/"+encodeURIComponent(x.id)+"/like",{liked:x.liked});
-          x.liked=!!d.liked;x.likes=+d.likes||0;
-        }catch(err){x.liked=was;x.likes=n;toast(err.message||"Request failed.")}
+          const d=await post("/api/comments/"+encodeURIComponent(x.id)+"/like",{liked,emoji});
+          x.liked=!!d.liked;x.likes=+d.likes||0;x.mine=d.mine||"";x.rx=d.rx||"";
+        }catch(err){Object.assign(x,old);toast(err.message||"Request failed.")}
         paint();delete btn.dataset.busy;
+      };
+      let timer=0,held=false,sx=0,sy=0;
+      const stop=()=>{clearTimeout(timer);timer=0};
+      // emo: only a server that saves emoji gets the bar
+      const open=()=>{stop();held=true;cmPicker(btn,x.liked?x.mine||"❤️":"",e=>send(true,e))};
+      if(cres.emo){
+        btn.onpointerdown=e=>{held=false;stop();sx=e.clientX;sy=e.clientY;timer=setTimeout(open,400)};
+        btn.onpointermove=e=>{if(timer&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)stop()};
+        btn.onpointerup=btn.onpointercancel=btn.onpointerleave=stop;
+        btn.oncontextmenu=e=>{e.preventDefault();if(!held)open()};
+      }
+      btn.onclick=e=>{
+        e.stopPropagation();
+        if(held){held=false;return}   // the finger that opened the bar is lifting
+        if(cmPickEnd)cmPickEnd();
+        send(!x.liked,"❤️");
       };
     });
 
@@ -605,7 +675,7 @@ async function comments(id,box,refresh){
       box.querySelector("[data-photo]").onclick=e=>{e.stopPropagation();file.click()};
       file.onchange=()=>{const f=file.files[0];file.value="";if(f)attach("",f)};
       box.querySelectorAll("[data-q]").forEach(b=>b.onclick=e=>{e.stopPropagation();attach(b.dataset.q)});
-      box.querySelector("[data-gift]").onclick=e=>{e.stopPropagation();cgPicker(g=>{attach(g);sendBtn.onclick()})};
+      box.querySelector("[data-gift]").onclick=e=>{e.stopPropagation();cgPicker(g=>{attach(g);sendBtn.onclick()},cres.faces)};
       box.querySelectorAll("[data-pic]").forEach(im=>im.onclick=e=>{e.stopPropagation();cgPhoto(im.dataset.pic)});
     }
     sendBtn.onclick=async()=>{
@@ -798,7 +868,10 @@ function go(v,arg){
   }
   if(v==="user"&&typeof profile==="function")return profile(arg);
   if(v==="settings"&&typeof settings==="function")return settings();
+  if(v==="invite"&&typeof invitePage==="function")return invitePage();
   if(v==="motivation"&&typeof motivationPage==="function")return motivationPage();
+  if(v==="blood"&&typeof bloodPage==="function")return bloodPage();
+  if(v==="bloodadmin"&&typeof bloodAdminPage==="function")return bloodAdminPage();
   if(v==="ads"&&typeof adsPage==="function")return adsPage();
   if(v==="adreview"&&typeof adReviewPage==="function")return adReviewPage();
   if(v==="admin"&&typeof adminPage==="function")return adminPage();
@@ -806,13 +879,12 @@ function go(v,arg){
 
 function create(){
   const s=$("sheet");if(!s)return;s.classList.remove("hidden");
-  s.innerHTML=`<div><button data-c="p">New post</button><button data-c="s">New story (24 hours)</button><button data-c="r">Start a voice room</button><button data-c="l">Go live (video)</button><button data-c="x">Cancel</button></div>`;
+  s.innerHTML=`<div><button data-c="p">New post</button><button data-c="s">New story (24 hours)</button><button data-c="l">Go live (video)</button><button data-c="x">Cancel</button></div>`;
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   s.querySelectorAll("button").forEach(b=>b.onclick=()=>{
     s.classList.add("hidden");
     if(b.dataset.c==="p"&&typeof newPost==="function")newPost();
     else if(b.dataset.c==="s"&&typeof newStory==="function")newStory();
-    else if(b.dataset.c==="r"&&typeof newRoom==="function")newRoom("room");
     else if(b.dataset.c==="l"&&typeof newRoom==="function")newRoom("live");
   });
 }
@@ -859,7 +931,7 @@ function initAuth(){
     for(;;){
       try{
         const d=await post("/api/"+mode,body);
-        token=d.token;safeSet("tvs_token",token);start();
+        token=d.token;safeSet("tvs_token",token);if(mode==="signup")safeSet("tvs_tfnew","1");start();
       }catch(e){
         // accounts with an Authenticator: ask for the 6-digit code and try again
         if(e.need_code){const c=await ask(T("Enter the 6-digit code from your Authenticator app."));if(c){if(body.code&&$("aM"))$("aM").textContent=e.message;body.code=c;continue}}
@@ -917,16 +989,20 @@ async function start(){
   if(n)n.classList.remove("hidden");
   if(mb)mb.classList.remove("hidden");
   ensureTopBarActions();
+  loadGold();
   refreshRequestsDot();
+  tfNudge();
   // star level check: once now, and again when the person comes back to the app (at most once a minute)
   window.__stChk=()=>{const t=Date.now();if(window.__stT&&t-window.__stT<60000)return;window.__stT=t;if(typeof stCelebrate!=="function"||!me)return;api("/api/user/"+encodeURIComponent(me.username)).then(r=>{(window.__profC||(window.__profC={}))[me.username.toLowerCase()]=r;stCelebrate(r.user.ern,me.id)}).catch(()=>{})};
   setTimeout(window.__stChk,2500);
+  setTimeout(()=>{if(typeof bloodNudge==="function")bloodNudge()},6000);
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(window.__stChk,800)});
   const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];
   const dp=(location.hash.match(/^#post=(\d+)/)||[])[1];
   if(dp)setTimeout(()=>openPostById(dp),600);
-  const dh=(location.hash.match(/^#(ads|adreview|admin)$/)||[])[1];
+  const dh=(location.hash.match(/^#(ads|adreview|admin|blood|bloodadmin)$/)||[])[1];
   if(dh)setTimeout(()=>go(dh),500);
+  if(window.tvCleanAddress)tvCleanAddress(); // the link has been read: show only social.tin-vin.com
   const ot=safeGet("tvs_open_tab");
   if(ot)safeDel("tvs_open_tab");
   if(dl)go("user",dl);
@@ -938,6 +1014,38 @@ async function start(){
   else go("home");
   if(typeof pollUnread==="function"){pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000)}
   if(typeof pollSignals==="function"){sigLast=0;clearInterval(sigT);sigT=setInterval(pollSignals,2000)}
+}
+
+/* A new account is asked once to turn on the Authenticator, and the bell keeps a line about it until it is on.
+   An older server has no /api/2fa: then nothing is shown, and the question waits for the new one. */
+const tfKey=()=>"tvs_tf"+(me?me.id:"");
+async function tfMissing(){
+  if(!me||!safeGet(tfKey()))return false;
+  try{const r=await api("/api/2fa");if(r.on){safeDel(tfKey());return false}return true}catch{return false}
+}
+function openTfSetup(){window.__tfOpen=1;go("settings")}
+async function tfNudge(){
+  window.__tfDot=false;
+  if(safeGet("tvs_tfnew")){safeDel("tvs_tfnew");safeSet(tfKey(),"ask")}
+  if(!await tfMissing()||safeGet(tfKey())!=="ask")return;
+  window.__tfDot=true;
+  const dot=$("alertDot");if(dot)dot.classList.remove("hidden");
+  setTimeout(()=>{
+    const s=$("sheet");
+    if(!me||!s||!s.classList.contains("hidden")||safeGet(tfKey())!=="ask")return;   // something else is open: next time
+    safeSet(tfKey(),"seen");
+    s.classList.remove("hidden");
+    s.innerHTML=`<div dir="${RTL.includes(lang)?"rtl":"ltr"}" style="text-align:center">
+      <div style="width:74px;height:74px;margin:4px auto 12px;border-radius:50%;display:grid;place-items:center;font-size:36px;background:linear-gradient(135deg,#f3d98a,#b8860b);box-shadow:0 6px 22px rgba(212,175,55,.35)">🔐</div>
+      <b style="font-size:19px;display:block">Protect your account</b>
+      <p style="margin:10px 4px;line-height:1.7">Turn on Authenticator: even if someone learns your password, they cannot get into your account. It takes one minute.</p>
+      <p class="mut" style="margin:0 0 14px;padding:10px 12px;line-height:1.7;font-size:12.5px;border:1px solid rgba(212,175,55,.4);border-radius:14px;background:rgba(212,175,55,.08)">If you choose not to turn it on, TinVin is not responsible if someone gets into your account.</p>
+      <button class="btn" id="tfYes">Turn on Authenticator</button><button id="tfNo" style="display:block;width:100%;text-align:center;border:0;margin-top:4px">Later</button></div>`;
+    const close=()=>{s.classList.add("hidden");s.innerHTML=""};
+    s.onclick=e=>{if(e.target===s)close()};
+    $("tfYes").onclick=()=>{close();openTfSetup()};
+    $("tfNo").onclick=close;
+  },1500);
 }
 
 function ensureTopBarActions(){
@@ -1091,20 +1199,24 @@ async function openActivitySheet(){
 
   const dot=$("alertDot");
   if(dot)dot.classList.add("hidden");
+  window.__tfDot=false;
   alertSeq++;drawAlertCounts({});
 
   let reqs=[];
   try{reqs=(await api("/api/requests")).requests||[]}catch{}
   const list=await fetchActivityItems();
+  const tfRow=await tfMissing()?`<div role="button" tabindex="0" id="actTf" style="display:flex;align-items:center;width:100%;gap:10px;padding:10px 8px;margin-bottom:8px;border-radius:14px;border:1px solid var(--line,rgba(212,175,55,.4));background:rgba(212,175,55,.08);color:var(--fg);cursor:pointer">
+      <span style="width:36px;height:36px;flex-shrink:0;display:grid;place-items:center;font-size:22px">🔐</span>
+      <span style="flex:1"><b>Turn on Authenticator</b><div class="mut" style="font-size:12px">Turn on Authenticator so nobody can sign in with your password alone.</div></span></div>`:"";
   alertSeq++;markAlertsSeen(list,reqs);
   const box=$("actList");
   if(!box)return;
   const reqRow=reqs.length?`<div role="button" tabindex="0" id="actReq" style="display:flex;align-items:center;width:100%;gap:10px;padding:10px 8px;margin-bottom:8px;border-radius:14px;border:1px solid var(--line,rgba(212,175,55,.4));background:rgba(212,175,55,.08);color:var(--fg);cursor:pointer">
       <span style="width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#e8c765,#b8860b);color:#1a1405;font-weight:900">${reqs.length}</span>
       <span style="flex:1"><b>Follow requests</b><div class="mut" style="font-size:12px">${esc(reqs.slice(0,2).map(r=>"@"+r.username).join(", "))}${reqs.length>2?" and others":""}</div></span><span style="font-size:22px;color:var(--ac)">&#8250;</span></div>`:"";
-  const wireReq=()=>{const b=$("actReq");if(b)b.onclick=()=>{s.classList.add("hidden");if(typeof openFollowRequests==="function")openFollowRequests()}};
+  const wireReq=()=>{const t=$("actTf");if(t)t.onclick=()=>{s.classList.add("hidden");openTfSetup()};const b=$("actReq");if(b)b.onclick=()=>{s.classList.add("hidden");if(typeof openFollowRequests==="function")openFollowRequests()}};
   if(!list.length){
-    box.innerHTML=reqRow+(reqs.length?"":`<p class="mut">No recent follows, likes, or comments yet.</p>`);
+    box.innerHTML=tfRow+reqRow+(reqs.length?"":`<p class="mut">No recent follows, likes, or comments yet.</p>`);
     wireReq();
     return;
   }
@@ -1116,7 +1228,7 @@ async function openActivitySheet(){
     if(it.type==="comment")return it.actor===me.username?esc(it.text):who+`<span>commented on your post</span>`+(it.text?`<div translate="no" class="mut" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">“${esc(it.text)}”</div>`:"");
     return esc(it.text||("@"+it.actor));
   };
-  box.innerHTML=reqRow+list.map((it,i)=>`<div class="row" data-acti="${i}" style="padding:9px 4px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer">
+  box.innerHTML=tfRow+reqRow+list.map((it,i)=>`<div class="row" data-acti="${i}" style="padding:9px 4px;gap:10px;border-bottom:1px solid rgba(255,255,255,.06);cursor:pointer">
     <span data-actn style="display:inline-flex;flex-shrink:0">${av(it.actor,it.avatar_key,36)}</span>
     <div style="min-width:0;flex:1">
       <div style="font-size:13px">${labelOf(it)}</div>
@@ -1135,18 +1247,6 @@ async function openActivitySheet(){
   });
 }
 
-(function lowerCreatePlusButton(){
-  if(!document.getElementById("tvsCreatePlusStyle")){
-    const st=document.createElement("style");
-    st.id="tvsCreatePlusStyle";
-    st.textContent=`
-      nav button[data-v="create"]{
-        transform:translateY(6px);
-      }
-    `;
-    document.head.appendChild(st);
-  }
-})();
 /* Under the bell: how many new ones of each type (like, follow, comment...) since the person last opened it.
    Gold dot on the bell while someone is still waiting for you to accept their follow request. */
 const ALERT_IC={
@@ -1219,7 +1319,7 @@ async function refreshRequestsDot(){
   const n=countNewAlerts(list,reqs||[]);
   drawAlertCounts(n);
   const dot=$("alertDot");
-  if(dot&&reqs)dot.classList.toggle("hidden",!reqs.length||Object.keys(n).length>0);
+  if(dot&&reqs)dot.classList.toggle("hidden",!window.__tfDot&&(!reqs.length||Object.keys(n).length>0));
 }
 setInterval(()=>{if(document.visibilityState==="visible")refreshRequestsDot()},30000);
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")setTimeout(refreshRequestsDot,500)});

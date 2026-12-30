@@ -674,7 +674,15 @@
     try { soft = softFilm(box.querySelector("canvas"), v, b); } catch (e) {}
     box.firstChild.classList.add(soft ? "soft" : "plain");
     if (b.cut && !soft) return setTimeout(function () { over = true; fallback(); }, 0);   // without WebGL the two halves would show
-    function frame() { if (over || !soft) return; try { soft.draw(); } catch (e) { soft = null; box.firstChild.classList.replace("soft", "plain"); return; } root.requestAnimationFrame(frame); }
+    var shown = -1, drawn = 0;
+    function frame(now) {   // at most 30 a second, and only when the film has moved: lighter for the phone
+      if (over || !soft) return;
+      if (now === undefined || (now - drawn > 30 && v.currentTime !== shown)) {
+        drawn = now || 0; shown = v.currentTime;
+        try { soft.draw(); } catch (e) { soft = null; box.firstChild.classList.replace("soft", "plain"); return; }
+      }
+      root.requestAnimationFrame(frame);
+    }
     box.querySelector(".bz-name").textContent = b.name;
     function stopSound() { if (snd) { try { snd.stop(); } catch (e) {} snd = null; } }
     function close() {
@@ -700,13 +708,13 @@
         blob = root.URL.createObjectURL(d);
         v.onloadeddata = function () {
           begin();
-          var t0 = 0;
+          var t0 = 0, sought = 0;
           root.requestAnimationFrame(function step(now) {
             if (over) return;
             if (!t0) t0 = now;
             var t = (now - t0) / 1000;
             if (t >= v.duration) return end();
-            if (!v.seeking) v.currentTime = t;
+            if (!v.seeking && now - sought > 60) { sought = now; v.currentTime = t; }
             root.requestAnimationFrame(step);
           });
         };
@@ -751,15 +759,15 @@
       img.onload = function () {
         if (over) return;
         var W = box.clientWidth || root.innerWidth, H = box.clientHeight || root.innerHeight;   // the box is smaller than the screen when the gift plays behind one person
-        try { scene = new Scene(cs[1], cs[0], id, img, W, H, Math.min(2, root.devicePixelRatio || 1)); } catch (e) { return end(); }
+        try { scene = new Scene(cs[1], cs[0], id, img, W, H, Math.min(1.5, root.devicePixelRatio || 1)); } catch (e) { return end(); }
         snd = playSound(b.t, dur / 1000);
         if (navigator.vibrate) setTimeout(function () { try { navigator.vibrate(b.t === "lion" ? [120, 60, 90, 40, 120] : [90, 40, 120, 40, 90]); } catch (e) {} }, dur * (b.t === "lion" ? LAND : .39));
-        var frame = function (now) {
+        var drawn = 0, frame = function (now) {
           if (over) return;
           if (!t0) t0 = now;
           var t = (now - t0) / 1000;
           if (t * 1000 >= dur) return end();
-          scene.draw(t, dur / 1000);
+          if (now - drawn > 30) { drawn = now; scene.draw(t, dur / 1000); }   // 30 a second is enough
           root.requestAnimationFrame(frame);
         };
         root.requestAnimationFrame(frame);

@@ -69,6 +69,16 @@
     if (rich) box.firstChild.insertBefore(TVM.view(TVM.items(p), cfg.API, { card: true }), box.firstChild.firstChild);
   }
 
+  // "Follow back": does this person follow me? Read from my own followers list.
+  async function followsMe(d) {
+    var my = cfg.me();
+    if (!my || d.user.id === my.id || d.is_following || d.requested || !(d.counts || {}).following) return false;
+    try {
+      var r = await cfg.api("/api/followers/" + encodeURIComponent(my.id));
+      return (r.users || []).some(function (x) { return +x.id === +d.user.id; });
+    } catch (e) { return false; }
+  }
+
   function draw(box, d) {
     var u = d.user, c = d.counts || {}, my = cfg.me(), own = my && u.id === my.id;
     var on = d.is_following || d.requested;
@@ -79,7 +89,7 @@
       (window.lvBadge ? window.lvBadge(u.xp) : "") + (window.stBadge ? window.stBadge(u.ern) : "") + '</div>' +
       (u.bio ? '<p dir="auto" translate="no">' + esc(u.bio) + '</p>' : "") +
       '<div class="pp-nums">' + stat(c.posts, "Posts") + stat(c.followers, "Followers") + stat(c.following, "Following") + '</div>' +
-      (own ? "" : '<button type="button" class="pp-fol' + (on ? " on" : "") + '">' + (d.requested ? "Requested" : d.is_following ? "Following" : "Follow") + '</button>') +
+      (own ? "" : '<button type="button" class="pp-fol' + (on ? " on" : "") + '">' + (d.requested ? "Requested" : d.is_following ? "Following" : d.follows_me ? "Follow back" : "Follow") + '</button>') +
       '<div class="pp-msg"></div></div>' +
       (d.locked ? '<div class="pp-note">&#128274; This account is private</div>' : !posts.length ? '<div class="pp-note">No posts yet.</div>' :
         '<div class="pp-grid">' + posts.map(function (p, i) {
@@ -102,7 +112,11 @@
       }
     };
   }
-  async function load(box, name) { draw(box, await cfg.api("/api/user/" + encodeURIComponent(name))); }
+  async function load(box, name) {
+    var d = await cfg.api("/api/user/" + encodeURIComponent(name));
+    d.follows_me = await followsMe(d);
+    draw(box, d);
+  }
 
   async function open(name) {
     if (!cfg || !name) return;

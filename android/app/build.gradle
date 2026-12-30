@@ -1,0 +1,25 @@
+// TinVin for Android: a Trusted Web Activity that opens https://social.tin-vin.com full screen in Chrome.
+// Build:  TINVIN_KEYSTORE=/path/tinvin-release.p12 TINVIN_KEYSTORE_PASSWORD=... gradle assembleRelease
+// The signing key is never stored in this repository. Raise versionCode for every new APK.
+plugins { id "com.android.application" }
+android {
+    namespace "com.tinvin.social"
+    compileSdk 36
+    defaultConfig {
+        applicationId "com.tinvin.social"
+        minSdk 24
+        targetSdk 36
+        versionCode 3
+        versionName "1.2"
+    }
+    signingConfigs {
+        release {
+            storeFile System.getenv("TINVIN_KEYSTORE") ? file(System.getenv("TINVIN_KEYSTORE")) : null
+            storePassword System.getenv("TINVIN_KEYSTORE_PASSWORD")
+            keyAlias "tinvin"
+            keyPassword System.getenv("TINVIN_KEYSTORE_PASSWORD")
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release; minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile("proguard-android-optimize.txt") } }
+}
+dependencies { implementation "com.google.androidbrowserhelper:androidbrowserhelper:2.7.4" }

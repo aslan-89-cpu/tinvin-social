@@ -80,7 +80,24 @@ function makeSaveBtnEl(p) {
   }
 })();
 
+/* A new Home always starts at the very top. The snap is switched off until the new posts are on screen:
+   otherwise the iPhone remembers which post it was resting on and jumps straight back down to it. */
+let rfTopSeq=0;
 async function home(){
+  const seq=++rfTopSeq,root=document.documentElement;
+  root.classList.add("rf-nosnap");
+  void root.offsetHeight; // the iPhone must see "no snap" before the page moves
+  window.scrollTo(0,0);
+  try{await homeLoad()}
+  finally{
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+      if(seq!==rfTopSeq)return;
+      if(document.getElementById("feed"))window.scrollTo(0,0);
+      root.classList.remove("rf-nosnap");
+    }));
+  }
+}
+async function homeLoad(){
   const v=$("view");
   if(!v)return;
   const oldTabs=document.getElementById("feedTopTabs");
@@ -92,6 +109,7 @@ async function home(){
   document.documentElement.classList.remove("rf-full");
   rfFol=null;
   loadStoryBar();
+  if(typeof inviteCard==="function")inviteCard();
   try{
     const [d,fads]=await Promise.all([api(mode==="following"?"/api/feed?f=1":"/api/feed"),mode==="following"||typeof adsFetch!=="function"?[]:adsFetch("feed")]);
     const box=$("feed");
@@ -509,10 +527,12 @@ function reelCss(){
   .rft-acts{display:flex;align-items:center;gap:20px;margin-top:8px;padding-top:10px;border-top:1px solid rgba(232,199,101,.14)}
   .rft-acts .rf-btn{width:auto;flex-direction:row;gap:6px;font-size:14px;text-shadow:none}
   .rft-acts .rf-btn svg{width:25px;height:25px;stroke:none}
-  .rft-acts [data-s] span,.rft-acts [data-sv] span{display:none}
+  .rft-acts [data-s] span:empty,.rft-acts [data-sv] span{display:none}
   .rft-acts [data-sv]{margin-left:auto}
   /* finger held on a picture: everything drawn over it fades away, and comes back when the finger lifts */
   .rf-it:not(.rf-text){-webkit-touch-callout:none}
+  /* iPhone lifts a long-pressed picture and draws it stretched over the whole post: keep the finger off the picture itself */
+  .rf-it .rf-img,.rf-it .mc .mc-s>img{pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none;-webkit-user-select:none;user-select:none}
   .rf-top,.rf-rail,.rf-info,.rf-tshade,.rf-shade,.rf-rshade,.sv>[data-x]{transition:opacity .18s ease}
   .rf-it.hold .rf-top,.rf-it.hold .rf-rail,.rf-it.hold .rf-info,.rf-it.hold .rf-tshade,.rf-it.hold .rf-shade,.rf-it.hold .rf-rshade,.sv:has(.rf-it.hold)>[data-x]{opacity:0;pointer-events:none}
   .rf-cm{min-height:70px}
@@ -535,32 +555,43 @@ function reelCss(){
   .rf-top>.rf-who{border-radius:18px;padding:7px 16px 7px 8px}
   .rf-fol{flex:0 0 auto;border:0;background:rgba(255,255,255,.18);color:#fff;border-radius:99px;padding:9px 14px;font-size:13.5px;font-weight:700;line-height:1.1;cursor:pointer;white-space:nowrap}
   .rf-fol[hidden]{display:none}
-  .rf-bot{position:absolute;left:12px;right:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;flex-direction:column;gap:9px;pointer-events:none;transition:opacity .18s ease}
+  .rf-bot{position:absolute;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:3;display:flex;flex-direction:column;gap:9px;pointer-events:none;transition:opacity .18s ease}
   .rf-bot>*{pointer-events:auto}
   .rf-bot .rf-info{position:static;padding:0 4px}
   .rf-bar{direction:ltr;align-self:center;width:max-content;max-width:100%;display:flex;align-items:center;justify-content:center;gap:clamp(8px,4vw,22px);border-radius:99px;padding:3px 18px}
   .rf-bar .rf-btn{width:auto;min-width:30px;min-height:42px;flex:0 0 auto;flex-direction:row;justify-content:center;gap:7px;padding:0;font-size:15px;font-weight:600;text-shadow:none}
   .rf-bar .rf-btn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
   .rf-bar .rf-btn.on svg{fill:currentColor;stroke:currentColor}
-  .rf-bar [data-s] span,.rf-bar [data-sv] span{display:none}
+  .rf-bar [data-s] span:empty,.rf-bar [data-sv] span{display:none}
   .rf-bar [data-m] svg{fill:currentColor;stroke:none}
-  .rf-it.short .rf-bot{bottom:calc(84px + env(safe-area-inset-bottom,0px));gap:6px}
+  .rf-it.short .rf-bot{bottom:calc(68px + env(safe-area-inset-bottom,0px));gap:6px}
   .rf-it.hold .rf-bot{opacity:0}
   .rf-it.hold .rf-bot>*{pointer-events:none}
   /* tall pictures fill the screen; holding a finger on one shows all of it */
   .rf-img.rf-cover,.rf-it .mc .mc-s.rf-cover>img,.rf-it .mc .mc-s.rf-cover>video{object-fit:cover}
   .rf-it.hold .rf-img.rf-cover,.rf-it.hold .mc .mc-s.rf-cover>img,.rf-it.hold .mc .mc-s.rf-cover>video{object-fit:contain}
-  .rf-it .mc-dots{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
-  .rf-it .mc:not(.one)~.rf-bot{bottom:calc(108px + env(safe-area-inset-bottom,0px))}
-  .sv .rf-it .mc:not(.one)~.rf-bot{bottom:calc(28px + env(safe-area-inset-bottom,0px))!important}
+  .rf-it .mc-dots{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
+  .rf-it .mc:not(.one)~.rf-bot{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .sv .rf-it .mc:not(.one)~.rf-bot{bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}
   .rf-it .mc-n,.rf-it .mc-snd{top:74px!important}
   .sv .rf-it .mc-dots{bottom:calc(6px + env(safe-area-inset-bottom,0px))!important}
   @media (max-width:599px){
-    html.rf-on{scroll-snap-type:y proximity}
-    .rf .rf-it:not(.rf-text){height:100dvh;max-height:none;margin:0 -6px 6px;border:0;border-radius:0;scroll-snap-align:start;scroll-snap-stop:always}
+    /* like Reels: every post fills the screen and one swipe moves exactly one post.
+       :has() = only while posts are really on screen, so other pages are never pulled by the snap */
+    html.rf-on:not(.rf-nosnap):has(#feed .rf-it){scroll-snap-type:y mandatory}
+    /* the black strip under a post keeps the next one from peeking below Safari's address bar */
+    .rf .rf-it{margin:0 -6px 90px;box-shadow:0 90px 0 #000;border:0;border-radius:0;scroll-snap-align:start;scroll-snap-stop:always}
+    .rf .rf-it:not(.rf-text){height:100dvh;max-height:none}
+    /* a text post gets a screen of its own too, its card in the middle; a very long one scrolls inside */
+    .rf .rf-it.rf-text{height:100dvh!important;display:flex;flex-direction:column;overflow-y:auto;padding:calc(64px + env(safe-area-inset-top,0px)) 14px calc(96px + env(safe-area-inset-bottom,0px))}
+    .rf .rf-it.rf-text>*{flex:0 0 auto}
+    .rf .rf-it.rf-text>:first-child{margin-top:auto}
+    .rf .rf-it.rf-text>:last-child{margin-bottom:auto}
     /* the first post sits under the stories: opening Home rests at the very top, not on that post */
-    .rf .rf-it:not(.rf-text):first-child{scroll-snap-align:none;scroll-snap-stop:normal}
-    html.rf-on #view::before{content:"";display:block;height:1px;margin-bottom:-1px;scroll-snap-align:start;scroll-margin-top:240px}
+    .rf .rf-it:first-child{scroll-snap-align:none;scroll-snap-stop:normal}
+    .rf .rf-it.rf-text:first-child{padding-top:14px}
+    /* the large margin makes this resting point the top of the page, however tall the rows above the posts are */
+    html.rf-on #view::before{content:"";display:block;height:1px;margin-bottom:-1px;scroll-snap-align:start;scroll-margin-top:100vh}
     html.rf-on .hdr{transition:opacity .2s ease}
     html.rf-on.rf-full .hdr{opacity:0;pointer-events:none}
     html.rf-full .rf .rf-top{top:calc(12px + env(safe-area-inset-top,0px))}
@@ -618,7 +649,7 @@ function rfFollowBtn(b,p){
   let waiting=false;
   const check=()=>{
     waiting=false;
-    const full=[...document.querySelectorAll("#feed .rf-it:not(.rf-text)")].some(x=>{const r=x.getBoundingClientRect();return r.top<=30&&r.bottom>=window.innerHeight*.6});
+    const full=[...document.querySelectorAll("#feed .rf-it")].some(x=>{const r=x.getBoundingClientRect();return r.top<=30&&r.bottom>=window.innerHeight*.6});
     document.documentElement.classList.toggle("rf-full",full);
   };
   window.addEventListener("scroll",()=>{if(!waiting){waiting=true;requestAnimationFrame(check)}},{passive:true});
@@ -633,12 +664,12 @@ function reelCard(p,refresh){
   const pillWho=img?whoHTML.replace(/<span class="rf-time">.*<\/span><\/span><\/div>$/,(p.sponsored||p.place?`<span class="rf-time">${p.sponsored?"Sponsored":""}${p.sponsored&&p.place?" &middot; ":""}${p.place?`<span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""}</span>`:"")+"</span></div>"):whoHTML;
   const railHTML=`<button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfIcon("heart")}<span>${fmt(p.likes)}</span></button>
       <button type="button" class="rf-btn" data-c aria-label="Comments">${rfIcon("chat")}<span>${fmt(p.comments)}</span></button>
-      <button type="button" class="rf-btn" data-s aria-label="Share">${rfIcon("share")}<span>Share</span></button>
+      <button type="button" class="rf-btn" data-s aria-label="Share">${rfIcon("share")}<span>${p.shares?fmt(p.shares):""}</span></button>
       <button type="button" class="rf-btn save-post-btn${p.saved?" on":""}" data-sv aria-label="Save">${rfIcon("save")}<span>${p.saved?"Saved":"Save"}</span></button>`;
   const barHTML=`<button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfLine("heart")}<span>${fmt(p.likes)}</span></button>
       <button type="button" class="rf-btn" data-c aria-label="Comments">${rfLine("chat")}<span>${fmt(p.comments)}</span></button>
       <button type="button" class="rf-btn save-post-btn${p.saved?" on":""}" data-sv aria-label="Save">${rfLine("save")}<span>${p.saved?"Saved":"Save"}</span></button>
-      <button type="button" class="rf-btn" data-s aria-label="Share">${rfLine("share")}<span>Share</span></button>
+      <button type="button" class="rf-btn" data-s aria-label="Share">${rfLine("share")}<span>${p.shares?fmt(p.shares):""}</span></button>
       <button type="button" class="rf-btn" data-m aria-label="More">${rfLine("more")}</button>`;
   if(!img){
     // A text post is a text card (its height follows the text), not a full-screen picture
@@ -726,7 +757,7 @@ function reelCard(p,refresh){
   };
   d.openComments=openComments;
   $q("[data-c]").onclick=()=>openComments();
-  $q("[data-s]").onclick=()=>sharePostToUserSheet(p);
+  $q("[data-s]").onclick=()=>sharePostToUserSheet(p,()=>{const s=$q("[data-s] span");if(s)s.textContent=p.shares?fmt(p.shares):""});
   $q("[data-m]").onclick=()=>menu(p,refresh);
   $q("[data-sv]").onclick=async()=>{
     const b=$q("[data-sv]");b.disabled=true;
@@ -771,7 +802,7 @@ function openPostModal(p,refresh){
   }
   it.style.height="100dvh";it.style.maxHeight="none";it.style.margin="0";it.style.borderRadius="0";it.style.border="0";
   it.querySelector(".rf-top").style.top="calc(12px + env(safe-area-inset-top,0px))";
-  it.querySelector(".rf-bot").style.bottom="calc(20px + env(safe-area-inset-bottom,0px))";
+  it.querySelector(".rf-bot").style.bottom="max(8px, calc(env(safe-area-inset-bottom,0px) - 10px))";
   o.appendChild(it);
   document.body.appendChild(o);
   o.querySelector("[data-x]").onclick=()=>{o.remove();if(refresh)refresh()};
@@ -786,14 +817,17 @@ function fitFirstReel(){
   if(!f)return;
   const fit=()=>{
     const first=f.querySelector(".rf-it");if(!first||!document.body.contains(f))return;
-    if(first.classList.contains("rf-text")){first.style.height="";return}
+    // on a computer a text post is only as tall as its text
+    const text=first.classList.contains("rf-text");
+    if(text&&window.innerWidth>=600){first.style.height="";return}
     const sy=window.scrollY||0;
     const hb=hdr?Math.round(hdr.getBoundingClientRect().height):64;
     document.documentElement.style.setProperty("--hdrH",hb+"px");
     const above=Math.max(0,Math.round(f.getBoundingClientRect().top+sy-hb));
     // on a phone the first picture reaches the bottom edge of the screen
     const gap=window.innerWidth<600?0:16;
-    first.style.height=above>12?`max(330px, calc(100dvh - ${hb+above+gap}px))`:"";
+    // "important" so that it also beats the full-screen height of a text post
+    first.style.setProperty("height",above>12?`max(330px, calc(100dvh - ${hb+above+gap}px))`:"",text?"important":"");
     first.classList.toggle("short",first.offsetHeight<470);
   };
   fit();

@@ -8,6 +8,8 @@ if (window.TVSIDE) return;
 var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^\/]*$/, "") : ""; })();
 var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 var Q = "?v=1", SEG = null, LOADING = null, BROKEN = false, job = null;
+// this phone is too slow to cut people out: stop trying, keep the middle of the box clear instead
+var SLOW = false;
 var st = document.createElement("style");
 st.textContent = "#giftFx[data-side]{z-index:1;right:auto;bottom:auto;overflow:hidden;transform-origin:0 0}" +
   "#giftFx[data-side] .cb,#giftFx[data-side] .legt,#giftFx[data-side] .bz-name{display:none}" +   // the small banner already says who sent it
@@ -31,7 +33,7 @@ function bytes(url) {   // kept on the phone, in the same place as the camera fi
 }
 // fetch the cutter ahead of the first gift (called when a second person comes on screen)
 function load() {
-  if (SEG || LOADING || BROKEN) return;
+  if (SEG || LOADING || BROKEN || SLOW) return;
   if (!simd()) { BROKEN = true; return; }
   LOADING = Promise.all([import(BASE + "fx-vision.js?v=1"), bytes(BASE + "fx-wasm.wasm?v=1"), bytes(BASE + "fx-person.tflite" + Q)]).then(function (r) {
     var IS = r[0].ImageSegmenter;
@@ -46,11 +48,12 @@ function load() {
 function cutter(j) {
   var out = document.createElement("canvas"), small = document.createElement("canvas"), mask = document.createElement("canvas");
   out.id = "personFx";
-  var og = out.getContext("2d"), sg = small.getContext("2d"), mg = mask.getContext("2d"), img = null, last = 0, n = 0, spent = 0;
+  var og = out.getContext("2d"), sg = small.getContext("2d"), mg = mask.getContext("2d"), img = null, last = 0, n = 0, spent = 0, gap = 48;
   function draw(now) {
     if (j.over) return;
     requestAnimationFrame(draw);
-    if (!SEG || j.slow || now - last < 48) return;
+    if (SLOW) { j.fx.dataset.clear = 1; return; }
+    if (!SEG || j.slow || now - last < gap) return;
     var tile = j.tile(), v = tile && tile.querySelector("video.main");
     if (!v) return;
     var pv = tile.classList.contains("pv") && tile.querySelector("canvas.ownpv");   // iPhone, my own box
@@ -68,7 +71,7 @@ function cutter(j) {
       box = { left: r.left + (r.width - vw * k) / 2, top: r.top + (r.height - vh * k) / 2, width: vw * k, height: vh * k };
     }
     r = box;
-    var dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    var dpr = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
     var mw = r.width > r.height ? 256 : Math.round(256 * r.width / r.height), mh = r.width > r.height ? Math.round(256 * r.height / r.width) : 256;
     var t0 = performance.now();
     try {
@@ -89,9 +92,8 @@ function cutter(j) {
     out.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px" + (v.classList.contains("mirror") ? ";transform:scaleX(-1)" : "");
     if (!out.isConnected) document.body.appendChild(out);
     delete j.fx.dataset.clear;
-    // too slow for this phone: stop cutting, keep the middle of the box clear instead
-    if (++n > 2) spent += performance.now() - t0;
-    if (n === 14 && spent / 12 > 90) { j.slow = true; out.remove(); j.fx.dataset.clear = 1; }
+    // never more than about a third of the phone's time; a phone that needs over 35 ms a picture stops cutting
+    if (++n > 3) { var avg = (spent += performance.now() - t0) / (n - 3); gap = Math.max(48, avg * 3); if (n >= 10 && avg > 35) { SLOW = true; out.remove(); j.fx.dataset.clear = 1; } }
   }
   requestAnimationFrame(draw);
   return function () { out.remove(); };

@@ -79,7 +79,9 @@ nav .orb{border:2px solid rgba(195,215,255,.55);background:radial-gradient(circl
 .bub.me{background:linear-gradient(135deg,#22d3ee,#6d8cff 60%,#a78bfa)}
 .sheet{z-index:60}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(20,28,69,.96);border:1px solid rgba(140,180,255,.45);color:#fff;padding:10px 16px;border-radius:99px;z-index:70;font-size:14px;max-width:86%;text-align:center}
-.pbtns{gap:8px}.pbtns .btn{flex:1 1 0;min-width:0;padding:12px 4px;white-space:nowrap;text-align:center}
+/* long words in some languages: a button or the numbers move to their own line instead of overlapping */
+.pbtns{gap:8px;flex-wrap:wrap}.pbtns .btn{flex:1 1 auto;min-width:0;max-width:100%;padding:12px 10px;overflow-wrap:anywhere;text-align:center}
+.phead{flex-wrap:wrap}.phead .stats{flex:1 1 auto;flex-wrap:wrap;min-width:0;gap:6px 10px;font-size:14px}.phead .stats div{min-width:0;overflow-wrap:anywhere}
 .rec{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important;animation:pl 1s infinite}
 @keyframes pl{50%{opacity:.6}}
 .bub audio{width:210px;max-width:100%;height:38px;display:block}
@@ -894,3 +896,11 @@ html[data-theme="light"] .sheet .bdg-tab.on{background:#fff}
 #alertCounts::before{content:"";position:absolute;top:-4px;inset-inline-end:14px;width:9px;height:9px;background:#d4af37;transform:rotate(45deg);border-radius:2px}
 #alertCounts span{display:inline-flex;align-items:center;gap:3px}
 #alertCounts svg{display:block;flex:none;margin:0;position:static;transform:none}
+
+/* gold frame: won by inviting 3 friends */
+.avw.gfr{box-shadow:0 0 0 2px #f0d68a,0 0 0 4px #a67c1a,0 0 12px 3px rgba(230,196,110,.55)}
+/* a long bottom-bar name (some languages) is cut with "…" and stays on the screen */
+nav button:not(.orb){flex:1 1 0;min-width:0}nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The + button: a round gold button with a double ring that sits inside the bottom bar */
+nav button.orb{flex:0 0 50px;height:50px;margin:0 6px;align-self:center;border:0;border-radius:50%;background:linear-gradient(145deg,#f6e0a0,#d4af37 52%,#8f6c14);color:#1a1405;text-shadow:none;box-shadow:0 0 0 3px var(--bg),0 0 0 4.5px rgba(212,175,55,.75),0 8px 18px -6px rgba(212,175,55,.7)}
+nav button.orb svg{width:26px;height:26px}

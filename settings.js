@@ -108,7 +108,7 @@ function openBadgeDetail(tier){
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
 }
 
-const IC={user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',devices:'<rect x="3" y="4" width="14" height="10" rx="2"/><path d="M8 18h4M7 21h6"/>',block:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',spark:'<path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>',ad:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15l3-6 3 6M8 13h4M15 9v6h1.5a2.5 2.5 0 0 0 0-5z"/>'};
+const IC={user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',devices:'<rect x="3" y="4" width="14" height="10" rx="2"/><path d="M8 18h4M7 21h6"/>',block:'<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>',doc:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/>',out:'<path d="M9 21H5V3h4M16 17l5-5-5-5M21 12H9"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>',spark:'<path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 16.8l-6.2 4.5 2.4-7.4L2 9.4h7.6z"/>',ad:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15l3-6 3 6M8 13h4M15 9v6h1.5a2.5 2.5 0 0 0 0-5z"/>',gift:'<path d="M20 12v9H4v-9M2 7h20v5H2zM12 7v14M12 7S10 2 7.5 4 9 7 12 7zm0 0s2-5 4.5-3S15 7 12 7z"/>'};
 const ico=n=>`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[n]}</svg>`;
 // the label on the "Phone notifications" button
 // languages: English first, then the others in alphabetical order of their English names (a neutral list)
@@ -125,7 +125,8 @@ function settings(){
   $("view").innerHTML=`<div dir="${dir}">
   <div class="glass" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0 6px">${av(me.username,me.avatar_key,72)}</div>
     <b style="font-size:18px">${nm(me.username,me.verified)}</b><p class="mut" style="margin:4px 0 12px;${me.email_ok?"":"color:#ef4444"}" translate="no">${esc(me.email)} <span ${me.email_ok?"":`id="evTap"`} style="font-size:12px;font-weight:700;color:${me.email_ok?"#22c55e":"#ef4444"};${me.email_ok?"":"cursor:pointer;text-decoration:underline"}" translate="yes">${me.email_ok?"&#10003; "+T("Verified"):"&#10007; "+T("Not verified")}</span></p></div>
-  ${isAppOwner()?`<div class="glass"><h4>Admin</h4>${R("sAdm","shield","Reports & accounts",`<span class="pill" id="admPill">…</span>`)}${R("sAdq","ad","Ad requests",`<span class="pill" id="adqPill">…</span>`)}</div>`:""}
+  ${isAppOwner()?`<div class="glass"><h4>Admin</h4>${R("sAdm","shield","Reports & accounts",`<span class="pill" id="admPill">…</span>`)}${R("sAdq","ad","Ad requests",`<span class="pill" id="adqPill">…</span>`)}${R("sAdb","shield","Blood requests",`<span class="pill" id="adbPill">…</span>`)}</div>`:""}
+  <div class="glass" style="border-color:var(--ac);box-shadow:0 0 16px var(--glow)">${R("sInv","gift","Invite a friend, get a gift").replace("<button ",'<button style="border-bottom:0" ')}</div>
   <div class="glass"><h4>TinVin</h4>
     ${R("sBad","shield","Verification Badges",`<span class="pill">3 Tiers</span>`)}
     <div id="pBad" class="spanel hidden">
@@ -133,6 +134,7 @@ function settings(){
     </div>
     ${R("sMot","spark","Motivation")}
     ${R("sAds","ad","Ads",`<span class="pill">Sponsor</span>`)}
+    ${window.TVPWA&&TVPWA.android?R("sApk","devices","Download the Android app"):""}
     ${R("sNot","bell","Notifications")}
     <div id="pNot" class="spanel hidden">
       <div class="row" style="padding:8px 2px;border-bottom:1px solid var(--line)"><span class="sl">${T("Phone notifications")}</span><button type="button" class="btn" id="sNo" style="padding:6px 14px;min-width:64px"><span id="pushPill">${pushLabel()}</span></button></div>
@@ -150,11 +152,14 @@ function settings(){
     ${R("sP","lock","Change password")}
     <div id="pf" class="spanel hidden"><input id="pC" type="password" placeholder="${T("Current password")}" autocomplete="current-password"><input id="pN" type="password" placeholder="${T("New password (8+ characters)")}" autocomplete="new-password"><button class="btn" id="pS">${T("Save")}</button><div class="err" id="pM2"></div></div>
     ${R("sPr","lock","Profile Privacy",`<span class="pill">${priv==="private"?"Private":"Public"}</span>`)}
-    ${R("sNb","pin","People nearby",`<span class="pill" id="nbPill">…</span>`)}
     <div id="pPr" class="spanel hidden">
       <button class="btn ${priv==="public"?"":"ghost"}" data-pr="public" style="margin:3px">Public</button>
       <button class="btn ${priv==="private"?"":"ghost"}" data-pr="private" style="margin:3px">Private</button>
+      ${me.hide_followers===undefined?"":`<div style="margin-top:8px;border-top:1px solid var(--line)">
+        ${[["hide_followers","Hide my followers list"],["hide_following","Hide my following list"]].map(([k,t])=>`<div class="row" style="padding:10px 2px;border-bottom:1px solid var(--line)"><span class="sl">${hlT(t)}</span><button type="button" class="tgl ${me[k]?"on":""}" data-hl="${k}" aria-label="${hlT(t)}" aria-pressed="${!!me[k]}"></button></div>`).join("")}
+        <div class="mut" style="font-size:12px;padding:6px 2px 2px">${hlT("The numbers stay visible. Only you can open a hidden list.")}</div></div>`}
     </div>
+    ${R("sNb","pin","People nearby",`<span class="pill" id="nbPill">…</span>`)}
     ${R("sT","sun","Theme")}
     <div id="pTh" class="spanel hidden">${["auto","light","dark"].map(k=>`<button class="btn ${themePref()===k?"":"ghost"}" data-th="${k}" style="margin:3px">${{auto:"Auto",light:"Light",dark:"Dark"}[k]}</button>`).join("")}</div>
     ${R("sL","globe","Language",`<span class="pill">${langCodes().length}</span>`)}
@@ -174,7 +179,7 @@ function settings(){
   // Phone notifications (messages, follows, gifts, lives)
   $("sNo").onclick=async()=>{
     const P=window.TVPWA;if(!P)return;const st=P.state();
-    if(st==="install")return toast(T("iPhone: open TinVin in Safari, tap Share, then “Add to Home Screen”. Open TinVin from the new icon and turn notifications on here."));
+    if(st==="install")return P.guide();
     if(st==="unsupported")return toast(T("This browser can't show notifications."));
     if(st==="blocked")return toast(T("Notifications are blocked. Allow them for TinVin in your phone's Settings."));
     try{await(st==="on"?P.disable():P.enable());toast(T(st==="on"?"Notifications are off":"Notifications are on ✅"))}
@@ -184,8 +189,10 @@ function settings(){
   tg("sBad","pBad");
   authenticatorPanel();
   document.querySelectorAll("[data-bd]").forEach(b=>b.onclick=()=>openBadgeDetail(+b.dataset.bd));
+  $("sInv").onclick=()=>go("invite");
   $("sMot").onclick=()=>go("motivation");
   $("sAds").onclick=()=>go("ads");
+  if($("sApk"))$("sApk").onclick=()=>TVPWA.download();
   tg("sNot","pNot");
   document.querySelectorAll("[data-nk]").forEach(btn=>btn.onclick=()=>{
     const k=btn.dataset.nk,next=!btn.classList.contains("on");
@@ -195,6 +202,14 @@ function settings(){
   });
   tg("sE","pE");tg("sP","pf");tg("sPr","pPr");tg("sL","pL");tg("sT","pTh");
   document.querySelectorAll("[data-pr]").forEach(b=>b.onclick=async()=>{await setProfilePrivacy(b.dataset.pr);settings()});
+  document.querySelectorAll("[data-hl]").forEach(b=>b.onclick=async()=>{
+    const k=b.dataset.hl,v=me[k]?0:1;b.disabled=true;
+    try{
+      const r=await post("/api/listprivacy",{[k]:v});
+      me[k]=r[k];b.classList.toggle("on",!!r[k]);b.setAttribute("aria-pressed",String(!!r[k]));
+    }catch(e){toast(e.message)}
+    b.disabled=false;
+  });
   // People nearby: Visible / Hidden (switched on its own page, where it is explained)
   if($("sNb")){$("sNb").onclick=()=>go("nearby");api("/api/nearby").then(r=>{const p=$("nbPill");if(p)p.textContent=r.visible?"Visible":"Hidden"}).catch(()=>{})}
   document.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("tvs_theme",b.dataset.th)}catch{}applyTheme();if(typeof tvRefreshThemePlans==="function")tvRefreshThemePlans();settings()});
@@ -219,6 +234,7 @@ function settings(){
     // the whole app switches right away (no reload)
     if(window.I18N){b.textContent="…";I18N.setLang(lang,()=>{applyLang();settings();const p=$("pL");if(p)p.classList.remove("hidden");if(window.TVPWA&&TVPWA.sync)TVPWA.sync()})}else{applyLang();settings()}
   });
+  if($("sAdb")){$("sAdb").onclick=()=>go("bloodadmin");api("/api/blood").then(d=>{const p=$("adbPill");if(p)p.textContent=d.pending?d.pending+" ⚠️":"0"}).catch(()=>{})}
   if($("sAdm")){$("sAdm").onclick=()=>go("admin");api("/api/admin/stats").then(d=>{const p=$("admPill");const w=(d.reports||0)+(d.held||0);if(p)p.textContent=w?w+" ⚠️":"0";const q=$("adqPill");if(q)q.textContent=d.ads_pending?d.ads_pending+" ⚠️":"0"}).catch(()=>{});if($("sAdq"))$("sAdq").onclick=()=>go("adreview")}
   $("sA").onclick=async()=>{if(!await sure("Log out of all devices, including this one?","Log out"))return;try{await post("/api/logout-all");logout(true)}catch(e){alert(e.message)}};
   const loadBlocks=async()=>{const box=$("bl");
@@ -261,6 +277,7 @@ async function authenticatorPanel(){
   let st;try{st=await api("/api/2fa")}catch{row.classList.add("hidden");return}   // an older server: nothing to show
   pill.textContent=st.on?T("On"):T("Off");
   row.onclick=()=>box.classList.toggle("hidden");
+  if(window.__tfOpen){window.__tfOpen=0;box.classList.remove("hidden");row.scrollIntoView({block:"start"})}   // came from the "turn it on" message
   const note=t=>`<p class="mut" style="margin:0 0 8px">${esc(t)}</p>`;
   const copy=async t=>{try{await navigator.clipboard.writeText(t);toast(T("Copied"))}catch{}};
   if(st.on){
