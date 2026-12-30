@@ -958,21 +958,20 @@ function openStories(groups,gi,si){
       (own?`<button type="button" class="sseen" data-seen><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg><span>${+x.views||0}</span><span style="opacity:.8;font-weight:600">&middot; Seen by</span></button>`:"")+
       // others' stories: the like button; my own story: how many likes it has, a tap shows who (no button while the server does not send likes)
       (own?(+x.likes>0?`<button type="button" class="slike on" data-likers aria-label="Likes">${rfIcon("heart")}<span>${+x.likes}</span></button>`:"")
-        :x.likes==null?"":`<button type="button" class="slike${x.liked?" on":""}" data-lk aria-label="Like" aria-pressed="${!!x.liked}">${rfIcon("heart")}<span>${+x.likes||""}</span></button>`);
+        :x.likes==null?"":`<button type="button" class="slike${x.liked?" on":""}" data-lk aria-label="Like" aria-pressed="${!!x.liked}">${rfIcon("heart")}<span></span></button>`); // others never see how many likes a story has
     const lk=o.querySelector("[data-lk]");
     if(lk)lk.onclick=async e=>{
       e.stopPropagation();
       if(x.liking)return;
       x.liking=true;
-      const was=!!x.liked,n=+x.likes||0;
-      const paint=()=>{lk.classList.toggle("on",!!x.liked);lk.setAttribute("aria-pressed",!!x.liked);lk.querySelector("span").textContent=x.likes||""};
-      x.liked=!was;x.likes=Math.max(0,n+(was?-1:1));paint();
+      const was=!!x.liked;
+      const paint=()=>{lk.classList.toggle("on",!!x.liked);lk.setAttribute("aria-pressed",!!x.liked)};
+      x.liked=!was;paint();
       lk.classList.toggle("pop",x.liked);
       try{
         const d=await post("/api/story/"+x.id+"/like",{liked:x.liked});
         if(typeof d.liked==="boolean")x.liked=d.liked;
-        if(typeof d.likes==="number")x.likes=d.likes;
-      }catch(err){x.liked=was;x.likes=n;toast(err.message)}
+      }catch(err){x.liked=was;toast(err.message)}
       x.liking=false;paint();
     };
     const im=o.querySelector(".simg"),cv=o.querySelector("canvas.sbg");
