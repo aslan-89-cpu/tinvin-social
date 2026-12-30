@@ -177,7 +177,7 @@ async function profileDraw(name,pre){
     const shut1=!own&&!!d.user.hide_followers,shut2=!own&&!!d.user.hide_following;
     const hidToast=()=>toast(hlT("This list is hidden"));
     $("view").innerHTML=`${canBack?`<div class="chh pbk"><button class="ic" id="pBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:17px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" translate="no">@${esc(d.user.username)}</b>${own?"":`<button class="ic pmore" id="pMore" aria-label="More" style="margin-inline-start:auto">${PM_IC.dots}</button>`}</div>`:""}<div class="card${d.user.verified==2?" goldcard":""}">
-      <div class="row" style="gap:16px">
+      <div class="row phead" style="gap:16px">
         <div style="position:relative" id="pAvWrap"><span id="pAvRing" style="display:inline-block;border-radius:50%;padding:3px;cursor:default">${av(d.user.username,d.user.avatar_key,84)}</span>${own?`<button class="camb" id="pAv" aria-label="Change photo">${ic2("cam",16)}</button>`:""}</div>
         <div class="stats sp" style="margin:0"><div><b>${d.counts.posts}</b>Posts</div><div class="u" id="fW"><b>${d.counts.followers}</b>Followers</div><div class="u" id="fG"><b>${d.counts.following}</b>Following</div></div>
       </div>
