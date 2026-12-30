@@ -901,3 +901,6 @@ html[data-theme="light"] .sheet .bdg-tab.on{background:#fff}
 .avw.gfr{box-shadow:0 0 0 2px #f0d68a,0 0 0 4px #a67c1a,0 0 12px 3px rgba(230,196,110,.55)}
 /* a long bottom-bar name (some languages) is cut with "…" and stays on the screen */
 nav button:not(.orb){flex:1 1 0;min-width:0}nav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* The + button: a round gold button with a double ring that sits inside the bottom bar */
+nav button.orb{flex:0 0 50px;height:50px;margin:0 6px;align-self:center;border:0;border-radius:50%;background:linear-gradient(145deg,#f6e0a0,#d4af37 52%,#8f6c14);color:#1a1405;text-shadow:none;box-shadow:0 0 0 3px var(--bg),0 0 0 4.5px rgba(212,175,55,.75),0 8px 18px -6px rgba(212,175,55,.7)}
+nav button.orb svg{width:26px;height:26px}
