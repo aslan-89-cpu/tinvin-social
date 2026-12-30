@@ -162,7 +162,9 @@
 
   // ---------- Android: the TinVin app (APK) ----------
   // hidden inside the app itself: it opens the site as "standalone"
-  var android = /Android/.test(UA) && !standalone;
+  // switched off while the APK closes on opening; set APK_READY to true once it works on a real phone
+  var APK_READY = false;
+  var android = APK_READY && /Android/.test(UA) && !standalone;
   var APK = "/tinvin.apk";
   var HOWTO = "When the file is downloaded, open it and tap Install. If your phone asks, allow installing from this browser.";
   function download() {
@@ -206,9 +208,8 @@
   function later(id, days) { var x = +LS.get("tvs_" + id) || 0; return Date.now() - x < days * 864e5; }
   function offer() {
     if (!loggedIn() || /room\.html|live\.html/.test(location.pathname)) return;
-    if (!standalone && !later("pwaInst", 7) && (ios || android || deferred)) {
-      if (android) card("pwaInst", "<b>" + t("Download the Android app") + "</b>" + t("Faster, full screen, with notifications."), t("Download"), function (d) { d.remove(); download(); });
-      else if (ios) card("pwaInst", "<b>" + t("Install TinVin as an app") + "</b>" + t("Faster, full screen, with notifications."), t("Install"), function (d) { d.remove(); LS.set("tvs_pwaInst", String(Date.now())); guide(); });
+    if (!standalone && !later("pwaInst", 7) && (ios || deferred)) {
+      if (ios) card("pwaInst", "<b>" + t("Install TinVin as an app") + "</b>" + t("Faster, full screen, with notifications."), t("Install"), function (d) { d.remove(); LS.set("tvs_pwaInst", String(Date.now())); guide(); });
       else card("pwaInst", "<b>" + t("Install TinVin as an app") + "</b>" + t("Faster, full screen, with notifications."), t("Install"), function (d) {
         deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; d.remove(); });
       });
