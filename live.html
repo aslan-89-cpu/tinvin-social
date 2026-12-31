@@ -33,7 +33,7 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 <script src="accounts.js?v=1"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
-<script src="beasts.js?v=19"></script>
+<script src="beasts.js?v=20"></script>
 <script src="giftside.js?v=4"></script>
 <script src="media.js?v=2"></script>
 <script src="person.js?v=5"></script>
@@ -663,7 +663,7 @@ function giftList() { var l = giftListOld(); return l.length && S.v2 ? NEW_GIFTS
 function giftListOld() { var l = typeof GIFT_LIST !== "undefined" ? GIFT_LIST : [];
   var n6 = (window.TVBEAST && TVBEAST.NEW6) || [];
   if (l.length && n6.length) l = n6.concat(l.filter(function(g) { return !NEW6_ID[g[0]]; }));
-  return l.length && S.bz && window.TVBEAST ? (S.bz >= 7 ? TVBEAST.NEW7 || [] : []).concat(S.bz >= 6 ? TVBEAST.NEW5 || [] : []).concat(S.bz >= 5 ? TVBEAST.NEW4 || [] : [], S.bz >= 3 ? TVBEAST.NEW3 || [] : [], S.bz >= 2 ? TVBEAST.NEW2 || [] : [], TVBEAST.NEW, l) : l; }
+  return l.length && S.bz && window.TVBEAST ? (S.bz >= 8 ? TVBEAST.NEW8 || [] : []).concat(S.bz >= 7 ? TVBEAST.NEW7 || [] : []).concat(S.bz >= 6 ? TVBEAST.NEW5 || [] : []).concat(S.bz >= 5 ? TVBEAST.NEW4 || [] : [], S.bz >= 3 ? TVBEAST.NEW3 || [] : [], S.bz >= 2 ? TVBEAST.NEW2 || [] : [], TVBEAST.NEW, l) : l; }
 function giftPrice(id) { var g = giftList().find(function(x) { return x[0] === id; }); return g ? g[1] : 0; }
 var GIFT_PH = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="32" y="46" font-size="40" text-anchor="middle">🎁</text></svg>');
 // Speed: gift pictures come in small parts (gift-ic-NN.js ~250 KB, gift-hd-NN.js ~400 KB).
@@ -672,6 +672,7 @@ var GIFT_IMG = { g139: "data:image/webp;base64,UklGRhgLAABXRUJQVlA4WAoAAAAQAAAAf
 ["d01", "l01", "l02", "e01", "f01", "c01", "h01", "s01", "p01", "n02", "q01", "q02", "c03", "wf01", "e02"].forEach(function(id) { GIFT_IMG[id] = "gift-" + id + "s.webp?v=" + (id === "c01" || id === "e01" || id === "l02" || id.charAt(0) === "q" ? 2 : 1); GIFT_HD[id] = "gift-" + id + ".webp?v=" + (id === "c01" || id === "e01" || id === "l02" || id.charAt(0) === "q" ? 2 : 1); });
 Object.keys(NEW6_ID).forEach(function(id) { GIFT_IMG[id] = "gift-" + id + "s.webp?v=1"; GIFT_HD[id] = "gift-" + id + ".webp?v=1"; });
 for (var jn = 1; jn <= 5; jn++) { GIFT_IMG["j0" + jn] = "gift-j0" + jn + "s.webp?v=1"; GIFT_HD["j0" + jn] = "gift-j0" + jn + ".webp?v=1"; }
+for (var kn = 1; kn <= 9; kn++) { GIFT_IMG["j1" + kn] = "gift-j1" + kn + "s.webp?v=1"; GIFT_HD["j1" + kn] = "gift-j1" + kn + ".webp?v=1"; }
 GIFT_IMG.box1 = "assets/live/box-s.webp"; GIFT_HD.box1 = "assets/live/box.webp";
 GIFT_IMG.snow1 = "assets/live/snow-s.webp"; GIFT_HD.snow1 = "assets/live/snow.webp";
 GIFT_IMG.autumn1 = "assets/live/leaf-s.webp"; GIFT_HD.autumn1 = "assets/live/leaf.webp";
