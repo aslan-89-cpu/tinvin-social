@@ -218,6 +218,8 @@ async function roomsPage() {
       '<div><b>Rooms</b><div class="mut" style="font-size:12px">Join a live voice room or start your own</div></div>' +
       '<button type="button" class="btn" id="btnNewRoomFromTab" style="padding:8px 14px;font-size:12px">+ Create Room</button>' +
     '</div>' +
+    '<input id="roomsSearch" type="search" maxlength="40" placeholder="Search by room name or number" autocomplete="off" style="width:100%;box-sizing:border-box;height:40px;border-radius:999px;border:1px solid rgba(212,175,55,.45);background:transparent;color:inherit;padding:0 16px;font-size:14px;margin-bottom:10px">' +
+    '<div id="roomsCountries" style="display:none;gap:8px;overflow-x:auto;white-space:nowrap;margin-bottom:10px"></div>' +
     '<div id="roomsListBox" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="mut">Loading rooms...</div></div>';
 
   renderWorldTopBar("room");
@@ -234,10 +236,33 @@ async function roomsPage() {
   }
   if (!box) return;
 
-  if (!rooms.length) {
-    box.innerHTML = '<div class="mut" style="grid-column:1/-1;padding:8px 0">No active rooms right now. Create one!</div>';
-  } else {
-    box.innerHTML = rooms.map(function(r) {
+  var search = document.getElementById("roomsSearch"), bar = document.getElementById("roomsCountries");
+  var country = "", asked = 0, timer = 0, found = rooms;
+  var names = null;
+  try { names = new Intl.DisplayNames([(window.I18N && I18N.lang) || "en"], { type: "region" }); } catch (e) {}
+  function cName(cc) {
+    var flag = String.fromCodePoint(127397 + cc.charCodeAt(0), 127397 + cc.charCodeAt(1)), n = cc;
+    try { if (names) n = names.of(cc); } catch (e) {}
+    return flag + " " + n;
+  }
+  function chips() {
+    var seen = [];
+    rooms.forEach(function(r) { if (/^[A-Z]{2}$/.test(r.cc || "") && seen.indexOf(r.cc) < 0) seen.push(r.cc); });
+    if (!seen.length) return;
+    bar.style.display = "flex";
+    bar.innerHTML = [""].concat(seen).map(function(cc) {
+      return '<button type="button" data-cc="' + cc + '" style="flex:none;border-radius:999px;border:1px solid rgba(212,175,55,.45);padding:6px 14px;font-size:12px;font-weight:800;cursor:pointer;' +
+        (cc === country ? "background:linear-gradient(180deg,#e6c46e,#d4af37);color:#231903" : "background:transparent;color:inherit") + '">' + (cc ? esc(cName(cc)) : "All") + "</button>";
+    }).join("");
+    bar.querySelectorAll("[data-cc]").forEach(function(x) { x.onclick = function() { country = x.dataset.cc; chips(); draw(); }; });
+  }
+  function draw() {
+    var list = found.filter(function(r) { return !country || r.cc === country; });
+    if (!list.length) {
+      box.innerHTML = '<div class="mut" style="grid-column:1/-1;padding:8px 0">' + (search.value.trim() || country ? "No rooms found." : "No active rooms right now. Create one!") + '</div>';
+      return;
+    }
+    box.innerHTML = list.map(function(r) {
       var rid = String(r.id);
       var title = String(r.title || ("Room " + rid));
       var count = Number(r.n != null ? r.n : (r.listeners != null ? r.listeners : 0));
@@ -250,7 +275,7 @@ async function roomsPage() {
           '<span style="position:absolute;top:8px;right:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px">' + count + ' listening</span>' +
           (r.joined ? '<span style="position:absolute;top:8px;left:8px;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f);color:#1a1405;font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px">Joined \u2713</span>' : '') +
           '<div style="position:absolute;left:10px;right:10px;bottom:10px;color:#fff">' +
-            '<div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(title) + '</div>' +
+            '<div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (r.locked ? '&#128274; ' : '') + esc(title) + '</div>' +
             '<div style="font-size:11px;opacity:.85">@' + esc(r.username || "host") + ' · #' + rid + '</div>' +
           '</div>' +
         '</div>';
@@ -264,6 +289,21 @@ async function roomsPage() {
       if (el.dataset.mine) roomLongPress(el);
     });
   }
+  chips();
+  draw();
+  search.oninput = function() {
+    var q = search.value.trim().replace(/^[#@]/, "").toLowerCase(), n = ++asked;
+    function match(r) { return !q || String(r.id) === q || String(r.title || "").toLowerCase().indexOf(q) >= 0 || String(r.username || "").toLowerCase().indexOf(q) >= 0; }
+    found = rooms.filter(match); draw();
+    clearTimeout(timer);
+    if (!q) return;
+    timer = setTimeout(function() {
+      api("/api/rooms?q=" + encodeURIComponent(q)).then(function(res) {
+        if (n !== asked || !search.isConnected) return;
+        found = ((res && res.rooms) || []).filter(function(r) { return r.kind !== "live" && match(r); }); draw();
+      }).catch(function() {});
+    }, 350);
+  };
 
   var createBtn = document.getElementById("btnNewRoomFromTab");
   if (createBtn) createBtn.onclick = createRoomFromTab;
