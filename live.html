@@ -513,11 +513,10 @@ body.pinned .newc{bottom:calc(var(--sb) + 126px)}
 #sheet .btn.big img{width:24px;height:24px;vertical-align:-7px;margin-right:8px}
 /* the snow gift: a winter world behind the person who got it */
 #giftFx.snowbg{display:block;overflow:hidden;animation:snowIn 12s ease forwards}
-#giftFx.snowbg svg{position:absolute;inset:0;width:100%;height:100%;background:linear-gradient(180deg,#14233f,#3b5a86 45%,#9fb8d6 75%,#e8f0f8)}
-#giftFx.snowbg i{position:absolute;top:-4%;border-radius:50%;background:#fff;animation:flakeFall linear infinite}
+#giftFx.snowbg img,#giftFx.snowbg canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%}
+#snowFront{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 #giftFx.snowbg.noside{-webkit-mask-image:radial-gradient(ellipse 46% 40% at 50% 46%,transparent 60%,#000 100%);mask-image:radial-gradient(ellipse 46% 40% at 50% 46%,transparent 60%,#000 100%)}
 @keyframes snowIn{0%{opacity:0}6%,93%{opacity:1}100%{opacity:0}}
-@keyframes flakeFall{to{transform:translate(18px,108vh)}}
 </style>
 </head>
 <body>
@@ -2238,8 +2237,9 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
   // two or more on screen: only in the box of the one who gets it, behind them
   var side = function() { return window.TVSIDE ? TVSIDE.begin(fx, toUid) : false; };
   if (gid === "snow1") {
-    fx.innerHTML = snowScene();
+    fx.innerHTML = '<img alt="" src="assets/live/snow-bg.webp"><canvas></canvas>';
     fx.className = "snowbg" + (side() ? "" : " noside");
+    snowFall(fx.querySelector("canvas"), 12000);
     setTimeout(next, 12000);
     return;
   }
@@ -2275,15 +2275,42 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
   var dur = tier === "legend" ? 5750 : tier === "royal" ? 4850 : 3550;
   setTimeout(next, dur);
 }
-function snowScene() {
-  var h = '<svg viewBox="0 0 390 844" preserveAspectRatio="xMidYMax slice"><path d="M0 520L90 380 170 500 260 340 390 500V844H0z" fill="#6d85a8"/><path d="M225 397L260 340 305 390 275 382 262 398 248 385zM62 424L90 380 118 420 92 410z" fill="#fff"/><path d="M0 600Q120 540 220 590T390 570V844H0z" fill="#dfe9f5"/>';
-  [24, 58, 330, 366].forEach(function(x, i) { h += '<path d="M' + x + ' ' + (470 + (i % 2) * 40) + 'l26 60h-14l22 55h-68l22-55h-14z" fill="#1f4a44"/>'; });
-  h += '</svg>';
-  for (var i = 0; i < 40; i++) {
-    var d = 3 + Math.random() * 6, t = 4 + Math.random() * 5;
-    h += '<i style="left:' + (Math.random() * 100).toFixed(1) + '%;width:' + d.toFixed(1) + 'px;height:' + d.toFixed(1) + 'px;opacity:' + (.5 + Math.random() * .45).toFixed(2) + ';animation-duration:' + t.toFixed(1) + 's;animation-delay:-' + (Math.random() * t).toFixed(1) + 's"></i>';
+// Falling snow with depth: far flakes small and slow, near ones big, soft and out of focus.
+// Two light canvases (about 30 pictures a second): one behind the person, a few near flakes in front.
+function snowFall(back, ms) {
+  function sprite(soft) {
+    var c = document.createElement("canvas"); c.width = c.height = 64;
+    var g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(soft ? .25 : .55, "rgba(245,249,255," + (soft ? .7 : .9) + ")"); r.addColorStop(1, "rgba(235,243,255,0)");
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
   }
-  return h;
+  var crisp = sprite(false), soft = sprite(true), front = document.createElement("canvas");
+  front.id = "snowFront"; document.body.appendChild(front);
+  var W = innerWidth, H = innerHeight;
+  back.width = front.width = W; back.height = front.height = H;
+  var bg = back.getContext("2d"), fg = front.getContext("2d"), flakes = [];
+  // [how many, size from, to, speed from, to, how clear, in front]
+  [[90, 1.5, 3.5, 25, 45, .75, 0], [55, 4, 7, 55, 85, .85, 0], [16, 8, 13, 90, 130, .8, 0], [7, 18, 34, 140, 210, .5, 1]].forEach(function(l) {
+    for (var i = 0; i < l[0]; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, d: l[1] + Math.random() * (l[2] - l[1]), v: l[3] + Math.random() * (l[4] - l[3]), a: l[5] * (.7 + Math.random() * .3), f: l[6], p: Math.random() * 6.3, s: .5 + Math.random() * 1.1 });
+  });
+  var start = performance.now(), last = start;
+  (function draw(now) {
+    if (now - start > ms || !back.isConnected) { front.remove(); return; }
+    requestAnimationFrame(draw);
+    var dt = (now - last) / 1000;
+    if (dt < .032) return;
+    last = now; dt = Math.min(dt, .1);
+    var t = (now - start) / 1000, wind = 14 + 22 * Math.sin(t * .55);
+    var fade = Math.min(1, t / .8, (ms / 1000 - t) / .8);
+    bg.clearRect(0, 0, W, H); fg.clearRect(0, 0, W, H); front.style.opacity = Math.max(0, fade);
+    flakes.forEach(function(k) {
+      k.y += k.v * dt; k.x += (wind * k.v / 90 + Math.sin(t * k.s + k.p) * k.d * 2.2) * dt;
+      if (k.y > H + k.d) { k.y = -k.d; k.x = Math.random() * W; }
+      if (k.x > W + k.d) k.x = -k.d; else if (k.x < -k.d) k.x = W + k.d;
+      var g = k.f ? fg : bg;
+      g.globalAlpha = k.a; g.drawImage(k.d > 7 ? soft : crisp, k.x - k.d / 2, k.y - k.d / 2, k.d, k.d);
+    });
+  })(start);
 }
 // Gold coins and sparkles falling over the whole screen (Royal gifts)
 function goldRain(ms, box) {
