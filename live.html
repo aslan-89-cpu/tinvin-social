@@ -32,7 +32,7 @@
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
 <script src="beasts.js?v=18"></script>
-<script src="giftside.js?v=3"></script>
+<script src="giftside.js?v=4"></script>
 <script src="media.js?v=2"></script>
 <script src="person.js?v=5"></script>
 <meta name="theme-color" content="#000000">
@@ -512,12 +512,11 @@ body.pinned.multi .comments{max-height:calc(24dvh - 40px)}
 body.pinned .newc{bottom:calc(var(--sb) + 126px)}
 #sheet .btn.big img{width:24px;height:24px;vertical-align:-7px;margin-right:8px}
 /* the snow gift: a winter world behind the person who got it */
-#giftFx.snowbg{display:block;overflow:hidden;animation:snowIn 12s ease forwards}
+#giftFx.snowbg{display:block;overflow:hidden;-webkit-mask-image:none!important;mask-image:none!important}
 #giftFx.snowbg img,#giftFx.snowbg canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
-#giftFx.snowbg.nocam{-webkit-mask-image:none!important;mask-image:none!important}
 #snowFront{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
-#giftFx.snowbg.noside{-webkit-mask-image:radial-gradient(ellipse 46% 40% at 50% 46%,transparent 60%,#000 100%);mask-image:radial-gradient(ellipse 46% 40% at 50% 46%,transparent 60%,#000 100%)}
-@keyframes snowIn{0%{opacity:0}6%,93%{opacity:1}100%{opacity:0}}
+#giftFx.snowbg img{opacity:0;transition:opacity .5s}
+#giftFx.snowbg.show img{opacity:1}
 </style>
 </head>
 <body>
@@ -2242,13 +2241,16 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
   var side = function() { return window.TVSIDE ? TVSIDE.begin(fx, toUid) : false; };
   if (SCENES[gid]) {
     fx.innerHTML = '<img alt="" src="' + SCENES[gid][0] + '"><canvas></canvas>';
-    fx.className = "snowbg" + (side() ? "" : " noside");
-    snowFall(fx.querySelector("canvas"), 12000, SCENES[gid][1] === "leaves", function() {
-      // camera off: there is nobody to stand in front, so no hole is left in the middle of the scene
+    fx.className = "snowbg";
+    side();
+    // The scene covers the background only when that is clean: the camera is off, or the person is cut out.
+    // Until then (and on a computer that can't cut out) only the snow or the leaves fall over the live picture.
+    snowFall(fx.querySelector("canvas"), SCENES[gid][1] === "leaves", function() {
       var t = document.querySelector('#stage .tile[data-uid="' + toUid + '"]'), v = t && t.querySelector("video.main");
-      fx.classList.toggle("nocam", !(v && v.videoWidth && t.querySelector(".tav.hidden")));
-    });
-    setTimeout(next, 12000);
+      var on = !!t && (!(v && v.videoWidth && t.querySelector(".tav.hidden")) || !!fx.dataset.ready);
+      fx.classList.toggle("show", on);
+      return on;
+    }, next);
     return;
   }
   // lions, dragons and the eagle fly in, move and roar
@@ -2285,7 +2287,7 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
 }
 // Falling snow or autumn leaves with depth: far ones small and slow, near ones big.
 // Two light canvases (about 30 pictures a second): one behind the person, a few near flakes in front.
-function snowFall(back, ms, leaves, look) {
+function snowFall(back, leaves, look, done) {
   function sprite(soft) {
     var c = document.createElement("canvas"); c.width = c.height = 64;
     var g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -2303,16 +2305,18 @@ function snowFall(back, ms, leaves, look) {
     : [[90, 1.5, 3.5, 25, 45, .75, 0], [55, 4, 7, 55, 85, .85, 0], [16, 8, 13, 90, 130, .8, 0], [7, 18, 34, 140, 210, .5, 1]]).forEach(function(l) {
     for (var i = 0; i < l[0]; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, d: l[1] + Math.random() * (l[2] - l[1]), v: l[3] + Math.random() * (l[4] - l[3]), a: l[5] * (.7 + Math.random() * .3), f: l[6], p: Math.random() * 6.3, s: .5 + Math.random() * 1.1 });
   });
-  var start = performance.now(), last = start;
+  // 12 seconds; if the cut-out needs time to arrive the first time, the scene still gets 10 seconds (22 in all at most)
+  var start = performance.now(), last = start, ms = 12000, shown = false;
   (function draw(now) {
-    if (now - start > ms || !back.isConnected) { front.remove(); return; }
+    if (now - start > ms || !back.isConnected) { front.remove(); done(); return; }
     requestAnimationFrame(draw);
     var dt = (now - last) / 1000;
     if (dt < .032) return;
     last = now; dt = Math.min(dt, .1);
-    look();
     var t = (now - start) / 1000, wind = 14 + 22 * Math.sin(t * .55);
+    if (look() && !shown) { shown = true; ms = Math.min(22000, Math.max(ms, t * 1000 + 10000)); }
     var fade = Math.min(1, t / .8, (ms / 1000 - t) / .8);
+    back.parentNode.style.opacity = Math.max(0, fade);
     bg.clearRect(0, 0, W, H); fg.clearRect(0, 0, W, H); front.style.opacity = Math.max(0, fade);
     flakes.forEach(function(k) {
       k.y += k.v * dt; k.x += (wind * k.v / 90 + Math.sin(t * k.s + k.p) * k.d * 2.2) * dt;
@@ -2326,7 +2330,6 @@ function snowFall(back, ms, leaves, look) {
       g.drawImage(leaf, -k.d / 2, -k.d / 2, k.d, k.d); g.restore();
     });
   })(start);
-  look();
 }
 // Gold coins and sparkles falling over the whole screen (Royal gifts)
 function goldRain(ms, box) {
