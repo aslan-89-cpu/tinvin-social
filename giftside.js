@@ -117,7 +117,7 @@ var FS2 = HEAD + "uniform sampler2D F,W;uniform float A;" +
   "if(hi<.02){gl_FragColor=vec4(0.);return;}vec3 c=pic(u);if(lo>.97){gl_FragColor=vec4(c,1.);return;}" +
   "vec3 f=near(F,u),b=near(W,u),d=f-b;float L=dot(d,d),p=clamp(dot(c-b,d)/max(L,1e-4),0.,1.);" +
   "p=smoothstep(.1,.85,max(p,.85*clamp(length(c-b)/max(sqrt(L),.2),0.,1.)));" +
-  "float a=mix(smoothstep(.35,.75,m),clamp(p,smoothstep(.75,.97,lo),smoothstep(.04,.45,max(m,hi*.8))),smoothstep(.008,.06,L));" +
+  "float a=mix(smoothstep(.35,.75,m),clamp(p,max(smoothstep(.75,.97,lo),smoothstep(.7,.95,m)*smoothstep(.07,.17,length(c-b))),smoothstep(.04,.45,max(m,hi*.8))),smoothstep(.008,.06,L));" +
   "vec3 o=clamp((c-(1.-a)*b)/max(a,.12),0.,1.);o=mix(f,o,smoothstep(.1,.6,a));o=mix(c,o,smoothstep(.004,.03,L));gl_FragColor=vec4(o*a,a);}";
 function matte(canvas) {
   var g = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
@@ -141,7 +141,7 @@ function matte(canvas) {
   });
   var fb = [3, 4].map(function (i) { var f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tex[i], 0); return f; });
   return {
-    mask: function (a) { g.activeTexture(g.TEXTURE1); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage2D(g.TEXTURE_2D, 0, g.ALPHA, N, N, 0, g.ALPHA, g.UNSIGNED_BYTE, a); },
+    mask: function (a) { a = finish(a); g.activeTexture(g.TEXTURE1); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage2D(g.TEXTURE_2D, 0, g.ALPHA, N, N, 0, g.ALPHA, g.UNSIGNED_BYTE, a); },
     picture: function (src) {
       if (g.isContextLost()) throw new Error("webgl lost");
       aspect = src.videoWidth ? src.videoWidth / src.videoHeight : src.width / src.height;
@@ -175,22 +175,51 @@ function correct(a, g, f, mv) {
     a[i] += (f.mask[o] - f.quick[o]) * sure * Math.max(0, 1 - Math.max(0, off - 40) / 90);
   }
 }
-// Holes: a spot with person on all four sides belongs to the person where the cutter was only unsure, or where it has
-// the colour of what is beside it (a sleeve, a pattern). The wall seen under an arm has its own colour and stays open.
+// Holes: a spot with person on three or four sides, in a colour that the person has and the wall around does not
+// (a sleeve, trousers), belongs to the person. The wall seen under an arm has the wall's colour and stays open.
 function fillHoles(a, d) {
-  var side = [0, 1, 2, 3].map(function () { return new Int32Array(N * N); }), i, k, x, y;   // the nearest person point: left, up, right, down
-  for (i = 0; i < a.length; i++) { x = i % N; k = a[i] > 245; side[0][i] = k ? i : x ? side[0][i - 1] : -1; side[1][i] = k ? i : i >= N ? side[1][i - N] : -1; }
-  for (i = a.length - 1; i >= 0; i--) { x = i % N; k = a[i] > 245; side[2][i] = k ? i : x < N - 1 ? side[2][i + 1] : -1; side[3][i] = k ? i : i < N * N - N ? side[3][i + N] : -1; }
+  var side = new Uint8Array(N * N), key = new Uint16Array(N * N), man = new Float32Array(4096), wall = new Float32Array(4096), i, k, x, y;
+  var row = new Uint8Array(N), col = new Uint8Array(N);
+  for (i = 0; i < a.length; i++) { x = i % N; y = i / N | 0; if (a[i] > 245) row[y] = col[x] = 1; side[i] += row[y] + col[x]; }
+  row.fill(0); col.fill(0);
+  for (i = a.length - 1; i >= 0; i--) { x = i % N; y = i / N | 0; if (a[i] > 245) row[y] = col[x] = 1; side[i] += row[y] + col[x]; }
+  var m = 1, w = 1;
   for (i = 0; i < a.length; i++) {
-    if (a[i] > 245) continue;
-    var same = 0, open = false;
-    for (k = 0; k < 4; k++) {
-      var p = side[k][i];
-      if (p < 0) { open = true; break; }
-      if (Math.abs(d[p * 4] - d[i * 4]) + Math.abs(d[p * 4 + 1] - d[i * 4 + 1]) + Math.abs(d[p * 4 + 2] - d[i * 4 + 2]) < 75) same++;
-    }
-    if (!open && (a[i] > 90 || same > 1)) a[i] = 255;
+    k = key[i] = (d[i * 4] >> 4) << 8 | (d[i * 4 + 1] >> 4) << 4 | d[i * 4 + 2] >> 4;
+    if (a[i] > 245) { man[k]++; m++; } else if (a[i] < 12 && side[i] < 3) { wall[k]++; w++; }
   }
+  man = spread(man); wall = spread(wall);
+  for (i = 0; i < a.length; i++) if (a[i] <= 245 && side[i] > 2) {
+    var p = man[key[i]] / m + 1e-5, q = wall[key[i]] / w + 1e-5, like = p / (p + q);
+    if (like > .8 || (side[i] > 3 && a[i] > 90 && like > .4)) a[i] = 255;
+  }
+}
+function spread(h) {   // each colour counts a little for its neighbours too
+  [1, 16, 256].forEach(function (st) {
+    var o = new Float32Array(4096);
+    for (var i = 0; i < 4096; i++) { var c = (i / st | 0) % 16; o[i] = h[i] + (c ? h[i - st] * .5 : 0) + (c < 15 ? h[i + st] * .5 : 0); }
+    h = o;
+  });
+  return h;
+}
+// Very small holes left over are closed, then the stairs of the small outline are rounded off.
+function finish(a) {
+  var seen = new Uint8Array(N * N), q = new Int32Array(N * N), out = new Uint8ClampedArray(N * N), i, k, x, y;
+  for (var s = 0; s < a.length; s++) {
+    if (seen[s] || a[s] > 200) continue;
+    var len = 1, edge = false; q[0] = s; seen[s] = 1;
+    for (k = 0; k < len; k++) {
+      var p = q[k]; x = p % N;
+      if (!x || x === N - 1 || p < N || p >= N * N - N) { edge = true; continue; }
+      for (i = 0; i < 4; i++) { var j = p + [1, -1, N, -N][i]; if (!seen[j] && a[j] <= 200) { seen[j] = 1; q[len++] = j; } }
+    }
+    if (!edge && len < 90) for (k = 0; k < len; k++) a[q[k]] = 255;
+  }
+  for (y = 0, i = 0; y < N; y++) for (x = 0; x < N; x++, i++) {
+    var l = x ? 1 : 0, r = x < N - 1 ? 1 : 0, u = y ? N : 0, w = y < N - 1 ? N : 0;
+    out[i] = (a[i] * 4 + (a[i - l] + a[i + r] + a[i - u] + a[i + w]) * 2 + a[i - u - l] + a[i - u + r] + a[i + w - l] + a[i + w + r]) / 16;
+  }
+  return out;
 }
 // Bits of wall that float on their own, away from the person, go.
 function dropBits(a) {
@@ -221,7 +250,7 @@ function cutter(j) {
   var edge = null, mask = null, was = null, busy = false, last = 0, seen = 0, gap = 0, n = 0, avg = 0, shape = "", mv = new Uint8Array(B * B * 4), still = new Uint8Array(B * B * 4).fill(128);
   var fine = null, fineBusy = false, fineAt = 0, fineN = 0, fineAvg = 0;
   // A slow computer keeps cutting: the picture stays smooth and only the outline is worked out less often.
-  // A quick one waits for the outline of each picture and shows the two together: nothing lags behind.
+  // Any other waits for the outline of each picture and shows the two together: nothing lags behind.
   // j.fx.dataset.ready = the person is cut out.
   function off() { out.remove(); delete j.fx.dataset.ready; }
   function giveUp() { j.slow = true; off(); j.fx.dataset.clear = 1; }
@@ -271,7 +300,7 @@ function cutter(j) {
       edge.draw(part, mv); place();
     } catch (e) { fail(); }
   }
-  function exact() { return n > 2 && avg < 90; }
+  function exact() { return n > 2 && avg < 170; }
   function fail() { BROKEN = true; giveUp(); }
   function cut(img, g, s, t0, show) {
     busy = true; last = t0;
@@ -284,10 +313,10 @@ function cutter(j) {
       if (j.over || s !== shape) return;
       // rest a little between two cuts, so the phone stays cool; only one that needs most of a second gives up
       var ms = performance.now() - from; avg = ++n < 3 ? ms : avg * .8 + ms * .2;
-      gap = avg < 90 ? 30 : avg * 2.6;
+      gap = avg < 170 ? 30 : avg * 2.6;
       if (n >= 8 && avg > 900) return giveUp();
       if (fine) correct(a, g, fine, mv);
-      fillHoles(a, colors); fillHoles(a, colors); dropBits(a);
+      fillHoles(a, colors); dropBits(a);
       if (mask) for (var i = 0; i < a.length; i++) if (Math.abs(a[i] - mask[i]) < 50) a[i] = (a[i] * 2 + mask[i]) / 3;   // calm where little changed
       mask = a; was = g;
       try { if (exact()) show(); else edge.mask(mask); } catch (e) { fail(); }
