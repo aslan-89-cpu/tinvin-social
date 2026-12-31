@@ -906,7 +906,6 @@ nav button.orb{flex:0 0 50px;height:50px;margin:0 6px;align-self:center;border:0
 nav button.orb svg{width:26px;height:26px}
 
 /* ===== Light mode: white and gold, like tin-vin.com ===== */
-.hdr .logo i{font-style:normal;-webkit-text-fill-color:var(--fg);color:var(--fg);font-weight:inherit}
 #themeQuick .sun,html[data-theme="dark"] #themeQuick .moon{display:none}
 html[data-theme="dark"] #themeQuick .sun{display:block}
 /* cards that drop down over the page: live now, install, notifications */
