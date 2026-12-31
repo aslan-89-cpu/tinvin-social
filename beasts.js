@@ -16,6 +16,9 @@
   // from bz 3: a black car for the LIVE (the white one, n01, is sold in Rooms only: room.html lists it)
   var NEW3 = [["n02", 75000]];
 
+  // from bz 7: love gifts for the LIVE (rose, winged heart, swans, rings, crown)
+  var NEW7 = [["j01", 500], ["j02", 2000], ["j03", 3000], ["j04", 5000], ["j05", 10000]];
+
   // per gift: type, h = head centre (0..1 of the picture), r = head size, m = mouth, w = wing roots [left, right, lowest line], tail
   var B = {};
   function add(ids, o) { ids.split(" ").forEach(function (i) { B[i] = o; }); }
@@ -60,6 +63,7 @@
   B.k04 = { video: "gift-k04.mp4?v=1", key: 4, open: 1, name: "ROYAL KNIGHT" };
   B.a13 = { video: "gift-a13.mp4?v=1", key: 4, open: 1, wide: 1, name: "SKY EAGLE" };
   [["g439", "FIREWORKS"], ["g438", "LOVE HEARTS"], ["g256", "ROSE BOUQUET"], ["g340", "SO FUNNY"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, name: x[1] }; });
+  [["j01", "GOLDEN ROSE"], ["j02", "WINGED HEART"], ["j03", "LOVE SWANS"], ["j04", "FOREVER RINGS"], ["j05", "ROYAL CROWN"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, name: x[1] }; });
   function has(id) { return !!B[id]; }
   function duration(id, price) { return B[id].full ? 8500 : price > 3000 ? 6400 : 4200; }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -778,7 +782,7 @@
     load();
   }
 
-  var api = { NEW6: NEW6, NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, NEW5: NEW5, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
+  var api = { NEW6: NEW6, NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, NEW5: NEW5, NEW7: NEW7, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root.document) {
     root.TVBEAST = api;
