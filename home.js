@@ -859,6 +859,14 @@ function storyCss(){
   .str>.in{width:100%;height:100%;border-radius:50%;border:2.5px solid var(--bg,#000);overflow:hidden;display:block}
   .str .avw{width:100%!important;height:100%!important;font-size:24px!important}
   .str.mine{background:rgba(160,160,160,.35)}
+  .stc[data-su],.stc[data-su] img{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+  .stc.muted{opacity:.4}
+  .sheet:has(>.stm){z-index:10000}
+  .sheet>div.stm{background:none;border:0;padding:0 10px calc(10px + env(safe-area-inset-bottom,0px));animation:svpUp .22s ease-out}
+  .stm>div{background:var(--sheetbg);border:1px solid var(--gline,var(--line));border-radius:18px;overflow:hidden;margin-top:10px}
+  .stm .stmh{display:flex;flex-direction:column;align-items:center;gap:8px;padding:18px 12px 14px;font-weight:800;font-size:16px;border-bottom:1px solid var(--line);color:var(--fg)}
+  .sheet .stm button{text-align:center;font-size:16px;font-weight:600;padding:16px 8px}
+  .sheet .stm button:last-child{border-bottom:0}
   .stc>.str{overflow:visible!important;display:block!important;gap:0!important} /* the row is also called .str in style.css (it scrolls) - the ring must not cut the + */
   .str .plus{position:absolute;right:-3px;bottom:-3px;z-index:2;width:25px;height:25px;border-radius:50%;background:linear-gradient(135deg,#fff1b8,#e8c765 45%,#c9961f);display:flex;align-items:center;justify-content:center;border:2.5px solid var(--bg,#000);box-shadow:0 2px 8px rgba(0,0,0,.55)}
   .str .plus svg{display:block}
@@ -902,6 +910,37 @@ function storyCss(){
   document.head.appendChild(st);
 }
 function storySeenMap(){try{return JSON.parse(safeGet("tvs_story_seen")||"{}")}catch{return{}}}
+/* people whose stories I muted (kept on this phone, per account): dimmed, moved to the end, skipped by auto-play */
+function storyMuteKey(){return"tvs_story_mute_"+me.id}
+function storyMutes(){try{const l=JSON.parse(safeGet(storyMuteKey())||"[]");return Array.isArray(l)?l.map(String):[]}catch{return[]}}
+function toggleStoryMute(uid){const l=storyMutes(),i=l.indexOf(String(uid));if(i<0)l.push(String(uid));else l.splice(i,1);safeSet(storyMuteKey(),JSON.stringify(l))}
+/* hold a finger on a story circle: View profile / Mute / Cancel */
+function storyMenu(g){
+  const s=$("sheet");if(!s)return;
+  const muted=storyMutes().includes(String(g.uid));
+  s.classList.remove("hidden");
+  s.innerHTML=`<div class="stm"><div><div class="stmh">${av(g.username,g.av,64)}<span dir="auto" translate="no">${esc(g.username)}</span></div><button type="button" class="d" data-mu>${muted?"Unmute":"Mute"}</button><button type="button" data-vp>View profile</button></div><div><button type="button" data-cx>Cancel</button></div></div>`;
+  const shut=()=>s.classList.add("hidden");
+  // the finger that opened the menu is still down: its lifting must not press or close anything
+  let armed=false;
+  s.onpointerdown=()=>{armed=true};
+  const tap=fn=>e=>{if(!armed&&e.detail)return;shut();if(fn)fn()};
+  s.onclick=e=>{if(armed&&(e.target===s||e.target.classList.contains("stm")))shut()};
+  s.querySelector("[data-cx]").onclick=tap();
+  s.querySelector("[data-vp]").onclick=tap(()=>go("user",g.username));
+  s.querySelector("[data-mu]").onclick=tap(()=>{toggleStoryMute(g.uid);loadStoryBar()});
+}
+/* tap = open; hold about a second = menu. Moving the finger (scrolling the row) cancels. */
+function storyHold(b,open,menu){
+  let t=0,x=0,y=0,held=false;
+  const stop=()=>clearTimeout(t);
+  const fire=()=>{stop();if(held||!b.isConnected)return;held=true;if(navigator.vibrate)try{navigator.vibrate(15)}catch{}menu()};
+  b.onpointerdown=e=>{if(!e.isPrimary||e.button>0)return;held=false;stop();x=e.clientX;y=e.clientY;t=setTimeout(fire,900)};
+  b.onpointermove=e=>{if(Math.hypot(e.clientX-x,e.clientY-y)>10)stop()};
+  b.onpointerup=b.onpointercancel=b.onpointerleave=stop;
+  b.oncontextmenu=e=>{e.preventDefault();fire()};
+  b.onclick=e=>{if(held&&e.detail){held=false;return}held=false;open()};
+}
 function markStorySeen(id){const m=storySeenMap();m[id]=Math.floor(Date.now()/1000);const ks=Object.keys(m);if(ks.length>400)ks.slice(0,ks.length-400).forEach(k=>delete m[k]);safeSet("tvs_story_seen",JSON.stringify(m))}
 async function fetchStoryGroups(){
   const all=((await api("/api/stories")).stories)||[];
@@ -923,13 +962,17 @@ async function loadStoryBar(){
   const mine=groups.find(g=>g.uid===me.id);
   let h=`<button type="button" class="stc" data-me><span class="str ${mine?(mine.seen?"seen":""):"mine"}"><span class="in">${av(me.username,me.avatar_key,60)}</span>${mine?"":`<span class="plus"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#1a1405" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg></span>`}</span><span class="stn" dir="auto">${mine?"Your story":"Add story"}</span></button>`;
   sads.forEach((a,i)=>{h+=adStoryBtn(a,i)});
-  groups.filter(g=>g.uid!==me.id).forEach(g=>{
-    h+=`<button type="button" class="stc" data-su="${g.uid}"><span class="str ${g.seen?"seen":""}"><span class="in">${av(g.username,g.av,60)}</span></span><span class="stn" dir="auto" translate="no">${esc(g.username)}</span></button>`;
+  const mutes=storyMutes(),isMuted=g=>mutes.includes(String(g.uid));
+  groups.filter(g=>g.uid!==me.id).sort((a,b)=>isMuted(a)-isMuted(b)).forEach(g=>{
+    h+=`<button type="button" class="stc${isMuted(g)?" muted":""}" data-su="${g.uid}"><span class="str ${g.seen?"seen":""}"><span class="in">${av(g.username,g.av,60)}</span></span><span class="stn" dir="auto" translate="no">${esc(g.username)}</span></button>`;
   });
   bar.innerHTML=h;
   bar.querySelector("[data-me]").onclick=()=>{mine?openStories(groups,groups.indexOf(mine)):newStory()};
   bar.querySelectorAll("[data-adst]").forEach(b=>b.onclick=()=>adModal(sads[+b.dataset.adst]));
-  bar.querySelectorAll("[data-su]").forEach(b=>b.onclick=()=>{const gi=groups.findIndex(g=>String(g.uid)===b.dataset.su);if(gi>=0)openStories(groups,gi)});
+  bar.querySelectorAll("[data-su]").forEach(b=>{
+    const g=groups.find(g=>String(g.uid)===b.dataset.su);if(!g)return;
+    storyHold(b,()=>{const l=isMuted(g)?[g]:groups.filter(x=>!isMuted(x));openStories(l,l.indexOf(g))},()=>storyMenu(g));
+  });
   if(typeof fitFirstReel==="function")fitFirstReel();
 }
 /* Full-screen story viewer: tap right = next, tap left = back, hold = pause; then the next person's stories */
