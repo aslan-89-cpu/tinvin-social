@@ -124,7 +124,7 @@ function settings(){
   const priv=getProfilePrivacy(me.id);
   $("view").innerHTML=`<div dir="${dir}">
   <div class="glass" style="text-align:center"><div style="display:flex;justify-content:center;margin:10px 0 6px">${av(me.username,me.avatar_key,72)}</div>
-    <b style="font-size:18px">${nm(me.username,me.verified)}</b><p class="mut" style="margin:4px 0 12px;${me.email_ok?"":"color:#ef4444"}" translate="no">${esc(me.email)} <span ${me.email_ok?"":`id="evTap"`} style="font-size:12px;font-weight:700;color:${me.email_ok?"#22c55e":"#ef4444"};${me.email_ok?"":"cursor:pointer;text-decoration:underline"}" translate="yes">${me.email_ok?"&#10003; "+T("Verified"):"&#10007; "+T("Not verified")}</span></p></div>
+    <b style="font-size:18px">${nm(me.username,me.verified)}</b><p class="mut" style="margin:4px 0 12px;${me.email_ok?"":"color:#ef4444"}"><span translate="no">${esc(me.email)}</span> <span ${me.email_ok?"":`id="evTap"`} style="font-size:12px;font-weight:700;color:${me.email_ok?"#22c55e":"#ef4444"};${me.email_ok?"":"cursor:pointer;text-decoration:underline"}" translate="yes">${me.email_ok?"&#10003; "+T("Verified"):"&#10007; "+T("Not verified")}</span></p></div>
   ${isAppOwner()?`<div class="glass"><h4>Admin</h4>${R("sAdm","shield","Reports & accounts",`<span class="pill" id="admPill">…</span>`)}${R("sAdq","ad","Ad requests",`<span class="pill" id="adqPill">…</span>`)}${R("sAdb","shield","Blood requests",`<span class="pill" id="adbPill">…</span>`)}</div>`:""}
   <div class="glass" style="border-color:var(--ac);box-shadow:0 0 16px var(--glow)">${R("sInv","gift","Invite a friend, get a gift").replace("<button ",'<button style="border-bottom:0" ')}</div>
   <div class="glass"><h4>TinVin</h4>
