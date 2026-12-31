@@ -321,7 +321,7 @@ async function createRoomFromTab() {
     '<div style="width:100%;max-width:520px;background:var(--sheetbg,#fff);color:var(--fg,#141414);border:1px solid var(--gline,#d4af37);border-radius:22px 22px 0 0;padding:18px 16px 24px">' +
       '<div style="font-weight:800;font-size:15px;margin-bottom:10px">Create a room</div>' +
       '<input id="nrTitle" maxlength="60" placeholder="Room name" style="width:100%;height:42px;border-radius:12px;border:1px solid rgba(212,175,55,.5);padding:0 12px;font-size:14px;background:var(--input,#f6f6f6);color:var(--fg,#141414)">' +
-      '<div style="font-size:12px;font-weight:800;margin:14px 0 8px;color:#9a7208">BACKGROUND' + (isVip ? '' : ' &#128274; VIP') + '</div>' +
+      '<div style="font-size:12px;font-weight:800;margin:14px 0 8px;color:#9a7208"><span>BACKGROUND</span>' + (isVip ? '' : ' &#128274; VIP') + '</div>' +
       (isVip ? '' : '<div style="font-size:12px;color:var(--mut,#6d6d6d);margin:-4px 0 8px">Backgrounds are for Room VIP members. Once you are Room VIP, your rooms get a background automatically.</div>') +
       '<div id="nrBgs" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">' +
         BG_CHOICES.map(function(b) {
