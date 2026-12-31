@@ -1,15 +1,15 @@
 /* TinVin LIVE: a gift plays in the box of the one who gets it (alone on screen: the whole screen),
-   behind that person. The person is cut out of their own picture on this phone (MediaPipe selfie segmenter,
-   fx-person.tflite) and drawn over the gift; nothing leaves the phone. If the phone can't do that (or until
+   behind that person. The person is cut out of their own picture on this phone and drawn over the gift;
+   nothing leaves the phone. fx-cut.js says roughly where the person is; the edge itself is worked out here
+   from the full picture (hair, fingers, no wall colour left around them). If the phone can't do that (or until
    the files have arrived) the gift leaves the middle of the box clear instead. */
 (function () {
 "use strict";
 if (window.TVSIDE) return;
 var BASE = (function () { var s = document.currentScript && document.currentScript.src; return s ? s.replace(/[^\/]*$/, "") : ""; })();
 var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-var Q = "?v=1", SEG = null, LOADING = null, BROKEN = false, job = null;
-// the graphics chip failed once: cut on the processor instead
-var FORCE_CPU = false;
+var SEG = null, FINE = null, LOADING = null, BROKEN = false, job = null;
+var N = 256;   // the outline is worked out on a picture of N x N
 var st = document.createElement("style");
 st.textContent = "#giftFx[data-side]{z-index:1;right:auto;bottom:auto;overflow:hidden;transform-origin:0 0}" +
   "#giftFx[data-side] .cb,#giftFx[data-side] .legt,#giftFx[data-side] .bz-name{display:none}" +   // the small banner already says who sent it
@@ -21,51 +21,223 @@ st.textContent = "#giftFx[data-side]{z-index:1;right:auto;bottom:auto;overflow:h
 document.head.appendChild(st);
 
 function simd() { try { return typeof WebAssembly === "object" && WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 10, 1, 8, 0, 65, 0, 253, 15, 253, 98, 11])); } catch (e) { return false; } }
-function bytes(url) {   // kept on the phone, in the same place as the camera filters' files
-  function net() { return fetch(url).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.arrayBuffer(); }); }
-  if (!window.caches) return net();
-  return caches.open("tv-fx-1").then(function (c) {
-    return c.match(url).then(function (hit) {
-      if (hit) return hit.arrayBuffer();
-      return net().then(function (b) { c.put(url, new Response(b.slice(0))).catch(function () {}); return b; });
-    });
-  }).catch(net);
-}
 // fetch the cutter ahead of the first gift (called when a second person comes on screen)
 function load() {
   if (SEG || LOADING || BROKEN) return;
   if (!simd()) { BROKEN = true; return; }
-  LOADING = Promise.all([import(BASE + "fx-vision.js?v=1"), bytes(BASE + "fx-wasm.wasm?v=1"), bytes(BASE + "fx-person.tflite" + Q)]).then(function (r) {
-    var IS = r[0].ImageSegmenter;
-    var fs = { wasmLoaderPath: BASE + "fx-wasm.js?v=1", wasmBinaryPath: URL.createObjectURL(new Blob([r[1]], { type: "application/wasm" })) };
-    var opt = function (d) { return { baseOptions: { modelAssetBuffer: new Uint8Array(r[2].slice(0)), delegate: d }, runningMode: "VIDEO", outputConfidenceMasks: true, outputCategoryMask: false }; };
-    var cpu = /HeadlessChrome/.test(navigator.userAgent) || window.TVFX_CPU || IOS || FORCE_CPU;
-    return (cpu ? Promise.reject(0) : IS.createFromOptions(fs, opt("GPU"))).catch(function () { return IS.createFromOptions(fs, opt("CPU")); });
-  }).then(function (s) { SEG = s; LOADING = null; }).catch(function () { LOADING = null; BROKEN = true; });
+  var c = navigator.connection, saver = c && (c.saveData || /2g|3g/.test(c.effectiveType || ""));
+  var o = { base: BASE || new URL("./", location.href).href, cpu: /HeadlessChrome/.test(navigator.userAgent) || !!window.TVFX_CPU || IOS };
+  LOADING = beside(o).then(function (s) {
+    // then the fine one (8 MB, once), except when the internet is slow or saved
+    if (!saver) beside({ base: o.base, cpu: o.cpu, fine: true }).then(function (f) { FINE = f; }).catch(function () {});
+    return s;
+  }, function () { return inPage(o); }).then(function (s) { SEG = s; LOADING = null; }).catch(function () { LOADING = null; BROKEN = true; });
+}
+function beside(o) {   // as a worker: the page never waits for it
+  return new Promise(function (ok, no) {
+    if (!window.Worker || !window.OffscreenCanvas) return no();
+    var w = new Worker(o.base + "fx-cut.js?v=1"), wait = [];   // answers come in the order asked
+    var fail = function (e) { if (wait.length) wait.splice(0).forEach(function (q) { q[1](e); }); else { w.terminate(); no(e); } };
+    w.onerror = fail;
+    w.onmessage = function (e) {
+      var d = e.data;
+      if (d.ready) return ok({ stop: function () { w.terminate(); }, cut: function (img) { return new Promise(function (y, n) { wait.push([y, n]); w.postMessage({ img: img }, [img.data.buffer]); }); } });
+      if (d.failed) return fail(d.failed);
+      var q = wait.shift();
+      if (q) d.mask ? q[0](d.mask) : q[1](d.error);
+    };
+    w.postMessage({ open: o });
+  });
+}
+function inPage(o) {   // older phones: in the page itself, with the quick cutter only
+  return new Promise(function (ok, no) {
+    var s = document.createElement("script"); s.src = o.base + "fx-cut.js?v=1"; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+  }).then(function () { var c = window.TVCUT(o); return c.ready.then(function () { return c; }); });
+}
+
+// ---------------- how far things moved since the outline was worked out ----------------
+// The outline is a little older than the picture on screen. Small blocks of the new picture are looked up in the
+// old one, and the outline is moved along, so it stays on the person while they move.
+var G = 128, B = 16;   // pictures of G x G, B x B blocks
+function gray(d) { var a = new Uint8Array(G * G); for (var i = 0; i < a.length; i++) a[i] = (d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8; return a; }
+// out: B x B RGBA, how far to look back (128 = did not move), and in the third place how sure that is
+function flow(now, old, out) {
+  var S = G / B, R = 16, sad = new Float32Array(B * B), vx = new Int8Array(B * B), vy = new Int8Array(B * B), x, y;
+  function cost(px, py, dx, dy, best) {
+    var c = (Math.abs(dx) + Math.abs(dy)) * 5;
+    for (var j = -2; j < S + 2; j += 2) for (var i = -2; i < S + 2; i += 2) {
+      var ax = Math.min(G - 1, Math.max(0, px + i)), ay = Math.min(G - 1, Math.max(0, py + j));
+      var bx = Math.min(G - 1, Math.max(0, ax + dx)), by = Math.min(G - 1, Math.max(0, ay + dy));
+      c += Math.abs(now[ay * G + ax] - old[by * G + bx]);
+      if (c >= best) return best;
+    }
+    return c;
+  }
+  for (y = 0; y < B; y++) for (x = 0; x < B; x++) {
+    var px = x * S, py = y * S, k = y * B + x, mx = 0, my = 0, best = cost(px, py, 0, 0, 1e9);
+    var t = function (dx, dy) { var c = cost(px, py, dx, dy, best); if (c < best) { best = c; mx = dx; my = dy; } };
+    if (best > 90) {   // it did move
+      if (x) t(vx[k - 1], vy[k - 1]);
+      if (y) t(vx[k - B], vy[k - B]);
+      for (var dy = -R; dy <= R; dy += 2) for (var dx = -R; dx <= R; dx += 2) t(dx, dy);
+      var cx = mx, cy = my;
+      for (dy = -1; dy <= 1; dy++) for (dx = -1; dx <= 1; dx++) t(cx + dx, cy + dy);
+    }
+    vx[k] = mx; vy[k] = my; sad[k] = best;
+  }
+  // the middle one of each block and its neighbours: a single wrong block does no harm
+  for (y = 0; y < B; y++) for (x = 0; x < B; x++) {
+    var l = [], m = [];
+    for (var j = Math.max(0, y - 1); j <= Math.min(B - 1, y + 1); j++) for (var i = Math.max(0, x - 1); i <= Math.min(B - 1, x + 1); i++) { l.push(vx[j * B + i]); m.push(vy[j * B + i]); }
+    var up = function (a, b) { return a - b; }, h = l.length >> 1; l.sort(up); m.sort(up);
+    k = (y * B + x) * 4; out[k] = 128 + l[h] * 4; out[k + 1] = 128 + m[h] * 4; out[k + 2] = Math.max(0, 255 - Math.max(0, sad[k >> 2] - 200) * .5);
+  }
+}
+
+// ---------------- the edge ----------------
+// Around the outline each point is a mix of person and wall. The colours of both are known from close by, so how
+// much is person follows from the point's own colour (a strand of hair on a light wall), and the wall's share is
+// taken out of it, so no light or dark rim stays around the person.
+var VS = "attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}";
+var HEAD = "precision highp float;varying vec2 u;uniform sampler2D I,M,V;uniform vec4 R;" +
+  "vec3 pic(vec2 q){return texture2D(I,R.xy+clamp(q,0.,1.)*R.zw).rgb;}" +
+  "vec2 back(vec2 q){return q+(texture2D(V,q).rg*255.-128.)/4./" + G + ".;}" +
+  // a smooth enlargement of the small outline (no stairs)
+  "float who(vec2 q){vec2 x=back(q)*" + N + ".-.5,f=fract(x);x-=f;vec2 a=(1.-f)*(1.-f)*(1.-f)/6.,b=(4.-6.*f*f+3.*f*f*f)/6.,d=f*f*f/6.,c=1.-a-b-d;" +
+  "vec2 s=a+b,t=c+d,g=(x-.5+b/s)/" + N + ".,h=(x+1.5+d/t)/" + N + ".;" +
+  "return (texture2D(M,g).a*s.x+texture2D(M,vec2(h.x,g.y)).a*t.x)*s.y+(texture2D(M,vec2(g.x,h.y)).a*s.x+texture2D(M,h).a*t.x)*t.y;}";
+// the colours that are surely person (K=1) or surely wall (K=0)
+var FS1 = HEAD + "uniform float K;void main(){float lo=1.,hi=0.;for(int i=0;i<9;i++){float m=texture2D(M,back(u+(vec2(mod(float(i),3.),floor(float(i)/3.))-1.)*mix(.012,.024,K))).a;lo=min(lo,m);hi=max(hi,m);}" +
+  "float w=K>.5?smoothstep(.9,.99,lo):1.-smoothstep(.01,.08,hi);vec3 c=vec3(0.);for(int i=0;i<4;i++)c+=pic(u+(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)/256.);gl_FragColor=vec4(c*.25*w,w);}";
+var FS2 = HEAD + "uniform sampler2D F,W;uniform float A;" +
+  "vec3 near(sampler2D t,vec2 q){vec4 s=vec4(0.);float k=1.;q.y=1.-q.y;for(int i=3;i<11;i++){s+=texture2D(t,q,float(i))*k;k*=.12;}return s.rgb/max(s.a,1e-6);}" +
+  // lo, hi: the outline in a small circle around this point. Deep inside is always person, far outside always wall;
+  // in between the outline may be a few points off, and the colours decide.
+  "void main(){float m=who(u),lo=m,hi=m;vec2 e=vec2(1.,R.z/R.w*A);for(int i=0;i<16;i++){float t=float(i)*.7854,z=i<8?.012:.024;float x=texture2D(M,back(u+vec2(cos(t),sin(t))*z*e)).a;lo=min(lo,x);if(i<8)hi=max(hi,x);}" +
+  "if(hi<.02){gl_FragColor=vec4(0.);return;}vec3 c=pic(u);if(lo>.97){gl_FragColor=vec4(c,1.);return;}" +
+  "vec3 f=near(F,u),b=near(W,u),d=f-b;float L=dot(d,d),p=clamp(dot(c-b,d)/max(L,1e-4),0.,1.);" +
+  "p=smoothstep(.1,.85,max(p,.85*clamp(length(c-b)/max(sqrt(L),.2),0.,1.)));" +
+  "float a=mix(smoothstep(.35,.75,m),clamp(p,smoothstep(.75,.97,lo),smoothstep(.04,.45,max(m,hi*.8))),smoothstep(.008,.06,L));" +
+  "vec3 o=clamp((c-(1.-a)*b)/max(a,.12),0.,1.);o=mix(f,o,smoothstep(.1,.6,a));o=mix(c,o,smoothstep(.004,.03,L));gl_FragColor=vec4(o*a,a);}";
+function matte(canvas) {
+  var g = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
+  if (!g) throw new Error("no webgl");
+  function prog(fs) {
+    var p = g.createProgram();
+    [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, fs]].forEach(function (x) { var s = g.createShader(x[0]); g.shaderSource(s, x[1]); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s)); g.attachShader(p, s); });
+    g.bindAttribLocation(p, 0, "p"); g.linkProgram(p); g.useProgram(p);
+    ["I", "M", "V", "F", "W"].forEach(function (n, i) { g.uniform1i(g.getUniformLocation(p, n), i); });
+    return { p: p, R: g.getUniformLocation(p, "R"), K: g.getUniformLocation(p, "K"), A: g.getUniformLocation(p, "A") };
+  }
+  var aspect = 1, one = prog(FS1), two = prog(FS2);
+  g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+  g.enableVertexAttribArray(0); g.vertexAttribPointer(0, 2, g.FLOAT, false, 0, 0);
+  var tex = [0, 1, 2, 3, 4].map(function (i) {
+    var t = g.createTexture(); g.activeTexture(g.TEXTURE0 + i); g.bindTexture(g.TEXTURE_2D, t);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE);
+    g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MAG_FILTER, g.LINEAR); g.texParameteri(g.TEXTURE_2D, g.TEXTURE_MIN_FILTER, i > 2 ? g.LINEAR_MIPMAP_LINEAR : g.LINEAR);
+    if (i > 2) g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 128, 128, 0, g.RGBA, g.UNSIGNED_BYTE, null);
+    return t;
+  });
+  var fb = [3, 4].map(function (i) { var f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, tex[i], 0); return f; });
+  return {
+    mask: function (a) { g.activeTexture(g.TEXTURE1); g.pixelStorei(g.UNPACK_ALIGNMENT, 1); g.texImage2D(g.TEXTURE_2D, 0, g.ALPHA, N, N, 0, g.ALPHA, g.UNSIGNED_BYTE, a); },
+    picture: function (src) {
+      if (g.isContextLost()) throw new Error("webgl lost");
+      aspect = src.videoWidth ? src.videoWidth / src.videoHeight : src.width / src.height;
+      g.activeTexture(g.TEXTURE0); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src);
+    },
+    draw: function (r, mv) {   // r = which part of the picture, 0..1; mv = how far it moved since the outline
+      g.activeTexture(g.TEXTURE2); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, B, B, 0, g.RGBA, g.UNSIGNED_BYTE, mv);
+      // these two are drawn into, so they must not be read from at the same time
+      g.useProgram(one.p); g.uniform4fv(one.R, r); g.viewport(0, 0, 128, 128);
+      for (var i = 0; i < 2; i++) { g.bindFramebuffer(g.FRAMEBUFFER, fb[i]); g.uniform1f(one.K, 1 - i); g.drawArrays(g.TRIANGLES, 0, 3); }
+      g.bindFramebuffer(g.FRAMEBUFFER, null);
+      g.activeTexture(g.TEXTURE3); g.generateMipmap(g.TEXTURE_2D); g.activeTexture(g.TEXTURE4); g.generateMipmap(g.TEXTURE_2D);
+      g.useProgram(two.p); g.uniform4fv(two.R, r); g.uniform1f(two.A, aspect); g.viewport(0, 0, canvas.width, canvas.height); g.drawArrays(g.TRIANGLES, 0, 3);
+    },
+    free: function () { var x = g.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
+  };
+}
+
+// The fine outline is older than the quick one. f = { mask, quick: the quick outline of the same picture, look: that
+// picture in gray }. What the fine one knew better is moved along with the person and put into the new outline.
+function correct(a, g, f, mv) {
+  flow(g, f.look, mv);
+  for (var y = 0, i = 0; y < N; y++) for (var x = 0; x < N; x++, i++) {
+    // the movement here, between the middles of the four blocks around
+    var bx = Math.min(B - 1.001, Math.max(0, (x + .5) * B / N - .5)), by = Math.min(B - 1.001, Math.max(0, (y + .5) * B / N - .5)), ix = bx | 0, iy = by | 0, u = bx - ix, w = by - iy;
+    var k = (iy * B + ix) * 4, d = k + B * 4, k0 = (1 - u) * (1 - w), k1 = u * (1 - w), k2 = (1 - u) * w, k3 = u * w;
+    var dx = mv[k] * k0 + mv[k + 4] * k1 + mv[d] * k2 + mv[d + 4] * k3 - 128, dy = mv[k + 1] * k0 + mv[k + 5] * k1 + mv[d + 1] * k2 + mv[d + 5] * k3 - 128;
+    var sure = (mv[k + 2] * k0 + mv[k + 6] * k1 + mv[d + 2] * k2 + mv[d + 6] * k3) / 255;
+    var X = Math.min(N - 1, Math.max(0, Math.round(x + dx * N / G / 4))), Y = Math.min(N - 1, Math.max(0, Math.round(y + dy * N / G / 4))), o = Y * N + X;
+    var off = Math.abs(a[i] - f.quick[o]);   // the quick one sees something else here now: then it is right
+    a[i] += (f.mask[o] - f.quick[o]) * sure * Math.max(0, 1 - Math.max(0, off - 40) / 90);
+  }
+}
+// Holes: a spot with person on all four sides belongs to the person where the cutter was only unsure, or where it has
+// the colour of what is beside it (a sleeve, a pattern). The wall seen under an arm has its own colour and stays open.
+function fillHoles(a, d) {
+  var side = [0, 1, 2, 3].map(function () { return new Int32Array(N * N); }), i, k, x, y;   // the nearest person point: left, up, right, down
+  for (i = 0; i < a.length; i++) { x = i % N; k = a[i] > 245; side[0][i] = k ? i : x ? side[0][i - 1] : -1; side[1][i] = k ? i : i >= N ? side[1][i - N] : -1; }
+  for (i = a.length - 1; i >= 0; i--) { x = i % N; k = a[i] > 245; side[2][i] = k ? i : x < N - 1 ? side[2][i + 1] : -1; side[3][i] = k ? i : i < N * N - N ? side[3][i + N] : -1; }
+  for (i = 0; i < a.length; i++) {
+    if (a[i] > 245) continue;
+    var same = 0, open = false;
+    for (k = 0; k < 4; k++) {
+      var p = side[k][i];
+      if (p < 0) { open = true; break; }
+      if (Math.abs(d[p * 4] - d[i * 4]) + Math.abs(d[p * 4 + 1] - d[i * 4 + 1]) + Math.abs(d[p * 4 + 2] - d[i * 4 + 2]) < 75) same++;
+    }
+    if (!open && (a[i] > 90 || same > 1)) a[i] = 255;
+  }
+}
+// Bits of wall that float on their own, away from the person, go.
+function dropBits(a) {
+  var id = new Uint16Array(N * N), q = new Int32Array(N * N), big = [false], n = 0, i, k, x, y;
+  for (var s = 0; s < a.length; s++) {
+    if (id[s] || a[s] < 100) continue;
+    var len = 1; q[0] = s; id[s] = ++n;
+    for (k = 0; k < len; k++) {
+      var p = q[k]; x = p % N;
+      if (x && !id[p - 1] && a[p - 1] >= 100) { id[p - 1] = n; q[len++] = p - 1; }
+      if (x < N - 1 && !id[p + 1] && a[p + 1] >= 100) { id[p + 1] = n; q[len++] = p + 1; }
+      if (p >= N && !id[p - N] && a[p - N] >= 100) { id[p - N] = n; q[len++] = p - N; }
+      if (p < N * N - N && !id[p + N] && a[p + N] >= 100) { id[p + N] = n; q[len++] = p + N; }
+    }
+    big[n] = len > N * N * .02;
+  }
+  // far = how many points away from a big part (at most 9); its soft rim of 8 stays
+  var far = q; for (i = 0; i < a.length; i++) far[i] = big[id[i]] ? 0 : 9;
+  for (i = 0; i < a.length; i++) { if (i % N) far[i] = Math.min(far[i], far[i - 1] + 1); if (i >= N) far[i] = Math.min(far[i], far[i - N] + 1); }
+  for (i = a.length - 1; i >= 0; i--) { if (i % N < N - 1) far[i] = Math.min(far[i], far[i + 1] + 1); if (i < N * N - N) far[i] = Math.min(far[i], far[i + N] + 1); if (far[i] > 8 || (id[i] && !big[id[i]])) a[i] = 0; }
 }
 
 // draws the person of one tile over the gift, until stop()
 function cutter(j) {
-  var out = document.createElement("canvas"), small = document.createElement("canvas"), mask = document.createElement("canvas");
-  out.id = "personFx";
-  var og = out.getContext("2d"), sg = small.getContext("2d"), mg = mask.getContext("2d"), img = null, last = 0, seen = 0, n = 0, spent = 0, gap = 48;
+  var out = document.createElement("canvas"), look = document.createElement("canvas"), small = document.createElement("canvas");
+  out.id = "personFx"; look.width = look.height = G; small.width = small.height = N;
+  var lg = look.getContext("2d", { willReadFrequently: true }), sg = small.getContext("2d", { willReadFrequently: true });
+  var edge = null, mask = null, was = null, busy = false, last = 0, seen = 0, gap = 0, n = 0, avg = 0, shape = "", mv = new Uint8Array(B * B * 4), still = new Uint8Array(B * B * 4).fill(128);
+  var fine = null, fineBusy = false, fineAt = 0, fineN = 0, fineAvg = 0;
   // A slow computer keeps cutting: the picture stays smooth and only the outline is worked out less often.
+  // A quick one waits for the outline of each picture and shows the two together: nothing lags behind.
   // j.fx.dataset.ready = the person is cut out.
   function off() { out.remove(); delete j.fx.dataset.ready; }
+  function giveUp() { j.slow = true; off(); j.fx.dataset.clear = 1; }
   function draw(now) {
     if (j.over) return;
     requestAnimationFrame(draw);
-    if (!SEG || j.slow) return;
-    var cut = now - last >= gap;   // time to work out the outline again
-    if (!cut && !(img && now - seen >= 33)) return;
+    if (!SEG || j.slow || now - seen < 30 || (busy && exact())) return;
     var tile = j.tile(), v = tile && tile.querySelector("video.main");
     if (!v) return;
     var pv = tile.classList.contains("pv") && tile.querySelector("canvas.ownpv");   // iPhone, my own box
     var src = pv || v, vw = pv ? pv.width : v.videoWidth, vh = pv ? pv.height : v.videoHeight;
-    var noPicture = !vw || !vh || (!pv && v.readyState < 2) || !tile.querySelector(".tav.hidden");
+    var noPicture = !vw || !vh || !tile.querySelector(".tav.hidden");
     var r = tile.getBoundingClientRect();
-    if (noPicture || !r.width || !r.height) { off(); delete j.fx.dataset.clear; return; }   // camera off: nobody to stand in front
-    seen = now; if (cut) last = now;
+    if (noPicture || !r.width || !r.height) { off(); mask = fine = null; delete j.fx.dataset.clear; return; }   // camera off: nobody to stand in front
+    if (!pv && v.readyState < 2) return;   // the picture stopped for a moment: so does the cut-out
+    seen = now;
     // alone with a wide camera the whole picture is shown, with bars above and below; otherwise it fills the box
     var whole = !pv && tile.classList.contains("wide") && tile.parentNode.classList.contains("n1");
     var k = Math.max(r.width / vw, r.height / vh), sw = r.width / k, sh = r.height / k, sx = (vw - sw) / 2, sy = (vh - sh) / 2;
@@ -75,42 +247,64 @@ function cutter(j) {
       box = { left: r.left + (r.width - vw * k) / 2, top: r.top + (r.height - vh * k) / 2, width: vw * k, height: vh * k };
     }
     r = box;
-    var dpr = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
-    var mw = r.width > r.height ? 256 : Math.round(256 * r.width / r.height), mh = r.width > r.height ? Math.round(256 * r.height / r.width) : 256;
-    var t0 = performance.now();
+    var s = [vw, vh, Math.round(sw), Math.round(sh)].join();
+    if (s !== shape) { shape = s; mask = fine = null; }   // the box or the camera turned: the old outline no longer fits
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    var place = function () {
+      out.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px" + (v.classList.contains("mirror") ? ";transform:scaleX(-1)" : "");
+      if (!out.isConnected) document.body.appendChild(out);
+      delete j.fx.dataset.clear;
+      j.fx.dataset.ready = 1;
+    };
     try {
-      if (cut) {
-      if (small.width !== mw || small.height !== mh) { small.width = mw; small.height = mh; }
-      sg.drawImage(src, sx, sy, sw, sh, 0, 0, mw, mh);
-      SEG.segmentForVideo(small, t0, function (res) {
-        var m = res.confidenceMasks[0], a = m.getAsFloat32Array();
-        if (!img || mask.width !== m.width || mask.height !== m.height) { mask.width = m.width; mask.height = m.height; img = mg.createImageData(m.width, m.height); }
-        for (var i = 0; i < a.length; i++) { var x = (a[i] - .3) * 2.5; x = x < 0 ? 0 : x > 1 ? 1 : x; img.data[i * 4 + 3] = 255 * x * x * (3 - 2 * x); }
-        mg.putImageData(img, 0, 0);
-      });
+      lg.drawImage(src, sx, sy, sw, sh, 0, 0, G, G);
+      var g = gray(lg.getImageData(0, 0, G, G).data), part = [sx / vw, sy / vh, sw / vw, sh / vh];
+      if (!edge) edge = matte(out);
+      if (out.width !== W || out.height !== H) { out.width = W; out.height = H; }
+      edge.picture(src);
+      if (!busy && now - last >= gap) {
+        sg.drawImage(src, sx, sy, sw, sh, 0, 0, N, N);
+        cut(sg.getImageData(0, 0, N, N), g, s, now, function () { edge.mask(mask); edge.draw(part, still); place(); });
       }
-      if (out.width !== W || out.height !== H) { out.width = W; out.height = H; } else og.clearRect(0, 0, W, H);
-      og.globalCompositeOperation = "source-over";
-      og.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
-      og.globalCompositeOperation = "destination-in";
-      og.drawImage(mask, 0, 0, W, H);
-    } catch (e) {
-      off(); j.fx.dataset.clear = 1; img = null;
-      if (!FORCE_CPU) { FORCE_CPU = true; try { SEG.close(); } catch (x) {} SEG = null; load(); return; }   // once more, without the graphics chip
-      j.slow = true; BROKEN = true; return;
-    }
-    out.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px" + (v.classList.contains("mirror") ? ";transform:scaleX(-1)" : "");
-    if (!out.isConnected) document.body.appendChild(out);
-    delete j.fx.dataset.clear;
-    j.fx.dataset.ready = 1;
-    // never more than about a third of the phone's time; only a phone that needs most of a second a picture gives up
-    if (cut && ++n > 3) {
-      var avg = (spent += performance.now() - t0) / (n - 3); gap = Math.max(48, avg * 3);
-      if (n >= 8 && avg > 700) { j.slow = true; off(); j.fx.dataset.clear = 1; }
-    }
+      if (!mask || exact()) return;
+      flow(g, was, mv);
+      edge.draw(part, mv); place();
+    } catch (e) { fail(); }
+  }
+  function exact() { return n > 2 && avg < 90; }
+  function fail() { BROKEN = true; giveUp(); }
+  function cut(img, g, s, t0, show) {
+    busy = true; last = t0;
+    var from = performance.now(), colors = img.data.slice(), other = null;
+    if (FINE && !fineBusy && from >= fineAt) other = new ImageData(colors.slice(), N, N);
+    if (other) fineBusy = true;
+    SEG.cut(img).then(function (a) {
+      busy = false;
+      if (other) better(other, a.slice(), g, s);
+      if (j.over || s !== shape) return;
+      // rest a little between two cuts, so the phone stays cool; only one that needs most of a second gives up
+      var ms = performance.now() - from; avg = ++n < 3 ? ms : avg * .8 + ms * .2;
+      gap = avg < 90 ? 30 : avg * 2.6;
+      if (n >= 8 && avg > 900) return giveUp();
+      if (fine) correct(a, g, fine, mv);
+      fillHoles(a, colors); fillHoles(a, colors); dropBits(a);
+      if (mask) for (var i = 0; i < a.length; i++) if (Math.abs(a[i] - mask[i]) < 50) a[i] = (a[i] * 2 + mask[i]) / 3;   // calm where little changed
+      mask = a; was = g;
+      try { if (exact()) show(); else edge.mask(mask); } catch (e) { fail(); }
+    }).catch(function () { SEG = null; fail(); });
+  }
+  // the same picture for the fine cutter
+  function better(img, quick, g, s) {
+    var from = performance.now(), F = FINE;
+    F.cut(img).then(function (a) {
+      var ms = performance.now() - from; fineBusy = false; fineAt = performance.now() + ms * .5;
+      if (++fineN > 2) fineAvg = fineAvg ? fineAvg * .7 + ms * .3 : ms;   // the first ones are slower
+      if (!j.over && s === shape) fine = { mask: a, quick: quick, look: g };
+      if (fineN > 6 && fineAvg > 900) throw 0;   // too slow here to be of use
+    }).catch(function () { fineBusy = false; fine = null; F.stop(); if (FINE === F) FINE = null; });
   }
   requestAnimationFrame(draw);
-  return off;
+  return function () { off(); if (edge) edge.free(); };
 }
 
 // fx = #giftFx, uid = who gets the gift. Puts the effect into their box, behind them.
