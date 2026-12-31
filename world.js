@@ -21,9 +21,9 @@ function renderWorldTopBar(activeTab) {
     '<button type="button" class="ic ' + (activeTab === "for-you" ? "on" : "") + '" data-ftab="for-you" style="padding:4px 6px;font-weight:600">For You</button>' +
     '<button type="button" class="ic ' + (activeTab === "following" ? "on" : "") + '" data-ftab="following" style="padding:4px 6px;font-weight:600">Following</button>' +
     '<button type="button" class="ic ' + (activeTab === "world" ? "on" : "") + '" data-ftab="world" style="padding:4px 6px;font-weight:600">World</button>' +
-    '<button type="button" class="ic ' + (activeTab === "nearby" ? "on" : "") + '" data-ftab="nearby" style="padding:4px 6px;font-weight:600">Nearby</button>' +
+    '<button type="button" class="ic ' + (activeTab === "live" ? "on" : "") + '" data-ftab="live" style="padding:4px 6px;font-weight:600">Live</button>' +
     '<button type="button" class="ic ' + (activeTab === "room" ? "on" : "") + '" data-ftab="room" style="padding:4px 6px;font-weight:600">Room</button>' +
-    '<button type="button" class="ic ' + (activeTab === "live" ? "on" : "") + '" data-ftab="live" style="padding:4px 6px;font-weight:600">Live</button>';
+    '<button type="button" class="ic ' + (activeTab === "nearby" ? "on" : "") + '" data-ftab="nearby" style="padding:4px 6px;font-weight:600">Nearby</button>';
 
   view.prepend(bar);
 
