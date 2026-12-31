@@ -655,10 +655,12 @@ function soloUid() { return !amOnStage() && stageList().length > 1 ? defaultTo()
 // the new beasts are listed only when the server can sell them (S.bz), so nobody sees a gift that fails
 var NEW6_ID = { k04: 1, a13: 1, g439: 1, g438: 1, g256: 1, g340: 1 };
 // the crown box and the background gifts: offered once the server knows them (S.v2)
-var NEW_GIFTS = [["box1", 5000], ["snow1", 2000], ["autumn1", 2000]];
+var NEW_GIFTS = [["box1", 5000], ["snow1", 2000], ["autumn1", 2000], ["spring1", 2000]];
 // gifts that change the background: the picture behind the person, and what falls over it
-var SCENES = { snow1: ["assets/live/snow-bg.webp", "snow"], autumn1: ["assets/live/autumn-bg.webp", "leaves"] };
-function giftList() { var l = giftListOld(); return l.length && S.v2 ? NEW_GIFTS.concat(l) : l; }
+var SCENES = { snow1: ["assets/live/snow-bg.webp", "snow"], autumn1: ["assets/live/autumn-bg.webp", "leaves"],
+  spring1: ["assets/live/spring-bg.webp", "clear", "assets/live/spring-wide.webp"] };   // third: the picture for a wide box
+// (spring1 needs a newer server still: S.sc >= 2)
+function giftList() { var l = giftListOld(); return l.length && S.v2 ? NEW_GIFTS.filter(function(g) { return g[0] !== "spring1" || S.sc >= 2; }).concat(l) : l; }
 function giftListOld() { var l = typeof GIFT_LIST !== "undefined" ? GIFT_LIST : [];
   var n6 = (window.TVBEAST && TVBEAST.NEW6) || [];
   if (l.length && n6.length) l = n6.concat(l.filter(function(g) { return !NEW6_ID[g[0]]; }));
@@ -675,6 +677,7 @@ for (var kn = 1; kn <= 9; kn++) { GIFT_IMG["j1" + kn] = "gift-j1" + kn + "s.webp
 GIFT_IMG.box1 = "assets/live/box-s.webp"; GIFT_HD.box1 = "assets/live/box.webp";
 GIFT_IMG.snow1 = "assets/live/snow-s.webp"; GIFT_HD.snow1 = "assets/live/snow.webp";
 GIFT_IMG.autumn1 = "assets/live/leaf-s.webp"; GIFT_HD.autumn1 = "assets/live/leaf.webp";
+GIFT_IMG.spring1 = "assets/live/spring-s.webp"; GIFT_HD.spring1 = "assets/live/spring.webp";
 function GIFT_PUT(kind, o) {
   var t = kind ? GIFT_HD : GIFT_IMG;
   for (var k in o) if (!NEW6_ID[k]) t[k] = o[k];   // these have their own new pictures
@@ -2246,9 +2249,10 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
     fx.innerHTML = '<img alt="" src="' + SCENES[gid][0] + '"><canvas></canvas>';
     fx.className = "snowbg";
     side();
+    if (SCENES[gid][2] && fx.clientWidth > fx.clientHeight) fx.querySelector("img").src = SCENES[gid][2];
     // The scene covers the background only when that is clean: the camera is off, or the person is cut out.
     // Until then (and on a computer that can't cut out) only the snow or the leaves fall over the live picture.
-    snowFall(fx.querySelector("canvas"), SCENES[gid][1] === "leaves", function() {
+    snowFall(fx.querySelector("canvas"), SCENES[gid][1], function() {
       var t = document.querySelector('#stage .tile[data-uid="' + toUid + '"]'), v = t && t.querySelector("video.main");
       var on = !!t && (!(v && v.videoWidth && t.querySelector(".tav.hidden")) || !!fx.dataset.ready);
       fx.classList.toggle("show", on);
@@ -2290,7 +2294,9 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
 }
 // Falling snow or autumn leaves with depth: far ones small and slow, near ones big.
 // All of it falls behind the person, never over their hair or face (about 30 pictures a second).
-function snowFall(back, leaves, look, done) {
+// kind: "snow", "leaves", or "clear" (nothing falls: only the picture)
+function snowFall(back, kind, look, done) {
+  var leaves = kind === "leaves";
   function sprite(soft) {
     var c = document.createElement("canvas"); c.width = c.height = 64;
     var g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -2304,7 +2310,7 @@ function snowFall(back, leaves, look, done) {
   var bg = back.getContext("2d"), flakes = [];
   // [how many, size from, to, speed from, to, how clear, soft and near]
   (leaves ? [[22, 9, 15, 35, 55, .85, 0], [12, 18, 28, 60, 90, .95, 0], [4, 36, 54, 100, 140, .95, 1]]
-    : [[90, 1.5, 3.5, 25, 45, .75, 0], [55, 4, 7, 55, 85, .85, 0], [16, 8, 13, 90, 130, .8, 0], [7, 18, 34, 140, 210, .5, 1]]).forEach(function(l) {
+    : kind === "clear" ? [] : [[90, 1.5, 3.5, 25, 45, .75, 0], [55, 4, 7, 55, 85, .85, 0], [16, 8, 13, 90, 130, .8, 0], [7, 18, 34, 140, 210, .5, 1]]).forEach(function(l) {
     for (var i = 0; i < l[0]; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, d: l[1] + Math.random() * (l[2] - l[1]), v: l[3] + Math.random() * (l[4] - l[3]), a: l[5] * (.7 + Math.random() * .3), f: l[6], p: Math.random() * 6.3, s: .5 + Math.random() * 1.1 });
   });
   // 12 seconds; if the cut-out needs time to arrive the first time, the scene still gets 10 seconds (22 in all at most)
@@ -2814,7 +2820,7 @@ async function poll(force) {
       modeFromServer(d.room.mode);
       trFromServer(d.room.tree, trSeq);
     }
-    if (d.room && d.room.pin !== undefined) { S.v2 = true; renderPin(d.room.pin); }
+    if (d.room && d.room.pin !== undefined) { S.v2 = true; S.sc = d.room.sc || 0; renderPin(d.room.pin); }
     S.top = d.top || [];
     S.mod = !!d.mod; S.banned = d.banned || [];
     $("reportBtn").classList.toggle("hidden", isHost());
