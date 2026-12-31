@@ -30,24 +30,16 @@ function renderWorldTopBar(activeTab) {
   bar.querySelectorAll("[data-ftab]").forEach(function(btn) {
     btn.onclick = function() {
       var t = btn.dataset.ftab;
-      if (t === "room") { roomsPage(); return; }
-      if (t === "live") { livesPage(); return; }
-      if (t === "nearby") { if (typeof go === "function") go("nearby"); return; }
-      if (t === "world") {
-        wState.mode = "all";
-        wState.coords = null;
-        wState.f = null;
-        worldPage();
-        return;
-      }
-      // For You / Following: show the feed but keep this tab bar on top (same as World, Room, Live)
-      window.__tvsFeedMode = t;
-      if (typeof window.home === "function") {
-        window.home();
-        renderWorldTopBar(t);
-        var ttl = document.querySelector("#view .card b");
-        if (ttl) ttl.textContent = t === "following" ? "Following" : "For You";
-      } else if (typeof window.go === "function") window.go("home");
+      var key = t === "for-you" || t === "following" ? "top:" + t : t;
+      var fresh = keepKey === key;   // the tab you are on: load it again from the top
+      if (!fresh) keepLeave();
+      var seq = window.__tvsActiveNavSeq = ++__navSeq;
+      document.documentElement.classList.remove("rf-on", "rf-full");
+      document.querySelectorAll("nav button").forEach(function(b) { b.classList.toggle("on", b.dataset.v === "rooms"); });
+      keepShow(key, function() {
+        if (t === "world") { wState.mode = "all"; wState.coords = null; wState.f = null; }
+        return drawScreen(key, seq);
+      }, fresh);
     };
   });
 }

@@ -47,7 +47,7 @@ function motivationPage(){
         liked:false,
         created_at:Math.floor(Date.now()/1000)
       });
-      toast("Posted to TinVin!");go("rooms");
+      toast("Posted to TinVin!");go("world",undefined,"fresh");
     }catch(e){alert(e.message)}
   };
   $("mShr").onclick=()=>shareIt(`"${cur.q}" — ${cur.a}`,SITE_URL());

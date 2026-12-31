@@ -75,7 +75,7 @@ async function followsMe(uid){
 }
 async function usersPage(title,kind,id,back){
   $("view").innerHTML=`<div class="chh"><button class="ic" id="uBk" aria-label="Back">${ic2("back",26)}</button><b style="font-size:18px">${esc(title)}</b></div><div id="ul" class="mut">Loading...</div>`;
-  $("uBk").onclick=()=>profile(back);
+  $("uBk").onclick=()=>navCanBack()?navGoBack():profile(back);
   try{
     const res=await api("/api/"+kind+"/"+id),l=res.users,box=$("ul");
     if(!box)return; // left the page before the list arrived
@@ -99,7 +99,8 @@ async function usersPage(title,kind,id,back){
         if(u.fol&&!(await sure("Unfollow @"+u.username+"?","Unfollow")))return;
         b.disabled=true;
         try{const r=await post("/api/follow/"+u.id);if(r&&r.requested)toast("Follow request sent to @"+u.username)}catch(e){toast(e.message)}
-        usersPage(title,kind,id,back);
+        const y=window.scrollY;
+        usersPage(title,kind,id,back).then(()=>window.scrollTo(0,y));
       };
       box.appendChild(r);
     });
@@ -208,9 +209,11 @@ async function profileDraw(name,pre){
         ring.onclick=()=>openStories(groups,gi);
       }).catch(()=>{});
     }
+    // the list opens over the profile, so Back returns to the same place on it
+    const openList=(title,kind)=>{navPush();keepKey=null;window.__tvsActiveNavSeq=++__navSeq;window.scrollTo(0,0);usersPage(title,kind,d.user.id,name)};
     const lockedToast=()=>toast("This account is private");
-    $("fW").onclick=()=>isPriv?lockedToast():shut1?hidToast():usersPage("Followers","followers",d.user.id,name);
-    $("fG").onclick=()=>isPriv?lockedToast():shut2?hidToast():usersPage("Following","following",d.user.id,name);
+    $("fW").onclick=()=>isPriv?lockedToast():shut1?hidToast():openList("Followers","followers");
+    $("fG").onclick=()=>isPriv?lockedToast():shut2?hidToast():openList("Following","following");
     if($("fReq"))$("fReq").onclick=()=>openFollowRequests(re);
     if(own){
       $("pAv").onclick=pickAvatar;
@@ -338,7 +341,7 @@ function profileMenu(d,re){
     "-",
     ["block","Block",async()=>{
       if(!(await sure("Block @"+u.username+"?","Block")))return;
-      try{await post("/api/block/"+u.id);toast("Blocked");if(typeof navGoBack==="function")navGoBack();else go("home")}catch(e){toast(e.message)}
+      try{await post("/api/block/"+u.id);KEEP.clear();toast("Blocked");if(typeof navGoBack==="function")navGoBack();else go("home")}catch(e){toast(e.message)}
     },"red"],
     ["report","Report",()=>reportAccount(u),"red"]
   ].filter(Boolean);

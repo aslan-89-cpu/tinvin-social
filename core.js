@@ -410,7 +410,7 @@ function openTag(tag){
   tag=String(tag||"").replace(/^#/,"").toLowerCase();if(!tag)return;
   document.querySelectorAll(".sv,.svw,.ads-sv").forEach(x=>x.remove());const sh=$("sheet");if(sh)sh.classList.add("hidden");
   if(typeof wState!=="undefined"){wState.mode="all";wState.coords=null;wState.f={tag}}
-  go("world");
+  go("world",undefined,"fresh");
 }
 document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-ht]");if(!t)return;e.preventDefault();e.stopPropagation();openTag(t.dataset.ht)},true);
 
@@ -718,7 +718,7 @@ function menu(p,refresh){
     s.classList.add("hidden");
     try{
       if(b.dataset.r){await post("/api/report/"+p.id,{reason:b.dataset.r});alert("Thanks. We will review this post.")}
-      else if(b.dataset.a==="block"){if(await sure("Block @"+p.username+"?","Block"))await post("/api/block/"+p.uid)}
+      else if(b.dataset.a==="block"){if(await sure("Block @"+p.username+"?","Block")){await post("/api/block/"+p.uid);KEEP.clear()}}
       else if(b.dataset.a==="cm"){
         const off=!p.no_cm;
         await post("/api/post/"+p.id+"/comments",{off});
@@ -761,18 +761,142 @@ async function newRoom(kind="room"){
    Tapping a name anywhere opens that person's profile. The screen you were on (feed position, an open post,
    a chat, a list) is kept aside, and Back (the arrow, the phone's back gesture or the browser's back) puts it back exactly. */
 const NAVS=[];let navSkip=0;
+
+/* ---------- every screen stays where you left it ----------
+   Leaving a screen (another tab, another part of the app) remembers its place; coming back shows the same
+   post at the same spot. Feeds, World and my profile are kept whole; lists that change (Messages, Live,
+   Rooms...) are read again and scrolled back. A tap on the tab you are already on loads it fresh. */
+const KEEP=new Map();let keepKey=null,worldSub="world",keepTry=0;
+const inWorld=k=>["world","live","room","nearby"].includes(k)||!!k&&k.startsWith("top:");
+const keepDom=k=>k==="home"||k==="me"||k==="world"||k.startsWith("top:");
+// a screen that is still loading is not kept whole (it is loaded again)
+function keepReady(k){
+  if(k==="me")return !!$("pp");
+  if(k==="world")return !!(document.querySelector("#wfeed > *")&&document.querySelector("#wInfo > *"));
+  return !!document.querySelector("#feed .rf-it, #feed .card");
+}
+// where the screen is now: how far it is scrolled, and on a feed which post is at the top
+function keepPos(){
+  const sc=[];$("view").querySelectorAll("*").forEach(el=>{if(el.scrollTop||el.scrollLeft)sc.push([el,el.scrollTop,el.scrollLeft])});
+  const p={y:window.scrollY||0,sc,full:document.documentElement.classList.contains("rf-full"),pid:null,off:0,posts:null,mode:window.__tvsFeedMode||null};
+  const feed=$("feed");
+  if(feed){
+    p.posts=feed.__posts||null;
+    const it=[...feed.querySelectorAll(".rf-it[data-pid]")].find(x=>x.getBoundingClientRect().bottom>100);
+    if(it){p.pid=it.dataset.pid;p.off=it.getBoundingClientRect().top}
+  }
+  return p;
+}
+function keepLeave(){
+  const k=keepKey,view=$("view");keepKey=null;
+  if(!k||!view||!view.firstElementChild)return;
+  const p=keepPos();
+  if(keepDom(k)&&keepReady(k)){p.frag=document.createDocumentFragment();while(view.firstChild)p.frag.appendChild(view.firstChild)}
+  KEEP.set(k,p);
+}
+// leaving from a profile opened on top of a screen: that screen underneath is the one to remember
+function keepBase(e){
+  keepKey=null;
+  if(e.key&&e.pos)KEEP.set(e.key,{...e.pos,frag:keepDom(e.key)&&e.ready?e.frag:null});
+}
+function keepScroll(p){
+  let y=p.y;
+  if(p.pid&&y){
+    const it=[...document.querySelectorAll("#feed .rf-it[data-pid]")].find(x=>x.dataset.pid===p.pid);
+    if(it)y=it.getBoundingClientRect().top+(window.scrollY||0)-p.off;
+  }
+  window.scrollTo(0,y);
+  p.sc.forEach(([el,t,l])=>{el.scrollTop=t;el.scrollLeft=l});
+}
+// pictures and rows above can still be arriving: put the place back again, unless the person is already scrolling
+function keepSettle(k,p){
+  const n=++keepTry,stop=()=>{if(keepTry===n)keepTry++};
+  ["touchstart","wheel","pointerdown","keydown"].forEach(e=>window.addEventListener(e,stop,{once:true,passive:true}));
+  const put=()=>{if(keepTry===n&&keepKey===k&&!NAVS.length)keepScroll(p)};
+  requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(put)));
+  setTimeout(put,700);setTimeout(put,1900);
+}
+function keepShow(k,draw,fresh){
+  const p=fresh?null:KEEP.get(k),root=document.documentElement,view=$("view");
+  KEEP.delete(k);keepKey=k;keepTry++;
+  if(inWorld(k))worldSub=k;
+  const mine=me&&me.username?me.username.toLowerCase():"";
+  // my profile is read again after anything I changed
+  if(p&&p.frag&&!(k==="me"&&!(window.__profC||{})[mine])){
+    const feed=k==="home"||k.startsWith("top:");
+    if(typeof rfTopSeq!=="undefined")rfTopSeq++; // a Home still loading must not pull this one to the top
+    root.classList.add("rf-nosnap");
+    if(feed){reelCss();root.classList.add("rf-on");root.classList.toggle("rf-full",p.full);window.__tvsFeedMode=p.mode}
+    view.replaceChildren(p.frag);
+    keepScroll(p);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{keepScroll(p);root.classList.remove("rf-nosnap")}));
+    if(feed&&p.y<200&&typeof loadStoryBar==="function")loadStoryBar();
+    return;
+  }
+  if(fresh)window.scrollTo(0,0);
+  if(p&&k==="home")window.__tvsFeedMode=p.mode;
+  const r=draw();
+  if(p&&(p.y||p.sc.length)){
+    Promise.resolve(r).then(()=>{if(keepKey===k)keepSettle(k,p)});
+  }
+  return r;
+}
+// For You / Following from the tabs on top: the feed with that tab bar kept above it
+function topFeed(t){
+  window.__tvsFeedMode=t;
+  const r=window.home();
+  renderWorldTopBar(t);
+  return r;
+}
+
+/* A room or a LIVE is another page, and the phone may close the app in the background: the place is written
+   down when the page goes away and read back when the app opens again in the same tab. */
+function keepSave(){
+  if(!me)return;
+  let k=keepKey,p=null,user=null,chatArgs=null;
+  if(NAVS.length){
+    k=NAVS[0].key;p=NAVS[0].pos;
+    const n=document.querySelector("#view .pbk b[translate]");if(n)user=n.textContent.replace(/^@/,"");
+  }else if($("cWho")){k="chats";p=KEEP.get("chats")||null;chatArgs=window.__chatArgs||null}
+  else if(k&&$("view").firstElementChild)p=keepPos();
+  if(!k)return;
+  const s={t:Date.now(),id:me.id,k,user,chat:chatArgs};
+  if(p)Object.assign(s,{y:p.y,pid:p.pid,off:p.off,full:p.full,mode:p.mode,posts:p.posts});
+  try{sessionStorage.setItem("tvs_keep",JSON.stringify(s))}catch{
+    delete s.posts;try{sessionStorage.setItem("tvs_keep",JSON.stringify(s))}catch{}
+  }
+}
+window.addEventListener("pagehide",keepSave);
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")keepSave()});
+function keepBoot(){
+  let s=null;
+  try{s=JSON.parse(sessionStorage.getItem("tvs_keep")||"null");sessionStorage.removeItem("tvs_keep")}catch{}
+  if(!s||!me||s.id!==me.id||Date.now()-s.t>6*3600000)return false;
+  const k=s.k,navKey=inWorld(k)?"rooms":k,seq=++__navSeq;
+  window.__tvsActiveNavSeq=seq;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v===navKey));
+  KEEP.set(k,{y:s.y||0,sc:[],pid:s.pid,off:s.off,full:s.full,mode:s.mode||null});
+  if(s.posts)window.__tvsFeedSeed=s.posts; // the same posts in the same order
+  const r=keepShow(k,()=>drawScreen(k,seq));
+  if(s.user||s.chat)Promise.resolve(r).then(()=>{
+    if(seq!==window.__tvsActiveNavSeq)return;
+    if(s.user)go("user",s.user);else chat(...s.chat);
+  });
+  return true;
+}
 function navPush(){
   const view=$("view");if(!view)return;
   const empty=!view.firstElementChild; // nothing shown yet (only "Loading...")
   // a post opened full screen stays where it was, hidden for now
   const layers=[...document.querySelectorAll("body > .sv")].filter(x=>x.style.display!=="none");
   if(empty&&!layers.length)return;
+  const key=keepKey,pos=key&&!empty?keepPos():null,ready=!!(key&&keepDom(key)&&keepReady(key));
   // read the scroll places before the layers are hidden (a hidden element reports 0)
   const sc=[];[view,...layers].forEach(r=>r.querySelectorAll("*").forEach(el=>{if(el.scrollTop||el.scrollLeft)sc.push([el,el.scrollTop,el.scrollLeft])}));
   layers.forEach(x=>x.style.display="none");
   const sh=$("sheet");if(sh)sh.classList.add("hidden");
   const nav=$("nav"),onB=document.querySelector("nav button.on");
-  const e={frag:document.createDocumentFragment(),sc,y:window.scrollY||0,layers,cls:document.documentElement.className,
+  const e={key,pos,ready,frag:document.createDocumentFragment(),sc,y:window.scrollY||0,layers,cls:document.documentElement.className,
     navHidden:!!(nav&&nav.classList.contains("hidden")),on:onB?onB.dataset.v:null,chat:$("cWho")&&window.__chatArgs?window.__chatArgs.slice():null};
   if(e.chat){if(typeof cancelVoice==="function")cancelVoice()}
   while(view.firstChild)e.frag.appendChild(view.firstChild);
@@ -785,7 +909,7 @@ function navPush(){
 }
 function navRestore(){
   const e=NAVS.pop();if(!e)return false;
-  window.__tvsActiveNavSeq=++__navSeq;clearInterval(chatT);
+  window.__tvsActiveNavSeq=++__navSeq;clearInterval(chatT);keepKey=e.key;keepTry++;
   document.querySelectorAll("body > .sv").forEach(x=>{if(x.style.display!=="none")x.remove()});
   const sh=$("sheet");if(sh)sh.classList.add("hidden");
   const nav=$("nav");
@@ -837,10 +961,14 @@ function openMaps(lat,lng){
   const u=ios?`https://maps.apple.com/?ll=${lat},${lng}&q=${lat},${lng}`:`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
   const w=window.open(u,"_blank","noopener");if(!w)location.href=u;
 }
-function go(v,arg){
-  if(v==="user")navPush();else if(v!=="create")navReset();
+// how = true: a tap on the bottom bar (on the tab you are already on = load it fresh, from the top); "fresh" = always fresh
+function go(v,arg,how){
+  const cur=NAVS.length?null:keepKey;
+  if(window.tvSheetFree)tvSheetFree();
+  if(v==="user"){navPush();keepKey=null}
+  else if(v!=="create"){if(NAVS.length)keepBase(NAVS[0]);else keepLeave();navReset()}
   clearInterval(chatT);
-  if(v!=="create")document.documentElement.classList.remove("rf-on");
+  if(v!=="create")document.documentElement.classList.remove("rf-on","rf-full");
   if(rec&&rec.mr&&typeof rec.mr.stop==="function"){rec.send=false;try{rec.mr.stop()}catch{}}
   const nav=$("nav");if(nav)nav.classList.remove("hidden");
   if(v==="create")return create();
@@ -851,24 +979,32 @@ function go(v,arg){
   const seq=++__navSeq;
   window.__tvsActiveNavSeq=seq;
 
+  if(v==="user")return typeof profile==="function"?profile(arg):undefined;
+  const fresh=how==="fresh"||(how===true&&!!cur&&(v==="rooms"?inWorld(cur):cur===v));
+  // the World tab comes back to the part of it you left (World, Live, Room...)
+  const key=v!=="rooms"?v:fresh?"world":worldSub;
+  return keepShow(key,()=>drawScreen(key,seq),fresh);
+}
+function drawScreen(v,seq){
+  if(v.startsWith("top:"))return topFeed(v.slice(4));
   if(v==="chats"&&typeof chats==="function")return chats();
-  if((v==="rooms"||v==="world")){
+  if(v==="world"){
     if(typeof worldPage==="function")return worldPage();
     if(typeof world==="function")return world();
   }
+  if(v==="live"&&typeof livesPage==="function")return livesPage();
+  if(v==="room"&&typeof roomsPage==="function")return roomsPage();
   if(v==="nearby"&&typeof nearbyPage==="function")return nearbyPage();
   if(v==="home"&&typeof home==="function")return home();
   if(v==="search"&&typeof search==="function")return search();
   if(v==="me"&&typeof profile==="function"){
     if(me&&me.username)return profile(me.username);
-    api("/api/me").then(d=>{
+    return api("/api/me").then(d=>{
       if(seq!==window.__tvsActiveNavSeq)return;
       me=d&&d.user?d.user:me;
-      if(me&&me.username)profile(me.username);
+      if(me&&me.username)return profile(me.username);
     }).catch(()=>{});
-    return;
   }
-  if(v==="user"&&typeof profile==="function")return profile(arg);
   if(v==="settings"&&typeof settings==="function")return settings();
   if(v==="invite"&&typeof invitePage==="function")return invitePage();
   if(v==="champs"&&typeof championsPage==="function")return championsPage();
@@ -918,7 +1054,7 @@ function showAuthScreen(){
 }
 
 function initAuth(){
-  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+  document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v,undefined,true));
   const mb=$("menuBtn");if(mb)mb.onclick=openMainMenu;
   if($("aS"))$("aS").onclick=()=>{mode=mode==="login"?"signup":"login";
     if($("aT"))$("aT").textContent=mode==="login"?"Welcome back":"Create account";
@@ -966,6 +1102,7 @@ function logout(silent,keep){
   if(!silent&&token)api("/api/logout",{method:"POST",keepalive:true}).catch(()=>{});
   const was=token;
   token="";me=null;
+  KEEP.clear();keepKey=null;try{sessionStorage.removeItem("tvs_keep")}catch{}
   if(safeGet("tvs_token")===was)safeDel("tvs_token");
   // other accounts are added on this phone: go on with the next one instead of the sign-in screen
   if(window.TVAcc&&!keep&&was){
@@ -1020,10 +1157,12 @@ async function start(){
   const ot=safeGet("tvs_open_tab");
   if(ot)safeDel("tvs_open_tab");
   if(dl)go("user",dl);
+  else if(!dp&&!dh&&keepBoot()){}
   else if((ot==="live"&&typeof livesPage==="function")||(ot==="room"&&typeof roomsPage==="function")){
     const nav=$("nav");if(nav)nav.classList.remove("hidden");
     document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("on",b.dataset.v==="rooms"));
-    ot==="live"?livesPage():roomsPage();
+    const k=ot==="live"?"live":"room";
+    keepShow(k,()=>drawScreen(k));
   }
   else go("home");
   if(typeof pollUnread==="function"){pollUnread();clearInterval(unT);unT=setInterval(pollUnread,15000)}

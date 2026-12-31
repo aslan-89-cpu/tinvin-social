@@ -45,6 +45,7 @@ function avView(src){
 }
 
 async function chat(id,name,avk){
+  keepLeave(); // remember how far down the list of chats was
   window.__chatArgs=[id,name,avk];
   clearInterval(chatT);$("nav").classList.add("hidden");
   $("view").innerHTML=`<div class="chh"><button class="ic" id="cBk" aria-label="Back">${ic2("back",26)}</button>
