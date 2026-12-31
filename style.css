@@ -906,8 +906,8 @@ nav button.orb{flex:0 0 50px;height:50px;margin:0 6px;align-self:center;border:0
 nav button.orb svg{width:26px;height:26px}
 
 /* ===== Light mode: white and gold, like tin-vin.com ===== */
-#themeQuick .sun,html[data-theme="dark"] #themeQuick .moon{display:none}
-html[data-theme="dark"] #themeQuick .sun{display:block}
+/* the name sits in the middle of the header (no empty space beside it before signing in) */
+.hdr:has(#menuBtn.hidden) .hbal{display:none}
 /* cards that drop down over the page: live now, install, notifications */
 html[data-theme="light"] .lvb,html[data-theme="light"] .tvpwa,html[data-theme="light"] .tvig .bx{background:#fff;color:#141414;border-color:rgba(184,140,30,.55);box-shadow:0 14px 34px rgba(0,0,0,.16)}
 html[data-theme="light"] .lvb .t span,html[data-theme="light"] .lvb .x,html[data-theme="light"] .tvpwa .x,html[data-theme="light"] .tvig em,html[data-theme="light"] .tvig small,html[data-theme="light"] .tvig .x{color:#6d6d6d}
