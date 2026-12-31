@@ -99,7 +99,7 @@ async function api(path,opt={}){
   if(token)h.Authorization="Bearer "+token;
   const r=await fetch(API+path,{...opt,headers:h});
   const d=await r.json().catch(()=>({}));
-  if(!r.ok){if(r.status===401&&token){logout(true)}const err=new Error(d.error||"Request failed.");err.need_code=!!d.need_code;throw err}
+  if(!r.ok){if(r.status===401&&token){if(window.TVAcc)TVAcc.expire(token);logout(true)}const err=new Error(d.error||"Request failed.");err.need_code=!!d.need_code;throw err}
   return d;
 }
 const post=(p,b)=>api(p,{method:"POST",body:JSON.stringify(b||{})});
@@ -948,7 +948,7 @@ function initAuth(){
   };
   applyLang();
   const rt=(location.hash.match(/^#reset=(r_[a-f0-9]+)/)||[])[1];
-  if(rt){showAuthScreen();logout(true);resetMode(rt)}
+  if(rt){showAuthScreen();logout(true,true);resetMode(rt)}
   else if(token){showBootScreen();start()}
   else{showAuthScreen();logout(true)}
 }
@@ -958,9 +958,18 @@ function resetMode(t){resetTok=t;mode="reset";if($("aT"))$("aT").textContent="Se
   if($("aP")){$("aP").placeholder="New password (8+ characters)";$("aP").autocomplete="new-password"}
   if($("aB"))$("aB").textContent="Save password"}
 
-function logout(silent){
-  if(!silent&&token)api("/api/logout",{method:"POST"}).catch(()=>{});
-  token="";me=null;safeDel("tvs_token");
+// keep = stay signed in on this phone (a password link, or no internet): the account stays in the list
+function logout(silent,keep){
+  if(!silent&&token)api("/api/logout",{method:"POST",keepalive:true}).catch(()=>{});
+  const was=token;
+  token="";me=null;
+  if(safeGet("tvs_token")===was)safeDel("tvs_token");
+  // other accounts are added on this phone: go on with the next one instead of the sign-in screen
+  if(window.TVAcc&&!keep&&was){
+    TVAcc.drop(was);
+    const next=TVAcc.others(was)[0];
+    if(next){TVAcc.open(next.id);return}
+  }
   alertSeq++;drawAlertCounts({});
   showAuthScreen();
   clearInterval(unT);clearInterval(chatT);clearInterval(sigT);
@@ -982,7 +991,8 @@ async function pollUnread(){
 }
 
 async function start(){
-  try{me=(await api("/api/me")).user}catch{return logout(true)}
+  try{me=(await api("/api/me")).user}catch{if(token)logout(true,true);return}
+  if(window.TVAcc){TVAcc.save(me,token);if(window.TVPWA&&TVPWA.sync)TVPWA.sync()}
   const a=$("auth"),p=$("app"),n=$("nav"),mb=$("menuBtn");
   if(a)a.classList.add("hidden");
   if(p)p.classList.remove("hidden");

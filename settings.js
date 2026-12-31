@@ -173,7 +173,7 @@ function settings(){
     <div id="pK" class="spanel hidden"><div id="bl" class="mut">...</div></div>
   </div>
   <div class="glass"><h4>${T("About")}</h4>${LK("privacy.html","Privacy policy")}${LK("terms.html","Terms and community rules")}</div>
-  <div class="glass">${R("lo","out","Logout")}${R("del","trash","Delete account","","d")}</div></div>`;
+  <div class="glass">${R("sw","user",TVAcc.t("Switch account"))}${R("lo","out","Logout")}${R("del","trash","Delete account","","d")}</div></div>`;
 
   const tg=(b,p)=>{$(b).onclick=()=>$(p).classList.toggle("hidden")};
   // Phone notifications (messages, follows, gifts, lives)
@@ -248,6 +248,7 @@ function settings(){
     }catch(e){box.textContent=e.message}};
   $("sK").onclick=()=>{$("pK").classList.toggle("hidden");loadBlocks()};
   $("lo").onclick=()=>logout();
+  $("sw").onclick=()=>{TVAcc.save(me,token);TVAcc.sheet(token)};
   $("del").onclick=async()=>{
     if(!await sure("Delete your account and all your content? This can't be undone.","Delete account"))return;
     let on=false;try{on=!!(await api("/api/2fa")).on}catch{}

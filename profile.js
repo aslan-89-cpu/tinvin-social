@@ -181,7 +181,7 @@ async function profileDraw(name,pre){
         <div style="position:relative" id="pAvWrap"><span id="pAvRing" style="display:inline-block;border-radius:50%;padding:3px;cursor:default">${av(d.user.username,d.user.avatar_key,84)}</span>${own?`<button class="camb" id="pAv" aria-label="Change photo">${ic2("cam",16)}</button>`:""}</div>
         <div class="stats sp" style="margin:0"><div><b>${d.counts.posts}</b>Posts</div><div class="u" id="fW"><b>${d.counts.followers}</b>Followers</div><div class="u" id="fG"><b>${d.counts.following}</b>Following</div></div>
       </div>
-      <div class="row" style="gap:8px;margin:12px 0 2px"><h2 style="margin:0;font-size:20px">${nm(d.user.username,d.user.verified)}</h2><span class="pill">${privLabel}</span></div>
+      <div class="row" style="gap:8px;margin:12px 0 2px"><h2 style="margin:0;font-size:20px"${own?` id="pSw"`:""}>${nm(d.user.username,d.user.verified)}${own?` <span aria-hidden="true" style="font-size:14px;cursor:pointer">&#9662;</span>`:""}</h2><span class="pill">${privLabel}</span></div>
       <p class="mut" style="margin:0 0 12px" translate="no">${esc(d.user.bio||"")}</p>
       <div class="row pbtns">${own?`<button class="btn ghost sp" id="eB">Edit bio</button><button class="btn ghost sp" id="eN">Edit name</button>`:`<button class="btn ${d.is_following||d.requested?"ghost":""} sp" id="fB">${fLabel}</button><button class="btn ghost sp" id="mB">Message</button>`}<button class="btn ghost sp" id="shB">Share</button></div>
       ${own&&d.requests>0?`<button class="btn sp" id="fReq" style="width:100%;margin-top:10px">Follow requests (${d.requests})</button>`:""}
@@ -213,6 +213,7 @@ async function profileDraw(name,pre){
     if($("fReq"))$("fReq").onclick=()=>openFollowRequests(re);
     if(own){
       $("pAv").onclick=pickAvatar;
+      if($("pSw")&&window.TVAcc){$("pSw").style.cursor="pointer";$("pSw").onclick=()=>{TVAcc.save(me,token);TVAcc.sheet(token)}}
       $("eN").onclick=async()=>{const n=await ask("New username (3-20 letters, numbers, _)",d.user.username);if(n===null||n.trim()===d.user.username)return;try{await post("/api/me",{username:n});me.username=n.trim();profile(n.trim())}catch(e){alert(e.message)}};
       $("eB").onclick=async()=>{const b=await ask("Your bio (160 characters)",d.user.bio||"");if(b!==null){await post("/api/me",{bio:b});re()}};
       const ptPosts=$("ptPosts"),ptSaved=$("ptSaved");
