@@ -150,7 +150,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--ac);box-shadow:0 0 0 
 .ic{color:var(--fg)}
 .err{color:#d64538}
 .cm{border-top:1px solid var(--line)}
-nav{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding-bottom:0;background:var(--navbg);border:1px solid var(--line);border-radius:30px;box-shadow:0 12px 30px -12px var(--glow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+nav{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding-bottom:0;background:var(--navbg);border:1px solid var(--line);border-radius:30px;box-shadow:0 12px 30px -12px var(--glow);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:15}
 nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 2px 8px;font-size:11px;font-weight:600;color:var(--mut)}
 nav button svg{width:22px;height:22px}
 nav .on{color:var(--ac);text-shadow:none}
