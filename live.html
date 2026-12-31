@@ -516,7 +516,6 @@ body.pinned .newc{bottom:calc(var(--sb) + 126px)}
 /* the snow gift: a winter world behind the person who got it */
 #giftFx.snowbg{display:block;overflow:hidden;-webkit-mask-image:none!important;mask-image:none!important}
 #giftFx.snowbg img,#giftFx.snowbg canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
-#snowFront{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 #giftFx.snowbg img{opacity:0;transition:opacity .5s}
 #giftFx.snowbg.show img{opacity:1}
 </style>
@@ -2290,7 +2289,7 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
   setTimeout(next, dur);
 }
 // Falling snow or autumn leaves with depth: far ones small and slow, near ones big.
-// Two light canvases (about 30 pictures a second): one behind the person, a few near flakes in front.
+// All of it falls behind the person, never over their hair or face (about 30 pictures a second).
 function snowFall(back, leaves, look, done) {
   function sprite(soft) {
     var c = document.createElement("canvas"); c.width = c.height = 64;
@@ -2298,13 +2297,12 @@ function snowFall(back, leaves, look, done) {
     r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(soft ? .25 : .55, "rgba(245,249,255," + (soft ? .7 : .9) + ")"); r.addColorStop(1, "rgba(235,243,255,0)");
     g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
   }
-  var crisp = sprite(false), soft = sprite(true), front = document.createElement("canvas");
+  var crisp = sprite(false), soft = sprite(true);
   var leaf = new Image(); if (leaves) leaf.src = "assets/live/leaf-fall.webp";
-  front.id = "snowFront"; document.body.appendChild(front);
   var W = innerWidth, H = innerHeight;
-  back.width = front.width = W; back.height = front.height = H;
-  var bg = back.getContext("2d"), fg = front.getContext("2d"), flakes = [];
-  // [how many, size from, to, speed from, to, how clear, in front]
+  back.width = W; back.height = H;
+  var bg = back.getContext("2d"), flakes = [];
+  // [how many, size from, to, speed from, to, how clear, soft and near]
   (leaves ? [[22, 9, 15, 35, 55, .85, 0], [12, 18, 28, 60, 90, .95, 0], [4, 36, 54, 100, 140, .95, 1]]
     : [[90, 1.5, 3.5, 25, 45, .75, 0], [55, 4, 7, 55, 85, .85, 0], [16, 8, 13, 90, 130, .8, 0], [7, 18, 34, 140, 210, .5, 1]]).forEach(function(l) {
     for (var i = 0; i < l[0]; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, d: l[1] + Math.random() * (l[2] - l[1]), v: l[3] + Math.random() * (l[4] - l[3]), a: l[5] * (.7 + Math.random() * .3), f: l[6], p: Math.random() * 6.3, s: .5 + Math.random() * 1.1 });
@@ -2312,7 +2310,7 @@ function snowFall(back, leaves, look, done) {
   // 12 seconds; if the cut-out needs time to arrive the first time, the scene still gets 10 seconds (22 in all at most)
   var start = performance.now(), last = start, ms = 12000, shown = false;
   (function draw(now) {
-    if (now - start > ms || !back.isConnected) { front.remove(); done(); return; }
+    if (now - start > ms || !back.isConnected) { done(); return; }
     requestAnimationFrame(draw);
     var dt = (now - last) / 1000;
     if (dt < .032) return;
@@ -2321,12 +2319,12 @@ function snowFall(back, leaves, look, done) {
     if (look() && !shown) { shown = true; ms = Math.min(22000, Math.max(ms, t * 1000 + 10000)); }
     var fade = Math.min(1, t / .8, (ms / 1000 - t) / .8);
     back.parentNode.style.opacity = Math.max(0, fade);
-    bg.clearRect(0, 0, W, H); fg.clearRect(0, 0, W, H); front.style.opacity = Math.max(0, fade);
+    bg.clearRect(0, 0, W, H);
     flakes.forEach(function(k) {
       k.y += k.v * dt; k.x += (wind * k.v / 90 + Math.sin(t * k.s + k.p) * k.d * 2.2) * dt;
       if (k.y > H + k.d) { k.y = -k.d; k.x = Math.random() * W; }
       if (k.x > W + k.d) k.x = -k.d; else if (k.x < -k.d) k.x = W + k.d;
-      var g = k.f ? fg : bg;
+      var g = bg;
       g.globalAlpha = k.a;
       if (!leaves) { g.drawImage(k.d > 7 ? soft : crisp, k.x - k.d / 2, k.y - k.d / 2, k.d, k.d); return; }
       // a leaf turns and flips as it falls
