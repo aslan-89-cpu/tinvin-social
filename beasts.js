@@ -19,6 +19,9 @@
   // from bz 7: love gifts for the LIVE (rose, winged heart, swans, rings, crown)
   var NEW7 = [["j01", 500], ["j02", 2000], ["j03", 3000], ["j04", 5000], ["j05", 10000]];
 
+  // from bz 8: nine more love gifts, animated from the owner's pictures
+  var NEW8 = [["j11", 300], ["j17", 1000], ["j14", 1500], ["j19", 2500], ["j13", 4000], ["j16", 6000], ["j18", 7000], ["j12", 8000], ["j15", 15000]];
+
   // per gift: type, h = head centre (0..1 of the picture), r = head size, m = mouth, w = wing roots [left, right, lowest line], tail
   var B = {};
   function add(ids, o) { ids.split(" ").forEach(function (i) { B[i] = o; }); }
@@ -64,6 +67,7 @@
   B.a13 = { video: "gift-a13.mp4?v=1", key: 4, open: 1, wide: 1, name: "SKY EAGLE" };
   [["g439", "FIREWORKS"], ["g438", "LOVE HEARTS"], ["g256", "ROSE BOUQUET"], ["g340", "SO FUNNY"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, name: x[1] }; });
   [["j01", "GOLDEN ROSE"], ["j02", "WINGED HEART"], ["j03", "LOVE SWANS"], ["j04", "FOREVER RINGS"], ["j05", "ROYAL CROWN"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, name: x[1] }; });
+  [["j11", "CRYSTAL ROSE"], ["j12", "DIAMOND LOCKET"], ["j13", "ROSE WREATH"], ["j14", "LOVE BOUQUET"], ["j15", "HEART FOUNTAIN"], ["j16", "GOLDEN LOTUS"], ["j17", "VINE HEART"], ["j18", "MOSAIC HEART"], ["j19", "BLACK ROSE"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, name: x[1] }; });
   function has(id) { return !!B[id]; }
   function duration(id, price) { return B[id].full ? 8500 : price > 3000 ? 6400 : 4200; }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -782,7 +786,7 @@
     load();
   }
 
-  var api = { NEW6: NEW6, NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, NEW5: NEW5, NEW7: NEW7, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
+  var api = { NEW6: NEW6, NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, NEW5: NEW5, NEW7: NEW7, NEW8: NEW8, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root.document) {
     root.TVBEAST = api;

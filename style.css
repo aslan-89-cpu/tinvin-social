@@ -939,3 +939,11 @@ html[data-theme="light"] #voiceRecBox .vr-x{background:#f6f6f6;border-color:rgba
 /* ===== The TinVin wordmark in the header: a drawn shape, filled with gold ===== */
 .hdr .logo,html[data-theme="light"] .hdr .logo{height:40px;font-size:0;background:linear-gradient(135deg,#e6d09a,#cbab62 55%,#a98a46);-webkit-background-clip:border-box;background-clip:border-box;-webkit-mask:url(tinvin-wordmark.svg) center/contain no-repeat;mask:url(tinvin-wordmark.svg) center/contain no-repeat}
 html[data-theme="light"] .hdr .logo{background:linear-gradient(135deg,#9c7620,#805c0e 55%,#664806)}
+
+/* ===== Light mode: things that were drawn for the dark background only ===== */
+html[data-theme="light"] .wh-hd,html[data-theme="light"] .wh-co,html[data-theme="light"] .wh-tp,html[data-theme="light"] .wh-filt b,html[data-theme="light"] .wh-filt button{color:#8a6100}
+html[data-theme="light"] .wh-co,html[data-theme="light"] .wh-tp{background:#fff}
+html[data-theme="light"] .wh-tp small{color:#6d6d6d}
+html[data-theme="light"] .ptile:has(>.ptxt) .pbadge,html[data-theme="light"] .ptile:has(>.ptxt) .pwho{color:#5f5f5f;text-shadow:none}
+html[data-theme="light"] .sheet .pp-b,html[data-theme="light"] .pp-b,html[data-theme="light"] .plc-add{color:#8a6100;border-color:rgba(184,140,30,.6)}
+html[data-theme="light"] #imgPrevBar{background:#fff!important;box-shadow:0 8px 24px -10px rgba(0,0,0,.25)}

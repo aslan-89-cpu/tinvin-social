@@ -1110,6 +1110,7 @@ function logout(silent,keep){
     const next=TVAcc.others(was)[0];
     if(next){TVAcc.open(next.id);return}
   }
+  if(was&&!keep&&!window.__tvsNoStore){location.replace("tinvin-auth.html");return}
   alertSeq++;drawAlertCounts({});
   showAuthScreen();
   clearInterval(unT);clearInterval(chatT);clearInterval(sigT);

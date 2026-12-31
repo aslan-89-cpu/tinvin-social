@@ -29,12 +29,12 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 </script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=28"></script>
+<script src="i18n.js?v=29"></script>
 <script src="accounts.js?v=1"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
-<script src="beasts.js?v=19"></script>
-<script src="giftside.js?v=4"></script>
+<script src="beasts.js?v=20"></script>
+<script src="giftside.js?v=6"></script>
 <script src="media.js?v=2"></script>
 <script src="person.js?v=6"></script>
 <meta name="theme-color" content="#000000">
@@ -516,7 +516,6 @@ body.pinned .newc{bottom:calc(var(--sb) + 126px)}
 /* the snow gift: a winter world behind the person who got it */
 #giftFx.snowbg{display:block;overflow:hidden;-webkit-mask-image:none!important;mask-image:none!important}
 #giftFx.snowbg img,#giftFx.snowbg canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
-#snowFront{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 #giftFx.snowbg img{opacity:0;transition:opacity .5s}
 #giftFx.snowbg.show img{opacity:1}
 </style>
@@ -656,14 +655,16 @@ function soloUid() { return !amOnStage() && stageList().length > 1 ? defaultTo()
 // the new beasts are listed only when the server can sell them (S.bz), so nobody sees a gift that fails
 var NEW6_ID = { k04: 1, a13: 1, g439: 1, g438: 1, g256: 1, g340: 1 };
 // the crown box and the background gifts: offered once the server knows them (S.v2)
-var NEW_GIFTS = [["box1", 5000], ["snow1", 2000], ["autumn1", 2000]];
+var NEW_GIFTS = [["box1", 5000], ["snow1", 2000], ["autumn1", 2000], ["spring1", 2000]];
 // gifts that change the background: the picture behind the person, and what falls over it
-var SCENES = { snow1: ["assets/live/snow-bg.webp", "snow"], autumn1: ["assets/live/autumn-bg.webp", "leaves"] };
-function giftList() { var l = giftListOld(); return l.length && S.v2 ? NEW_GIFTS.concat(l) : l; }
+var SCENES = { snow1: ["assets/live/snow-bg.webp", "snow"], autumn1: ["assets/live/autumn-bg.webp", "leaves"],
+  spring1: ["assets/live/spring-bg.webp", "clear", "assets/live/spring-wide.webp"] };   // third: the picture for a wide box
+// (spring1 needs a newer server still: S.sc >= 2)
+function giftList() { var l = giftListOld(); return l.length && S.v2 ? NEW_GIFTS.filter(function(g) { return g[0] !== "spring1" || S.sc >= 2; }).concat(l) : l; }
 function giftListOld() { var l = typeof GIFT_LIST !== "undefined" ? GIFT_LIST : [];
   var n6 = (window.TVBEAST && TVBEAST.NEW6) || [];
   if (l.length && n6.length) l = n6.concat(l.filter(function(g) { return !NEW6_ID[g[0]]; }));
-  return l.length && S.bz && window.TVBEAST ? (S.bz >= 7 ? TVBEAST.NEW7 || [] : []).concat(S.bz >= 6 ? TVBEAST.NEW5 || [] : []).concat(S.bz >= 5 ? TVBEAST.NEW4 || [] : [], S.bz >= 3 ? TVBEAST.NEW3 || [] : [], S.bz >= 2 ? TVBEAST.NEW2 || [] : [], TVBEAST.NEW, l) : l; }
+  return l.length && S.bz && window.TVBEAST ? (S.bz >= 8 ? TVBEAST.NEW8 || [] : []).concat(S.bz >= 7 ? TVBEAST.NEW7 || [] : []).concat(S.bz >= 6 ? TVBEAST.NEW5 || [] : []).concat(S.bz >= 5 ? TVBEAST.NEW4 || [] : [], S.bz >= 3 ? TVBEAST.NEW3 || [] : [], S.bz >= 2 ? TVBEAST.NEW2 || [] : [], TVBEAST.NEW, l) : l; }
 function giftPrice(id) { var g = giftList().find(function(x) { return x[0] === id; }); return g ? g[1] : 0; }
 var GIFT_PH = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><text x="32" y="46" font-size="40" text-anchor="middle">🎁</text></svg>');
 // Speed: gift pictures come in small parts (gift-ic-NN.js ~250 KB, gift-hd-NN.js ~400 KB).
@@ -672,9 +673,11 @@ var GIFT_IMG = { g139: "data:image/webp;base64,UklGRhgLAABXRUJQVlA4WAoAAAAQAAAAf
 ["d01", "l01", "l02", "e01", "f01", "c01", "h01", "s01", "p01", "n02", "q01", "q02", "c03", "wf01", "e02"].forEach(function(id) { GIFT_IMG[id] = "gift-" + id + "s.webp?v=" + (id === "c01" || id === "e01" || id === "l02" || id.charAt(0) === "q" ? 2 : 1); GIFT_HD[id] = "gift-" + id + ".webp?v=" + (id === "c01" || id === "e01" || id === "l02" || id.charAt(0) === "q" ? 2 : 1); });
 Object.keys(NEW6_ID).forEach(function(id) { GIFT_IMG[id] = "gift-" + id + "s.webp?v=1"; GIFT_HD[id] = "gift-" + id + ".webp?v=1"; });
 for (var jn = 1; jn <= 5; jn++) { GIFT_IMG["j0" + jn] = "gift-j0" + jn + "s.webp?v=1"; GIFT_HD["j0" + jn] = "gift-j0" + jn + ".webp?v=1"; }
+for (var kn = 1; kn <= 9; kn++) { GIFT_IMG["j1" + kn] = "gift-j1" + kn + "s.webp?v=1"; GIFT_HD["j1" + kn] = "gift-j1" + kn + ".webp?v=1"; }
 GIFT_IMG.box1 = "assets/live/box-s.webp"; GIFT_HD.box1 = "assets/live/box.webp";
 GIFT_IMG.snow1 = "assets/live/snow-s.webp"; GIFT_HD.snow1 = "assets/live/snow.webp";
 GIFT_IMG.autumn1 = "assets/live/leaf-s.webp"; GIFT_HD.autumn1 = "assets/live/leaf.webp";
+GIFT_IMG.spring1 = "assets/live/spring-s.webp"; GIFT_HD.spring1 = "assets/live/spring.webp";
 function GIFT_PUT(kind, o) {
   var t = kind ? GIFT_HD : GIFT_IMG;
   for (var k in o) if (!NEW6_ID[k]) t[k] = o[k];   // these have their own new pictures
@@ -2246,9 +2249,10 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
     fx.innerHTML = '<img alt="" src="' + SCENES[gid][0] + '"><canvas></canvas>';
     fx.className = "snowbg";
     side();
+    if (SCENES[gid][2] && fx.clientWidth > fx.clientHeight) fx.querySelector("img").src = SCENES[gid][2];
     // The scene covers the background only when that is clean: the camera is off, or the person is cut out.
     // Until then (and on a computer that can't cut out) only the snow or the leaves fall over the live picture.
-    snowFall(fx.querySelector("canvas"), SCENES[gid][1] === "leaves", function() {
+    snowFall(fx.querySelector("canvas"), SCENES[gid][1], function() {
       var t = document.querySelector('#stage .tile[data-uid="' + toUid + '"]'), v = t && t.querySelector("video.main");
       var on = !!t && (!(v && v.videoWidth && t.querySelector(".tav.hidden")) || !!fx.dataset.ready);
       fx.classList.toggle("show", on);
@@ -2289,29 +2293,30 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
   setTimeout(next, dur);
 }
 // Falling snow or autumn leaves with depth: far ones small and slow, near ones big.
-// Two light canvases (about 30 pictures a second): one behind the person, a few near flakes in front.
-function snowFall(back, leaves, look, done) {
+// All of it falls behind the person, never over their hair or face (about 30 pictures a second).
+// kind: "snow", "leaves", or "clear" (nothing falls: only the picture)
+function snowFall(back, kind, look, done) {
+  var leaves = kind === "leaves";
   function sprite(soft) {
     var c = document.createElement("canvas"); c.width = c.height = 64;
     var g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(soft ? .25 : .55, "rgba(245,249,255," + (soft ? .7 : .9) + ")"); r.addColorStop(1, "rgba(235,243,255,0)");
     g.fillStyle = r; g.fillRect(0, 0, 64, 64); return c;
   }
-  var crisp = sprite(false), soft = sprite(true), front = document.createElement("canvas");
+  var crisp = sprite(false), soft = sprite(true);
   var leaf = new Image(); if (leaves) leaf.src = "assets/live/leaf-fall.webp";
-  front.id = "snowFront"; document.body.appendChild(front);
   var W = innerWidth, H = innerHeight;
-  back.width = front.width = W; back.height = front.height = H;
-  var bg = back.getContext("2d"), fg = front.getContext("2d"), flakes = [];
-  // [how many, size from, to, speed from, to, how clear, in front]
+  back.width = W; back.height = H;
+  var bg = back.getContext("2d"), flakes = [];
+  // [how many, size from, to, speed from, to, how clear, soft and near]
   (leaves ? [[22, 9, 15, 35, 55, .85, 0], [12, 18, 28, 60, 90, .95, 0], [4, 36, 54, 100, 140, .95, 1]]
-    : [[90, 1.5, 3.5, 25, 45, .75, 0], [55, 4, 7, 55, 85, .85, 0], [16, 8, 13, 90, 130, .8, 0], [7, 18, 34, 140, 210, .5, 1]]).forEach(function(l) {
+    : kind === "clear" ? [] : [[90, 1.5, 3.5, 25, 45, .75, 0], [55, 4, 7, 55, 85, .85, 0], [16, 8, 13, 90, 130, .8, 0], [7, 18, 34, 140, 210, .5, 1]]).forEach(function(l) {
     for (var i = 0; i < l[0]; i++) flakes.push({ x: Math.random() * W, y: Math.random() * H, d: l[1] + Math.random() * (l[2] - l[1]), v: l[3] + Math.random() * (l[4] - l[3]), a: l[5] * (.7 + Math.random() * .3), f: l[6], p: Math.random() * 6.3, s: .5 + Math.random() * 1.1 });
   });
   // 12 seconds; if the cut-out needs time to arrive the first time, the scene still gets 10 seconds (22 in all at most)
   var start = performance.now(), last = start, ms = 12000, shown = false;
   (function draw(now) {
-    if (now - start > ms || !back.isConnected) { front.remove(); done(); return; }
+    if (now - start > ms || !back.isConnected) { done(); return; }
     requestAnimationFrame(draw);
     var dt = (now - last) / 1000;
     if (dt < .032) return;
@@ -2320,12 +2325,12 @@ function snowFall(back, leaves, look, done) {
     if (look() && !shown) { shown = true; ms = Math.min(22000, Math.max(ms, t * 1000 + 10000)); }
     var fade = Math.min(1, t / .8, (ms / 1000 - t) / .8);
     back.parentNode.style.opacity = Math.max(0, fade);
-    bg.clearRect(0, 0, W, H); fg.clearRect(0, 0, W, H); front.style.opacity = Math.max(0, fade);
+    bg.clearRect(0, 0, W, H);
     flakes.forEach(function(k) {
       k.y += k.v * dt; k.x += (wind * k.v / 90 + Math.sin(t * k.s + k.p) * k.d * 2.2) * dt;
       if (k.y > H + k.d) { k.y = -k.d; k.x = Math.random() * W; }
       if (k.x > W + k.d) k.x = -k.d; else if (k.x < -k.d) k.x = W + k.d;
-      var g = k.f ? fg : bg;
+      var g = bg;
       g.globalAlpha = k.a;
       if (!leaves) { g.drawImage(k.d > 7 ? soft : crisp, k.x - k.d / 2, k.y - k.d / 2, k.d, k.d); return; }
       // a leaf turns and flips as it falls
@@ -2815,7 +2820,7 @@ async function poll(force) {
       modeFromServer(d.room.mode);
       trFromServer(d.room.tree, trSeq);
     }
-    if (d.room && d.room.pin !== undefined) { S.v2 = true; renderPin(d.room.pin); }
+    if (d.room && d.room.pin !== undefined) { S.v2 = true; S.sc = d.room.sc || 0; renderPin(d.room.pin); }
     S.top = d.top || [];
     S.mod = !!d.mod; S.banned = d.banned || [];
     $("reportBtn").classList.toggle("hidden", isHost());
