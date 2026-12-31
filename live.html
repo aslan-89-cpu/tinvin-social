@@ -514,6 +514,7 @@ body.pinned .newc{bottom:calc(var(--sb) + 126px)}
 /* the snow gift: a winter world behind the person who got it */
 #giftFx.snowbg{display:block;overflow:hidden;animation:snowIn 12s ease forwards}
 #giftFx.snowbg img,#giftFx.snowbg canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%}
+#giftFx.snowbg.nocam{-webkit-mask-image:none!important;mask-image:none!important}
 #snowFront{position:fixed;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
 #giftFx.snowbg.noside{-webkit-mask-image:radial-gradient(ellipse 46% 40% at 50% 46%,transparent 60%,#000 100%);mask-image:radial-gradient(ellipse 46% 40% at 50% 46%,transparent 60%,#000 100%)}
 @keyframes snowIn{0%{opacity:0}6%,93%{opacity:1}100%{opacity:0}}
@@ -2242,7 +2243,11 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
   if (SCENES[gid]) {
     fx.innerHTML = '<img alt="" src="' + SCENES[gid][0] + '"><canvas></canvas>';
     fx.className = "snowbg" + (side() ? "" : " noside");
-    snowFall(fx.querySelector("canvas"), 12000, SCENES[gid][1] === "leaves");
+    snowFall(fx.querySelector("canvas"), 12000, SCENES[gid][1] === "leaves", function() {
+      // camera off: there is nobody to stand in front, so no hole is left in the middle of the scene
+      var t = document.querySelector('#stage .tile[data-uid="' + toUid + '"]'), v = t && t.querySelector("video.main");
+      fx.classList.toggle("nocam", !(v && v.videoWidth && t.querySelector(".tav.hidden")));
+    });
     setTimeout(next, 12000);
     return;
   }
@@ -2280,7 +2285,7 @@ function bigGift(from, gid, qty, toM, tier, toUid) {
 }
 // Falling snow or autumn leaves with depth: far ones small and slow, near ones big.
 // Two light canvases (about 30 pictures a second): one behind the person, a few near flakes in front.
-function snowFall(back, ms, leaves) {
+function snowFall(back, ms, leaves, look) {
   function sprite(soft) {
     var c = document.createElement("canvas"); c.width = c.height = 64;
     var g = c.getContext("2d"), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -2305,6 +2310,7 @@ function snowFall(back, ms, leaves) {
     var dt = (now - last) / 1000;
     if (dt < .032) return;
     last = now; dt = Math.min(dt, .1);
+    look();
     var t = (now - start) / 1000, wind = 14 + 22 * Math.sin(t * .55);
     var fade = Math.min(1, t / .8, (ms / 1000 - t) / .8);
     bg.clearRect(0, 0, W, H); fg.clearRect(0, 0, W, H); front.style.opacity = Math.max(0, fade);
@@ -2320,6 +2326,7 @@ function snowFall(back, ms, leaves) {
       g.drawImage(leaf, -k.d / 2, -k.d / 2, k.d, k.d); g.restore();
     });
   })(start);
+  look();
 }
 // Gold coins and sparkles falling over the whole screen (Royal gifts)
 function goldRain(ms, box) {
