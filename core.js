@@ -917,6 +917,9 @@ function showAuthScreen(){
 function initAuth(){
   document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
   const mb=$("menuBtn");if(mb)mb.onclick=openMainMenu;
+  // the sun / moon button at the top switches between white and black (both with gold)
+  const tq=$("themeQuick");if(tq)tq.onclick=()=>{safeSet("tvs_theme",document.documentElement.dataset.theme==="dark"?"light":"dark");applyTheme();if(typeof tvRefreshThemePlans==="function")tvRefreshThemePlans();
+    document.querySelectorAll("[data-th]").forEach(b=>b.classList.toggle("ghost",b.dataset.th!==themePref()))};
   if($("aS"))$("aS").onclick=()=>{mode=mode==="login"?"signup":"login";
     if($("aT"))$("aT").textContent=mode==="login"?"Welcome back":"Create account";
     if($("aB"))$("aB").textContent=mode==="login"?"Login":"Sign up";
