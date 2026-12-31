@@ -1136,6 +1136,7 @@ async function fetchActivityItems(){
   for(const ep of endpoints){
     try{
       const d=await api(ep);
+      if(d.seen&&me)alertSaved={uid:me.id,at:Number(d.seen.at)||0,reqs:Array.isArray(d.seen.reqs)?d.seen.reqs:[]};
       const list=Array.isArray(d.notifications)?d.notifications:
                  Array.isArray(d.activity)?d.activity:
                  Array.isArray(d.items)?d.items:[];
@@ -1270,12 +1271,16 @@ const ALERT_IC={
 };
 let alertSeq=0;
 const alertKey=()=>"tvs_alerts_"+me.id;
+// the server's copy of what was seen, so another browser or phone does not count the same things again
+let alertSaved=null;
 function alertSeen(){
   let v=null;
   try{v=JSON.parse(safeGet(alertKey())||"null")}catch{}
-  // the first time on this phone: only the last 24 hours count as new
-  if(!v||typeof v!=="object")v={at:Math.floor(Date.now()/1000)-86400};
-  return{at:Number(v.at)||0,totals:v.totals||{},reqs:Array.isArray(v.reqs)?v.reqs:[]};
+  const srv=alertSaved&&alertSaved.uid===me.id?alertSaved:null;
+  // nothing saved here or on the server: only the last 24 hours count as new
+  if(!v||typeof v!=="object")v={at:srv&&srv.at?srv.at:Math.floor(Date.now()/1000)-86400};
+  const reqs=Array.isArray(v.reqs)?v.reqs:[];
+  return{at:Math.max(Number(v.at)||0,srv?srv.at:0),totals:v.totals||{},reqs:srv?[...new Set([...reqs,...srv.reqs])]:reqs};
 }
 // items without a time are totals ("Your post has 5 like(s)"): add them up for each type
 function alertTotals(list){
@@ -1309,6 +1314,7 @@ function markAlertsSeen(list,reqs){
   Object.assign(seen.totals,alertTotals(list));
   if(reqs.length)seen.reqs=reqs.map(r=>r.id);
   safeSet(alertKey(),JSON.stringify(seen));
+  post("/api/activity/seen",{at:seen.at,reqs:seen.reqs}).catch(()=>{});
 }
 function drawAlertCounts(n){
   const el=$("alertCounts");
