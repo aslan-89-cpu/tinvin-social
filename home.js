@@ -433,6 +433,7 @@ function newStory(){
     <b style="font-size:16px">New Story (24h)</b>
     <input id="nsT" placeholder="Story text (optional)" maxlength="200" style="margin-top:8px">
     ${photoPicker("nsP")}
+    <div id="nsCF"></div>
     <div class="err" id="nsE"></div>
     <button class="btn" id="nsS" style="margin-top:8px">Share Story</button>
     <button id="nsC">Cancel</button>
@@ -440,6 +441,7 @@ function newStory(){
   s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
   $("nsC").onclick=()=>s.classList.add("hidden");
   const pick=bindPicker("nsP");
+  if(typeof closeSwitch==="function")closeSwitch($("nsCF"));
   $("nsS").onclick=async()=>{
     const text=($("nsT")?$("nsT").value:"").trim();
     const file=pick.file;
@@ -453,9 +455,10 @@ function newStory(){
         const up=await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":small.type||file.type||"image/jpeg"},body:small});
         image_key=up.key||null;
       }
-      const res=await post("/api/story",{text,image:image_key});
+      const close=$("nsCF")&&$("nsCF").dataset.on?1:0;
+      const res=await post("/api/story",{text,image:image_key,close});
       s.classList.add("hidden");
-      toast(res.held?"Sent to the admin for review":"Story shared");
+      toast(res.held?"Sent to the admin for review":res.close?"Story shared with close friends":"Story shared");
       go("home");
     }catch(e){
       if($("nsE"))$("nsE").textContent=e.message;
@@ -921,9 +924,10 @@ async function loadStoryBar(){
   let h=`<button type="button" class="stc" data-me><span class="str ${mine?(mine.seen?"seen":""):"mine"}"><span class="in">${av(me.username,me.avatar_key,60)}</span>${mine?"":`<span class="plus"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="#1a1405" stroke-width="3.4" stroke-linecap="round" fill="none"/></svg></span>`}</span><span class="stn" dir="auto">${mine?"Your story":"Add story"}</span></button>`;
   sads.forEach((a,i)=>{h+=adStoryBtn(a,i)});
   groups.filter(g=>g.uid!==me.id).forEach(g=>{
-    h+=`<button type="button" class="stc" data-su="${g.uid}"><span class="str ${g.seen?"seen":""}"><span class="in">${av(g.username,g.av,60)}</span></span><span class="stn" dir="auto" translate="no">${esc(g.username)}</span></button>`;
+    h+=`<button type="button" class="stc" data-su="${g.uid}"><span class="str ${g.seen?"seen":g.list.some(x=>x.close)?"close":""}"><span class="in">${av(g.username,g.av,60)}</span></span><span class="stn" dir="auto" translate="no">${esc(g.username)}</span></button>`;
   });
   bar.innerHTML=h;
+  if(typeof extraChips==="function")extraChips(bar).then(()=>{if(typeof fitFirstReel==="function")fitFirstReel()});
   bar.querySelector("[data-me]").onclick=()=>{mine?openStories(groups,groups.indexOf(mine)):newStory()};
   bar.querySelectorAll("[data-adst]").forEach(b=>b.onclick=()=>adModal(sads[+b.dataset.adst]));
   bar.querySelectorAll("[data-su]").forEach(b=>b.onclick=()=>{const gi=groups.findIndex(g=>String(g.uid)===b.dataset.su);if(gi>=0)openStories(groups,gi)});
@@ -953,7 +957,7 @@ function openStories(groups,gi,si){
       `<div class="sgrad"></div>`+
       (x.text?`<div class="stxt ${img?"cap":"solo"}">${esc(x.text)}</div>`:"")+
       `<div class="sbars">${g.list.map((_,k)=>`<span class="${k===si?"cur":""}"><i style="width:${k<si?100:0}%"></i></span>`).join("")}</div>
-      <div class="shd"><span data-u style="cursor:pointer">${av(g.username,g.av,36)}</span><span data-u style="cursor:pointer"><div class="nm">${nm(g.username,g.verified)}</div><div class="tm">${ago(x.created_at)}</div></span><span class="sp"></span>${own?`<button type="button" class="sbtn del" data-d>Delete</button>`:""}<button type="button" class="sbtn" data-x aria-label="Close">&#10005;</button></div>
+      <div class="shd"><span data-u style="cursor:pointer">${av(g.username,g.av,36)}</span><span data-u style="cursor:pointer"><div class="nm">${nm(g.username,g.verified)}</div><div class="tm">${ago(x.created_at)}${x.close?`<span class="cfp">★ <span>Close friends</span></span>`:""}</div></span><span class="sp"></span>${own?`<button type="button" class="sbtn del" data-d>Delete</button>`:""}<button type="button" class="sbtn" data-x aria-label="Close">&#10005;</button></div>
       <div class="stap l" data-p></div><div class="stap r" data-n></div>`+
       (own?`<button type="button" class="sseen" data-seen><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3.2"/></svg><span>${+x.views||0}</span><span style="opacity:.8;font-weight:600">&middot; Seen by</span></button>`:"")+
       // others' stories: the like button; my own story: how many likes it has, a tap shows who (no button while the server does not send likes)

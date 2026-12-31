@@ -132,6 +132,8 @@ function settings(){
     <div id="pBad" class="spanel hidden">
       ${[1,2,3].map(t=>`<button type="button" class="srow bdg-row" data-bd="${t}"><span class="bdg-rs">${badgeIcon(t,26)}</span><span class="bdg-rt"><b class="${t===2?"gold":""}">${BDG[t].name}</b><span class="mut">${BDG[t].tag}</span></span><span class="bdg-rp">${bdgFromPrice(t)}</span><span class="ch">&rsaquo;</span></button>`).join("")}
     </div>
+    ${R("sDg","gift","Daily gift")}
+    ${R("sCh","spark","Champions of the week")}
     ${R("sMot","spark","Motivation")}
     ${R("sAds","ad","Ads",`<span class="pill">Sponsor</span>`)}
     ${window.TVPWA&&TVPWA.android?R("sApk","devices","Download the Android app"):""}
@@ -159,6 +161,7 @@ function settings(){
         ${[["hide_followers","Hide my followers list"],["hide_following","Hide my following list"]].map(([k,t])=>`<div class="row" style="padding:10px 2px;border-bottom:1px solid var(--line)"><span class="sl">${hlT(t)}</span><button type="button" class="tgl ${me[k]?"on":""}" data-hl="${k}" aria-label="${hlT(t)}" aria-pressed="${!!me[k]}"></button></div>`).join("")}
         <div class="mut" style="font-size:12px;padding:6px 2px 2px">${hlT("The numbers stay visible. Only you can open a hidden list.")}</div></div>`}
     </div>
+    ${R("sCf","user","Close friends")}
     ${R("sNb","pin","People nearby",`<span class="pill" id="nbPill">…</span>`)}
     ${R("sT","sun","Theme")}
     <div id="pTh" class="spanel hidden">${["auto","light","dark"].map(k=>`<button class="btn ${themePref()===k?"":"ghost"}" data-th="${k}" style="margin:3px">${{auto:"Auto",light:"Light",dark:"Dark"}[k]}</button>`).join("")}</div>
@@ -190,6 +193,9 @@ function settings(){
   authenticatorPanel();
   document.querySelectorAll("[data-bd]").forEach(b=>b.onclick=()=>openBadgeDetail(+b.dataset.bd));
   $("sInv").onclick=()=>go("invite");
+  $("sDg").onclick=()=>dailyGift();
+  $("sCh").onclick=()=>go("champs");
+  $("sCf").onclick=()=>closeFriends();
   $("sMot").onclick=()=>go("motivation");
   $("sAds").onclick=()=>go("ads");
   if($("sApk"))$("sApk").onclick=()=>TVPWA.download();
