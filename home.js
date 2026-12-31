@@ -111,7 +111,8 @@ async function homeLoad(){
   loadStoryBar();
   if(typeof inviteCard==="function")inviteCard();
   try{
-    const [d,fads]=await Promise.all([api(mode==="following"?"/api/feed?f=1":"/api/feed"),mode==="following"||typeof adsFetch!=="function"?[]:adsFetch("feed")]);
+    const seed=window.__tvsFeedSeed;window.__tvsFeedSeed=null;
+    const [d,fads]=await Promise.all([seed?{posts:seed}:api(mode==="following"?"/api/feed?f=1":"/api/feed"),mode==="following"||typeof adsFetch!=="function"?[]:adsFetch("feed")]);
     const box=$("feed");
     if(!box)return;
     const posts=Array.isArray(d.posts)?d.posts:[];
@@ -120,6 +121,7 @@ async function homeLoad(){
       return;
     }
     box.innerHTML="";
+    box.__posts=posts;
     posts.forEach((p,i)=>{
       box.appendChild(reelCard(p,home));
       // a sponsored card after every 5th post (or at the end when there are fewer than 5)
@@ -418,7 +420,7 @@ function newPost(){
       s.classList.add("hidden");
       pick.clear();
       toast(res.held?"Sent to the admin for review":"Post published");
-      go("home");
+      go("home",undefined,"fresh");
     }catch(e){
       if(err)err.textContent=e.message;
       btn.textContent="Publish";btn.disabled=false;pick.busy=false;
@@ -456,7 +458,7 @@ function newStory(){
       const res=await post("/api/story",{text,image:image_key});
       s.classList.add("hidden");
       toast(res.held?"Sent to the admin for review":"Story shared");
-      go("home");
+      go("home",undefined,"fresh");
     }catch(e){
       if($("nsE"))$("nsE").textContent=e.message;
       $("nsS").disabled=false;
@@ -657,6 +659,7 @@ function rfFollowBtn(b,p){
 function reelCard(p,refresh){
   if(p.place)placeCss();
   const d=document.createElement("article");d.className="rf-it";
+  if(p.id!=null&&!p.sponsored)d.dataset.pid=p.id;
   const img=p.image_key?`${API}/img/${esc(p.image_key)}`:"";
   const fmt=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1e3)+"K":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n)};
   const whoHTML=`<div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,p.image_key?34:40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}${p.place?` &middot; <span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""}</span></span></div>`;
