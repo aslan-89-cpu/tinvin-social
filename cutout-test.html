@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>تاقیکردنەوەی بڕینی کەسەکە</title>
+<!-- The owner's own trial: TinVin's cut-out beside DeepAR's, on one phone. Not linked from anywhere; the LIVE does not use it.
+     The camera picture stays on the phone. The DeepAR key is typed in here and kept only in this browser. -->
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#0b0a08;color:#f5f1e6;font:16px/1.6 system-ui,-apple-system,sans-serif}
+main{max-width:480px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 24px)}
+h1{font-size:20px;margin:0 0 10px;color:#ffe39a}
+.row{display:flex;gap:8px;margin:10px 0}
+button{flex:1;min-height:48px;border-radius:14px;border:1px solid rgba(232,195,106,.45);background:#17140d;color:inherit;font:700 15px system-ui,-apple-system,sans-serif}
+button.on,#go{background:linear-gradient(135deg,#f3d77f,#d4af37);color:#1a1405;border:0}
+#box{position:relative;width:100%;aspect-ratio:3/4;border-radius:16px;overflow:hidden;background:#15120c}
+#stage,#stage .tile,#deep{position:absolute;inset:0}
+#stage video{width:100%;height:100%;object-fit:cover}
+#stage video.mirror{transform:scaleX(-1)}
+#stage .hidden{display:none}
+#giftFx{position:fixed;overflow:hidden}
+#giftFx img{width:100%;height:100%;object-fit:cover}
+#deep canvas{width:100%!important;height:100%!important;object-fit:cover}
+#say{min-height:26px;margin:8px 0;color:#ffe39a}
+input{width:100%;min-height:48px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:#17140d;color:#fff;font:16px ui-monospace,monospace;padding:0 12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>تاقیکردنەوەی بڕینی کەسەکە</h1>
+  <div id="box">
+    <div id="stage" class="n1"><div class="tile" data-uid="1"><video class="main mirror" muted playsinline></video><i class="tav hidden"></i></div></div>
+    <div id="deep" hidden></div>
+  </div>
+  <div id="giftFx" hidden><img alt=""></div>
+  <div id="say" role="status"></div>
+  <div class="row"><button id="go">کامێرا بکەرەوە</button></div>
+  <div class="row" id="who" hidden><button data-who="tv" class="on">TinVin</button><button data-who="deep">DeepAR</button></div>
+  <div class="row" id="bg" hidden><button data-bg="snow" class="on">بەفر</button><button data-bg="autumn">پاییز</button></div>
+  <form id="key" hidden>
+    <label for="k">کلیلی DeepAR (License key)</label>
+    <input id="k" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="row"><button type="submit">پاشەکەوت بکە و تاقی بکەرەوە</button></div>
+  </form>
+</main>
+<script src="giftside.js?v=7"></script>
+<script>
+"use strict";
+var $ = function (id) { return document.getElementById(id); }, vid = document.querySelector("video.main"), fx = $("giftFx");
+var who = "tv", bg = "snow", deep = null, opening = false, broken = false, SDK = "https://cdn.jsdelivr.net/npm/deepar@5.6.22/js/deepar.js";
+function pic() { return new URL("assets/live/" + bg + "-bg.webp", location.href).href; }
+function say(t) { $("say").textContent = t || ""; }
+function stored(v) { try { if (v == null) return localStorage.getItem("cutout-test-key") || ""; if (v) localStorage.setItem("cutout-test-key", v); else localStorage.removeItem("cutout-test-key"); } catch (e) {} return v || ""; }
+function mark() {
+  document.querySelectorAll("[data-who]").forEach(function (b) { b.classList.toggle("on", b.dataset.who === who); });
+  document.querySelectorAll("[data-bg]").forEach(function (b) { b.classList.toggle("on", b.dataset.bg === bg); });
+}
+function script(src) { return new Promise(function (ok, no) { if (window.deepar) return ok(); var s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = function () { s.remove(); no(new Error("DeepAR: internet")); }; document.head.appendChild(s); }); }
+// with a wrong key DeepAR neither opens nor answers: an error in the page or a long silence counts as "no"
+function orFail(work) {
+  return new Promise(function (ok, no) {
+    var bad = function (e) { end(); no(new Error(e && e.type === "late" ? "وەڵامی نەبوو" : "کلیلەکە یان ناوی ماڵپەڕەکە ڕاست نییە")); };
+    var t = setTimeout(function () { bad({ type: "late" }); }, 60000);
+    function end() { clearTimeout(t); window.removeEventListener("error", bad); window.removeEventListener("unhandledrejection", bad); }
+    window.addEventListener("error", bad); window.addEventListener("unhandledrejection", bad);
+    work.then(function (x) { end(); ok(x); }, function (e) { end(); no(e); });
+  });
+}
+function ours() {
+  $("deep").hidden = true; $("key").hidden = true; fx.hidden = false; fx.firstChild.src = pic();
+  if (deep) deep.setPaused(true);
+  TVSIDE.begin(fx, 1);
+  say("TinVin: جارێک چاوەڕێ بکە تا کەسەکە دەبڕێت (یەکەم جار 8 MB دادەبەزێت).");
+}
+async function theirs() {
+  TVSIDE.end(); fx.hidden = true; $("deep").hidden = false;
+  if (!deep && !stored()) { $("key").hidden = false; say("سەرەتا کلیلی DeepAR لێرە دابنێ."); return; }
+  $("key").hidden = true;
+  if (opening) return;
+  opening = true; say("DeepAR دادەبەزێت…");
+  try {
+    if (!deep) {
+      await script(SDK);
+      deep = await orFail(window.deepar.initialize({ licenseKey: stored(), previewElement: $("deep"), additionalOptions: { cameraConfig: { disableDefaultCamera: true } } }));
+      deep.setVideoElement(vid, true);
+    }
+    deep.setPaused(false);
+    await orFail(deep.backgroundReplacement(true, pic()));
+    say("DeepAR");
+  } catch (e) {
+    broken = true; deep = null; $("deep").textContent = ""; $("key").hidden = false; $("k").value = stored();
+    say("DeepAR کاری نەکرد: " + String(e && e.message || e).slice(0, 160));
+  }
+  opening = false;
+  if (who === "tv") ours();
+}
+function show() { mark(); if (who === "tv") ours(); else theirs(); }
+$("go").onclick = async function () {
+  try { vid.srcObject = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); await vid.play(); }
+  catch (e) { say("کامێراکە نەکرایەوە. ڕێگە بە کامێرا بدە و دووبارە هەوڵ بدەوە."); return; }
+  $("go").parentNode.hidden = true; $("who").hidden = $("bg").hidden = false; show();
+};
+document.querySelectorAll("[data-who]").forEach(function (b) { b.onclick = function () { who = b.dataset.who; show(); }; });
+document.querySelectorAll("[data-bg]").forEach(function (b) { b.onclick = function () { bg = b.dataset.bg; show(); }; });
+$("key").onsubmit = function (e) { e.preventDefault(); stored($("k").value.trim()); if (broken) { location.reload(); return; } if (who === "deep") theirs(); };
+</script>
+</body>
+</html>
