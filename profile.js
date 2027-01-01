@@ -183,7 +183,6 @@ async function profileDraw(name,pre){
         <div class="stats sp" style="margin:0"><div><b>${d.counts.posts}</b>Posts</div><div class="u" id="fW"><b>${d.counts.followers}</b>Followers</div><div class="u" id="fG"><b>${d.counts.following}</b>Following</div></div>
       </div>
       <div class="row" style="gap:8px;margin:12px 0 2px"><h2 style="margin:0;font-size:20px"${own?` id="pSw"`:""}>${nm(d.user.username,d.user.verified)}${own?` <span aria-hidden="true" style="font-size:14px;cursor:pointer">&#9662;</span>`:""}</h2><span class="pill">${privLabel}</span></div>
-      ${typeof champPills==="function"?champPills(d.user.username):""}
       <p class="mut" style="margin:0 0 12px" translate="no">${esc(d.user.bio||"")}</p>
       <div class="row pbtns">${own?`<button class="btn ghost sp" id="eB">Edit bio</button><button class="btn ghost sp" id="eN">Edit name</button>`:`<button class="btn ${d.is_following||d.requested?"ghost":""} sp" id="fB">${fLabel}</button><button class="btn ghost sp" id="mB">Message</button>`}<button class="btn ghost sp" id="shB">Share</button></div>
       ${own&&d.requests>0?`<button class="btn sp" id="fReq" style="width:100%;margin-top:10px">Follow requests (${d.requests})</button>`:""}
