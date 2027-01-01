@@ -2133,6 +2133,7 @@ async function initRoom() {
   try {
     var jr = await RoomPlus.join();
     RoomPlus.start(!!(jr && jr.rf));
+    if (window.RoomAbout) RoomAbout.start(jr);
     GIFT_SAFE = !!(jr && jr.gi);
     GIFT_BZ = +(jr && jr.bz) || 0;
     // the games button appears once the server knows about games (voice rooms only)
@@ -2149,6 +2150,7 @@ async function initRoom() {
   }
 
   paintLike();
+  if (window.RoomAbout) RoomAbout.paint();
   try {
     await loadMembers();
     var rData = await apiReq("/api/room/" + encodeURIComponent(roomId));
@@ -2218,6 +2220,7 @@ setInterval(function() {
 TVPerson.init({ api: apiReq, API: API, me: function() { return me; } });
 </script>
 <script src="rooms-plus.js?v=2"></script>
+<script src="rooms-about.js?v=1"></script>
 <script>
 initRoom();
 </script>
