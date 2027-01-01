@@ -110,7 +110,7 @@
     list.forEach(function (it, i) {
       var s = add(track, "div", "mc-s"), bg = o.card ? null : add(s, "canvas");
       if (bg) { bg.width = 18; bg.height = 24; }
-      var pic = url(it.t === "v" ? it.p : it.k);
+      var pic = url(it.t === "v" ? it.p : it.k) + "?w=1080";
       var img = document.createElement("img");
       img.alt = ""; img.loading = "lazy"; img.decoding = "async";
       img.onload = function () {

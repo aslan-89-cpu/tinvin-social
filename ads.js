@@ -218,7 +218,7 @@ function adReel(ad) {
 function adTile(ad) {
   adsCss();
   var el = document.createElement("div"); el.className = "ptile"; el.setAttribute("translate", "no");
-  el.innerHTML = (ad.image_key ? '<img loading="lazy" src="' + API + '/img/' + esc(ad.image_key) + '" alt="">' : '<div class="ptxt">' + esc((ad.title || "").slice(0, 95)) + '</div>') +
+  el.innerHTML = (ad.image_key ? '<img loading="lazy" src="' + API + '/img/' + esc(ad.image_key) + '?w=360" alt="">' : '<div class="ptxt">' + esc((ad.title || "").slice(0, 95)) + '</div>') +
     '<span class="adtag ads-rb">Sponsored</span>' + (ad.image_key ? '<div class="pwho"><span>' + esc(ad.title) + '</span></div>' : "");
   el.onclick = function () { adModal(ad); };
   adSeenWhenVisible(el, ad);

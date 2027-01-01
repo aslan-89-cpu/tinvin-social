@@ -48,7 +48,7 @@ function cropAvatar(file){
       $("csv").disabled=true;
       try{
         const out=document.createElement("canvas");out.width=out.height=512;paint(out,512);
-        const b=await new Promise(r=>out.toBlob(r,"image/jpeg",.9));
+        const b=await new Promise(r=>out.toBlob(r,"image/jpeg",.82));
         const key=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type},body:b})).key;
         await post("/api/me",{avatar:key});me.avatar_key=key;close();profile(me.username);
       }catch(e){alert(e.message);$("csv").disabled=false}
