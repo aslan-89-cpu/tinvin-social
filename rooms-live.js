@@ -105,5 +105,5 @@ var RoomLive = (function () {
     if (recv[h]) host.insertAdjacentHTML("beforeend", chip(h).replace('class="rl-g"', 'class="rl-g rl-host"'));
   }
 
-  return { sync: sync, chip: chip, total: function () { return total ? short(total) : ""; } };
+  return { sync: sync, chip: chip, got: function (uid) { return recv[uid] || 0; }, total: function () { return total ? short(total) : ""; } };
 })();

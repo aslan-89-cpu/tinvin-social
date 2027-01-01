@@ -38,8 +38,8 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
 <script src="beasts.js?v=21"></script>
-<script src="games.js?v=8"></script>
-<script src="rooms-live.js?v=1"></script>
+<script src="games.js?v=10"></script>
+<script src="rooms-live.js?v=2"></script>
 <script src="media.js?v=2"></script>
 <script src="person.js?v=6"></script>
 <script>
@@ -772,6 +772,7 @@ function loadHD() {
 }
 setTimeout(loadHD, 8000);
 function playGiftFx(who, g, qty, toName) {
+  if (window.RoomMore && RoomMore.fxOff()) return;
   loadHD();
   var old = document.getElementById("giftFx");
   // a film gift has its own sound, so the next gifts wait until it ends
@@ -1338,6 +1339,8 @@ function renderMessages() {
   _renderedMsgs = roomState.messages.length;
   box.innerHTML = roomState.messages.map(function(m) {
     var t = String(m.text || "");
+    var sys = window.RoomMore ? RoomMore.line(m) : "";
+    if (sys) return sys;
     var gm = /^gift:([a-z0-9_]+):(\d+)(?::(\d+))?$/.exec(t);
     if (gm) {
       var g = giftById(gm[1]);
@@ -1358,28 +1361,11 @@ function renderControls() {
 
   // MIC requests sit in row 2 (they come and go); BG / MEMBERS / REPORT are in the top row. END was the same as X, so it was removed.
   $("rmE3").innerHTML = (isHost || roomState.mod) ? '<button type="button" class="ebtn req" id="rmReq" style="display:none">MIC <b>0</b></button>' : '';
-  box.innerHTML = isHost
-    ? '<button type="button" class="ebtn" id="rmBg">BG</button>' +
-      '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>'
-    : (roomState.mod ? '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>' : '') + '<button type="button" class="ebtn" id="rmRep">REPORT</button>';
+  box.innerHTML = (isHost || roomState.mod ? '<button type="button" class="ebtn" id="rmMem">MEMBERS</button>' : '') +
+    '<button type="button" class="ebtn" id="rmMore" aria-label="More">&#8943;</button>';
   if ($("rmMem")) $("rmMem").onclick = openMembersSheet;
   if ($("rmReq")) $("rmReq").onclick = openReqSheet;
-
-  if (isHost) {
-    $("rmBg").onclick = openBgSheet;
-  } else {
-    $("rmRep").onclick = async function() {
-      try {
-        await apiReq("/api/room/" + encodeURIComponent(roomId) + "/report", {
-          method: "POST",
-          body: JSON.stringify({ reason: "Room" })
-        });
-        notify("Thanks. We will review this.");
-      } catch (e) {
-        notify(e.message);
-      }
-    };
-  }
+  $("rmMore").onclick = function() { if (window.RoomMore) RoomMore.open(); };
 }
 
 function paintLike() {
@@ -1541,6 +1527,7 @@ async function loadMembers() {
   });
   roomState.listeners = members.length;
   if (window.RoomLive) RoomLive.sync(rData, giftNew);
+  if (window.RoomMore) RoomMore.sync(rData, giftNew);
   renderAll();
   paintReqBtn();
   $("btnEmo").style.display = me && !roomState.myMuted && onStage(me.id) ? "" : "none";
@@ -2221,8 +2208,9 @@ setInterval(function() {
 
 TVPerson.init({ api: apiReq, API: API, me: function() { return me; } });
 </script>
-<script src="rooms-plus.js?v=2"></script>
+<script src="rooms-plus.js?v=3"></script>
 <script src="rooms-about.js?v=1"></script>
+<script src="rooms-more.js?v=1"></script>
 <script>
 initRoom();
 </script>

@@ -40,8 +40,20 @@
   function mk(tag, cls, html) { var d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; }
   function btn(label, cls, fn) { var b = mk("button", "gm-b " + (cls || ""), label); b.type = "button"; b.onclick = fn; return b; }
 
-  var CSS = "#gmBtn{position:absolute;right:62px;bottom:6px;width:46px;height:46px;border-radius:50%;border:1px solid var(--ring);background:linear-gradient(135deg,#f3d77f,#d4af37 55%,#8f6a14);font-size:23px;line-height:1;z-index:2;display:none;box-shadow:0 8px 18px -8px rgba(212,175,55,.9)}" +
-    "#gmBtn.top{position:relative;right:auto;bottom:auto;flex-shrink:0;width:34px;height:34px;font-size:18px}" +
+  var BTN_ART = '<span class="gp"><img src="games-pad.webp?v=1" alt="" draggable="false"><i class="shine"></i></span><i class="sp a"></i><i class="sp b"></i><i class="sp c"></i>';
+  var CSS = "#gmBtn{position:absolute;right:60px;bottom:8px;width:58px;height:44px;padding:0;border:0;background:none;z-index:2;display:none;overflow:visible;animation:gmFloat 2.4s ease-in-out infinite}" +
+    "#gmBtn.top{position:relative;right:auto;bottom:auto;flex-shrink:0;width:42px;height:32px}" +
+    // the black and gold pad rocks gently, a shine passes over it and three sparks twinkle
+    "#gmBtn .gp{position:absolute;inset:0;display:block;animation:gmRock 3.2s ease-in-out infinite;filter:drop-shadow(0 3px 6px rgba(212,175,55,.65))}" +
+    "#gmBtn img{width:100%;height:100%;object-fit:contain;pointer-events:none;-webkit-user-drag:none}" +
+    "#gmBtn .shine{position:absolute;inset:0;background:linear-gradient(110deg,transparent 38%,rgba(255,244,200,.7) 50%,transparent 62%) no-repeat;background-size:250% 100%;animation:gmShine 3.2s ease-in-out infinite;" +
+      "-webkit-mask:url(games-pad.webp?v=1) center/contain no-repeat;mask:url(games-pad.webp?v=1) center/contain no-repeat}" +
+    "#gmBtn .sp{position:absolute;width:9px;height:9px;background:#fff3bd;clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:gmSpark 1.8s ease-in-out infinite}" +
+    "#gmBtn .sp.a{left:-4px;top:0}#gmBtn .sp.b{right:-3px;top:-4px;width:12px;height:12px;animation-delay:-.6s}#gmBtn .sp.c{left:50%;top:-8px;width:7px;height:7px;animation-delay:-1.2s}" +
+    "@keyframes gmFloat{50%{transform:translateY(-4px)}}@keyframes gmRock{25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}}" +
+    "@keyframes gmShine{0%,30%{background-position:120% 0}75%,100%{background-position:-20% 0}}" +
+    "@keyframes gmSpark{0%,100%{transform:scale(0);opacity:0}50%{transform:scale(1);opacity:1}}" +
+    "@media (prefers-reduced-motion:reduce){#gmBtn,#gmBtn *{animation:none!important}}" +
     "#gmBtn.live::after{content:'';position:absolute;right:0;top:0;width:12px;height:12px;border-radius:50%;background:#2fdc6c;border:2px solid #000}" +
     "#gmBtn.mine{animation:gmShake 1s ease-in-out infinite}@keyframes gmShake{0%,100%{transform:rotate(0)}25%{transform:rotate(-14deg) scale(1.1)}75%{transform:rotate(14deg) scale(1.1)}}" +
     ".gm-wrap{position:fixed!important;inset:0;z-index:45!important;display:none;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.55)}.gm-wrap.open{display:flex}" +
@@ -110,8 +122,9 @@
     if (!host) return;
     on = true;
     var st = mk("style"); st.textContent = CSS; document.head.appendChild(st);
-    el.btn = mk("button", "", "🎲"); el.btn.id = "gmBtn"; el.btn.type = "button"; el.btn.setAttribute("aria-label", "Games"); el.btn.style.display = "block";
-    el.btn.onclick = function () { if (G) openLudo(); else openMenu(); };
+    el.btn = mk("button", "", BTN_ART); el.btn.id = "gmBtn"; el.btn.type = "button"; el.btn.setAttribute("aria-label", "Games"); el.btn.style.display = "block";
+    // the list of games; someone who is sitting at the table goes straight back to it
+    el.btn.onclick = function () { if (G && mine() >= 0) openLudo(); else openMenu(); };
     // on short phones there is almost no room left for the chat: the button goes next to Share instead
     var row = document.querySelector(".rm-row2");
     if (row && window.innerHeight < 700) { el.btn.className = "top"; row.insertBefore(el.btn, row.querySelector(".rm-sp")); }
