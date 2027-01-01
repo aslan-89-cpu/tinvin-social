@@ -24,8 +24,10 @@ var RoomMore = (function () {
     ".rmo-it i{font-style:normal;font-size:28px;line-height:1.2}.rmo-it small{font-size:10.5px;opacity:.65;font-weight:700}" +
     ".rmo-eye{position:fixed!important;inset:0;z-index:200!important;pointer-events:none;background:rgba(255,140,20,.16);mix-blend-mode:multiply}" +
     ".rmo-chest{position:absolute;left:10px;top:38%;z-index:6;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:inherit;padding:2px;font:inherit}" +
-    ".rmo-chest i{font-style:normal;font-size:28px;line-height:1;filter:drop-shadow(0 3px 8px rgba(212,175,55,.6))}" +
-    ".rmo-chest span{display:block;width:44px;height:6px;border-radius:6px;background:rgba(0,0,0,.6);border:1px solid rgba(212,175,55,.55);overflow:hidden}" +
+    ".rmo-chest img{display:block;width:74px;height:74px;object-fit:contain;animation:rmoFloat 2.4s ease-in-out infinite}" +
+    "@keyframes rmoFloat{50%{transform:translateY(-4px) scale(1.04);filter:drop-shadow(0 0 10px rgba(243,215,127,.65))}}" +
+    "@media (prefers-reduced-motion:reduce){.rmo-chest img{animation:none}}" +
+    ".rmo-chest span{display:block;width:56px;height:6px;border-radius:6px;background:rgba(0,0,0,.6);border:1px solid rgba(212,175,55,.55);overflow:hidden}" +
     ".rmo-chest b{display:block;height:100%;background:linear-gradient(90deg,#8f6a14,#f3d77f)}" +
     ".rmo-win{position:fixed!important;inset:0;z-index:72!important;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}" +
     ".rmo-win i{font-style:normal;font-size:96px;line-height:1;animation:rmoPop .6s cubic-bezier(.2,.9,.2,1.4)}" +
@@ -80,7 +82,7 @@ var RoomMore = (function () {
     if (!b) {
       stage.style.position = "relative";
       b = document.createElement("button"); b.type = "button"; b.className = "rmo-chest"; b.setAttribute("translate", "no");
-      b.innerHTML = "<i>\ud83e\uddf0</i><span><b></b></span>";
+      b.innerHTML = '<img src="gift-box.webp?v=1" alt="" width="74" height="74"><span><b></b></span>';
       b.onclick = function () {
         sheet(T("chest"), '<div style="font-size:13px;line-height:1.6">' + T("rule").replace("{goal}", num(chest.goal)).replace("{prize}", num(chest.prize)) + '</div><div style="font-weight:900;margin-top:10px" dir="ltr">' + num(chest.at) + " / " + num(chest.goal) + " \ud83e\ude99</div>");
       };
