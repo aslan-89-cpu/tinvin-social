@@ -62,7 +62,7 @@ function script(src) { return new Promise(function (ok, no) { if (window.deepar)
 function orFail(work) {
   return new Promise(function (ok, no) {
     var bad = function (e) { end(); no(new Error(e && e.type === "late" ? "وەڵامی نەبوو" : "کلیلەکە یان ناوی ماڵپەڕەکە ڕاست نییە")); };
-    var t = setTimeout(function () { bad({ type: "late" }); }, 60000);
+    var t = setTimeout(function () { bad({ type: "late" }); }, 45000);
     function end() { clearTimeout(t); window.removeEventListener("error", bad); window.removeEventListener("unhandledrejection", bad); }
     window.addEventListener("error", bad); window.addEventListener("unhandledrejection", bad);
     work.then(function (x) { end(); ok(x); }, function (e) { end(); no(e); });
@@ -70,31 +70,41 @@ function orFail(work) {
 }
 function ours() {
   $("deep").hidden = true; $("key").hidden = true; fx.hidden = false; fx.firstChild.src = pic();
-  if (deep) deep.setPaused(true);
+  if (deep && !opening) deep.setPaused(true);   // while it is still opening a pause would stop it half-way
   TVSIDE.begin(fx, 1);
   say("TinVin: جارێک چاوەڕێ بکە تا کەسەکە دەبڕێت (یەکەم جار 8 MB دادەبەزێت).");
 }
+// what DeepAR itself complains about, for the message on the screen
+var moans = [], log = console.error;
+console.error = function () { moans.push([].map.call(arguments, function (x) { return x && x.message || String(x); }).join(" ").slice(0, 120)); log.apply(console, arguments); };
+var shown = "", why = "";   // the picture DeepAR has now
 async function theirs() {
   TVSIDE.end(); fx.hidden = true; $("deep").hidden = false;
   if (!deep && !stored()) { $("key").hidden = false; say("سەرەتا کلیلی DeepAR لێرە دابنێ."); return; }
+  if (broken) { $("key").hidden = false; say(why); return; }   // DeepAR opens only once in a page: the button below starts a fresh one
   $("key").hidden = true;
-  if (opening) return;
-  opening = true; say("DeepAR دادەبەزێت…");
+  if (opening) { say("DeepAR دادەبەزێت… چاوەڕێ بکە."); return; }
+  opening = true; moans = []; say("DeepAR دادەبەزێت… چاوەڕێ بکە.");
+  var step = "1";
   try {
     if (!deep) {
-      await script(SDK);
+      await script(SDK); step = "2";
       deep = await orFail(window.deepar.initialize({ licenseKey: stored(), previewElement: $("deep"), additionalOptions: { cameraConfig: { disableDefaultCamera: true } } }));
       deep.setVideoElement(vid, true);
     }
-    deep.setPaused(false);
-    await orFail(deep.backgroundReplacement(true, pic()));
-    say("DeepAR");
+    deep.setPaused(false); step = "3";
+    // the person may pick the other picture meanwhile: go on until the chosen one is there
+    while (shown !== bg) { var now = bg; await orFail(deep.backgroundReplacement(true, pic())); shown = now; }
+    if (who === "deep") say("DeepAR ئامادەیە.");
   } catch (e) {
-    broken = true; deep = null; $("deep").textContent = ""; $("key").hidden = false; $("k").value = stored();
-    say("DeepAR کاری نەکرد: " + String(e && e.message || e).slice(0, 160));
+    if (deep) { try { deep.setPaused(true); } catch (x) {} }   // its own shutdown() can take the whole page down; a fresh page is the way back
+    broken = true; deep = null; shown = ""; $("deep").textContent = ""; who = "deep"; mark();
+    fx.hidden = true; TVSIDE.end(); $("deep").hidden = false; $("key").hidden = false; $("k").value = stored();
+    say(why = "DeepAR کاری نەکرد (" + step + "): " + String(e && e.message || e).slice(0, 140) + (moans.length ? " — " + moans.slice(-2).join(" | ") : ""));
+    opening = false; return;
   }
   opening = false;
-  if (who === "tv") ours();
+  if (who === "tv") deep.setPaused(true);
 }
 function show() { mark(); if (who === "tv") ours(); else theirs(); }
 $("go").onclick = async function () {
