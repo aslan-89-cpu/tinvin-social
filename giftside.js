@@ -17,6 +17,7 @@ st.textContent = "#giftFx[data-side]{z-index:1;right:auto;bottom:auto;overflow:h
   "#giftFx[data-side][data-clear]{-webkit-mask-image:radial-gradient(ellipse 46% 40% at 50% 52%,transparent 60%,#000 100%);mask-image:radial-gradient(ellipse 46% 40% at 50% 52%,transparent 60%,#000 100%)}" +
   "#giftFx[data-side]{align-items:flex-start}#giftFx[data-side] .st3{margin-top:3%}" +
   "#personFx{position:fixed;z-index:2;pointer-events:none}body.multi #personFx{border-radius:16px}" +
+  ".tile canvas.heldpic{position:absolute;pointer-events:none}.tile.duLose canvas.heldpic{filter:grayscale(.85) brightness(.6)}" +
   ".shade{z-index:3}";   // gift, then the person, then the shading and the buttons and chat
 document.head.appendChild(st);
 
@@ -245,6 +246,10 @@ function dropBits(a) {
 // draws the person of one tile over the gift, until stop()
 function cutter(j) {
   var out = document.createElement("canvas"), look = document.createElement("canvas"), small = document.createElement("canvas");
+  // Many gifts are see-through. The camera picture itself runs a moment ahead of the cut-out, so behind such a gift the
+  // person would be seen twice. Under the gift stands the very picture the person was cut from instead.
+  var under = document.createElement("canvas"), held = document.createElement("canvas"), ug = under.getContext("2d"), hg = held.getContext("2d");
+  under.className = "heldpic";
   out.id = "personFx"; look.width = look.height = G; small.width = small.height = N;
   var lg = look.getContext("2d", { willReadFrequently: true }), sg = small.getContext("2d", { willReadFrequently: true });
   var edge = null, mask = null, was = null, busy = false, last = 0, seen = 0, gap = 0, n = 0, avg = 0, shape = "", mv = new Uint8Array(B * B * 4), still = new Uint8Array(B * B * 4).fill(128);
@@ -252,7 +257,7 @@ function cutter(j) {
   // A slow computer keeps cutting: the picture stays smooth and only the outline is worked out less often.
   // Any other waits for the outline of each picture and shows the two together: nothing lags behind.
   // j.fx.dataset.ready = the person is cut out.
-  function off() { out.remove(); delete j.fx.dataset.ready; }
+  function off() { out.remove(); under.remove(); delete j.fx.dataset.ready; }
   function giveUp() { j.slow = true; off(); j.fx.dataset.clear = 1; }
   function draw(now) {
     if (j.over) return;
@@ -279,8 +284,15 @@ function cutter(j) {
     var s = [vw, vh, Math.round(sw), Math.round(sh)].join();
     if (s !== shape) { shape = s; mask = fine = null; }   // the box or the camera turned: the old outline no longer fits
     var dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+    var keep = function (to, from, whole) {   // the part of the picture that is shown, in the size of the box
+      if (to.canvas.width !== W || to.canvas.height !== H) { to.canvas.width = W; to.canvas.height = H; }
+      if (whole) to.drawImage(from, 0, 0); else to.drawImage(from, sx, sy, sw, sh, 0, 0, W, H);
+    };
     var place = function () {
-      out.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px" + (v.classList.contains("mirror") ? ";transform:scaleX(-1)" : "");
+      var t = tile.getBoundingClientRect(), flip = v.classList.contains("mirror") ? ";transform:scaleX(-1)" : "";
+      under.style.cssText = "left:" + (r.left - t.left - tile.clientLeft) + "px;top:" + (r.top - t.top - tile.clientTop) + "px;width:" + r.width + "px;height:" + r.height + "px" + flip;
+      if (under.parentNode !== tile) (pv || v).after(under);
+      out.style.cssText = "left:" + r.left + "px;top:" + r.top + "px;width:" + r.width + "px;height:" + r.height + "px" + flip;
       if (!out.isConnected) document.body.appendChild(out);
       delete j.fx.dataset.clear;
       j.fx.dataset.ready = 1;
@@ -292,12 +304,13 @@ function cutter(j) {
       if (out.width !== W || out.height !== H) { out.width = W; out.height = H; }
       edge.picture(src);
       if (!busy && now - last >= gap) {
+        keep(hg, src);
         sg.drawImage(src, sx, sy, sw, sh, 0, 0, N, N);
-        cut(sg.getImageData(0, 0, N, N), g, s, now, function () { edge.mask(mask); edge.draw(part, still); place(); });
+        cut(sg.getImageData(0, 0, N, N), g, s, now, function () { edge.mask(mask); edge.draw(part, still); keep(ug, held, true); place(); });
       }
       if (!mask || exact()) return;
       flow(g, was, mv);
-      edge.draw(part, mv); place();
+      edge.draw(part, mv); keep(ug, src); place();
     } catch (e) { fail(); }
   }
   function exact() { return n > 2 && avg < 170; }
