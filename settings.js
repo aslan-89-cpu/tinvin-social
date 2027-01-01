@@ -132,7 +132,6 @@ function settings(){
     <div id="pBad" class="spanel hidden">
       ${[1,2,3].map(t=>`<button type="button" class="srow bdg-row" data-bd="${t}"><span class="bdg-rs">${badgeIcon(t,26)}</span><span class="bdg-rt"><b class="${t===2?"gold":""}">${BDG[t].name}</b><span class="mut">${BDG[t].tag}</span></span><span class="bdg-rp">${bdgFromPrice(t)}</span><span class="ch">&rsaquo;</span></button>`).join("")}
     </div>
-    ${R("sCh","spark","Champions of the week")}
     ${R("sMot","spark","Motivation")}
     ${R("sAds","ad","Ads",`<span class="pill">Sponsor</span>`)}
     ${window.TVPWA&&TVPWA.android?R("sApk","devices","Download the Android app"):""}
@@ -192,7 +191,6 @@ function settings(){
   authenticatorPanel();
   document.querySelectorAll("[data-bd]").forEach(b=>b.onclick=()=>openBadgeDetail(+b.dataset.bd));
   $("sInv").onclick=()=>go("invite");
-  $("sCh").onclick=()=>go("champs");
   $("sCf").onclick=()=>closeFriends();
   $("sMot").onclick=()=>go("motivation");
   $("sAds").onclick=()=>go("ads");
