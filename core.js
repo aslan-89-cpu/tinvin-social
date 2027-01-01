@@ -1158,6 +1158,7 @@ async function start(){
   const ot=safeGet("tvs_open_tab");
   if(ot)safeDel("tvs_open_tab");
   if(dl)go("user",dl);
+  else if(ot==="chats"){const nav=$("nav");if(nav)nav.classList.remove("hidden");go("chats")}
   else if(!dp&&!dh&&keepBoot()){}
   else if((ot==="live"&&typeof livesPage==="function")||(ot==="room"&&typeof roomsPage==="function")){
     const nav=$("nav");if(nav)nav.classList.remove("hidden");

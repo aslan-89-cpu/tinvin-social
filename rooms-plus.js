@@ -140,7 +140,7 @@ var RoomPlus = (function () {
     mini.frame.remove(); mini.bar.remove(); mini = null;
     delete window.TVMini;
   }
-  function minimize() {
+  function minimize(tab) {
     if (mini) return;
     closeModal();
     var frame = document.createElement("iframe");
@@ -161,7 +161,7 @@ var RoomPlus = (function () {
     };
     bar.querySelector(".rp-back").onclick = restore;
     bar.querySelector(".rp-leave").onclick = function () { restore(); leaveRoomAndBack(); };
-    localStorage.setItem("tvs_open_tab", "room");
+    localStorage.setItem("tvs_open_tab", typeof tab === "string" ? tab : "room");
     frame.src = "index.html";
     document.body.appendChild(frame); document.body.appendChild(bar);
   }
@@ -193,6 +193,7 @@ var RoomPlus = (function () {
     join: join,
     outTrack: outTrack,
     stopMusic: stopMusic,
+    minimize: minimize,
     start: function (serverHasIt) { on = serverHasIt; },
     paint: function () { paintNotice(); paintButtons(); }
   };

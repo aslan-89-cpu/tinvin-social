@@ -110,8 +110,9 @@
     if (!host) return;
     on = true;
     var st = mk("style"); st.textContent = CSS; document.head.appendChild(st);
-    el.btn = mk("button", "", "🎲"); el.btn.id = "gmBtn"; el.btn.type = "button"; el.btn.setAttribute("aria-label", "Games"); el.btn.style.display = "block";
-    el.btn.onclick = function () { if (G) openLudo(); else openMenu(); };
+    el.btn = mk("button", "", "🎮"); el.btn.id = "gmBtn"; el.btn.type = "button"; el.btn.setAttribute("aria-label", "Games"); el.btn.style.display = "block";
+    // the list of games; someone who is sitting at the table goes straight back to it
+    el.btn.onclick = function () { if (G && mine() >= 0) openLudo(); else openMenu(); };
     // on short phones there is almost no room left for the chat: the button goes next to Share instead
     var row = document.querySelector(".rm-row2");
     if (row && window.innerHeight < 700) { el.btn.className = "top"; row.insertBefore(el.btn, row.querySelector(".rm-sp")); }
