@@ -87,7 +87,6 @@
     box.innerHTML = '<div class="pp-head"><span class="pp-av">' + (u.avatar_key ? '<img src="' + img(u.avatar_key) + '" alt="">' : esc(String(u.username || "?").charAt(0).toUpperCase())) + '</span>' +
       '<div class="pp-name"><span translate="no">@' + esc(u.username) + '</span>' + check(u.verified) +
       (window.lvBadge ? window.lvBadge(u.xp) : "") + (window.stBadge ? window.stBadge(u.ern) : "") + '</div>' +
-      (champs[u.username] || []).map(function (k) { return '<span style="padding:4px 11px;border-radius:999px;font-size:12px;font-weight:800;color:#1a1405;background:linear-gradient(135deg,#fff1b8,#e8c765 45%,#c9961f)">\u{1F3C6} ' + CHAMP[k] + '</span>'; }).join("") +
       (u.bio ? '<p dir="auto" translate="no">' + esc(u.bio) + '</p>' : "") +
       '<div class="pp-nums">' + stat(c.posts, "Posts") + stat(c.followers, "Followers") + stat(c.following, "Following") + '</div>' +
       (own ? "" : '<button type="button" class="pp-fol' + (on ? " on" : "") + '">' + (d.requested ? "Requested" : d.is_following ? "Following" : d.follows_me ? "Follow back" : "Follow") + '</button>') +
@@ -113,16 +112,7 @@
       }
     };
   }
-  // last week's champions, asked once per page; an older server has none
-  var champs = Object.create(null), champsAsked = null;
-  var CHAMP = { live: "Top LIVE of the week", room: "Top room of the week", gifter: "Top gifter of the week" };
-  function loadChamps() {
-    return champsAsked || (champsAsked = cfg.api("/api/champions?names=1").then(function (r) {
-      Object.keys(CHAMP).forEach(function (k) { var w = r.last && r.last[k]; if (w) (champs[w.username] = champs[w.username] || []).push(k); });
-    }).catch(function () {}));
-  }
   async function load(box, name) {
-    await loadChamps();
     var d = await cfg.api("/api/user/" + encodeURIComponent(name));
     d.follows_me = await followsMe(d);
     draw(box, d);
