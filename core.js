@@ -1005,7 +1005,6 @@ function drawScreen(v,seq){
   }
   if(v==="settings"&&typeof settings==="function")return settings();
   if(v==="invite"&&typeof invitePage==="function")return invitePage();
-  if(v==="champs"&&typeof championsPage==="function")return championsPage();
   if(v==="motivation"&&typeof motivationPage==="function")return motivationPage();
   if(v==="blood"&&typeof bloodPage==="function")return bloodPage();
   if(v==="bloodadmin"&&typeof bloodAdminPage==="function")return bloodAdminPage();

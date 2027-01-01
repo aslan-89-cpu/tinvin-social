@@ -970,7 +970,6 @@ async function loadStoryBar(){
     h+=`<button type="button" class="stc${isMuted(g)?" muted":""}" data-su="${g.uid}"><span class="str ${g.seen?"seen":g.list.some(x=>x.close)?"close":""}"><span class="in">${av(g.username,g.av,60)}</span></span><span class="stn" dir="auto" translate="no">${esc(g.username)}</span></button>`;
   });
   bar.innerHTML=h;
-  if(typeof extraChips==="function")extraChips(bar).then(()=>{if(typeof fitFirstReel==="function")fitFirstReel()});
   bar.querySelector("[data-me]").onclick=()=>{mine?openStories(groups,groups.indexOf(mine)):newStory()};
   bar.querySelectorAll("[data-adst]").forEach(b=>b.onclick=()=>adModal(sads[+b.dataset.adst]));
   bar.querySelectorAll("[data-su]").forEach(b=>{
