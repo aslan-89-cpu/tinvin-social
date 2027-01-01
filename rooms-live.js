@@ -11,7 +11,9 @@ var RoomLive = (function () {
     ".rl-g{display:inline-flex;align-items:center;gap:2px;height:15px;line-height:15px;padding:0 6px;border-radius:9px;font-size:9.5px;font-weight:800;" +
     "background:rgba(0,0,0,.55);color:#ffe7a3;border:1px solid rgba(212,175,55,.55);white-space:nowrap;direction:ltr;unicode-bidi:isolate}" +
     ".mic-lv .rl-g{margin-left:3px;vertical-align:top}" +
-    ".seat-host .rl-host{position:absolute;left:calc(50% + 36px);bottom:1px;z-index:5}" +
+    // the same distance from HOST as the level badge on the other side; after the VIP tag when the host has one
+    ".seat-host .rl-host{position:absolute;left:calc(50% + 32px);bottom:1px;z-index:5}" +
+    '.seat-host .vip-tag:not([style*="none"]) ~ .rl-host{left:calc(50% + 68px)}' +
     ".mic-lv{white-space:nowrap}" +
     // short phones: tighter buttons, so the room total stays on the screen
     "@media (max-height:699px){.rm-row2{gap:4px!important}.rm-row2 .rm-pill-btn{padding-left:7px!important;padding-right:7px!important;gap:3px!important}}" +
