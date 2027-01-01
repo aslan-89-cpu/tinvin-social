@@ -72,7 +72,7 @@ var RoomAbout = (function () {
     return (data.people || []).map(function (p) {
       var tag = p.rk === 2 ? ' <span class="mm-tag">' + T("host") + "</span>" : p.rk === 1 ? ' <span class="mm-tag">' + T("admin") + "</span>" : "";
       var since = p.days == null ? "" : "<small>" + (p.days ? T("days", p.days) : T("today")) + "</small>";
-      return '<div class="rab-row">' + av(p.av, p.username) + '<div data-person="' + esc(p.username) + '"><b translate="no">@' + esc(p.username) + "</b> " + lvBadge(p.xp) + tag + since + "</div></div>";
+      return '<div class="rab-row">' + av(p.av, p.username) + '<div data-person="' + esc(p.username) + '"><b translate="no" dir="ltr">@' + esc(p.username) + "</b> " + lvBadge(p.xp) + tag + since + "</div></div>";
     }).join("");
   }
   function draw() {
