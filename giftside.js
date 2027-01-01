@@ -110,7 +110,8 @@ var HEAD = "precision highp float;varying vec2 u;uniform sampler2D I,M,V;uniform
 // the colours that are surely person (K=1) or surely wall (K=0)
 var FS1 = HEAD + "uniform float K;void main(){float lo=1.,hi=0.;for(int i=0;i<9;i++){float m=texture2D(M,back(u+(vec2(mod(float(i),3.),floor(float(i)/3.))-1.)*mix(.012,.024,K))).a;lo=min(lo,m);hi=max(hi,m);}" +
   "float w=K>.5?smoothstep(.9,.99,lo):1.-smoothstep(.01,.08,hi);vec3 c=vec3(0.);for(int i=0;i<4;i++)c+=pic(u+(vec2(mod(float(i),2.),floor(float(i)/2.))-.5)/256.);gl_FragColor=vec4(c*.25*w,w);}";
-var FS2 = HEAD + "uniform sampler2D F,W;uniform float A;" +
+var FS2 = HEAD + "uniform sampler2D F,W;uniform float A,T;" +
+  // T: the wall is patterned (0-1). Then its colour next to a hair is anyone's guess, and the outline alone, drawn in a little, looks cleaner.
   "vec3 near(sampler2D t,vec2 q){vec4 s=vec4(0.);float k=1.;q.y=1.-q.y;for(int i=3;i<11;i++){s+=texture2D(t,q,float(i))*k;k*=.12;}return s.rgb/max(s.a,1e-6);}" +
   // lo, hi: the outline in a small circle around this point. Deep inside is always person, far outside always wall;
   // in between the outline may be a few points off, and the colours decide.
@@ -118,7 +119,7 @@ var FS2 = HEAD + "uniform sampler2D F,W;uniform float A;" +
   "if(hi<.02){gl_FragColor=vec4(0.);return;}vec3 c=pic(u);if(lo>.97){gl_FragColor=vec4(c,1.);return;}" +
   "vec3 f=near(F,u),b=near(W,u),d=f-b;float L=dot(d,d),p=clamp(dot(c-b,d)/max(L,1e-4),0.,1.);" +
   "p=smoothstep(.1,.85,max(p,.85*smoothstep(.35,.8,m)*clamp(length(c-b)/max(sqrt(L),.2),0.,1.)));" +
-  "float a=mix(smoothstep(.35,.75,m),clamp(p,max(smoothstep(.75,.97,lo),smoothstep(.7,.95,m)*smoothstep(.07,.17,length(c-b))),smoothstep(.04,.45,max(m,hi*.8))),smoothstep(.008,.06,L));" +
+  "float a=mix(smoothstep(mix(.35,.5,T),mix(.75,.92,T),m),clamp(p,max(smoothstep(.75,.97,lo),smoothstep(.7,.95,m)*smoothstep(.07,.17,length(c-b))),smoothstep(.04,.45,max(m,hi*.8))),smoothstep(.008,.06,L)*(1.-T));" +
   "vec3 o=clamp((c-(1.-a)*b)/max(a,.12),0.,1.);o=mix(f,o,smoothstep(.1,.6,a));o=mix(c,o,smoothstep(.004,.03,L));gl_FragColor=vec4(o*a,a);}";
 function matte(canvas) {
   var g = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false });
@@ -128,7 +129,7 @@ function matte(canvas) {
     [[g.VERTEX_SHADER, VS], [g.FRAGMENT_SHADER, fs]].forEach(function (x) { var s = g.createShader(x[0]); g.shaderSource(s, x[1]); g.compileShader(s); if (!g.getShaderParameter(s, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(s)); g.attachShader(p, s); });
     g.bindAttribLocation(p, 0, "p"); g.linkProgram(p); g.useProgram(p);
     ["I", "M", "V", "F", "W"].forEach(function (n, i) { g.uniform1i(g.getUniformLocation(p, n), i); });
-    return { p: p, R: g.getUniformLocation(p, "R"), K: g.getUniformLocation(p, "K"), A: g.getUniformLocation(p, "A") };
+    return { p: p, R: g.getUniformLocation(p, "R"), K: g.getUniformLocation(p, "K"), A: g.getUniformLocation(p, "A"), T: g.getUniformLocation(p, "T") };
   }
   var aspect = 1, one = prog(FS1), two = prog(FS2);
   g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
@@ -148,22 +149,38 @@ function matte(canvas) {
       aspect = src.videoWidth ? src.videoWidth / src.videoHeight : src.width / src.height;
       g.activeTexture(g.TEXTURE0); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, src);
     },
-    draw: function (r, mv) {   // r = which part of the picture, 0..1; mv = how far it moved since the outline
+    draw: function (r, mv, rough) {   // r = which part of the picture, 0..1; mv = how far it moved since the outline
       g.activeTexture(g.TEXTURE2); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, B, B, 0, g.RGBA, g.UNSIGNED_BYTE, mv);
       // these two are drawn into, so they must not be read from at the same time
       g.useProgram(one.p); g.uniform4fv(one.R, r); g.viewport(0, 0, 128, 128);
       for (var i = 0; i < 2; i++) { g.bindFramebuffer(g.FRAMEBUFFER, fb[i]); g.uniform1f(one.K, 1 - i); g.drawArrays(g.TRIANGLES, 0, 3); }
       g.bindFramebuffer(g.FRAMEBUFFER, null);
       g.activeTexture(g.TEXTURE3); g.generateMipmap(g.TEXTURE_2D); g.activeTexture(g.TEXTURE4); g.generateMipmap(g.TEXTURE_2D);
-      g.useProgram(two.p); g.uniform4fv(two.R, r); g.uniform1f(two.A, aspect); g.viewport(0, 0, canvas.width, canvas.height); g.drawArrays(g.TRIANGLES, 0, 3);
+      g.useProgram(two.p); g.uniform4fv(two.R, r); g.uniform1f(two.A, aspect); g.uniform1f(two.T, Math.min(1, Math.max(0, (rough - 9) / 12))); g.viewport(0, 0, canvas.width, canvas.height); g.drawArrays(g.TRIANGLES, 0, 3);
     },
     free: function () { var x = g.getExtension("WEBGL_lose_context"); if (x) x.loseContext(); }
   };
 }
 
+// How much each point has the person's colours rather than the wall's (0-1), and how patterned the wall is
+// (the usual difference between two points close together: plain paint about 5, stone or wallpaper 25 and more).
+function colours(a, d) {
+  var key = new Uint16Array(N * N), man = new Float32Array(4096), wall = new Float32Array(4096), like = new Float32Array(N * N), m = 1, w = 1, rough = 0, n = 1, i, k;
+  for (i = 0; i < a.length; i++) {
+    k = key[i] = (d[i * 4] >> 4) << 8 | (d[i * 4 + 1] >> 4) << 4 | d[i * 4 + 2] >> 4;
+    if (a[i] > 245) { man[k]++; m++; } else if (a[i] < 12) {
+      wall[k]++; w++;
+      if (i % N > 2 && a[i - 3] < 12) { n++; rough += Math.abs(d[i * 4] - d[i * 4 - 12]) + Math.abs(d[i * 4 + 1] - d[i * 4 - 11]) + Math.abs(d[i * 4 + 2] - d[i * 4 - 10]); }
+    }
+  }
+  man = spread(man); wall = spread(wall);
+  for (i = 0; i < a.length; i++) { var y = man[key[i]] / m + 1e-5; like[i] = y / (y + wall[key[i]] / w + 1e-5); }
+  like.rough = rough / n;
+  return like;
+}
 // The fine outline is older than the quick one. f = { mask, quick: the quick outline of the same picture, look: that
 // picture in gray }. What the fine one knew better is moved along with the person and put into the new outline.
-function correct(a, g, f, mv) {
+function correct(a, g, f, mv, like) {
   flow(g, f.look, mv);
   for (var y = 0, i = 0; y < N; y++) for (var x = 0; x < N; x++, i++) {
     // the movement here, between the middles of the four blocks around
@@ -173,12 +190,13 @@ function correct(a, g, f, mv) {
     var sure = (mv[k + 2] * k0 + mv[k + 6] * k1 + mv[d + 2] * k2 + mv[d + 6] * k3) / 255;
     var X = Math.min(N - 1, Math.max(0, Math.round(x + dx * N / G / 4))), Y = Math.min(N - 1, Math.max(0, Math.round(y + dy * N / G / 4))), o = Y * N + X;
     var off = Math.abs(a[i] - f.quick[o]);   // the quick one sees something else here now: then it is right
-    a[i] += (f.mask[o] - f.quick[o]) * sure * Math.max(0, 1 - Math.max(0, off - 40) / 90);
+    var more = (f.mask[o] - f.quick[o]) * sure * Math.max(0, 1 - Math.max(0, off - 40) / 90);
+    a[i] += more > 0 && like.rough > 12 ? more * Math.min(1, Math.max(0, like[i] * 2.5 - .9)) : more;   // on a patterned wall never add what looks like it
   }
 }
 // Holes: a spot with person on three or four sides, in a colour that the person has and the wall around does not
 // (a sleeve, trousers), belongs to the person. The wall seen under an arm has the wall's colour and stays open.
-function fillHoles(a, d) {
+function fillHoles(a, d, rough) {
   var side = new Uint8Array(N * N), key = new Uint16Array(N * N), man = new Float32Array(4096), wall = new Float32Array(4096), i, k, x, y;
   var row = new Uint8Array(N), col = new Uint8Array(N);
   for (i = 0; i < a.length; i++) { x = i % N; y = i / N | 0; if (a[i] > 245) row[y] = col[x] = 1; side[i] += row[y] + col[x]; }
@@ -190,19 +208,28 @@ function fillHoles(a, d) {
     if (a[i] > 245) { man[k]++; m++; } else if (a[i] < 12 && side[i] < 3) { wall[k]++; w++; }
   }
   man = spread(man); wall = spread(wall);
+  // Going from the wall in small steps of colour you get to the wall in the shadow beside an ear or a neck, which can look
+  // like skin. Such a spot only counts inside the person. (On a plain wall the colours alone tell them apart.)
+  var open = new Uint8Array(N * N), q = new Int32Array(N * N), len = 0;
+  if (rough > 12) for (i = 0; i < a.length; i++) if (a[i] < 12 && side[i] < 3) { open[i] = 1; q[len++] = i; }
+  for (k = 0; k < len; k++) for (x = 0; x < 4; x++) {
+    i = q[k]; y = i + [1, -1, N, -N][x];
+    if (y < 0 || y >= a.length || (x < 2 && (y / N | 0) !== (i / N | 0)) || open[y] || a[y] > 130) continue;
+    if (Math.abs(d[y * 4] - d[i * 4]) + Math.abs(d[y * 4 + 1] - d[i * 4 + 1]) + Math.abs(d[y * 4 + 2] - d[i * 4 + 2]) < 36) { open[y] = 1; q[len++] = y; }
+  }
   for (i = 0; i < a.length; i++) if (a[i] <= 245 && side[i] > 2) {
-    var p = man[key[i]] / m + 1e-5, q = wall[key[i]] / w + 1e-5, like = p / (p + q);
-    if (like > .8 || (side[i] > 3 && a[i] > 90 && like > .4)) a[i] = 255;
+    var p = man[key[i]] / m + 1e-5, like = p / (p + wall[key[i]] / w + 1e-5);
+    if (like > (open[i] ? side[i] > 3 ? .9 : 1 : .8) || (side[i] > 3 && a[i] > 90 && like > .4)) a[i] = 255;
   }
 }
 // Clothes the cutter only half believes in (a dark coat, a hood): one stretch of even colour that touches the person, has
 // the person's colours and not the wall's, and got a fair share of "maybe" belongs to the person as a whole, or it would
 // come and go in patches. hint = the most either cutter said for each point lately. A chair or a sofa got no "maybe".
 function wholeClothes(a, d, hint) {
-  var id = new Uint16Array(N * N), q = new Int32Array(N * N), key = new Uint16Array(N * N), man = new Float32Array(4096), wall = new Float32Array(4096), m = 1, w = 1, n = 0, i, k, h;
+  var id = new Uint16Array(N * N), q = new Int32Array(N * N), key = new Uint16Array(N * N), man = new Float32Array(4096), wall = new Float32Array(4096), m = 1, w = 1, n = 0, r0 = 0, r1 = 0, r2 = 0, i, k, h;
   for (i = 0; i < a.length; i++) {
     k = key[i] = (d[i * 4] >> 4) << 8 | (d[i * 4 + 1] >> 4) << 4 | d[i * 4 + 2] >> 4;
-    if (a[i] > 245) { man[k]++; m++; } else { wall[k]++; w++; }
+    if (a[i] > 245) { man[k]++; m++; } else { wall[k]++; w++; r0 += d[i * 4]; r1 += d[i * 4 + 1]; r2 += d[i * 4 + 2]; }
   }
   man = spread(man);
   for (var s = 0; s < a.length; s++) {
@@ -221,11 +248,17 @@ function wholeClothes(a, d, hint) {
       if (k) { c0 += d[o]; c1 += d[o + 1]; c2 += d[o + 2]; }
     }
     if (len < N * N * .006 || len > N * N * .35 || touch < 12 || maybe / len < 36) continue;
+    // the wall in the shadow of the head can look like skin: only what clearly stands out from the rest of the room counts
+    var far = len * 1.01 + 1 > w ? 0 : Math.abs(c0 / len - (r0 - c0) / (w - len)) + Math.abs(c1 / len - (r1 - c1) / (w - len)) + Math.abs(c2 / len - (r2 - c2) / (w - len));
+    if (far < 240) continue;
     var own = new Float32Array(4096), like = 0;
     for (k = 0; k < len; k++) own[key[q[k]]]++;
     var rest = spread(wall.map(function (v, i) { return v - own[i]; }));
     for (k = 0; k < len; k++) { var y = man[key[q[k]]] / m + 1e-5; like += y / (y + rest[key[q[k]]] / w + 1e-5); }
-    if (like / len > .7) for (k = 0; k < len; k++) a[q[k]] = 255;
+    if (like / len < .7) continue;
+    // thin lines that touch the clothes (the edge of a door, a cable) stay out
+    var thick = function (p, st) { for (var c = 1, h = 1; h < 7 && id[p + st * h] === n; h++) c++; for (h = 1; h < 7 && id[p - st * h] === n; h++) c++; return c > 6; };
+    for (k = 0; k < len; k++) if (thick(q[k], 1) && thick(q[k], N)) a[q[k]] = 255;
   }
 }
 function spread(h) {   // each colour counts a little for its neighbours too
@@ -286,7 +319,7 @@ function cutter(j) {
   out.id = "personFx"; look.width = look.height = G; small.width = small.height = N;
   var lg = look.getContext("2d", { willReadFrequently: true }), sg = small.getContext("2d", { willReadFrequently: true });
   var edge = null, mask = null, was = null, busy = false, last = 0, seen = 0, gap = 0, n = 0, avg = 0, shape = "", mv = new Uint8Array(B * B * 4), still = new Uint8Array(B * B * 4).fill(128);
-  var hint = new Float32Array(N * N), fine = null, fineBusy = false, fineAt = 0, fineN = 0, fineAvg = 0;
+  var hint = new Float32Array(N * N), rough = -1, fine = null, fineBusy = false, fineAt = 0, fineN = 0, fineAvg = 0;
   // A slow computer keeps cutting: the picture stays smooth and only the outline is worked out less often.
   // Any other waits for the outline of each picture and shows the two together: nothing lags behind.
   // j.fx.dataset.ready = the person is cut out.
@@ -339,11 +372,11 @@ function cutter(j) {
       if (!busy && now - last >= gap) {
         keep(hg, src);
         sg.drawImage(src, sx, sy, sw, sh, 0, 0, N, N);
-        cut(sg.getImageData(0, 0, N, N), g, s, now, function () { edge.mask(mask); edge.draw(part, still); keep(ug, held, true); place(); });
+        cut(sg.getImageData(0, 0, N, N), g, s, now, function () { edge.mask(mask); edge.draw(part, still, rough); keep(ug, held, true); place(); });
       }
       if (!mask || exact()) return;
       flow(g, was, mv);
-      edge.draw(part, mv); keep(ug, src); place();
+      edge.draw(part, mv, rough); keep(ug, src); place();
     } catch (e) { fail(); }
   }
   function exact() { return n > 2 && avg < 170; }
@@ -361,11 +394,11 @@ function cutter(j) {
       var ms = performance.now() - from; avg = ++n < 3 ? ms : avg * .8 + ms * .2;
       gap = avg < 170 ? 30 : avg * 2.6;
       if (n >= 8 && avg > 900) return giveUp();
-      var first = a.slice(); if (fine) correct(a, g, fine, mv);
+      var first = a.slice(); var like = colours(a, colors); if (fine) correct(a, g, fine, mv, like);
       for (var h = 0; h < a.length; h++) hint[h] = Math.max(a[h], first[h], hint[h] * .92);
-      wholeClothes(a, colors, hint); fillHoles(a, colors); dropBits(a);
+      wholeClothes(a, colors, hint); fillHoles(a, colors, like.rough); dropBits(a);
       if (mask) for (var i = 0; i < a.length; i++) if (Math.abs(a[i] - mask[i]) < 50) a[i] = (a[i] * 2 + mask[i]) / 3;   // calm where little changed
-      mask = a; was = g;
+      mask = a; was = g; rough = rough < 0 ? like.rough : rough * .8 + like.rough * .2;
       try { if (exact()) show(); else edge.mask(mask); } catch (e) { fail(); }
     }).catch(function () { SEG = null; fail(); });
   }
