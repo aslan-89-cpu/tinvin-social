@@ -183,7 +183,7 @@ async function livesPage() {
   }
   box.innerHTML = lives.map(function(r) {
     var cover = r.av
-      ? "background:url(" + API + "/img/" + encodeURIComponent(r.av) + ") center/cover"
+      ? "background:url(" + API + "/img/" + encodeURIComponent(r.av) + "?w=360) center/cover"
       : "background:radial-gradient(80% 60% at 50% 30%,rgba(212,175,55,.45),transparent 70%),linear-gradient(160deg,#2a2212,#0b0a08)";
     var n = Math.max(0, Number(r.n || 0) - 1);   // the host is not a viewer
     return '<div data-live="' + esc(String(r.id)) + '" data-via="' + (r.via || "") + '" style="position:relative;border-radius:18px;overflow:hidden;height:230px;cursor:pointer;' + cover + ';box-shadow:0 8px 20px rgba(0,0,0,.28)">' +
@@ -445,7 +445,7 @@ function renderWorldItem(p) {
   d.className = "card";
   d.style.padding = "10px";
   var media = p.img
-    ? '<img src="' + API + '/img/' + esc(p.img) + '" alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin-bottom:6px">'
+    ? '<img src="' + API + '/img/' + esc(p.img) + '?w=1080" alt="" loading="lazy" style="width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;margin-bottom:6px">'
     : "";
   d.innerHTML = media + '<div class="mut"><b>@' + esc(p.username || "user") + '</b> · ' + esc(p.text || "") + '</div>';
   return d;
@@ -519,7 +519,7 @@ async function worldPage() {
   h += '<div class="wh-sec"><div class="wh-hd">' + WH_PIN.replace('width="38" height="38"', 'width="22" height="22"') + '<span>Trending Locations</span></div>';
   h += places.length ? '<div class="wh-row">' + places.map(function(p, i) {
     return '<button type="button" class="wh-pl' + (f && f.place && f.place.toLowerCase() === p.place.toLowerCase() ? " on" : "") + '" data-pl="' + i + '">' +
-      (p.img ? '<img loading="lazy" src="' + API + '/img/' + esc(p.img) + '" alt="">' : '<span class="wh-pin">' + WH_PIN + '</span>') +
+      (p.img ? '<img loading="lazy" src="' + API + '/img/' + esc(p.img) + '?w=360" alt="">' : '<span class="wh-pin">' + WH_PIN + '</span>') +
       '<div><b translate="no">' + esc(p.place) + '</b><span>' + whFmt(p.n) + (p.n === 1 ? " post" : " posts") + '</span></div></button>';
   }).join("") + '</div>' : '<p class="wh-hint">No places yet. When you post, tap &ldquo;Add location&rdquo; and your place appears here.</p>';
   h += '</div>';
@@ -684,7 +684,7 @@ function liveCss() {
   document.head.appendChild(st);
 }
 function liveFace(r) {
-  return r.av ? '<img src="' + API + "/img/" + encodeURIComponent(r.av) + '" alt="" draggable="false" class="avimg">' : esc(String(r.username || "?").charAt(0).toUpperCase());
+  return r.av ? '<img src="' + API + "/img/" + encodeURIComponent(r.av) + '?w=160" alt="" draggable="false" class="avimg">' : esc(String(r.username || "?").charAt(0).toUpperCase());
 }
 // via = the guest the viewer came in through: their gifts and likes go to that guest
 function openLive(id, via) { location.href = "live.html?id=" + encodeURIComponent(id) + (+via ? "&via=" + +via : ""); }

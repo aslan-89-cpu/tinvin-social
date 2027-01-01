@@ -138,7 +138,7 @@ async function chat(id,name,avk){
         }
         else if(x.image_key){
           const im=document.createElement("img");
-          im.src=API+"/img/"+x.image_key;
+          im.src=API+"/img/"+x.image_key+"?w=1080";
           im.className="mimg";
           d.classList.add("pic");
           d.appendChild(im);
@@ -844,7 +844,7 @@ async function spostFill(el,id){
     const p=await __spCache[id];
     const im=el.querySelector(".sp-img");
     if(!p){if(im)im.remove();const t=el.querySelector(".sp-t");if(t)t.textContent="This post is not available.";return}
-    if(im){if(p.image_key)im.style.backgroundImage=`url("${API}/img/${p.image_key}")`;else im.remove()}
+    if(im){if(p.image_key)im.style.backgroundImage=`url("${API}/img/${p.image_key}?w=360")`;else im.remove()}
     const h=el.querySelector(".sp-h");if(h)h.innerHTML=av(p.username,p.av,22)+"<b>"+nm(p.username,p.verified)+"</b>";
   }catch{}
 }

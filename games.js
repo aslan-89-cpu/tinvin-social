@@ -326,7 +326,7 @@
   function tag(c, info, turn) {                   // a player's name; while playing, a tap on another player sends them a gift
     var p = G.p[c], g = G, d = mk("button", "gm-p t" + c + (turn ? " turn" : "") + (p ? "" : " free"));
     d.type = "button"; d.dataset.c = c; d.style.setProperty("--c", COL[c]);
-    var av = p && p.av ? '<img src="' + API + "/img/" + esc(p.av) + '" alt="">' : esc(p ? p.n.slice(0, 1).toUpperCase() : "+");
+    var av = p && p.av ? '<img src="' + API + "/img/" + esc(p.av) + '?w=160" alt="">' : esc(p ? p.n.slice(0, 1).toUpperCase() : "+");
     d.innerHTML = '<i class="gm-av">' + av + "</i><span>" + esc(p ? p.n : T("sit")) + "</span>" + info;
     d.onclick = function () {
       if (!p) { if (g.phase === "lobby") act({ do: "sit", c: c }); }
@@ -368,7 +368,7 @@
     list.forEach(function (m) {
       var f = mk("div", "gm-face");
       f.dataset.vu = m.uid;
-      f.innerHTML = (m.av ? '<img src="' + API + "/img/" + esc(m.av) + '" alt="">' : "<em>" + esc(String(m.username || "U").slice(0, 1).toUpperCase()) + "</em>") +
+      f.innerHTML = (m.av ? '<img src="' + API + "/img/" + esc(m.av) + '?w=160" alt="">' : "<em>" + esc(String(m.username || "U").slice(0, 1).toUpperCase()) + "</em>") +
         (Number(m.uid) === host ? '<b class="cr">♛</b>' : (Number(m.seat) ? "<b>" + ico("mic") + "</b>" : ""));
       f.title = m.username || "";
       el.who.appendChild(f);

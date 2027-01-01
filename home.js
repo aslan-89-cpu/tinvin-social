@@ -408,7 +408,7 @@ function newPost(){
           if(!x.cover)x.cover=await send(await videoCover(x.url),"image/jpeg");
           if(!x.key)x.key=await send(x.file,x.file.type||"video/mp4");
         }else if(!x.key){
-          const small=await shrink(x.file,1440);
+          const small=await shrink(x.file,1280);
           x.key=await send(small,small.type||x.file.type||"image/jpeg");
         }
       }
@@ -453,7 +453,7 @@ function newStory(){
     try{
       let image_key=null;
       if(file){
-        const small=await shrink(file,1440);
+        const small=await shrink(file,1280);
         const up=await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":small.type||file.type||"image/jpeg"},body:small});
         image_key=up.key||null;
       }
@@ -663,7 +663,7 @@ function reelCard(p,refresh){
   if(p.place)placeCss();
   const d=document.createElement("article");d.className="rf-it";
   if(p.id!=null&&!p.sponsored)d.dataset.pid=p.id;
-  const img=p.image_key?`${API}/img/${esc(p.image_key)}`:"";
+  const img=p.image_key?`${API}/img/${esc(p.image_key)}?w=1080`:"";
   const fmt=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1e3)+"K":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n)};
   const whoHTML=`<div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,p.image_key?34:40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}${p.place?` &middot; <span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""}</span></span></div>`;
   // on a picture the pill holds the name only (and the place, when there is one), not the time
@@ -994,7 +994,7 @@ function openStories(groups,gi,si){
   const show=()=>{
     const g=groups[gi],x=g.list[si];
     markStorySeen(x.id);
-    const img=x.image_key?`${API}/img/${esc(x.image_key)}`:"";
+    const img=x.image_key?`${API}/img/${esc(x.image_key)}?w=1080`:"";
     const own=me&&x.uid===me.id;
     // Tell the server I watched it (once); the owner sees "Seen by"
     if(!own&&!viewed[x.id]){viewed[x.id]=1;post("/api/story/"+x.id+"/view").catch(()=>{})}

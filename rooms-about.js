@@ -32,7 +32,7 @@ var RoomAbout = (function () {
     ".rab-row{display:flex;align-items:center;gap:10px;padding:7px 2px;border-bottom:1px solid rgba(212,175,55,.15)}.rab-row .rm-av{flex:none;margin:0;overflow:hidden}.rab-row div{min-width:0;flex:1}.rab-row small{display:block;opacity:.65;font-size:11px}";
   document.head.appendChild(css);
 
-  function av(key, name) { return '<span class="rm-av">' + (key ? '<img src="' + API + "/img/" + esc(key) + '" alt="" draggable="false" class="avimg">' : esc(String(name || "?")[0].toUpperCase())) + "</span>"; }
+  function av(key, name) { return '<span class="rm-av">' + (key ? '<img src="' + API + "/img/" + esc(key) + '?w=160" alt="" draggable="false" class="avimg">' : esc(String(name || "?")[0].toUpperCase())) + "</span>"; }
   function num(n) { return Number(n || 0).toLocaleString("en-US"); }
 
   function paintBadge() {

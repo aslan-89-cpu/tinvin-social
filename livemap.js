@@ -118,7 +118,7 @@
   }
   function liveRow(l) {
     var d = el("div", "lm-row"), av = el("span", "lm-av");
-    if (l.av) { var i = el("img"); i.src = API + "/img/" + encodeURIComponent(l.av); i.alt = ""; av.appendChild(i); }
+    if (l.av) { var i = el("img"); i.src = API + "/img/" + encodeURIComponent(l.av) + "?w=160"; i.alt = ""; av.appendChild(i); }
     else av.textContent = String(l.username || "?").charAt(0).toUpperCase();
     var t = el("span", "t");
     var who = el("b", "", "@" + (l.username || "")); who.dir = "ltr"; t.appendChild(who);

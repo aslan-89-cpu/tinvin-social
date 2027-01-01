@@ -311,7 +311,7 @@ try{window.tvsGold=new Set(JSON.parse(localStorage.getItem("tvs_gold")||"[]"))}c
 async function loadGold(){
   try{const r=await api("/api/goldframes");window.tvsGold=new Set(r.names);safeSet("tvs_gold",JSON.stringify(r.names))}catch{}
 }
-const av=(name,key,sz=40,extra="")=>`<span class="avw${window.tvsGold.has(name)?" gfr":""}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${esc(key)}" alt="" loading="lazy" draggable="false">`:esc((name||"?")[0].toUpperCase())}</span>`;
+const av=(name,key,sz=40,extra="")=>`<span class="avw${window.tvsGold.has(name)?" gfr":""}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${esc(key)}?w=${sz>56?360:160}" alt="" loading="lazy" draggable="false">`:esc((name||"?")[0].toUpperCase())}</span>`;
 const IC2={pin:'<path d="M12 21.5s-7-6.3-7-11.7a7 7 0 0 1 14 0c0 5.4-7 11.7-7 11.7z"/><circle cx="12" cy="9.6" r="2.6"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',video:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',back:'<path d="M15 5l-7 7 7 7"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',share:'<path d="M14 4l7 7-7 7M21 11H9a5 5 0 0 0-5 5v3"/>'};
 const ic2=(n,sz=22,f="none")=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="${f}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC2[n]}</svg>`;
 function shrink(file,max=1280){
@@ -321,7 +321,7 @@ function shrink(file,max=1280){
       const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");
       c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
       c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
-      c.toBlob(b=>res(b||file),"image/jpeg",.85);
+      c.toBlob(b=>res(b||file),"image/jpeg",.8);
     };
     im.onerror=()=>{URL.revokeObjectURL(u);res(file)};
     im.src=u;
@@ -336,7 +336,7 @@ function viewImage(src){
 function card(p,refresh){
   const d=document.createElement("div");d.className="card post";
   d.innerHTML=`<div class="row"><span class="u">${av(p.username,p.av,46)}</span><div style="min-width:0"><b class="u">${nm(p.username,p.verified)}</b><div class="mut" style="font-size:12px">${ago(p.created_at)}</div></div><span class="sp"></span>${p.sponsored?`<span class="adtag">Sponsored</span>`:""}<button class="ic" data-m aria-label="More">&#8943;</button></div>
-  ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key&&!TVM.rich(p)?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:""}
+  ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key&&!TVM.rich(p)?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}?w=1080" alt="">`:""}
   <div class="row" style="gap:10px"><button class="act" data-l aria-label="Like">${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes||0}</button><button class="act" data-c aria-label="Comments">${ic2("chat",20)}${p.comments||0}</button><button class="act" data-s aria-label="Share">${ic2("share",20)}${p.shares||""}</button></div>
   <div class="cm hidden"></div>`;
   if(TVM.rich(p))d.insertBefore(TVM.view(TVM.items(p),API,{card:true}),d.children[d.children.length-2]);
@@ -370,7 +370,7 @@ function openPostModal(p,refresh){
 }
 function gridTile(p,refresh,showAuthor=false){
   const el=document.createElement("div");el.className="ptile";
-  el.innerHTML=`${p.image_key?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:`<div class="ptxt">${esc((p.text||"Post").slice(0,95))}</div>`}${TVM.mark(p)}
+  el.innerHTML=`${p.image_key?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}?w=360" alt="">`:`<div class="ptxt">${esc((p.text||"Post").slice(0,95))}</div>`}${TVM.mark(p)}
     ${showAuthor?`<div class="pwho"><span>@${esc(p.username)}</span></div>`:""}
     <div class="pbadge"><span>&#9655; ${p.likes||0}</span><span>${ago(p.created_at)}</span></div>`;
   el.onclick=()=>openPostModal(p,refresh);
@@ -493,7 +493,7 @@ async function comments(id,box,refresh){
         :"";
       const gift=x.gift&&(CG_PICK.includes(x.gift)||CG_QUICK.includes(x.gift))?x.gift:"";
       const extra=(gift?`<div class="cm-gl">${esc(L("Sent a gift"))}</div>`:"")+
-        (x.image_key?`<img class="cm-pic" data-pic="${esc(x.image_key)}" src="${API}/img/${esc(x.image_key)}" alt="" loading="lazy">`:"");
+        (x.image_key?`<img class="cm-pic" data-pic="${esc(x.image_key)}" src="${API}/img/${esc(x.image_key)}?w=360" alt="" loading="lazy">`:"");
       return `<div class="row cm-row${x.reply?" cm-reply":""}${gift?" cm-gift":""}" data-cid="${esc(cid)}" data-pid="${x.reply?esc(x.parent_id):""}" data-ct="${esc(x.created_at||"")}" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b class="cm-u" data-cu="${esc(x.username)}" style="cursor:pointer">${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span>${extra}${acts}</div>${gift?cgGift(gift,72):""}${delHtml}</div>`;
     }).join("")+
       (cres.off?`<div class="mut cm-off" style="text-align:center;padding:14px 0">${esc(L("Comments are turned off for this post."))}</div>`:"")+
