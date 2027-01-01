@@ -1,5 +1,5 @@
 /* TinVin Live Map: a gold globe with every country and its cities, and who is LIVE where.
-   A live shows in the city its host's internet connection comes from (the server decides; never GPS). Map files are loaded only when the map is opened. */
+   A live is on the map only if its host chose that, in the city their internet connection comes from (never GPS). Map files are loaded only when the map is opened. */
 (function () {
   "use strict";
   var VER = 1, BASE = "livemap/";
@@ -440,5 +440,22 @@
     if (!list.length) s.ls.appendChild(el("p", "", T("No one is LIVE here")));
   }
 
-  window.LiveMap = { open: open, lives: fetchLives };
+  // before going LIVE: only the host decides to be on the map. true, false, or null (cancelled)
+  function askShow() {
+    var s = document.getElementById("sheet");
+    if (!s) return Promise.resolve(false);
+    return new Promise(function (done) {
+      s.classList.remove("hidden");
+      s.innerHTML = '<div dir="auto"><p style="margin:6px 0 4px;font-weight:800;font-size:17px">Show your LIVE on the map?</p>' +
+        '<p class="mut" style="margin:0 0 10px">People will see your country and city, taken from your internet connection (never GPS).</p>' +
+        '<button type="button" data-v="1">Show me on the map</button><button type="button" data-v="0">Don\'t show me on the map</button><button type="button" data-v="">Cancel</button></div>';
+      function finish(v) { s.classList.add("hidden"); done(v); }
+      s.onclick = function (e) { if (e.target === s) finish(null); };
+      s.querySelectorAll("button").forEach(function (b) {
+        b.onclick = function () { finish(b.getAttribute("data-v") === "" ? null : b.getAttribute("data-v") === "1"); };
+      });
+    });
+  }
+
+  window.LiveMap = { open: open, lives: fetchLives, askShow: askShow };
 })();
