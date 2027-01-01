@@ -1330,6 +1330,28 @@ function renderSeats() {
     div.onclick = function() { toggleSeat(i); };
     box.appendChild(div);
   });
+  paintMoreMics(box);
+}
+// a new room starts with 4 mics: say what opens the next ones
+var MIC_MORE = {
+  en: "🎁 Room level {l}: {n} mics (gifts worth {p} coins in all)",
+  ckb: "🎁 ئاستی {l}ی ڕووم: {n} مایک (کۆی گیفت {p} کۆین)",
+  kmr: "🎁 Asta odeyê {l}: {n} mîkrofon (bi tevahî {p} coin diyarî)",
+  ar: "🎁 مستوى الغرفة {l}: {n} مايكات (مجموع الهدايا {p} عملة)",
+  fa: "🎁 سطح اتاق {l}: {n} میکروفون (مجموع هدیه‌ها {p} سکه)",
+  tr: "🎁 Oda seviyesi {l}: {n} mikrofon (toplam {p} coin hediye)"
+};
+function paintMoreMics(box) {
+  var n = roomState.seats.length, el = $("rmMoreMics");
+  if (n >= 12) { if (el) el.remove(); return; }
+  var l = n / 2;                                        // 4 mics -> level 2 next, 6 -> level 3 ...
+  if (!el) {
+    el = document.createElement("div"); el.id = "rmMoreMics"; el.setAttribute("translate", "no");
+    el.style.cssText = "text-align:center;font-size:11px;font-weight:700;color:var(--mut);padding:2px 12px 4px";
+    box.parentNode.insertBefore(el, box.nextSibling);
+  }
+  el.dir = (window.I18N && I18N.rtl && I18N.rtl()) ? "rtl" : "ltr";
+  el.textContent = (MIC_MORE[window.I18N && I18N.lang] || MIC_MORE.en).replace("{l}", l).replace("{n}", n + 2).replace("{p}", (500 * l * (l - 1)).toLocaleString("en-US"));
 }
 
 var _renderedMsgs = -1;
@@ -1521,10 +1543,11 @@ async function loadMembers() {
     return c ? { id: c.uid, username: c.username, avatar_key: c.av, is_vip: Number(c.rv) > 0, has_crown: false } : null;
   });
 
-  roomState.seats = Array.from({ length: 12 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
+  // an older server sends no number: then all 12
+  roomState.seats = Array.from({ length: room.mics || 12 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
   members.forEach(function(m) {
     var s = Number(m.seat);
-    if (s >= 1 && s <= 12) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av, xp: m.xp, fr: m.fr };
+    if (s >= 1 && s <= roomState.seats.length) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av, xp: m.xp, fr: m.fr };
   });
   roomState.listeners = members.length;
   if (window.RoomLive) RoomLive.sync(rData, giftNew);
