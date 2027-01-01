@@ -39,6 +39,7 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 <script src="gifts-data.js?v=427"></script>
 <script src="beasts.js?v=21"></script>
 <script src="games.js?v=8"></script>
+<script src="rooms-live.js?v=1"></script>
 <script src="media.js?v=2"></script>
 <script src="person.js?v=6"></script>
 <script>
@@ -1320,7 +1321,7 @@ function renderSeats() {
           : esc((seat.user.username || "U")[0].toUpperCase()))
       : (locked ? LOCK_SVG : '<svg width="17" height="17"><use href="#ico-mic"/></svg>');
     var label = seat.user ? ("@" + esc(seat.user.username)) : (myReq ? "Waiting…" : (locked ? "Locked" : ("Seat " + (i + 1))));
-    div.innerHTML = '<div class="mic-wrap"><div class="mic-orb">' + inner + '</div>' + (locked && seat.user ? '<b class="mic-lock">' + LOCK_SVG + '</b>' : '') + '</div><div class="mic-lbl">' + label + '</div>' + (seat.user ? '<div class="mic-lv">' + lvBadge(seat.user.xp) + stBadge(seat.user.ern) + '</div>' : '');
+    div.innerHTML = '<div class="mic-wrap"><div class="mic-orb">' + inner + '</div>' + (locked && seat.user ? '<b class="mic-lock">' + LOCK_SVG + '</b>' : '') + '</div><div class="mic-lbl">' + label + '</div>' + (seat.user ? '<div class="mic-lv">' + lvBadge(seat.user.xp) + stBadge(seat.user.ern) + (window.RoomLive ? RoomLive.chip(seat.user.id) : '') + '</div>' : '');
     if (setFrame(div.querySelector(".mic-wrap"), (seat.user && seat.user.fr) || FREE_SEAT, 1.75)) div.classList.add("framed");
     div.onclick = function() { toggleSeat(i); };
     box.appendChild(div);
@@ -1506,13 +1507,14 @@ async function loadMembers() {
   // my coins (gifts I received arrive here) and my level
   if (typeof rData.coins === "number" && !isPlatformOwner(me)) { coinsBalance = rData.coins; try { localStorage.setItem("tvs_coins_cache", String(coinsBalance)); } catch (e) {} }
   lvWatch(rData.xp);
-  var emoNew = [];
+  var emoNew = [], giftNew = [];
   (rData.msgs || []).forEach(function(mm) {
     if (mm.id <= lastMsgId) return;
     lastMsgId = mm.id;
     var em = /^react:(\d{1,2})$/.exec(String(mm.text || ""));
     if (em) { if (!firstMsgLoad && me && String(mm.uid) !== String(me.id)) emoNew.push([mm.uid, +em[1]]); return; }
     roomState.messages.push(mm);
+    if (!firstMsgLoad) giftNew.push(mm);
     var gm = /^gift:([a-z0-9_]+):(\d+)(?::(\d+))?$/.exec(String(mm.text || ""));
     if (gm && !firstMsgLoad && me && mm.username !== me.username && giftById(gm[1])) playGiftFx(mm.username, giftById(gm[1]), +gm[2], giftToName(gm[3]));
   });
@@ -1536,6 +1538,7 @@ async function loadMembers() {
     if (s >= 1 && s <= 12) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av, xp: m.xp, fr: m.fr };
   });
   roomState.listeners = members.length;
+  if (window.RoomLive) RoomLive.sync(rData, giftNew);
   renderAll();
   paintReqBtn();
   $("btnEmo").style.display = me && !roomState.myMuted && onStage(me.id) ? "" : "none";
@@ -2214,7 +2217,7 @@ setInterval(function() {
 
 TVPerson.init({ api: apiReq, API: API, me: function() { return me; } });
 </script>
-<script src="rooms-plus.js?v=1"></script>
+<script src="rooms-plus.js?v=2"></script>
 <script>
 initRoom();
 </script>

@@ -180,7 +180,7 @@ var RoomPlus = (function () {
   }
   function paintButtons() {
     if (MUSIC && !VPUB.on) return stopMusic();
-    button($("rmE3"), "rpTopBtn", "rm-pill-btn", "&#127942; <span>Top</span>", on, function () { openTopSheet(); });
+    button($("rmE3"), "rpTopBtn", "rm-pill-btn", "&#127942; " + (window.RoomLive && RoomLive.total() ? '<span translate="no">' + RoomLive.total() + "</span>" : "<span>Top</span>"), on, function () { openTopSheet(); });
     button($("rmE3"), "rpMusicBtn", "rm-pill-btn", "&#127925;" + (MUSIC ? " &#9654;" : ""), !!canMusic(), openMusicSheet);
     button($("rmE3"), "rpLockBtn", "rm-pill-btn", roomState.locked ? "&#128274;" : "&#128275;", on && isHostMe(), openLockSheet);
     // no favourite heart on my own room: the top line needs the space
