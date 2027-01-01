@@ -694,7 +694,10 @@ function reelCard(p,refresh){
       <div class="rf-bar rf-glass">${barHTML}</div>
       ${p.text?`<div class="rf-info"><div class="rf-cap">${rfCaption(p.text)}</div></div>`:""}
     </div>`;
-  if(img&&TVM.rich(p))d.prepend(TVM.view(TVM.items(p),API));
+  if(img&&TVM.rich(p)){
+    const mc=TVM.view(TVM.items(p),API);d.prepend(mc);
+    if(mc.seek)d.querySelector(".rf-bot").prepend(mc.seek); // play / pause and the video bar
+  }
   // a tall picture or video is shown edge to edge; a square or wide one is shown whole
   const fill=(el,w,h,on)=>{if(w&&h/w>=1.3)on.classList.add("rf-cover")};
   d.querySelectorAll(".rf-img,.mc-s>img,.mc-s>video").forEach(el=>{
@@ -721,11 +724,11 @@ function reelCard(p,refresh){
   $q("[data-l]").onclick=toggleLike;
   d.showLike=()=>{const b=$q("[data-l]");b.classList.add("seen");pop(b);setTimeout(()=>b.classList.remove("seen"),2600)};
   // hold on the picture = hide the buttons and writing over it, so the picture can be read
-  if(img)holdToHide(d,d,"button,.rf-who,.rf-cap,.rf-bar,.tag");
+  if(img)holdToHide(d,d,"button,.rf-who,.rf-cap,.rf-bar,.tag,.mc-seek");
   // double tap on the picture = like
   let lastTap=0;
   d.addEventListener("click",e=>{
-    if(e.target.closest("button,.rf-who,.rf-cap,.rf-bar,.tag"))return;
+    if(e.target.closest("button,.rf-who,.rf-cap,.rf-bar,.tag,.mc-seek"))return;
     if(d.justHeld&&d.justHeld()){lastTap=0;return}
     const t=Date.now();
     if(t-lastTap<320){
