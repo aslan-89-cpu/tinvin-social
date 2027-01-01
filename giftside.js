@@ -117,7 +117,7 @@ var FS2 = HEAD + "uniform sampler2D F,W;uniform float A;" +
   "void main(){float m=who(u),lo=m,hi=m;vec2 e=vec2(1.,R.z/R.w*A);for(int i=0;i<16;i++){float t=float(i)*.7854,z=i<8?.012:.024;float x=texture2D(M,back(u+vec2(cos(t),sin(t))*z*e)).a;lo=min(lo,x);if(i<8)hi=max(hi,x);}" +
   "if(hi<.02){gl_FragColor=vec4(0.);return;}vec3 c=pic(u);if(lo>.97){gl_FragColor=vec4(c,1.);return;}" +
   "vec3 f=near(F,u),b=near(W,u),d=f-b;float L=dot(d,d),p=clamp(dot(c-b,d)/max(L,1e-4),0.,1.);" +
-  "p=smoothstep(.1,.85,max(p,.85*clamp(length(c-b)/max(sqrt(L),.2),0.,1.)));" +
+  "p=smoothstep(.1,.85,max(p,.85*smoothstep(.35,.8,m)*clamp(length(c-b)/max(sqrt(L),.2),0.,1.)));" +
   "float a=mix(smoothstep(.35,.75,m),clamp(p,max(smoothstep(.75,.97,lo),smoothstep(.7,.95,m)*smoothstep(.07,.17,length(c-b))),smoothstep(.04,.45,max(m,hi*.8))),smoothstep(.008,.06,L));" +
   "vec3 o=clamp((c-(1.-a)*b)/max(a,.12),0.,1.);o=mix(f,o,smoothstep(.1,.6,a));o=mix(c,o,smoothstep(.004,.03,L));gl_FragColor=vec4(o*a,a);}";
 function matte(canvas) {
@@ -195,6 +195,39 @@ function fillHoles(a, d) {
     if (like > .8 || (side[i] > 3 && a[i] > 90 && like > .4)) a[i] = 255;
   }
 }
+// Clothes the cutter only half believes in (a dark coat, a hood): one stretch of even colour that touches the person, has
+// the person's colours and not the wall's, and got a fair share of "maybe" belongs to the person as a whole, or it would
+// come and go in patches. hint = the most either cutter said for each point lately. A chair or a sofa got no "maybe".
+function wholeClothes(a, d, hint) {
+  var id = new Uint16Array(N * N), q = new Int32Array(N * N), key = new Uint16Array(N * N), man = new Float32Array(4096), wall = new Float32Array(4096), m = 1, w = 1, n = 0, i, k, h;
+  for (i = 0; i < a.length; i++) {
+    k = key[i] = (d[i * 4] >> 4) << 8 | (d[i * 4 + 1] >> 4) << 4 | d[i * 4 + 2] >> 4;
+    if (a[i] > 245) { man[k]++; m++; } else { wall[k]++; w++; }
+  }
+  man = spread(man);
+  for (var s = 0; s < a.length; s++) {
+    if (id[s] || a[s] > 245) continue;
+    var len = 1, maybe = 0, touch = 0, c0 = d[s * 4], c1 = d[s * 4 + 1], c2 = d[s * 4 + 2]; q[0] = s; id[s] = ++n;
+    for (k = 0; k < len; k++) {
+      var p = q[k], x = p % N, o = p * 4; maybe += hint[p];
+      for (h = 0; h < 4; h++) {
+        if (h === 0 && !x || h === 1 && x === N - 1 || h === 2 && p < N || h === 3 && p >= N * N - N) continue;
+        var j = p + (h === 0 ? -1 : h === 1 ? 1 : h === 2 ? -N : N), e = j * 4;
+        if (a[j] > 245) { touch++; continue; }
+        if (id[j] || Math.abs(d[e] - d[o]) + Math.abs(d[e + 1] - d[o + 1]) + Math.abs(d[e + 2] - d[o + 2]) > 30 ||
+          Math.abs(d[e] - c0 / (k || 1)) + Math.abs(d[e + 1] - c1 / (k || 1)) + Math.abs(d[e + 2] - c2 / (k || 1)) > 110) continue;
+        id[j] = n; q[len++] = j;
+      }
+      if (k) { c0 += d[o]; c1 += d[o + 1]; c2 += d[o + 2]; }
+    }
+    if (len < N * N * .006 || len > N * N * .35 || touch < 12 || maybe / len < 36) continue;
+    var own = new Float32Array(4096), like = 0;
+    for (k = 0; k < len; k++) own[key[q[k]]]++;
+    var rest = spread(wall.map(function (v, i) { return v - own[i]; }));
+    for (k = 0; k < len; k++) { var y = man[key[q[k]]] / m + 1e-5; like += y / (y + rest[key[q[k]]] / w + 1e-5); }
+    if (like / len > .7) for (k = 0; k < len; k++) a[q[k]] = 255;
+  }
+}
 function spread(h) {   // each colour counts a little for its neighbours too
   [1, 16, 256].forEach(function (st) {
     var o = new Float32Array(4096);
@@ -253,7 +286,7 @@ function cutter(j) {
   out.id = "personFx"; look.width = look.height = G; small.width = small.height = N;
   var lg = look.getContext("2d", { willReadFrequently: true }), sg = small.getContext("2d", { willReadFrequently: true });
   var edge = null, mask = null, was = null, busy = false, last = 0, seen = 0, gap = 0, n = 0, avg = 0, shape = "", mv = new Uint8Array(B * B * 4), still = new Uint8Array(B * B * 4).fill(128);
-  var fine = null, fineBusy = false, fineAt = 0, fineN = 0, fineAvg = 0;
+  var hint = new Float32Array(N * N), fine = null, fineBusy = false, fineAt = 0, fineN = 0, fineAvg = 0;
   // A slow computer keeps cutting: the picture stays smooth and only the outline is worked out less often.
   // Any other waits for the outline of each picture and shows the two together: nothing lags behind.
   // j.fx.dataset.ready = the person is cut out.
@@ -282,7 +315,7 @@ function cutter(j) {
     }
     r = box;
     var s = [vw, vh, Math.round(sw), Math.round(sh)].join();
-    if (s !== shape) { shape = s; mask = fine = null; }   // the box or the camera turned: the old outline no longer fits
+    if (s !== shape) { shape = s; mask = fine = null; hint.fill(0); }   // the box or the camera turned: the old outline no longer fits
     var dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
     var keep = function (to, from, whole) {   // the part of the picture that is shown, in the size of the box
       if (to.canvas.width !== W || to.canvas.height !== H) { to.canvas.width = W; to.canvas.height = H; }
@@ -328,8 +361,9 @@ function cutter(j) {
       var ms = performance.now() - from; avg = ++n < 3 ? ms : avg * .8 + ms * .2;
       gap = avg < 170 ? 30 : avg * 2.6;
       if (n >= 8 && avg > 900) return giveUp();
-      if (fine) correct(a, g, fine, mv);
-      fillHoles(a, colors); dropBits(a);
+      var first = a.slice(); if (fine) correct(a, g, fine, mv);
+      for (var h = 0; h < a.length; h++) hint[h] = Math.max(a[h], first[h], hint[h] * .92);
+      wholeClothes(a, colors, hint); fillHoles(a, colors); dropBits(a);
       if (mask) for (var i = 0; i < a.length; i++) if (Math.abs(a[i] - mask[i]) < 50) a[i] = (a[i] * 2 + mask[i]) / 3;   // calm where little changed
       mask = a; was = g;
       try { if (exact()) show(); else edge.mask(mask); } catch (e) { fail(); }
