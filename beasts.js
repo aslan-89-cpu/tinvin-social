@@ -66,8 +66,8 @@
   B.k04 = { video: "gift-k04.mp4?v=1", key: 4, open: 1, name: "ROYAL KNIGHT" };
   B.a13 = { video: "gift-a13.mp4?v=1", key: 4, open: 1, wide: 1, name: "SKY EAGLE" };
   [["g439", "FIREWORKS"], ["g438", "LOVE HEARTS"], ["g256", "ROSE BOUQUET"], ["g340", "SO FUNNY"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, name: x[1] }; });
-  [["j01", "GOLDEN ROSE"], ["j02", "WINGED HEART"], ["j03", "LOVE SWANS"], ["j04", "FOREVER RINGS"], ["j05", "ROYAL CROWN"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, name: x[1] }; });
-  [["j11", "CRYSTAL ROSE"], ["j12", "DIAMOND LOCKET"], ["j13", "ROSE WREATH"], ["j14", "LOVE BOUQUET"], ["j15", "HEART FOUNTAIN"], ["j16", "GOLDEN LOTUS"], ["j17", "VINE HEART"], ["j18", "MOSAIC HEART"], ["j19", "BLACK ROSE"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, name: x[1] }; });
+  [["j01", "GOLDEN ROSE"], ["j02", "WINGED HEART"], ["j03", "LOVE SWANS"], ["j04", "FOREVER RINGS"], ["j05", "ROYAL CROWN"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, silent: 1, name: x[1] }; });
+  [["j11", "CRYSTAL ROSE"], ["j12", "DIAMOND LOCKET"], ["j13", "ROSE WREATH"], ["j14", "LOVE BOUQUET"], ["j15", "HEART FOUNTAIN"], ["j16", "GOLDEN LOTUS"], ["j17", "VINE HEART"], ["j18", "MOSAIC HEART"], ["j19", "BLACK ROSE"]].forEach(function (x) { B[x[0]] = { video: "gift-" + x[0] + ".mp4?v=1", key: 3, cut: 1, silent: 1, name: x[1] }; });
   function has(id) { return !!B[id]; }
   function duration(id, price) { return B[id].full ? 8500 : price > 3000 ? 6400 : 4200; }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
@@ -732,7 +732,7 @@
     v.muted = true;
     v.onplaying = begin;
     v.onended = end; v.onerror = fail;
-    if (AC && AC.state === "running" && root.fetch) root.fetch(b.video).then(function (r) { return r.arrayBuffer(); })
+    if (!b.silent && AC && AC.state === "running" && root.fetch) root.fetch(b.video).then(function (r) { return r.arrayBuffer(); })
       .then(function (a) { AC.decodeAudioData(a, function (d) { buf = d; sound(); }, function () {}); }).catch(function () {});
     v.src = b.video;
     var p = v.play(); if (p && p.catch) p.catch(function (e) { if (e && e.name === "NotAllowedError") byHand(); else fail(); });

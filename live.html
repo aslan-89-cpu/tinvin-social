@@ -33,7 +33,7 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 <script src="accounts.js?v=1"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
-<script src="beasts.js?v=20"></script>
+<script src="beasts.js?v=21"></script>
 <script src="giftside.js?v=6"></script>
 <script src="media.js?v=2"></script>
 <script src="person.js?v=6"></script>
@@ -1525,8 +1525,8 @@ function renderStage() {
   st.className = ten ? "multi ten" : "n" + n + (n > 1 ? " multi" : "");
   document.body.classList.toggle("multi", ten || n > 1);
   document.body.classList.toggle("ten", ten);
-  // ready before the first gift, but not while the picture is still arriving (the file is big)
-  if (L && window.TVSIDE && !renderStage.fx) renderStage.fx = setTimeout(TVSIDE.load, 15000);
+  // the person cutter is very big (over 10 MB): it is fetched only when a gift needs it (TVSIDE.begin), never ahead,
+  // because on a phone it held back the gift pictures and films
   var at = L ? placesOf(list) : {};
   var keep = {};
   list.forEach(function(mb, i) {
@@ -2968,6 +2968,8 @@ function afterVideo() {
     loadChunk(0, giftChunk("g139", 0), false);
     var first = giftList().find(function(g) { return !GIFT_GONE[g[0]] && inTab(g[1], GS.tab); });
     if (first) loadChunk(0, giftChunk(first[0], 0), false);
+    // the newer gifts have their own small picture files (a few KB each): fetch them before the sheet is opened
+    giftList().forEach(function(g) { var u = GIFT_IMG[g[0]]; if (u && !GIFT_GONE[g[0]] && u.indexOf("data:") !== 0) new Image().src = u; });
   }, 3000);
 }
 async function init() {
