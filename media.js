@@ -50,6 +50,18 @@
       ".rf-it .mc-n{top:62px;right:12px}.rf-it .mc-snd{right:auto;left:12px;top:62px;bottom:auto}" +
       ".rf-it .mc-n,.rf-it .mc-snd,.rf-it .mc-dots,.rf-it .mc-arr{transition:opacity .18s ease}" +
       ".rf-it.hold .mc-n,.rf-it.hold .mc-snd,.rf-it.hold .mc-dots,.rf-it.hold .mc-arr{opacity:0;pointer-events:none}" +
+      /* play / pause and the bar to move through a video */
+      ".mc-seek{direction:ltr;display:flex;align-items:center;gap:8px;height:38px;box-sizing:border-box;padding:0 12px 0 4px;border-radius:99px;background:rgba(12,12,12,.5);border:1px solid rgba(255,255,255,.18);color:#fff;-webkit-user-select:none;user-select:none}" +
+      ".mc-seek .mc-pp{flex:0 0 34px;width:34px;height:34px;min-width:0;margin:0;padding:0;border:0;background:none;color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}" +
+      ".mc-line{position:relative;flex:1;height:36px;cursor:pointer;touch-action:none}" +
+      ".mc-line i,.mc-line b{position:absolute;left:0;top:16px;height:4px;border-radius:4px}" +
+      ".mc-line i{right:0;background:rgba(255,255,255,.3)}" +
+      ".mc-line b{width:0;background:#e8c765}" +
+      ".mc-line b:after{content:'';position:absolute;right:-6px;top:-4px;width:12px;height:12px;border-radius:50%;background:#f3d77e;box-shadow:0 1px 4px rgba(0,0,0,.6)}" +
+      ".mc-time{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}" +
+      ".mc-big{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px 0 0 -36px;z-index:2;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;display:none;align-items:center;justify-content:center;pointer-events:none}" +
+      ".rf-it.hold .mc-big{opacity:0}" +
+      ".mc-card .mc-seek{margin-top:8px}" +
       /* mark on a small square in a profile */
       ".mc-mark{position:absolute;right:6px;top:6px;z-index:2;background:rgba(0,0,0,.6);color:#fff;border-radius:8px;padding:2px 6px;font-size:11px;font-weight:800;pointer-events:none}" +
       /* one video: a drawn play button (the text arrow turns into a blue emoji on iPhone) */
@@ -63,6 +75,12 @@
 
   var SND = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/>';
   function sndIcon() { return SND + (muted ? '<path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/>') + "</svg>"; }
+
+  function ppIcon(play, size) {
+    return '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="currentColor">' +
+      (play ? '<path d="M8 5v14l11-7z"/>' : '<path d="M6 5h4v14H6zM14 5h4v14h-4z"/>') + "</svg>";
+  }
+  function clock(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2); }
 
   // Instagram-like dots: 5 full ones, then smaller ones when there are more on that side
   function paintDots(dots, i, start) {
@@ -92,7 +110,7 @@
     list.forEach(function (it, i) {
       var s = add(track, "div", "mc-s"), bg = o.card ? null : add(s, "canvas");
       if (bg) { bg.width = 18; bg.height = 24; }
-      var pic = url(it.t === "v" ? it.p : it.k);
+      var pic = url(it.t === "v" ? it.p : it.k) + "?w=1080";
       var img = document.createElement("img");
       img.alt = ""; img.loading = "lazy"; img.decoding = "async";
       img.onload = function () {
@@ -125,8 +143,83 @@
       snd = add(box, "button", "mc-snd"); snd.type = "button"; snd.setAttribute("aria-label", "Sound");
       snd.onclick = function (e) {
         e.stopPropagation(); muted = !muted; snd.innerHTML = sndIcon();
-        var v = vids[cur]; if (v) { v.muted = muted; play(v); }
+        var v = vids[cur]; if (v) { v.muted = muted; if (held !== cur) play(v); }
       };
+    }
+
+    // play / pause, and a bar to move through the video
+    var held = -1, bar, pp, line, fill, time, big, drag = false, raf = 0, tap = 0;
+    function paint() {
+      if (!bar) return;
+      var v = vids[cur];
+      bar.style.display = v ? "" : "none";
+      big.style.display = v && held === cur ? "flex" : "none";
+      if (!v) return;
+      var stopped = held === cur || (v.paused && !drag), d = v.duration || 0, t = v.currentTime || 0;
+      if (pp.mcStopped !== stopped) {
+        pp.mcStopped = stopped; pp.innerHTML = ppIcon(stopped, 22); pp.setAttribute("aria-label", stopped ? "Play" : "Pause");
+      }
+      var pc = d && isFinite(d) ? Math.min(100, t / d * 100) : 0;
+      fill.style.width = pc + "%";
+      time.textContent = clock(t) + " / " + clock(isFinite(d) ? d : 0);
+      line.setAttribute("aria-valuenow", Math.round(pc));
+    }
+    function loop() {
+      raf = 0; paint();
+      var v = vids[cur]; if (v && !v.paused && root.isConnected) raf = requestAnimationFrame(loop);
+    }
+    function toggle() {
+      var v = vids[cur]; if (!v) return;
+      if (v.paused) { held = -1; play(v); } else { held = cur; v.pause(); }
+      paint();
+    }
+    if (vids.some(Boolean)) {
+      big = add(box, "div", "mc-big"); big.innerHTML = ppIcon(true, 36);
+      bar = document.createElement("div"); bar.className = "mc-seek"; bar.setAttribute("translate", "no");
+      pp = add(bar, "button", "mc-pp"); pp.type = "button";
+      line = add(bar, "div", "mc-line"); add(line, "i"); fill = add(line, "b");
+      line.setAttribute("role", "slider"); line.setAttribute("aria-label", "Seek");
+      time = add(bar, "span", "mc-time");
+      pp.onclick = function (e) { e.stopPropagation(); toggle(); };
+      bar.onclick = function (e) { e.stopPropagation(); };
+      var move = function (e) {
+        var v = vids[cur], r = line.getBoundingClientRect();
+        if (!v || !r.width || !v.duration || !isFinite(v.duration)) return;
+        v.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * Math.max(0, v.duration - 0.05);
+        paint();
+      };
+      var drop = function () {
+        if (!drag) return;
+        drag = false;
+        var v = vids[cur]; if (v && seen && held !== cur) play(v);
+        paint();
+      };
+      line.addEventListener("pointerdown", function (e) {
+        var v = vids[cur]; if (!v) return;
+        e.preventDefault(); e.stopPropagation(); drag = true;
+        try { line.setPointerCapture(e.pointerId); } catch (x) {}
+        if (!v.getAttribute("src")) v.src = v.dataset.src;
+        v.pause(); move(e);
+      });
+      line.addEventListener("pointermove", function (e) { if (drag) move(e); });
+      line.addEventListener("pointerup", drop);
+      line.addEventListener("pointercancel", drop);
+      line.addEventListener("lostpointercapture", drop);
+      vids.forEach(function (v) {
+        if (!v) return;
+        ["pause", "timeupdate", "loadedmetadata", "durationchange", "seeked"].forEach(function (n) { v.addEventListener(n, function () { if (v === vids[cur]) paint(); }); });
+        v.addEventListener("play", function () { if (v === vids[cur] && !raf) loop(); });
+      });
+      // one tap = pause / play; two taps stay "like"
+      track.addEventListener("click", function () {
+        if (!vids[cur]) return;
+        var post = root.closest(".rf-it");
+        if (tap) { clearTimeout(tap); tap = 0; return; }
+        if (post && post.justHeld && post.justHeld()) return;
+        tap = setTimeout(function () { tap = 0; toggle(); }, 330);
+      });
+      // full screen: the post puts the bar above its buttons. In a card it sits under the video.
+      if (o.card) root.insertBefore(bar, dots || null); else root.seek = bar;
     }
 
     function play(v) {
@@ -141,7 +234,10 @@
       if (left) { left.disabled = cur === 0; right.disabled = cur === n - 1; }
       if (snd) { snd.style.display = vids[cur] ? "" : "none"; snd.innerHTML = sndIcon(); }
       vids.forEach(function (v, i) { if (v && (i !== cur || !seen)) v.pause(); });
-      if (seen && vids[cur]) play(vids[cur]);
+      // a paused video stays paused until you leave it
+      if (!seen || held !== cur) held = -1;
+      if (seen && vids[cur] && held !== cur) play(vids[cur]);
+      paint();
     }
     track.addEventListener("scroll", function () {
       var w = track.clientWidth; if (!w) return;

@@ -24,9 +24,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const BADGE={1:"#35a6e6",2:"#eeb003",3:"#ee5c9b"};
 const badgeIcon=(v,sz=17)=>BADGE[v]?` <svg viewBox="0 0 100 100" width="${sz}" height="${sz}" style="vertical-align:middle"><path fill="${BADGE[v]}" d="M98.0 50.0L98.0 50.9L97.8 51.9L97.6 52.8L97.3 53.7L96.8 54.6L96.3 55.5L95.7 56.3L95.0 57.1L94.1 57.9L92.6 58.5L93.7 59.6L94.3 60.6L94.7 61.7L94.9 62.7L95.0 63.7L95.1 64.6L95.0 65.6L94.9 66.6L94.7 67.5L94.3 68.4L93.9 69.2L93.5 70.0L92.9 70.8L92.2 71.5L91.5 72.2L90.7 72.8L89.8 73.3L88.8 73.8L87.7 74.1L86.1 74.1L86.7 75.6L86.8 76.8L86.8 77.9L86.6 78.9L86.4 79.9L86.0 80.8L85.6 81.7L85.1 82.5L84.6 83.2L83.9 83.9L83.2 84.6L82.5 85.1L81.7 85.6L80.8 86.0L79.9 86.4L78.9 86.6L77.9 86.8L76.8 86.8L75.6 86.7L74.1 86.1L74.1 87.7L73.8 88.8L73.3 89.8L72.8 90.7L72.2 91.5L71.5 92.2L70.8 92.9L70.0 93.5L69.2 93.9L68.4 94.3L67.5 94.7L66.6 94.9L65.6 95.0L64.6 95.1L63.7 95.0L62.7 94.9L61.7 94.7L60.6 94.3L59.6 93.7L58.5 92.6L57.9 94.1L57.1 95.0L56.3 95.7L55.5 96.3L54.6 96.8L53.7 97.3L52.8 97.6L51.9 97.8L50.9 98.0L50.0 98.0L49.1 98.0L48.1 97.8L47.2 97.6L46.3 97.3L45.4 96.8L44.5 96.3L43.7 95.7L42.9 95.0L42.1 94.1L41.5 92.6L40.4 93.7L39.4 94.3L38.3 94.7L37.3 94.9L36.3 95.0L35.4 95.1L34.4 95.0L33.4 94.9L32.5 94.7L31.6 94.3L30.8 93.9L30.0 93.5L29.2 92.9L28.5 92.2L27.8 91.5L27.2 90.7L26.7 89.8L26.2 88.8L25.9 87.7L25.9 86.1L24.4 86.7L23.2 86.8L22.1 86.8L21.1 86.6L20.1 86.4L19.2 86.0L18.3 85.6L17.5 85.1L16.8 84.6L16.1 83.9L15.4 83.2L14.9 82.5L14.4 81.7L14.0 80.8L13.6 79.9L13.4 78.9L13.2 77.9L13.2 76.8L13.3 75.6L13.9 74.1L12.3 74.1L11.2 73.8L10.2 73.3L9.3 72.8L8.5 72.2L7.8 71.5L7.1 70.8L6.5 70.0L6.1 69.2L5.7 68.4L5.3 67.5L5.1 66.6L5.0 65.6L4.9 64.6L5.0 63.7L5.1 62.7L5.3 61.7L5.7 60.6L6.3 59.6L7.4 58.5L5.9 57.9L5.0 57.1L4.3 56.3L3.7 55.5L3.2 54.6L2.7 53.7L2.4 52.8L2.2 51.9L2.0 50.9L2.0 50.0L2.0 49.1L2.2 48.1L2.4 47.2L2.7 46.3L3.2 45.4L3.7 44.5L4.3 43.7L5.0 42.9L5.9 42.1L7.4 41.5L6.3 40.4L5.7 39.4L5.3 38.3L5.1 37.3L5.0 36.3L4.9 35.4L5.0 34.4L5.1 33.4L5.3 32.5L5.7 31.6L6.1 30.8L6.5 30.0L7.1 29.2L7.8 28.5L8.5 27.8L9.3 27.2L10.2 26.7L11.2 26.2L12.3 25.9L13.9 25.9L13.3 24.4L13.2 23.2L13.2 22.1L13.4 21.1L13.6 20.1L14.0 19.2L14.4 18.3L14.9 17.5L15.4 16.8L16.1 16.1L16.8 15.4L17.5 14.9L18.3 14.4L19.2 14.0L20.1 13.6L21.1 13.4L22.1 13.2L23.2 13.2L24.4 13.3L25.9 13.9L25.9 12.3L26.2 11.2L26.7 10.2L27.2 9.3L27.8 8.5L28.5 7.8L29.2 7.1L30.0 6.5L30.8 6.1L31.6 5.7L32.5 5.3L33.4 5.1L34.4 5.0L35.4 4.9L36.3 5.0L37.3 5.1L38.3 5.3L39.4 5.7L40.4 6.3L41.5 7.4L42.1 5.9L42.9 5.0L43.7 4.3L44.5 3.7L45.4 3.2L46.3 2.7L47.2 2.4L48.1 2.2L49.1 2.0L50.0 2.0L50.9 2.0L51.9 2.2L52.8 2.4L53.7 2.7L54.6 3.2L55.5 3.7L56.3 4.3L57.1 5.0L57.9 5.9L58.5 7.4L59.6 6.3L60.6 5.7L61.7 5.3L62.7 5.1L63.7 5.0L64.6 4.9L65.6 5.0L66.6 5.1L67.5 5.3L68.4 5.7L69.2 6.1L70.0 6.5L70.8 7.1L71.5 7.8L72.2 8.5L72.8 9.3L73.3 10.2L73.8 11.2L74.1 12.3L74.1 13.9L75.6 13.3L76.8 13.2L77.9 13.2L78.9 13.4L79.9 13.6L80.8 14.0L81.7 14.4L82.5 14.9L83.2 15.4L83.9 16.1L84.6 16.8L85.1 17.5L85.6 18.3L86.0 19.2L86.4 20.1L86.6 21.1L86.8 22.1L86.8 23.2L86.7 24.4L86.1 25.9L87.7 25.9L88.8 26.2L89.8 26.7L90.7 27.2L91.5 27.8L92.2 28.5L92.9 29.2L93.5 30.0L93.9 30.8L94.3 31.6L94.7 32.5L94.9 33.4L95.0 34.4L95.1 35.4L95.0 36.3L94.9 37.3L94.7 38.3L94.3 39.4L93.7 40.4L92.6 41.5L94.1 42.1L95.0 42.9L95.7 43.7L96.3 44.5L96.8 45.4L97.3 46.3L97.6 47.2L97.8 48.1L98.0 49.1Z"/><path d="M31.3 50.5L43.3 62.5L68.7 36.6" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>`:"";
 const vb=v=>badgeIcon(v,17);
-// a small gold cup after the names of last week's champions (the list comes from extras.js)
-const champMark=u=>window.tvsChamps&&Object.prototype.hasOwnProperty.call(window.tvsChamps,u)?'<svg class="champ" viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px;margin-inline-start:3px;flex:0 0 auto;filter:drop-shadow(0 0 3px rgba(230,196,110,.8))" role="img" aria-label="Champion"><path fill="#f0c75e" d="M7 3h10v2h4v2a5 5 0 0 1-4.3 5A5 5 0 0 1 13 15.9V18h3v3H8v-3h3v-2.1A5 5 0 0 1 7.3 12 5 5 0 0 1 3 7V5h4zm-2 4a3 3 0 0 0 2 2.8V7zm14 0h-2v2.8A3 3 0 0 0 19 7z"/></svg>':"";
-const nm=(u,v)=>`<span class="${v==2?"gold":""}" dir="ltr">@${esc(u)}</span>${vb(v)}${champMark(u)}`; // dir=ltr: "@name" stays right in Arabic/Kurdish
+const nm=(u,v)=>`<span class="${v==2?"gold":""}" dir="ltr">@${esc(u)}</span>${vb(v)}`; // dir=ltr: "@name" stays right in Arabic/Kurdish
 // "5s ago", "3m ago", "2h ago", "4d ago", "1w ago", "2mo ago", "1y ago"
 const agoLong=t=>{const s=Math.max(0,Math.floor(Date.now()/1000)-t);
   return s<5?"just now":s<60?s+"s ago":s<3600?Math.floor(s/60)+"m ago":s<86400?Math.floor(s/3600)+"h ago":s<604800?Math.floor(s/86400)+"d ago":s<2592000?Math.floor(s/604800)+"w ago":s<31536000?Math.floor(s/2592000)+"mo ago":Math.floor(s/31536000)+"y ago"};
@@ -313,7 +311,7 @@ try{window.tvsGold=new Set(JSON.parse(localStorage.getItem("tvs_gold")||"[]"))}c
 async function loadGold(){
   try{const r=await api("/api/goldframes");window.tvsGold=new Set(r.names);safeSet("tvs_gold",JSON.stringify(r.names))}catch{}
 }
-const av=(name,key,sz=40,extra="")=>`<span class="avw${window.tvsGold.has(name)?" gfr":""}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${esc(key)}" alt="" loading="lazy" draggable="false">`:esc((name||"?")[0].toUpperCase())}</span>`;
+const av=(name,key,sz=40,extra="")=>`<span class="avw${window.tvsGold.has(name)?" gfr":""}" style="width:${sz}px;height:${sz}px;font-size:${Math.round(sz*.42)}px" ${extra}>${key?`<img src="${API}/img/${esc(key)}?w=${sz>56?360:160}" alt="" loading="lazy" draggable="false">`:esc((name||"?")[0].toUpperCase())}</span>`;
 const IC2={pin:'<path d="M12 21.5s-7-6.3-7-11.7a7 7 0 0 1 14 0c0 5.4-7 11.7-7 11.7z"/><circle cx="12" cy="9.6" r="2.6"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',video:'<rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 10l5-3v10l-5-3z"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',img:'<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/>',cam:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',send:'<path d="M4 12l16-8-6 16-3-7z"/>',back:'<path d="M15 5l-7 7 7 7"/>',heart:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',chat:'<path d="M4 5h16v11H9l-5 4z"/>',share:'<path d="M14 4l7 7-7 7M21 11H9a5 5 0 0 0-5 5v3"/>'};
 const ic2=(n,sz=22,f="none")=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="${f}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${IC2[n]}</svg>`;
 function shrink(file,max=1280){
@@ -323,7 +321,7 @@ function shrink(file,max=1280){
       const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement("canvas");
       c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
       c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);
-      c.toBlob(b=>res(b||file),"image/jpeg",.85);
+      c.toBlob(b=>res(b||file),"image/jpeg",.8);
     };
     im.onerror=()=>{URL.revokeObjectURL(u);res(file)};
     im.src=u;
@@ -338,7 +336,7 @@ function viewImage(src){
 function card(p,refresh){
   const d=document.createElement("div");d.className="card post";
   d.innerHTML=`<div class="row"><span class="u">${av(p.username,p.av,46)}</span><div style="min-width:0"><b class="u">${nm(p.username,p.verified)}</b><div class="mut" style="font-size:12px">${ago(p.created_at)}</div></div><span class="sp"></span>${p.sponsored?`<span class="adtag">Sponsored</span>`:""}<button class="ic" data-m aria-label="More">&#8943;</button></div>
-  ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key&&!TVM.rich(p)?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:""}
+  ${p.text?`<p>${esc(p.text)}</p>`:""}${p.image_key&&!TVM.rich(p)?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}?w=1080" alt="">`:""}
   <div class="row" style="gap:10px"><button class="act" data-l aria-label="Like">${ic2("heart",20,p.liked?"currentColor":"none")}${p.likes||0}</button><button class="act" data-c aria-label="Comments">${ic2("chat",20)}${p.comments||0}</button><button class="act" data-s aria-label="Share">${ic2("share",20)}${p.shares||""}</button></div>
   <div class="cm hidden"></div>`;
   if(TVM.rich(p))d.insertBefore(TVM.view(TVM.items(p),API,{card:true}),d.children[d.children.length-2]);
@@ -372,7 +370,7 @@ function openPostModal(p,refresh){
 }
 function gridTile(p,refresh,showAuthor=false){
   const el=document.createElement("div");el.className="ptile";
-  el.innerHTML=`${p.image_key?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}" alt="">`:`<div class="ptxt">${esc((p.text||"Post").slice(0,95))}</div>`}${TVM.mark(p)}
+  el.innerHTML=`${p.image_key?`<img loading="lazy" src="${API}/img/${esc(p.image_key)}?w=360" alt="">`:`<div class="ptxt">${esc((p.text||"Post").slice(0,95))}</div>`}${TVM.mark(p)}
     ${showAuthor?`<div class="pwho"><span>@${esc(p.username)}</span></div>`:""}
     <div class="pbadge"><span>&#9655; ${p.likes||0}</span><span>${ago(p.created_at)}</span></div>`;
   el.onclick=()=>openPostModal(p,refresh);
@@ -495,7 +493,7 @@ async function comments(id,box,refresh){
         :"";
       const gift=x.gift&&(CG_PICK.includes(x.gift)||CG_QUICK.includes(x.gift))?x.gift:"";
       const extra=(gift?`<div class="cm-gl">${esc(L("Sent a gift"))}</div>`:"")+
-        (x.image_key?`<img class="cm-pic" data-pic="${esc(x.image_key)}" src="${API}/img/${esc(x.image_key)}" alt="" loading="lazy">`:"");
+        (x.image_key?`<img class="cm-pic" data-pic="${esc(x.image_key)}" src="${API}/img/${esc(x.image_key)}?w=360" alt="" loading="lazy">`:"");
       return `<div class="row cm-row${x.reply?" cm-reply":""}${gift?" cm-gift":""}" data-cid="${esc(cid)}" data-pid="${x.reply?esc(x.parent_id):""}" data-ct="${esc(x.created_at||"")}" style="padding:5px 0;gap:6px;align-items:flex-start"><div style="min-width:0;flex:1"><b class="cm-u" data-cu="${esc(x.username)}" style="cursor:pointer">${nm(x.username,x.verified)}</b> <span>${formatMentionsHtml(x.text)}</span>${extra}${acts}</div>${gift?cgGift(gift,72):""}${delHtml}</div>`;
     }).join("")+
       (cres.off?`<div class="mut cm-off" style="text-align:center;padding:14px 0">${esc(L("Comments are turned off for this post."))}</div>`:"")+
@@ -1007,7 +1005,6 @@ function drawScreen(v,seq){
   }
   if(v==="settings"&&typeof settings==="function")return settings();
   if(v==="invite"&&typeof invitePage==="function")return invitePage();
-  if(v==="champs"&&typeof championsPage==="function")return championsPage();
   if(v==="motivation"&&typeof motivationPage==="function")return motivationPage();
   if(v==="blood"&&typeof bloodPage==="function")return bloodPage();
   if(v==="bloodadmin"&&typeof bloodAdminPage==="function")return bloodAdminPage();
@@ -1141,7 +1138,6 @@ async function start(){
   if(mb)mb.classList.remove("hidden");
   ensureTopBarActions();
   loadGold();
-  if(typeof loadChamps==="function")loadChamps();
   refreshRequestsDot();
   tfNudge();
   // star level check: once now, and again when the person comes back to the app (at most once a minute)

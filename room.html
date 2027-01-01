@@ -30,7 +30,7 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <script src="i18n.js?v=30"></script>
-<script src="accounts.js?v=1"></script>
+<script src="accounts.js?v=2"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
 <script src="assets/frames/frames.js?v=3"></script>
@@ -39,10 +39,10 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 <script src="gifts-data.js?v=427"></script>
 <script src="beasts.js?v=21"></script>
 <script src="games-board.js?v=1"></script>
-<script src="games.js?v=11"></script>
+<script src="games.js?v=13"></script>
 <script src="rooms-live.js?v=2"></script>
-<script src="media.js?v=2"></script>
-<script src="person.js?v=6"></script>
+<script src="media.js?v=4"></script>
+<script src="person.js?v=7"></script>
 <script>
 /* If an old cached gift file (without pictures) was loaded, fetch it again straight from the server. */
 if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?r=' + Date.now() + '"><\/script>');
@@ -1140,7 +1140,7 @@ document.addEventListener("pointerdown", function() { if ($("rmHear").classList.
 function renderAvatarEl(el, user, fallbackLetter) {
   if (!el) return;
   if (user && user.avatar_key) {
-    el.innerHTML = '<img src="' + API + '/img/' + esc(user.avatar_key) + '" alt="" draggable="false" class="avimg">';
+    el.innerHTML = '<img src="' + API + '/img/' + esc(user.avatar_key) + '?w=160" alt="" draggable="false" class="avimg">';
   } else {
     var ch = (user && user.username ? user.username[0] : fallbackLetter || "?").toUpperCase();
     el.textContent = ch;
@@ -1302,7 +1302,7 @@ function renderTopAvatars() {
   var ms = (roomState.members || []).slice(0, 3);
   box.innerHTML = ms.map(function(m) {
     var inner = m.av
-      ? '<img src="' + API + '/img/' + esc(m.av) + '" alt="" draggable="false" class="avimg">'
+      ? '<img src="' + API + '/img/' + esc(m.av) + '?w=160" alt="" draggable="false" class="avimg">'
       : esc((m.username || "?")[0].toUpperCase());
     return '<span class="rm-av">' + inner + '</span>';
   }).join("");
@@ -1321,7 +1321,7 @@ function renderSeats() {
     if (locked) div.className += " locked";
     var inner = seat.user
       ? (seat.user.avatar_key
-          ? '<img src="' + API + '/img/' + esc(seat.user.avatar_key) + '" alt="" draggable="false" class="avimg">'
+          ? '<img src="' + API + '/img/' + esc(seat.user.avatar_key) + '?w=160" alt="" draggable="false" class="avimg">'
           : esc((seat.user.username || "U")[0].toUpperCase()))
       : (locked ? LOCK_SVG : '<svg width="17" height="17"><use href="#ico-mic"/></svg>');
     var label = seat.user ? ("@" + esc(seat.user.username)) : (myReq ? "Waiting…" : (locked ? "Locked" : ("Seat " + (i + 1))));
@@ -1330,6 +1330,28 @@ function renderSeats() {
     div.onclick = function() { toggleSeat(i); };
     box.appendChild(div);
   });
+  paintMoreMics(box);
+}
+// a new room starts with 4 mics: say what opens the next ones
+var MIC_MORE = {
+  en: "🎁 Room level {l}: {n} mics (gifts worth {p} coins in all)",
+  ckb: "🎁 ئاستی {l}ی ڕووم: {n} مایک (کۆی گیفت {p} کۆین)",
+  kmr: "🎁 Asta odeyê {l}: {n} mîkrofon (bi tevahî {p} coin diyarî)",
+  ar: "🎁 مستوى الغرفة {l}: {n} مايكات (مجموع الهدايا {p} عملة)",
+  fa: "🎁 سطح اتاق {l}: {n} میکروفون (مجموع هدیه‌ها {p} سکه)",
+  tr: "🎁 Oda seviyesi {l}: {n} mikrofon (toplam {p} coin hediye)"
+};
+function paintMoreMics(box) {
+  var n = roomState.seats.length, el = $("rmMoreMics");
+  if (n >= 12) { if (el) el.remove(); return; }
+  var l = n / 2;                                        // 4 mics -> level 2 next, 6 -> level 3 ...
+  if (!el) {
+    el = document.createElement("div"); el.id = "rmMoreMics"; el.setAttribute("translate", "no");
+    el.style.cssText = "text-align:center;font-size:11px;font-weight:700;color:var(--mut);padding:2px 12px 4px";
+    box.parentNode.insertBefore(el, box.nextSibling);
+  }
+  el.dir = (window.I18N && I18N.rtl && I18N.rtl()) ? "rtl" : "ltr";
+  el.textContent = (MIC_MORE[window.I18N && I18N.lang] || MIC_MORE.en).replace("{l}", l).replace("{n}", n + 2).replace("{p}", (500 * l * (l - 1)).toLocaleString("en-US"));
 }
 
 var _renderedMsgs = -1;
@@ -1521,10 +1543,11 @@ async function loadMembers() {
     return c ? { id: c.uid, username: c.username, avatar_key: c.av, is_vip: Number(c.rv) > 0, has_crown: false } : null;
   });
 
-  roomState.seats = Array.from({ length: 12 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
+  // an older server sends no number: then all 12
+  roomState.seats = Array.from({ length: room.mics || 12 }, function(_, i) { return { index: i + 1, user: null, speaking: false }; });
   members.forEach(function(m) {
     var s = Number(m.seat);
-    if (s >= 1 && s <= 12) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av, xp: m.xp, fr: m.fr };
+    if (s >= 1 && s <= roomState.seats.length) roomState.seats[s - 1].user = { id: m.uid, username: m.username, avatar_key: m.av, xp: m.xp, fr: m.fr };
   });
   roomState.listeners = members.length;
   if (window.RoomLive) RoomLive.sync(rData, giftNew);
@@ -1580,7 +1603,7 @@ function sheetHead(title) {
   return '<div class="rm-sh-top"><div class="rm-sh-title">' + title + '</div><button class="rm-close" id="mmX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div>';
 }
 function avSpan(av, name) {
-  return '<span class="rm-av" style="flex:none;margin:0">' + (av ? '<img src="' + API + '/img/' + esc(av) + '" alt="" draggable="false" class="avimg">' : esc((name || "?")[0].toUpperCase())) + '</span>';
+  return '<span class="rm-av" style="flex:none;margin:0">' + (av ? '<img src="' + API + '/img/' + esc(av) + '?w=160" alt="" draggable="false" class="avimg">' : esc((name || "?")[0].toUpperCase())) + '</span>';
 }
 async function lockMic(idx, on) {
   try {
@@ -1827,7 +1850,7 @@ async function openGrpSheet() {
     var r = await apiReq("/api/room/" + encodeURIComponent(roomId) + "/group");
     var list = r.people || [];
     $("rmSheet").querySelector(".mm-scroll").innerHTML = list.length ? list.map(function(p) {
-      var av = p.av ? '<img src="' + API + '/img/' + esc(p.av) + '" alt="" draggable="false" class="avimg">' : esc((p.username || "?")[0].toUpperCase());
+      var av = p.av ? '<img src="' + API + '/img/' + esc(p.av) + '?w=160" alt="" draggable="false" class="avimg">' : esc((p.username || "?")[0].toUpperCase());
       var tag = p.rk === 2 ? '<span class="mm-tag">HOST</span>' : p.rk === 1 ? '<span class="mm-tag">ADMIN</span>' : '';
       return '<div class="mm-row"><div style="display:flex;align-items:center;gap:10px"><span class="rm-av" style="flex:none;margin:0">' + av + '</span><b>@' + esc(p.username) + '</b> ' + tag + '</div></div>';
     }).join("") : '<div class="mut">No members yet.</div>';
@@ -2000,7 +2023,7 @@ function openGiftSheet(preTo) {
   var to = preTo != null && people.some(function(p) { return String(p.uid) === String(preTo); }) ? +preTo : +people[0].uid;
   function personChip(m) {
     var isHost = roomState.host && String(m.uid) === String(roomState.host.id);
-    var av = m.av ? '<img src="' + API + '/img/' + esc(m.av) + '" alt="" draggable="false" class="avimg">' : esc(String(m.username || "U")[0].toUpperCase());
+    var av = m.av ? '<img src="' + API + '/img/' + esc(m.av) + '?w=160" alt="" draggable="false" class="avimg">' : esc(String(m.username || "U")[0].toUpperCase());
     var mic = Number(m.seat) >= 1 && Number(m.seat) <= 12 ? '<b class="gf-mic">' + Number(m.seat) + '</b>' : '';
     return '<button type="button" data-to="' + esc(m.uid) + '" class="' + (String(m.uid) === String(to) ? "on" : "") + '"><i>' + av + '</i>' + mic + '<span>' + (isHost ? "Host" : "@" + esc(m.username)) + '</span></button>';
   }
@@ -2209,9 +2232,9 @@ setInterval(function() {
 
 TVPerson.init({ api: apiReq, API: API, me: function() { return me; } });
 </script>
-<script src="rooms-plus.js?v=3"></script>
-<script src="rooms-about.js?v=1"></script>
-<script src="rooms-more.js?v=1"></script>
+<script src="rooms-plus.js?v=4"></script>
+<script src="rooms-about.js?v=2"></script>
+<script src="rooms-more.js?v=2"></script>
 <script>
 initRoom();
 </script>

@@ -35,7 +35,7 @@
 
   function uid() { return me ? Number(me.id) : 0; }
   var BD = window.TVBoard;
-  function board(g) { return !!(BD && g && BD.has(g.kind)); }
+  function isBoard(g) { return !!(BD && g && BD.has(g.kind)); }
   function boardUse() {                            // what the chess and backgammon file needs from here
     BD.use({ el: el, w: size, h: sizeH, g: function () { return G; }, seat: mine, acting: function () { return acting; }, act: act, btn: btn, tag: tag, common: T,
       theme: function () { return theme; }, refreshControls: function () { el.key = ""; controls(); } });
@@ -200,7 +200,12 @@
     el.btn.classList.toggle("mine", myTurn);
     if (g && !had && !el.ludo.classList.contains("open") && mine() < 0) notify(T("tableOpen"));
     if (myTurn && !wasMine && !el.ludo.classList.contains("open")) openLudo();
-    if (!g) { shut("ludo"); view = null; tid = 0; return; }
+    if (!g) {                                          // the table was closed: back to the list of games
+      var was = el.ludo.classList.contains("open");
+      shut("ludo"); view = null; tid = 0;
+      if (was) openMenu();
+      return;
+    }
     paint();
   }
 
@@ -223,7 +228,7 @@
   function round_(label, icon, fn) { var b = btn(ico(icon), "ic", fn); b.title = label; b.setAttribute("aria-label", label); return b; }
   function sizeBoard() {
     var dom = G.kind === "domino", w, h;
-    if (board(G)) { var bs = BD.size(G.kind); w = bs[0]; h = bs[1]; }
+    if (isBoard(G)) { var bs = BD.size(G.kind); w = bs[0]; h = bs[1]; }
     else if (dom) {
       w = Math.max(280, Math.floor(Math.min(window.innerWidth - 34, 440)));
       h = Math.max(190, Math.floor(Math.min(window.innerHeight - (window.innerHeight < 620 ? 336 : 394), w * 1.05)));
@@ -232,7 +237,7 @@
     size = w; sizeH = h; bg = null; sprites = [];
     var r = Math.min(2, window.devicePixelRatio || 1);
     el.cv.width = Math.round(w * r); el.cv.height = Math.round(h * r); el.cv.style.width = w + "px"; el.cv.style.height = h + "px"; el.cv.getContext("2d").setTransform(r, 0, 0, r, 0, 0);
-    if (board(G)) boardUse();
+    if (isBoard(G)) boardUse();
   }
   function openLudo() {
     if (!G) return;
@@ -252,7 +257,7 @@
     el.sound.classList.toggle("off", !spkOn);
   }
   function buildLudo() {
-    var dom = G.kind === "domino", two = board(G);
+    var dom = G.kind === "domino", two = isBoard(G);
     el.ludo.dataset.lang = G.kind + lang + dir(); size = 0;
     el.ludo.innerHTML = ""; el.key = "";
     var s = el.sheet = mk("div", "gm-sheet " + theme + (two ? " board" : "")); s.dir = dir();
@@ -265,12 +270,12 @@
     top.appendChild(round_("Share", "share", function () { openShareSheet(); }));
     top.appendChild(round_("Style", "look", function () { el.th.classList.toggle("open"); }));
     top.appendChild(el.end);
-    top.appendChild(round_(T("close"), "down", function () { shut("ludo"); }));
+    top.appendChild(round_(T("close"), "down", function () { shut("ludo"); openMenu(); }));   // back to the games, ✕ there goes to the room
     head.appendChild(top);
     el.th = mk("div", "gm-th");
     Object.keys(THEMES).forEach(function (k) {
       var b = btn('<i class="' + k + '"></i>' + T(k), k === theme ? "on" : "", function () {
-        theme = k; COL = THEMES[k].col; bg = null; sprites = []; el.sheet.className = "gm-sheet " + k + (board(G) ? " board" : "");
+        theme = k; COL = THEMES[k].col; bg = null; sprites = []; el.sheet.className = "gm-sheet " + k + (isBoard(G) ? " board" : "");
         try { localStorage.setItem("tvs_game_look", k); } catch (e) {}
         [].forEach.call(el.th.children, function (c) { c.classList.toggle("on", c === b); });
         el.th.classList.remove("open");
@@ -321,7 +326,7 @@
   function tag(c, info, turn) {                   // a player's name; while playing, a tap on another player sends them a gift
     var p = G.p[c], g = G, d = mk("button", "gm-p t" + c + (turn ? " turn" : "") + (p ? "" : " free"));
     d.type = "button"; d.dataset.c = c; d.style.setProperty("--c", COL[c]);
-    var av = p && p.av ? '<img src="' + API + "/img/" + esc(p.av) + '" alt="">' : esc(p ? p.n.slice(0, 1).toUpperCase() : "+");
+    var av = p && p.av ? '<img src="' + API + "/img/" + esc(p.av) + '?w=160" alt="">' : esc(p ? p.n.slice(0, 1).toUpperCase() : "+");
     d.innerHTML = '<i class="gm-av">' + av + "</i><span>" + esc(p ? p.n : T("sit")) + "</span>" + info;
     d.onclick = function () {
       if (!p) { if (g.phase === "lobby") act({ do: "sit", c: c }); }
@@ -363,7 +368,7 @@
     list.forEach(function (m) {
       var f = mk("div", "gm-face");
       f.dataset.vu = m.uid;
-      f.innerHTML = (m.av ? '<img src="' + API + "/img/" + esc(m.av) + '" alt="">' : "<em>" + esc(String(m.username || "U").slice(0, 1).toUpperCase()) + "</em>") +
+      f.innerHTML = (m.av ? '<img src="' + API + "/img/" + esc(m.av) + '?w=160" alt="">' : "<em>" + esc(String(m.username || "U").slice(0, 1).toUpperCase()) + "</em>") +
         (Number(m.uid) === host ? '<b class="cr">♛</b>' : (Number(m.seat) ? "<b>" + ico("mic") + "</b>" : ""));
       f.title = m.username || "";
       el.who.appendChild(f);
@@ -396,7 +401,7 @@
     if (!G || !el.ludo.classList.contains("open") || busy) return;
     if (el.ludo.dataset.lang !== G.kind + lang + dir()) return openLudo();
     if (G.kind === "domino") { controls(); drawDom(); return; }
-    if (board(G)) { boardUse(); BD.draw(); controls(); return; }
+    if (isBoard(G)) { boardUse(); BD.draw(); controls(); return; }
     var ev = G.ev, fresh = G.tid !== tid;
     if (fresh) { tid = G.tid; view = copy(G.tk); evSeen = ev ? ev.n : 0; }
     else if (ev && ev.n !== evSeen) {
@@ -442,7 +447,7 @@
     if (!ev && el.key === key) return tick();
     el.key = ev ? "" : key;
     if (g.kind === "domino") { domControls(); return tick(); }
-    if (board(g)) { boardControls(); return tick(); }
+    if (isBoard(g)) { boardControls(); return tick(); }
     el.tags.innerHTML = "";
     [0, 1, 3, 2].forEach(function (c) {            // each name sits on its own gem
       var p = g.p[c];

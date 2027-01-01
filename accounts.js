@@ -85,7 +85,7 @@
     var l = list(), d = document.createElement("div");
     d.className = "tvacc notranslate"; d.setAttribute("translate", "no"); d.setAttribute("role", "dialog"); d.setAttribute("aria-modal", "true");
     var face = function (a) {
-      return '<span class="f">' + (a.avatar_key ? '<img src="' + API + "/img/" + esc(a.avatar_key) + '" alt="">' : esc(String(a.username || "?").charAt(0).toUpperCase())) + "</span>";
+      return '<span class="f">' + (a.avatar_key ? '<img src="' + API + "/img/" + esc(a.avatar_key) + '?w=160" alt="">' : esc(String(a.username || "?").charAt(0).toUpperCase())) + "</span>";
     };
     var rows = l.map(function (a) {
       return '<button type="button" class="r" data-id="' + esc(a.id) + '">' + face(a) + '<span class="n"><b dir="ltr">' + esc(a.username) + "</b>" +

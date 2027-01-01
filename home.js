@@ -408,7 +408,7 @@ function newPost(){
           if(!x.cover)x.cover=await send(await videoCover(x.url),"image/jpeg");
           if(!x.key)x.key=await send(x.file,x.file.type||"video/mp4");
         }else if(!x.key){
-          const small=await shrink(x.file,1440);
+          const small=await shrink(x.file,1280);
           x.key=await send(small,small.type||x.file.type||"image/jpeg");
         }
       }
@@ -453,7 +453,7 @@ function newStory(){
     try{
       let image_key=null;
       if(file){
-        const small=await shrink(file,1440);
+        const small=await shrink(file,1280);
         const up=await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":small.type||file.type||"image/jpeg"},body:small});
         image_key=up.key||null;
       }
@@ -663,7 +663,7 @@ function reelCard(p,refresh){
   if(p.place)placeCss();
   const d=document.createElement("article");d.className="rf-it";
   if(p.id!=null&&!p.sponsored)d.dataset.pid=p.id;
-  const img=p.image_key?`${API}/img/${esc(p.image_key)}`:"";
+  const img=p.image_key?`${API}/img/${esc(p.image_key)}?w=1080`:"";
   const fmt=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1e3)+"K":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n)};
   const whoHTML=`<div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,p.image_key?34:40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}${p.place?` &middot; <span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""}</span></span></div>`;
   // on a picture the pill holds the name only (and the place, when there is one), not the time
@@ -694,7 +694,10 @@ function reelCard(p,refresh){
       <div class="rf-bar rf-glass">${barHTML}</div>
       ${p.text?`<div class="rf-info"><div class="rf-cap">${rfCaption(p.text)}</div></div>`:""}
     </div>`;
-  if(img&&TVM.rich(p))d.prepend(TVM.view(TVM.items(p),API));
+  if(img&&TVM.rich(p)){
+    const mc=TVM.view(TVM.items(p),API);d.prepend(mc);
+    if(mc.seek)d.querySelector(".rf-bot").prepend(mc.seek); // play / pause and the video bar
+  }
   // a tall picture or video is shown edge to edge; a square or wide one is shown whole
   const fill=(el,w,h,on)=>{if(w&&h/w>=1.3)on.classList.add("rf-cover")};
   d.querySelectorAll(".rf-img,.mc-s>img,.mc-s>video").forEach(el=>{
@@ -721,11 +724,11 @@ function reelCard(p,refresh){
   $q("[data-l]").onclick=toggleLike;
   d.showLike=()=>{const b=$q("[data-l]");b.classList.add("seen");pop(b);setTimeout(()=>b.classList.remove("seen"),2600)};
   // hold on the picture = hide the buttons and writing over it, so the picture can be read
-  if(img)holdToHide(d,d,"button,.rf-who,.rf-cap,.rf-bar,.tag");
+  if(img)holdToHide(d,d,"button,.rf-who,.rf-cap,.rf-bar,.tag,.mc-seek");
   // double tap on the picture = like
   let lastTap=0;
   d.addEventListener("click",e=>{
-    if(e.target.closest("button,.rf-who,.rf-cap,.rf-bar,.tag"))return;
+    if(e.target.closest("button,.rf-who,.rf-cap,.rf-bar,.tag,.mc-seek"))return;
     if(d.justHeld&&d.justHeld()){lastTap=0;return}
     const t=Date.now();
     if(t-lastTap<320){
@@ -970,7 +973,6 @@ async function loadStoryBar(){
     h+=`<button type="button" class="stc${isMuted(g)?" muted":""}" data-su="${g.uid}"><span class="str ${g.seen?"seen":g.list.some(x=>x.close)?"close":""}"><span class="in">${av(g.username,g.av,60)}</span></span><span class="stn" dir="auto" translate="no">${esc(g.username)}</span></button>`;
   });
   bar.innerHTML=h;
-  if(typeof extraChips==="function")extraChips(bar).then(()=>{if(typeof fitFirstReel==="function")fitFirstReel()});
   bar.querySelector("[data-me]").onclick=()=>{mine?openStories(groups,groups.indexOf(mine)):newStory()};
   bar.querySelectorAll("[data-adst]").forEach(b=>b.onclick=()=>adModal(sads[+b.dataset.adst]));
   bar.querySelectorAll("[data-su]").forEach(b=>{
@@ -995,7 +997,7 @@ function openStories(groups,gi,si){
   const show=()=>{
     const g=groups[gi],x=g.list[si];
     markStorySeen(x.id);
-    const img=x.image_key?`${API}/img/${esc(x.image_key)}`:"";
+    const img=x.image_key?`${API}/img/${esc(x.image_key)}?w=1080`:"";
     const own=me&&x.uid===me.id;
     // Tell the server I watched it (once); the owner sees "Seen by"
     if(!own&&!viewed[x.id]){viewed[x.id]=1;post("/api/story/"+x.id+"/view").catch(()=>{})}
