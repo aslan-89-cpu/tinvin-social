@@ -42,7 +42,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<script src="i18n.js?v=31"></script>
+<script src="i18n.js?v=32"></script>
+<script src="passkey.js?v=1"></script>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem("tvs_theme")==="light"?"light":"dark"}catch(e){document.documentElement.dataset.theme="dark"}</script>
 <style>
   /* Light theme (default) - warm gold cream */
@@ -180,6 +181,8 @@
     margin-top:6px;
   }
   .btn:disabled{opacity:.6;cursor:default}
+  .pkbtn{width:100%;height:50px;margin-top:12px;border-radius:999px;border:1.2px solid var(--line);background:var(--field);color:var(--gold);font:inherit;font-size:15px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer}
+  .pkbtn:disabled{opacity:.6;cursor:default}
 
   .err{color:var(--err);font-size:13px;min-height:18px;margin-top:10px}
 
@@ -254,6 +257,10 @@
 
   <button class="btn" id="mainBtn" type="submit">SIGN UP</button>
   </form>
+  <button type="button" class="pkbtn hidden" id="pkBtn">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="8" r="4"/><path d="M2 20a7 7 0 0 1 11.5-5.4"/><circle cx="17.5" cy="12.5" r="2.5"/><path d="M17.5 15v6l2-1.5"/></svg>
+    <span>Sign in with passkey</span>
+  </button>
   <div class="hidden" id="codeLinks" style="display:flex;justify-content:center;gap:18px;margin-top:12px">
     <button type="button" class="lnk" id="reBtn">Send the code again</button>
     <button type="button" class="lnk" id="chBtn">Change email</button>
@@ -326,6 +333,7 @@ function render(){
   $("title").textContent = signup ? "Create Account" : login ? "Welcome Back" : two ? "Authenticator code" : code ? "Check your email" : "Reset your password";
   $("mainBtn").textContent = signup ? "SIGN UP" : login ? "SIGN IN" : two ? "SIGN IN" : code ? "VERIFY & CREATE ACCOUNT" : "SEND RESET LINK";
   show("fUser", signup); show("unNote", signup); if (!signup) show("unChk", false); show("fEmail", !code && !two); show("fPass", signup || login); show("fTotp", two);
+  show("pkBtn", login && pkOn);
   show("fgRow", login); show("fCode", code); show("codeLinks", code); show("note", code || forgot || two);
   $("swBtn").parentElement.classList.toggle("hidden", code);
   if (code) $("note").innerHTML = esc(T("We sent a 6-digit code to")) + ' <b translate="no">' + esc($("email").value.trim()) + "</b>";
@@ -345,6 +353,27 @@ function render(){
   say("");
 }
 function esc(t){ return String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+
+/* ---------- passkey (Face ID / fingerprint): an extra way in, the password stays ---------- */
+// the button shows only when this phone can do it AND the server knows passkeys
+let pkOn = false;
+if (window.TVPK && TVPK.supported) fetch(API + "/api/passkey").then((r) => { if (r.ok) { pkOn = true; show("pkBtn", mode === "login"); } }).catch(() => {});
+$("pkBtn").onclick = async () => {
+  const b = $("pkBtn");
+  b.disabled = true; say("");
+  try {
+    const answer = await TVPK.get(await api("/api/passkey/options", {}));
+    const d = await api("/api/passkey/login", answer);
+    localStorage.setItem("tvs_token", d.token);
+    localStorage.setItem("tvs_known", "1");
+    location.href = "index.html";
+  } catch (e) {
+    // closing the Face ID window is not an error
+    if (e.name !== "NotAllowedError" && e.name !== "AbortError") say(e.name && e.name !== "Error" ? "This passkey did not work. Sign in with your password." : e.message);
+  } finally {
+    b.disabled = false;
+  }
+};
 
 $("swBtn").onclick = () => { mode = mode === "signup" ? "login" : (mode === "forgot" || mode === "totp" ? "login" : "signup"); render(); };
 $("fgBtn").onclick = () => { mode = "forgot"; render(); $("email").focus(); };
