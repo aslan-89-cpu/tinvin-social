@@ -1008,6 +1008,8 @@ function drawScreen(v,seq){
   if(v==="settings"&&typeof settings==="function")return settings();
   if(v==="invite"&&typeof invitePage==="function")return invitePage();
   if(v==="motivation"&&typeof motivationPage==="function")return motivationPage();
+  if(v==="support"&&window.helpPage)return helpPage();
+  if(v==="supportadmin"&&window.helpAdminPage)return helpAdminPage();
   if(v==="blood"&&typeof bloodPage==="function")return bloodPage();
   if(v==="bloodadmin"&&typeof bloodAdminPage==="function")return bloodAdminPage();
   if(v==="ads"&&typeof adsPage==="function")return adsPage();
@@ -1150,7 +1152,7 @@ async function start(){
   const dl=(location.hash.match(/^#user=(\w+)/)||[])[1];
   const dp=(location.hash.match(/^#post=(\d+)/)||[])[1];
   if(dp)setTimeout(()=>openPostById(dp),600);
-  const dh=(location.hash.match(/^#(ads|adreview|admin|blood|bloodadmin)$/)||[])[1];
+  const dh=(location.hash.match(/^#(ads|adreview|admin|blood|bloodadmin|support|supportadmin)$/)||[])[1];
   if(dh)setTimeout(()=>go(dh),500);
   if(window.tvCleanAddress)tvCleanAddress(); // the link has been read: show only social.tin-vin.com
   const ot=safeGet("tvs_open_tab");
