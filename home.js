@@ -665,9 +665,9 @@ function reelCard(p,refresh){
   if(p.id!=null&&!p.sponsored)d.dataset.pid=p.id;
   const img=p.image_key?`${API}/img/${esc(p.image_key)}?w=1080`:"";
   const fmt=n=>{n=+n||0;return n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1e3)+"K":n>=1e3?(n/1e3).toFixed(1).replace(/\.0$/,"")+"K":String(n)};
-  const whoHTML=`<div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,p.image_key?34:40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${ago(p.created_at)}${p.sponsored?" &middot; Sponsored":""}${p.place?` &middot; <span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""}</span></span></div>`;
-  // on a picture the pill holds the name only (and the place, when there is one), not the time
-  const pillWho=img?whoHTML.replace(/<span class="rf-time">.*<\/span><\/span><\/div>$/,(p.sponsored||p.place?`<span class="rf-time">${p.sponsored?"Sponsored":""}${p.sponsored&&p.place?" &middot; ":""}${p.place?`<span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""}</span>`:"")+"</span></div>"):whoHTML;
+  // when it was posted ("5m", "2h", "3d" ...), then "Sponsored" and the place; an ad on a picture shows no time
+  const sub=[p.sponsored&&p.image_key?"":ago(p.created_at),p.sponsored?"Sponsored":"",p.place?`<span class="rf-plc">${PP_IC.pin}<span translate="no">${esc(p.place)}</span></span>`:""].filter(Boolean).join(" &middot; ");
+  const whoHTML=`<div class="rf-who" data-u><span class="rf-av">${av(p.username,p.av,p.image_key?34:40)}</span><span class="rf-nm"><span class="rf-name">${nm(p.username,p.verified)}</span><span class="rf-time">${sub}</span></span></div>`;
   const railHTML=`<button type="button" class="rf-btn like${p.liked?" on":""}" data-l aria-label="Like">${rfIcon("heart")}<span>${fmt(p.likes)}</span></button>
       <button type="button" class="rf-btn" data-c aria-label="Comments">${rfIcon("chat")}<span>${fmt(p.comments)}</span></button>
       <button type="button" class="rf-btn" data-s aria-label="Share">${rfIcon("share")}<span>${p.shares?fmt(p.shares):""}</span></button>
@@ -688,7 +688,7 @@ function reelCard(p,refresh){
   d.innerHTML=(TVM.rich(p)?"":`<canvas class="rf-bg" width="18" height="24"></canvas><img class="rf-img" src="${img}" alt="" loading="lazy" decoding="async">`)+
     `<div class="rf-tshade"></div><div class="rf-shade"></div>
     <div class="rf-top">
-      <div class="rf-pill rf-glass">${pillWho}${me&&p.uid&&+p.uid!==+me.id&&!p.sponsored?`<button type="button" class="rf-fol" data-fol="${+p.uid}" hidden>+ Follow</button>`:""}</div>
+      <div class="rf-pill rf-glass">${whoHTML}${me&&p.uid&&+p.uid!==+me.id&&!p.sponsored?`<button type="button" class="rf-fol" data-fol="${+p.uid}" hidden>+ Follow</button>`:""}</div>
     </div>
     <div class="rf-bot">
       <div class="rf-bar rf-glass">${barHTML}</div>

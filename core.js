@@ -28,7 +28,9 @@ const nm=(u,v)=>`<span class="${v==2?"gold":""}" dir="ltr">@${esc(u)}</span>${vb
 // "5s ago", "3m ago", "2h ago", "4d ago", "1w ago", "2mo ago", "1y ago"
 const agoLong=t=>{const s=Math.max(0,Math.floor(Date.now()/1000)-t);
   return s<5?"just now":s<60?s+"s ago":s<3600?Math.floor(s/60)+"m ago":s<86400?Math.floor(s/3600)+"h ago":s<604800?Math.floor(s/86400)+"d ago":s<2592000?Math.floor(s/604800)+"w ago":s<31536000?Math.floor(s/2592000)+"mo ago":Math.floor(s/31536000)+"y ago"};
-const ago=t=>{const s=Math.floor(Date.now()/1000)-t;return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":Math.floor(s/86400)+"d"};
+// short form under a post: "now", "1m", "1h", "1d", "1w", "1mo", "1y" (m = minute, mo = month)
+const ago=t=>{const s=Math.floor(Date.now()/1000)-t;
+  return s<60?"now":s<3600?Math.floor(s/60)+"m":s<86400?Math.floor(s/3600)+"h":s<604800?Math.floor(s/86400)+"d":s<2592000?Math.floor(s/604800)+"w":s<31536000?Math.floor(s/2592000)+"mo":Math.floor(s/31536000)+"y"};
 
 const LANGS={
   en:"English",ckb:"Kurdish Sorani",kmr:"Kurdish Kurmanji",ar:"Arabic",fa:"Persian",tr:"Turkish",
