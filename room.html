@@ -478,6 +478,11 @@ if (typeof GIFT_IMG === "undefined") document.write('<script src="gifts-data.js?
 /* avatar frames: --fd is the picture's usual size; the frame sits on top of it, hole on the picture */
 .mic-wrap{position:relative;--fd:46px}
 .ring-host{position:relative;--fd:76px;isolation:isolate}
+/* the owner's own mic: one more mic, on the picture; gold when open, crossed out when closed */
+.host-mic{position:absolute;z-index:6;right:-4px;bottom:-4px;width:27px;height:27px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#f1d98a,#c9a030);color:#1a1405;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
+.host-mic.mine{pointer-events:auto;cursor:pointer}
+.host-mic.off{background:#4a4a4a;color:#fff}
+.host-mic.off::after{content:"";position:absolute;width:19px;height:2px;border-radius:2px;background:#ff5a5a;transform:rotate(-45deg)}
 @media (min-width:700px){.mic-wrap{--fd:56px}.ring-host{--fd:84px}}
 .av-frame{position:absolute;left:50%;top:50%;max-width:none;pointer-events:none;z-index:3;-webkit-user-select:none;user-select:none}
 .mic-seat.framed .mic-wrap{margin:12px 0 10px}
@@ -685,7 +690,7 @@ img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:non
   <div class="rm-stage">
     <div class="seat-host" id="seatHost" data-vu="">
       <img class="host-crown" id="crownHost" alt="" style="display:none">
-      <div class="ring-host"><div class="av-in" id="avHost">H</div></div>
+      <div class="ring-host"><div class="av-in" id="avHost">H</div><button class="host-mic off" id="hostMic" aria-label="Mic"><svg width="14" height="14"><use href="#ico-mic"/></svg></button></div>
       <span class="pedestal">HOST</span>
       <span class="lv-host" id="lvHost"></span>
       <span class="vip-tag" id="vipHost" style="display:none">VIP</span>
@@ -1023,7 +1028,7 @@ async function connectVoice() {
     if (!r.sessionDescription) throw new Error(r.errorDescription || "Could not start the mic.");
     await pc.setRemoteDescription(r.sessionDescription);
     if (seq !== VPUB.seq) { try { pc.close(); } catch (e) {} return; }
-    VPUB.pc = pc; VPUB.sid = s.sessionId;
+    VPUB.pc = pc; VPUB.sid = s.sessionId; VPUB.posted = "audio";
     await apiReq("/api/room/" + encodeURIComponent(roomId) + "/pub", { method: "POST", body: JSON.stringify({ session: s.sessionId, tracks: ["audio"] }) });
   } catch (e) {
     if (e.status === 503) { voiceOff = true; notify("Voice is not set up on the server yet."); return; }
@@ -1260,6 +1265,7 @@ async function sendEmoji(n) {
 }
 
 function syncAudioButtons() {
+  syncHostMic();
   var mBtn = $("btnMic");
   var sBtn = $("btnSpk");
   if (mBtn) {
@@ -1321,6 +1327,28 @@ function syncBadges() {
     ring.style.marginBottom = "calc(var(--fd) * " + Math.max(0, (f[1] - f[3]) * k - 0.5) + ")";
   }
   renderAvatarEl($("avHost"), h, "H");
+  syncHostMic();
+}
+
+// The owner's mic badge. Everyone sees it: when the owner closes the mic, the voice is taken off
+// the room's list of speakers (and put back on opening), so the others' phones know too.
+function syncHostMic() {
+  var b = $("hostMic"), hid = roomState.host && String(roomState.host.id);
+  if (!b || !hid) return;
+  var mine = !!me && String(me.id) === hid, open;
+  if (mine) {
+    open = VPUB.on && micOn;
+    var want = micOn || RoomPlus.playing() ? "audio" : "";   // music goes out on the same voice
+    if (VPUB.on && VPUB.sid && VPUB.posted !== want) {
+      VPUB.posted = want;
+      apiReq("/api/room/" + encodeURIComponent(roomId) + "/pub", { method: "POST", body: JSON.stringify({ session: VPUB.sid, tracks: want ? [want] : [] }) })
+        .catch(function() { VPUB.posted = null; });
+    }
+  } else {
+    open = (roomState.members || []).some(function(m) { return String(m.uid) === hid && m.sid && !m.muted && String(m.tracks || "").indexOf("audio") >= 0; });
+  }
+  b.classList.toggle("off", !open);
+  b.classList.toggle("mine", mine);
 }
 
 function renderTopAvatars() {
@@ -2238,6 +2266,7 @@ $("btnMic").onclick = function() {
   syncAudioButtons();
   notify(micOn ? "Mic unmuted" : "Mic muted");
 };
+$("hostMic").onclick = function(e) { e.stopPropagation(); $("btnMic").onclick(); };
 $("btnSpk").onclick = function() {
   spkOn = !spkOn;
   Object.keys(VSUB.audio).forEach(function(uid) { VSUB.audio[uid].muted = !spkOn; if (spkOn) VSUB.audio[uid].play().catch(function() {}); });
@@ -2263,7 +2292,7 @@ setInterval(function() {
 
 TVPerson.init({ api: apiReq, API: API, me: function() { return me; } });
 </script>
-<script src="rooms-plus.js?v=5"></script>
+<script src="rooms-plus.js?v=6"></script>
 <script src="rooms-about.js?v=2"></script>
 <script src="rooms-more.js?v=5"></script>
 <script>

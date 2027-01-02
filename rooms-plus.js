@@ -193,6 +193,7 @@ var RoomPlus = (function () {
     join: join,
     outTrack: outTrack,
     stopMusic: stopMusic,
+    playing: function () { return !!MUSIC; },
     minimize: minimize,
     start: function (serverHasIt) { on = serverHasIt; },
     paint: function () { paintNotice(); paintButtons(); }
