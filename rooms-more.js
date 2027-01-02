@@ -19,9 +19,9 @@ var RoomMore = (function () {
 
   var css = document.createElement("style");
   css.textContent =
-    ".rmo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:6px 0}" +
-    ".rmo-it{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid rgba(212,175,55,.22);background:rgba(212,175,55,.08);color:inherit;border-radius:16px;padding:12px 4px;font:inherit;font-size:12px;font-weight:800}" +
-    ".rmo-it>i{font-style:normal;font-size:28px;line-height:1.2}.rmo-it small{font-size:10.5px;opacity:.65;font-weight:700}" +
+    ".rmo-list{display:flex;flex-direction:column;padding:2px 0}" +
+    ".rmo-it{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;padding:0 6px;border:0;border-bottom:1px solid rgba(212,175,55,.18);background:none;color:inherit;text-align:start;font:inherit;font-size:14.5px;font-weight:800}" +
+    ".rmo-it:last-child{border-bottom:0}.rmo-it small{font-size:12.5px;opacity:.6;font-weight:700}" +
     ".rmo-eye{position:fixed!important;inset:0;z-index:200!important;pointer-events:none;background:rgba(255,140,20,.16);mix-blend-mode:multiply}" +
     ".rmo-chest{position:absolute;left:10px;top:38%;z-index:6;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:inherit;padding:2px;font:inherit}" +
     ".rmo-chest img{display:block;width:74px;height:74px;object-fit:contain;animation:rmoFloat 2.4s ease-in-out infinite}" +
@@ -37,8 +37,7 @@ var RoomMore = (function () {
     ".rm-compact #rmMem,.rm-compact #rpMusicBtn,.rm-compact #rpLockBtn,.rm-compact .rm-row2,.rm-compact .rm-grp,.rm-compact #btnJoinGrp.on{display:none!important}" +
     ".rm-compact .rm-top{padding-bottom:6px}.rm-compact .rm-stage{position:relative;margin-top:0}" +
     "#rmSide{position:absolute;right:10px;top:44%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:8px}" +
-    "#rmSide #rmE3{display:flex;flex-direction:column;align-items:flex-end;gap:8px}" +
-    ".rm-compact .rmo-grid{grid-template-columns:repeat(4,1fr);gap:8px}";
+    "#rmSide #rmE3{display:flex;flex-direction:column;align-items:flex-end;gap:8px}";
   document.head.appendChild(css);
 
   function eye(on) {
@@ -77,7 +76,7 @@ var RoomMore = (function () {
   function press(id) { return function () { closeModal(); $(id).click(); }; }
   function shown(id) { var b = $(id); return !!b && b.style.display !== "none"; }
   function headItems() {
-    var items = [["shop", "\ud83d\udc51", press("btnShop"), '<span dir="ltr">' + COIN + " " + $("coinBal").textContent + "</span>"]];
+    var items = [["shop", "\ud83d\udc51", press("btnShop")]];
     if (shown("btnFrames")) items.push(["frames", "\u2b55", press("btnFrames")]);
     var g = roomState.grp;
     if (g) items.push(["people", "\ud83d\udc65", openGrpSheet, num(g.n)]);
@@ -98,8 +97,8 @@ var RoomMore = (function () {
     if (isHostMe()) items.push(["bg", "\ud83d\uddbc\ufe0f", openBgSheet]);
     else items.push(["rep", "\u26a0\ufe0f", report]);
     if (phone) items = headItems().concat(items);
-    sheet(T("more"), '<div class="rmo-grid">' + items.map(function (x, i) {
-      return '<button type="button" class="rmo-it" data-i="' + i + '"><i>' + x[1] + "</i>" + T(x[0]) + (x[3] ? "<small>" + x[3] + "</small>" : "") + "</button>";
+    sheet(T("more"), '<div class="rmo-list">' + items.map(function (x, i) {
+      return '<button type="button" class="rmo-it" data-i="' + i + '"><span>' + T(x[0]) + "</span>" + (x[3] ? "<small>" + x[3] + "</small>" : "") + "</button>";
     }).join("") + "</div>");
     $("rmSheet").querySelectorAll("[data-i]").forEach(function (b) { b.onclick = items[+b.dataset.i][2]; });
   }
