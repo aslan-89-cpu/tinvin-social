@@ -189,7 +189,7 @@ async function livesPage() {
     return '<div data-live="' + esc(String(r.id)) + '" data-via="' + (r.via || "") + '" style="position:relative;border-radius:18px;overflow:hidden;height:230px;cursor:pointer;' + cover + ';box-shadow:0 8px 20px rgba(0,0,0,.28)">' +
         '<div style="position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.25),rgba(0,0,0,0) 35%,rgba(0,0,0,.85))"></div>' +
         '<span style="position:absolute;top:8px;left:8px;display:inline-flex;align-items:center;gap:5px;background:linear-gradient(135deg,#ff3b6b,#e11d48);color:#fff;font-size:11px;font-weight:900;padding:3px 9px;border-radius:7px">&#9679; LIVE</span>' +
-        '<span style="position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px">' + EYE + n + '</span>' +
+        '<span style="position:absolute;top:8px;right:8px;display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px">' + VIEW_EYE + n + '</span>' +
         '<div style="position:absolute;left:10px;right:10px;bottom:10px;color:#fff">' +
           '<div style="font-weight:800;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(r.title || "LIVE") + '</div>' +
           '<div style="font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">@' + esc(r.username || "host") + (r.via ? ' &middot; <span translate="no">🎥 @' + esc(r.hostName || "") + '</span>' : ' &middot; &#10084; ' + Number(r.likes || 0)) + '</div>' +
@@ -475,7 +475,7 @@ function worldCss() {
     ".wh-hint{margin:0 4px;font-size:13px;color:var(--mut)}";
   (document.head || document.documentElement).appendChild(s);
 }
-var EYE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+var VIEW_EYE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 var WH_PIN = '<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
 function whFlag(c) { return String(c).toUpperCase().replace(/./g, function(x) { return String.fromCodePoint(127397 + x.charCodeAt(0)); }); }
 function whCountry(c) {
