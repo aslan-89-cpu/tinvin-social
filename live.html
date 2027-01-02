@@ -201,7 +201,7 @@ body.ten .banners{top:calc(var(--st) + 100px + var(--mh) - 110px)}
 #duHero{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,rgba(110,78,8,.9),rgba(5,4,2,.95) 70%);animation:duIn .4s ease-out;cursor:pointer}
 #duHero:before{content:"";position:absolute;top:38%;left:50%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;background:repeating-conic-gradient(rgba(255,214,90,.13) 0 8deg,transparent 8deg 20deg);animation:duSpin 24s linear infinite}
 #duHero>*{position:relative}
-#duHero .crown{width:188px;height:auto;margin-bottom:-52px;z-index:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6));animation:duPop .7s .15s both cubic-bezier(.3,1.6,.5,1)}
+#duHero .crown{width:176px;height:auto;margin-bottom:-50px;z-index:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6));animation:duPop .7s .15s both cubic-bezier(.3,1.6,.5,1)}
 #duHero .face{width:132px;height:132px;border-radius:50%;border:5px solid #ffd35a;box-shadow:0 0 46px rgba(255,196,50,.9);overflow:hidden;background:#1b1710;color:#ffe39a;font-size:54px;font-weight:900;display:flex;align-items:center;justify-content:center;animation:duPop .6s both cubic-bezier(.3,1.5,.5,1)}
 #duHero .face img{width:100%;height:100%;object-fit:cover}
 #duHero .two{display:flex;gap:14px}#duHero .two .face{width:104px;height:104px}
@@ -1837,7 +1837,7 @@ function duFromServer(x) {
     DU.endAt = Date.now() + Math.max(0, x.left) * 1000;
     var k = x.a + ":" + x.b + ":" + x.s;
     if (DU.key !== k) { DU.key = k; DU.total = 0; }
-    if (!duCrownPic) { duCrownPic = new Image(); duCrownPic.src = "assets/live/champion-crown.webp"; }
+    if (!duCrownPic) { duCrownPic = new Image(); duCrownPic.src = "assets/live/champion-crown-2.webp"; }
     DU.total = x.total || Math.max(DU.total, x.left);
   }
 }
@@ -1966,7 +1966,7 @@ function duLeaf(cls) {
   return '<svg class="leaf ' + cls + '" viewBox="0 0 66 150" fill="#e9b526" stroke="#fff0b0" stroke-width=".8" aria-hidden="true">' + l + "</svg>";
 }
 // a 3D-rendered royal crown (a picture, so it costs the phone nothing); fetched when a challenge starts so it is ready at the end
-var DU_CROWN = '<img class="crown" src="assets/live/champion-crown.webp" alt="" draggable="false">', duCrownPic = null;
+var DU_CROWN = '<img class="crown" src="assets/live/champion-crown-2.webp" alt="" draggable="false">', duCrownPic = null;
 // the end: the winner fills the screen for a few seconds (a tap closes it)
 function duHero(d, lead) {
   var ids = (lead === "a" ? [d.a, d.a2] : [d.b, d.b2]).filter(Boolean), people = ids.map(function(u) { return S.byUid[u]; }).filter(Boolean);
