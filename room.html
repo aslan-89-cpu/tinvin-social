@@ -29,7 +29,7 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 </script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=31"></script>
+<script src="i18n.js?v=32"></script>
 <script src="accounts.js?v=2"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
@@ -37,7 +37,8 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 <meta name="theme-color" content="#0b0a08">
 <title>TinVin Room</title>
 <script src="gifts-data.js?v=427"></script>
-<script src="beasts.js?v=21"></script>
+<script src="beasts.js?v=23"></script>
+<script src="gifts-free.js?v=1"></script>
 <script src="games-board.js?v=1"></script>
 <script src="games.js?v=13"></script>
 <script src="rooms-live.js?v=2"></script>
@@ -754,6 +755,8 @@ GIFTS.unshift({ id: "n01", name: "Royal Pearl", coins: 40000 }, { id: "m01", nam
 // the snow wolf and the eagle over the green valley, the same two films as on LIVE
 GIFTS.unshift({ id: "wf01", name: "Snow Wolf", coins: 2500 }, { id: "e02", name: "Mountain Eagle", coins: 1500 });
 if (typeof GIFT_IMG !== "undefined") for (var rf in ROOM_FILMS) GIFT_IMG[rf] = "gift-" + rf + "s.webp?v=1";
+// the newer free gifts, first in the Free tab (shown once the server can take them, GIFT_BZ >= 9)
+GIFTS = FREE_NEW.map(function(id) { return { id: id, name: "Gift", coins: 0 }; }).concat(GIFTS);
 var GIFT_MAP = {}; GIFTS.forEach(function(g) { GIFT_MAP[g.id] = g; });
 function giftById(id) { return GIFT_MAP[id] || (LEGACY[id] ? { id: id, name: LEGACY[id], coins: 0 } : (/^g\d{3}$/.test(id) ? { id: id, name: "Gift", coins: 0 } : null)); }
 function giftSrc(id) { return (typeof GIFT_IMG !== "undefined" && GIFT_IMG[id]) || ("assets/gifts/" + id + ".webp"); }
@@ -2032,6 +2035,7 @@ function openGiftSheet(preTo) {
   function inTab(g) {
     if (GIFT_GONE[g.id]) return false;
     if (ROOM_FILMS[g.id] && GIFT_BZ < ROOM_FILMS[g.id]) return false;
+    if (/^fr\d/.test(g.id) && GIFT_BZ < 9) return false;
     if (tab === "free") return g.coins === 0;
     if (tab === "pop") return g.coins > 0 && g.coins <= 500;
     if (tab === "lux") return g.coins > 500 && g.coins <= 3000;
@@ -2039,6 +2043,7 @@ function openGiftSheet(preTo) {
   }
   function pick() {
     var l = GIFTS.filter(inTab);
+    if (tab === "roy") l.sort(function(a, b) { return (window.TVBEAST && TVBEAST.has(b.id) ? 1 : 0) - (window.TVBEAST && TVBEAST.has(a.id) ? 1 : 0); });
     if (!l.some(function(g) { return g.id === sel; })) sel = l.length ? l[0].id : sel;
   }
   pick();
@@ -2047,6 +2052,8 @@ function openGiftSheet(preTo) {
     var total = g.coins * qty;
     var broke = !owner && total > 0 && coinsBalance < total;
     var list = GIFTS.filter(inTab);
+    // Royal: the moving gifts come first, the still pictures after them
+    if (tab === "roy") { var moves = function(x) { return !!(window.TVBEAST && TVBEAST.has(x.id)); }; list = list.filter(moves).concat(list.filter(function(x) { return !moves(x); })); }
     var keep = sh.querySelector(".gf-scroll");
     var top = keep ? keep.scrollTop : 0;
     sh.innerHTML =

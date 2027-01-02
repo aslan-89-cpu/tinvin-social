@@ -29,11 +29,12 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 </script>
 
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<script src="i18n.js?v=31"></script>
+<script src="i18n.js?v=32"></script>
 <script src="accounts.js?v=2"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
-<script src="beasts.js?v=21"></script>
+<script src="beasts.js?v=23"></script>
+<script src="gifts-free.js?v=1"></script>
 <script src="giftside.js?v=9"></script>
 <script src="media.js?v=4"></script>
 <script src="person.js?v=7"></script>
@@ -229,7 +230,7 @@ body.ten .banners{top:calc(var(--st) + 100px + var(--mh) - 110px)}
 .hmeta span{font-size:11px;color:rgba(255,255,255,.78);white-space:nowrap}
 .hsub{display:flex;align-items:center;gap:7px}
 .hmeta .hc{display:inline-flex;align-items:center;gap:3px;color:#ffe39a;font-weight:800;font-variant-numeric:tabular-nums}
-.hmeta .hc .coin{width:12px;height:12px}
+.hmeta .hc .coin{width:14px;height:14px}
 .bump{animation:bumpA .6s ease}
 @keyframes bumpA{0%{transform:scale(1)}35%{transform:scale(1.35);filter:brightness(1.5)}100%{transform:scale(1)}}
 .fol{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#ff3b6b,#e11d48);font-weight:900;font-size:20px;line-height:30px;margin-left:2px;margin-right:2px;box-shadow:0 3px 10px rgba(225,29,72,.5)}
@@ -407,7 +408,7 @@ body.ten .banners{top:calc(var(--st) + 100px + var(--mh) - 110px)}
 .sh h3 .sp{flex:1}
 .sh .x{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center}
 .coinpill{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:99px;background:rgba(232,195,106,.15);border:1px solid rgba(232,195,106,.55);color:#ffe39a;font-size:13px;font-weight:800}
-.coin{display:inline-block;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c4,#e2bd57 45%,#a87912);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2);vertical-align:-2px}
+.coin{display:inline-block;width:18px;height:18px;flex:none;border-radius:50%;background:url("data:image/webp;base64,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") center/cover;vertical-align:-3px}
 .tabs{display:flex;gap:6px;margin-bottom:10px}
 .tabs button{flex:1;height:34px;border-radius:99px;border:1px solid rgba(255,255,255,.16);font-size:13px;font-weight:700;color:rgba(255,255,255,.8)}
 .tabs button.on{background:var(--goldg);color:#1a1405;border-color:transparent}
@@ -421,7 +422,7 @@ body.ten .banners{top:calc(var(--st) + 100px + var(--mh) - 110px)}
 .to .a{width:44px;height:44px;border-radius:50%;overflow:hidden;background:#2a2417;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--gold);border:2px solid transparent}
 .to .a img{width:100%;height:100%;object-fit:cover}
 .to .tc{display:flex;align-items:center;gap:2px;color:#ffe39a;font-size:10px;font-weight:800}
-.to .tc .coin{width:10px;height:10px}
+.to .tc .coin{width:12px;height:12px}
 .to.on{opacity:1}.to.on .a{border-color:var(--gold);box-shadow:0 0 12px rgba(232,195,106,.6)}
 .gfoot{display:flex;align-items:center;gap:6px;margin-top:12px}
 .qty{display:flex;gap:4px;flex:1}
@@ -659,7 +660,13 @@ var NEW_GIFTS = [["box1", 5000], ["snow1", 2000], ["autumn1", 2000], ["spring1",
 var SCENES = { snow1: ["assets/live/snow-bg.webp", "snow"], autumn1: ["assets/live/autumn-bg.webp", "leaves"],
   spring1: ["assets/live/spring-bg.webp", "clear", "assets/live/spring-wide.webp"] };   // third: the picture for a wide box
 // (spring1 needs a newer server still: S.sc >= 2)
-function giftList() { var l = giftListOld(); return l.length && S.v2 ? NEW_GIFTS.filter(function(g) { return g[0] !== "spring1" || S.sc >= 2; }).concat(l) : l; }
+function giftList() {
+  var l = giftListOld();
+  if (l.length && S.v2) l = NEW_GIFTS.filter(function(g) { return g[0] !== "spring1" || S.sc >= 2; }).concat(l);
+  // the gold diamond car and the newer free gifts: only once the server can take them (bz 9)
+  if (l.length && S.bz >= 9) l = [["c04", 60000]].concat(FREE_NEW.map(function(id) { return [id, 0]; }), l);
+  return l;
+}
 function giftListOld() { var l = typeof GIFT_LIST !== "undefined" ? GIFT_LIST : [];
   var n6 = (window.TVBEAST && TVBEAST.NEW6) || [];
   if (l.length && n6.length) l = n6.concat(l.filter(function(g) { return !NEW6_ID[g[0]]; }));
@@ -673,6 +680,8 @@ var GIFT_IMG = { g139: "data:image/webp;base64,UklGRhgLAABXRUJQVlA4WAoAAAAQAAAAf
 Object.keys(NEW6_ID).forEach(function(id) { GIFT_IMG[id] = "gift-" + id + "s.webp?v=1"; GIFT_HD[id] = "gift-" + id + ".webp?v=1"; });
 for (var jn = 1; jn <= 5; jn++) { GIFT_IMG["j0" + jn] = "gift-j0" + jn + "s.webp?v=1"; GIFT_HD["j0" + jn] = "gift-j0" + jn + ".webp?v=1"; }
 for (var kn = 1; kn <= 9; kn++) { GIFT_IMG["j1" + kn] = "gift-j1" + kn + "s.webp?v=1"; GIFT_HD["j1" + kn] = "gift-j1" + kn + ".webp?v=1"; }
+GIFT_IMG.c04 = "gift-c04s.webp?v=1"; GIFT_HD.c04 = "gift-c04.webp?v=1";
+FREE_NEW.forEach(function(id) { GIFT_IMG[id] = GIFT_HD[id] = "assets/gifts/" + id + ".webp?v=1"; });
 GIFT_IMG.box1 = "assets/live/box-s.webp"; GIFT_HD.box1 = "assets/live/box.webp";
 GIFT_IMG.snow1 = "assets/live/snow-s.webp"; GIFT_HD.snow1 = "assets/live/snow.webp";
 GIFT_IMG.autumn1 = "assets/live/leaf-s.webp"; GIFT_HD.autumn1 = "assets/live/leaf.webp";
@@ -2494,6 +2503,16 @@ function goldRain(ms, box) {
 var GS = { tab: "free", sel: null, qty: 1, to: null };
 var GTABS = [["free", "Free"], ["popular", "Popular"], ["luxury", "Luxury"], ["royal", "Royal"]];
 var GIFT_GONE = { k01: 1, k02: 1, k03: 1, k05: 1, k06: 1, k07: 1, k08: 1, k09: 1, a01: 1, a14: 1, g165: 1, g523: 1, v02: 1 };   // old lions, tigers and wolves: no longer offered
+var GIFT_BACK = {};   // still Royal gifts that are shown again, e.g. { a02: 1, v01: 1 }
+function giftMoves(id) { return !!(SCENES[id] || (window.TVBEAST && TVBEAST.film && TVBEAST.film(id))); }   // a film or a moving background
+// Royal: the moving gifts over 500 coins, whatever their price. Still pictures over 3000 are hidden (GIFT_BACK shows them again).
+function inGiftTab(g, t) {
+  var big = g[1] > 500 && giftMoves(g[0]);
+  if (t === "royal") return big || (g[1] > 3000 && !!GIFT_BACK[g[0]]);
+  return !big && inTab(g[1], t);
+}
+// order in Royal: cars, animals and riders first, then the moving backgrounds, then the hearts, roses, rings and crowns
+function royalRank(id) { return /^(c\d\d|h01|n\d\d|s01|p01|d01|f01|l\d\d|e\d\d|q\d\d|k04|a13|wf01)$/.test(id) ? 0 : /^(j\d\d|g438|g439|g256|g340)$/.test(id) ? 2 : 1; }
 function inTab(p, t) { return t === "free" ? p === 0 : t === "popular" ? p > 0 && p <= 500 : t === "luxury" ? p > 500 && p <= 3000 : p > 3000; }
 function isOwner() { return !!(me && String(me.username || "").toLowerCase() === "adam_mzuri"); }
 function recipients() {
@@ -2539,7 +2558,8 @@ function openGiftSheet() {
 function drawGiftSheet() {
   var rc = recipients();
   var owner = isOwner();
-  var items = giftList().filter(function(g) { return !GIFT_GONE[g[0]] && inTab(g[1], GS.tab); });
+  var items = giftList().filter(function(g) { return !GIFT_GONE[g[0]] && inGiftTab(g, GS.tab); });
+  if (GS.tab === "royal") items.sort(function(a, b) { return royalRank(a[0]) - royalRank(b[0]); });
   items.forEach(function(g) { if (!GIFT_IMG[g[0]]) loadChunk(0, giftChunk(g[0], 0), true); });
   var h = '<div class="sh"><div class="hd"></div><h3>Send a gift<span class="sp"></span><span class="coinpill">' + COIN + (owner ? "FREE" : fmt(S.coins)) + '</span><button type="button" class="x" data-x="1">✕</button></h3>';
   // a viewer sees only the name of the person whose side they are on (the box they tapped, else the one they came in through,
@@ -2549,7 +2569,7 @@ function drawGiftSheet() {
     h += '<div class="torow">' + chips.map(function(m) { return '<button type="button" class="to' + (m.uid === GS.to ? " on" : "") + '" data-to="' + m.uid + '"><span class="a">' + avHTML(m.username, m.av) + '</span>' + esc(m.uid === L.host ? "Host" : m.username) + (S.recv[m.uid] ? '<small class="tc">' + COIN + fmt(S.recv[m.uid]) + '</small>' : "") + '</button>'; }).join("") + '</div>';
   }
   h += '<div class="tabs">' + GTABS.map(function(t) { return '<button type="button" data-tab="' + t[0] + '" class="' + (GS.tab === t[0] ? "on" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>';
-  h += '<div class="ggrid">' + items.map(function(g) { return '<button type="button" class="gc' + (GS.sel === g[0] ? " on" : "") + '" data-g="' + g[0] + '"><img data-g="' + g[0] + '" src="' + giftSrc(g[0]) + '" alt="" decoding="async"><span>' + (g[1] === 0 || owner ? "FREE" : COIN + fmt(g[1])) + '</span></button>'; }).join("") + '</div>';
+  h += '<div class="ggrid">' + items.map(function(g) { return '<button type="button" class="gc' + (GS.sel === g[0] ? " on" : "") + '" data-g="' + g[0] + '"><img data-g="' + g[0] + '" src="' + giftSrc(g[0]) + '" alt="" loading="lazy" decoding="async"><span>' + (g[1] === 0 || owner ? "FREE" : COIN + fmt(g[1])) + '</span></button>'; }).join("") + '</div>';
   h += '<div class="gfoot"><div class="qty">' + [1, 5, 10, 30].map(function(q) { return '<button type="button" data-q="' + q + '" class="' + (GS.qty === q ? "on" : "") + '">x' + q + '</button>'; }).join("") + '</div><button type="button" class="sendg" id="gSend"' + (GS.sel ? "" : " disabled") + '>Send</button></div></div>';
   var sh = $("sheet");
   var keepScroll = sh.querySelector(".ggrid") ? sh.querySelector(".ggrid").scrollTop : 0;
@@ -3077,10 +3097,10 @@ function afterVideo() {
   setTimeout(function() {
     if (typeof GIFT_LIST === "undefined") return;
     loadChunk(0, giftChunk("g139", 0), false);
-    var first = giftList().find(function(g) { return !GIFT_GONE[g[0]] && inTab(g[1], GS.tab); });
+    var first = giftList().find(function(g) { return !GIFT_GONE[g[0]] && inGiftTab(g, GS.tab); });
     if (first) loadChunk(0, giftChunk(first[0], 0), false);
     // the newer gifts have their own small picture files (a few KB each): fetch them before the sheet is opened
-    giftList().forEach(function(g) { var u = GIFT_IMG[g[0]]; if (u && !GIFT_GONE[g[0]] && u.indexOf("data:") !== 0) new Image().src = u; });
+    giftList().forEach(function(g) { var u = GIFT_IMG[g[0]]; if (u && !GIFT_GONE[g[0]] && u.indexOf("data:") !== 0 && u.indexOf("assets/gifts/") !== 0) new Image().src = u; });
   }, 3000);
 }
 async function init() {

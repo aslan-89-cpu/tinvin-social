@@ -8,7 +8,7 @@ async function chats(){
     box.innerHTML="";
     l.forEach(c=>{
       const r=document.createElement("button");r.className="srow";
-      const pv=c.av?"After view message":c.audio_key?"Voice message":c.image_key?"Photo":LOC_RE.test(c.text||"")?'📍 <span>Location</span>':esc((c.text||"").slice(0,40));
+      const pv=c.once<0?"The photo was viewed and is gone":c.once?"View once photo":c.av?"After view message":c.audio_key?"Voice message":c.image_key?"Photo":LOC_RE.test(c.text||"")?'📍 <span>Location</span>':esc((c.text||"").slice(0,40));
       r.innerHTML=`${av(c.username,c.avatar_key,46)}<span class="sl"><b style="color:var(--fg)">${nm(c.username,c.verified)}</b><br><span class="mut">${c.from_id===me.id?"You: ":""}${pv}</span></span><span class="mut">${ago(c.created_at)}</span>${c.unread?`<span class="pill">${c.unread}</span>`:""}`;
       r.onclick=()=>chat(c.id,c.username,c.avatar_key);box.appendChild(r);
     });
@@ -45,6 +45,62 @@ function avView(src){
   o.onclick=()=>o.remove();o.oncontextmenu=e=>e.preventDefault();document.body.appendChild(o);
 }
 
+/* VIEW ONCE: a photo that can be opened one time, for 3, 5 or 7 seconds, and is then gone for both people. */
+const ONCE_SECS=[3,5,7];
+// A web page can't stop screenshots. If TinVin is later wrapped as a phone app, that app only has to give the page
+// window.TVNative.secureScreen(true/false) (Android: FLAG_SECURE) and screenshots are blocked while the photo is open.
+const secureScreen=on=>{try{window.TVNative&&window.TVNative.secureScreen&&window.TVNative.secureScreen(on)}catch{}};
+function onceCss(){
+  if(document.getElementById("onceCss"))return;
+  const st=document.createElement("style");st.id="onceCss";
+  st.textContent=`
+  .once-card{display:flex;align-items:center;gap:12px;min-width:170px;padding:14px 16px;border-radius:14px;border:1px dashed rgba(232,199,101,.85);background:#14120a;color:#f1d27a;font-weight:800;font-size:14px}
+  .once-card i{flex:0 0 34px;height:34px;border-radius:50%;border:2px dashed #f1d27a;display:grid;place-items:center;font-style:normal;font-weight:900}
+  .once-card small{display:block;opacity:.75;font-weight:600;margin-top:3px}
+  .once-pick{display:flex;gap:6px;flex-basis:100%;order:5}
+  .once-pick button{flex:1;padding:7px 0;border-radius:99px;border:1px solid rgba(184,134,11,.55);background:none;color:inherit;font-size:12px}
+  .once-pick button.on{background:linear-gradient(135deg,#f7e4a3,#b8891f);color:#1a1405;border-color:transparent;font-weight:800}
+  .once-view{position:fixed;inset:0;z-index:10000;background:#000;display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .once-view .av-box img{max-width:100vw;max-height:80vh;-webkit-touch-callout:none}
+  .once-bar{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;height:4px;border-radius:9px;background:#444}
+  .once-bar u{display:block;height:100%;width:100%;border-radius:9px;background:#f1d27a;transform-origin:left}
+  .once-n{position:absolute;top:calc(28px + env(safe-area-inset-top));right:16px;width:38px;height:38px;border-radius:50%;border:2px solid #f1d27a;color:#f1d27a;display:grid;place-items:center;font-weight:900;font-size:18px}
+  .once-x{position:absolute;top:calc(26px + env(safe-area-inset-top));left:14px;border:0;background:none;color:#fff;font-size:24px;padding:6px 10px}
+  `;
+  document.head.appendChild(st);
+}
+let onceBusy=false;
+// fetch the photo (the server deletes it as it hands it over), then show it until the time is up
+async function onceView(x,done){
+  if(onceBusy)return;onceBusy=true;
+  let url="";
+  try{
+    const r=await fetch(API+"/api/message/"+x.id+"/view",{method:"POST",headers:{Authorization:"Bearer "+token}});
+    if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||"Request failed.");
+    url=URL.createObjectURL(await r.blob());
+    const o=document.createElement("div");o.className="once-view";o.setAttribute("translate","no");
+    o.innerHTML=`<div class="av-box"><img alt="" draggable="false"><div class="av-wm">${("<span>@"+esc(me.username)+"</span>").repeat(60)}</div></div><div class="once-bar"><u></u></div><div class="once-n">${x.once}</div><button type="button" class="once-x" aria-label="Close">&#10005;</button>`;
+    let tick=0,closed=false;
+    const close=()=>{
+      if(closed)return;closed=true;clearInterval(tick);
+      document.removeEventListener("visibilitychange",hid);
+      o.remove();URL.revokeObjectURL(url);secureScreen(false);onceBusy=false;done(true);
+    };
+    const hid=()=>{if(document.visibilityState==="hidden")close()};
+    o.oncontextmenu=e=>e.preventDefault();
+    o.querySelector(".once-x").onclick=close;
+    const im=o.querySelector("img");
+    // the clock starts only when the photo is really on the screen
+    im.onload=()=>{
+      const end=Date.now()+x.once*1000,bar=o.querySelector(".once-bar u"),num=o.querySelector(".once-n");
+      tick=setInterval(()=>{const left=end-Date.now();if(left<=0)return close();bar.style.transform="scaleX("+left/(x.once*1000)+")";num.textContent=Math.ceil(left/1000)},50);
+    };
+    im.onerror=close;
+    document.addEventListener("visibilitychange",hid);
+    secureScreen(true);document.body.appendChild(o);im.src=url;
+  }catch(e){if(url)URL.revokeObjectURL(url);onceBusy=false;alert(e.message);done(false)}
+}
+
 async function chat(id,name,avk){
   keepLeave(); // remember how far down the list of chats was
   window.__chatArgs=[id,name,avk];
@@ -62,6 +118,7 @@ async function chat(id,name,avk){
       <div style="flex:1;min-width:0;font-size:12px" class="mut">Ready to send photo</div>
       <button type="button" class="btn" id="imgSendBtn" style="padding:7px 14px">Send</button>
       <button type="button" class="ic" id="imgCancelBtn" aria-label="Cancel photo">&#10005;</button>
+      <div class="once-pick hidden" id="oncePick"></div>
     </div>
     <div class="cbar"><div class="cpill"><input id="mI" maxlength="1000" placeholder="Message..." autocomplete="off"><button class="ic" id="mR" aria-label="Voice message">${ic2("mic")}</button><button class="ic" id="mP" aria-label="Photo">${ic2("img")}</button><button class="ic" id="mL" aria-label="Location">${ic2("pin")}</button><button class="ic cs hidden" id="mS" aria-label="Send">${ic2("send")}</button></div></div>
     <input type="file" id="mF" accept="image/*" hidden>`;
@@ -71,7 +128,14 @@ async function chat(id,name,avk){
   let sig="", pendingPhotoFile=null, pendingPhotoUrl="";
   // "first" tells the server the chat was just opened; "left" tells it when this chat is no longer on screen
   let first=true, hasAv=false, avIsOn=false;
-  avCss();
+  let onceOk=false, onceSecs=0, onceGone=false;
+  avCss();onceCss();
+  $("imgPrevBar").style.flexWrap="wrap";
+  const paintOnce=()=>{
+    const p=$("oncePick");p.classList.toggle("hidden",!onceOk);
+    p.innerHTML=[0,...ONCE_SECS].map(n=>`<button type="button" dir="auto" data-s="${n}" class="${n===onceSecs?"on":""}" aria-pressed="${n===onceSecs}">${n?n+" sec":"Normal"}</button>`).join("");
+    p.querySelectorAll("button").forEach(b=>b.onclick=()=>{onceSecs=+b.dataset.s;paintOnce()});
+  };
   const paintAv=()=>{const on=avIsOn;$("cAv").classList.toggle("on",on);$("cAv").setAttribute("aria-pressed",on);$("avBar").classList.toggle("hidden",!on);document.querySelector(".cbar").classList.toggle("av",on)};
   const myBox=$("msgs");
   const left=()=>{
@@ -83,7 +147,7 @@ async function chat(id,name,avk){
   const watch=new MutationObserver(left);watch.observe($("view"),{childList:true});
   window.addEventListener("pagehide",bye);
   const clearPhotoPreview=()=>{
-    pendingPhotoFile=null;
+    pendingPhotoFile=null;onceSecs=0;
     if(pendingPhotoUrl){try{URL.revokeObjectURL(pendingPhotoUrl)}catch{}pendingPhotoUrl=""}
     const bar=$("imgPrevBar"),th=$("imgPrevThumb");
     if(th)th.src="";
@@ -93,7 +157,7 @@ async function chat(id,name,avk){
   const del=x=>{
     const s=$("sheet");s.classList.remove("hidden");
     const mine=x.from_id===me.id;
-    const viewBtn=x.image_key&&!x.av?`<button data-m="view">View photo</button>`:"";
+    const viewBtn=x.image_key&&!x.av&&!x.once?`<button data-m="view">View photo</button>`:"";
     s.innerHTML=`<div>${viewBtn}${mine?`<button class="d" data-m="all">Delete for everyone</button>`:""}<button class="d" data-m="me">Delete for me</button><button data-m="x">Cancel</button></div>`;
     s.onclick=e=>{if(e.target===s)s.classList.add("hidden")};
     s.querySelectorAll("button").forEach(b=>b.onclick=async()=>{
@@ -115,6 +179,7 @@ async function chat(id,name,avk){
       const r=await api("/api/messages/"+id+"?after=0"+(first?"&first=1":"")+(document.visibilityState==="hidden"?"&hidden=1":""));
       if(box!==$("msgs"))return; // left the chat while waiting
       first=false;
+      onceOk=!!r.once_ok; // (only when the server knows view once)
       if(r.av_ok){avIsOn=!!r.av_on;$("cAv").classList.remove("hidden");paintAv()} // (only when the server knows after view)
       const m=r.messages,g=m.map(x=>x.id+(x.seen?"s":"")).join()+"|";
       hasAv=m.some(x=>x.av);
@@ -130,6 +195,10 @@ async function chat(id,name,avk){
           const vfn=(typeof voiceEl==="function")?voiceEl:((typeof window.voiceEl==="function")?window.voiceEl:null);
           if(vfn)d.appendChild(vfn(x.audio_key,x,()=>{sig="";draw()},()=>del(x)));
           else{const a=document.createElement("audio");a.controls=true;a.src=API+"/img/"+x.audio_key;d.appendChild(a)}
+        }
+        else if(x.once){
+          d.classList.add("pic");
+          d.innerHTML='<div class="once-card"><i>1</i><div>'+esc(avT("View once photo"))+'<small>'+(mine?"":esc(avT("Tap to view"))+" · ")+esc(avT(x.once+" sec"))+'</small></div></div>';
         }
         else if(x.image_key&&x.av){
           // the photo is not in the bubble: it opens full screen on a tap
@@ -191,7 +260,8 @@ async function chat(id,name,avk){
           else d.textContent=x.text;
         }
         const opened=()=>{if(!mine)post("/api/message/"+x.id+"/open").catch(()=>{})};
-        if(x.av&&x.image_key)d.onclick=()=>{opened();avView(API+"/img/"+x.image_key)};
+        if(x.once&&!mine)d.onclick=()=>onceView(x,seen=>{onceGone=seen;sig="";draw()});
+        else if(x.av&&x.image_key)d.onclick=()=>{opened();avView(API+"/img/"+x.image_key)};
         else if(!x.audio_key)d.onclick=()=>del(x);
         if(x.av){
           if(x.audio_key)d.addEventListener("click",e=>{if(e.target.closest(".vc-play,.vc-wave"))opened()},true);
@@ -201,6 +271,7 @@ async function chat(id,name,avk){
         w.appendChild(d);box.appendChild(w);
         if(i===lastMine&&x.seen){const sn=document.createElement("div");sn.className="seen";sn.textContent="Seen";box.appendChild(sn)}
       });
+      if(onceGone){const n=document.createElement("div");n.className="mut";n.style.cssText="text-align:center;font-size:12px;margin:6px 0";n.textContent=avT("The photo was viewed and is gone");box.appendChild(n)}
       window.scrollTo(0,document.body.scrollHeight);
     }catch{}
   };
@@ -225,7 +296,7 @@ async function chat(id,name,avk){
   $("mF").onchange=()=>{
     const f=$("mF").files[0];if(!f)return;
     clearPhotoPreview();
-    pendingPhotoFile=f;
+    pendingPhotoFile=f;paintOnce();
     pendingPhotoUrl=URL.createObjectURL(f);
     const bar=$("imgPrevBar"),th=$("imgPrevThumb");
     if(th)th.src=pendingPhotoUrl;
@@ -239,9 +310,10 @@ async function chat(id,name,avk){
     try{
       toast("Sending photo...");
       const shrinkFn=(typeof shrink==="function")?shrink:((typeof window.shrink==="function")?window.shrink:null);
-      const b=(f.type!=="image/gif"&&shrinkFn)?await shrinkFn(f,1280):f;
-      const key=(await api("/api/upload",{method:"POST",raw:true,headers:{"Content-Type":b.type||"image/jpeg"},body:b})).key;
-      await post("/api/message/"+id,{image:key});
+      const b=(f.type!=="image/gif"&&shrinkFn)?await shrinkFn(f,1280):f, secs=onceSecs;
+      const raw={method:"POST",raw:true,headers:{"Content-Type":b.type||"image/jpeg"},body:b};
+      if(secs)await api("/api/message/"+id+"/once?s="+secs,raw);
+      else{const key=(await api("/api/upload",raw)).key;await post("/api/message/"+id,{image:key})}
       clearPhotoPreview();
       sig="";draw();
     }catch(e){alert(e.message)}

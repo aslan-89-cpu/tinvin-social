@@ -40,6 +40,7 @@
   B.q02 = { video: "gift-q02.mp4?v=2", key: 3, cut: 1, name: "WHITE HORSE KNIGHT" };
   B.e02 = { video: "gift-e02.mp4?v=2", key: 4, open: 1, name: "MOUNTAIN EAGLE" };
   B.wf01 = { video: "gift-wf01.mp4?v=2", key: 4, open: 1, name: "SNOW WOLF" };
+  B.c04 = { video: "gift-c04.mp4?v=1", key: 0, dim: 1, name: "GOLD DIAMOND CAR" };
   B.c02 = { video: "gift-c02.mp4?v=1", key: 3, cut: 1, wide: 1, name: "NEON HYPERCAR" };
   B.c03 = { video: "gift-c03.mp4?v=2", key: 4, open: 1, wide: 1, name: "CRIMSON HYPERCAR" };
   B.l02 = { video: "gift-l02.mp4?v=1", key: 4, open: 1, name: "ROYAL LION" };
@@ -786,7 +787,7 @@
     load();
   }
 
-  var api = { NEW6: NEW6, NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, NEW5: NEW5, NEW7: NEW7, NEW8: NEW8, has: has, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
+  var api = { NEW6: NEW6, NEW: NEW, NEW2: NEW2, NEW3: NEW3, NEW4: NEW4, NEW5: NEW5, NEW7: NEW7, NEW8: NEW8, has: has, film: function (id) { return !!(B[id] && B[id].video); }, duration: duration, play: play, synth: synth, unlock: unlock, Scene: Scene, type: function (id) { return B[id].t; } };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (root.document) {
     root.TVBEAST = api;

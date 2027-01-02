@@ -1,0 +1,2 @@
+/* The newer FREE gifts (pictures in assets/gifts/). The server prices them at 0 (GIFT_PRICES in worker.js, bz 9). */
+var FREE_NEW = "fr02 fr03 fr04 fr05 fr06 fr07 fr08 fr09 fr10 fr11 fr12 fr13 fr14 fr15 fr16 fr18 fr19 fr20 fr21 fr22 fr23 fr24 fr25 fr26 fr27 fr28 fr29 fr30 fr31 fr32 fr33 fr34 fr35 fr36 fr37 fr38 fr39 fr40 fr42 fr43 fr44 fr46 fr47 fr48 fr49 fr50 fr51 fr52 fr53 fr54 fr55 fr57 fr58 fr59".split(" ");
