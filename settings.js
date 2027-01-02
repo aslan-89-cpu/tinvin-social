@@ -169,6 +169,8 @@ function settings(){
   <div class="glass"><h4>${T("Security")}</h4>
     ${R("s2f","shield","Authenticator",`<span class="pill" id="tfPill">…</span>`)}
     <div id="p2f" class="spanel hidden"></div>
+    ${R("sPk","lock","Passkey",`<span class="pill" id="pkPill">…</span>`,"hidden")}
+    <div id="pPk" class="spanel hidden"></div>
     ${R("sA","devices","Log out of all devices")}
     ${R("sK","block","Blocked accounts")}
     <div id="pK" class="spanel hidden"><div id="bl" class="mut">...</div></div>
@@ -189,6 +191,7 @@ function settings(){
   };
   tg("sBad","pBad");
   authenticatorPanel();
+  passkeyPanel();
   document.querySelectorAll("[data-bd]").forEach(b=>b.onclick=()=>openBadgeDetail(+b.dataset.bd));
   $("sInv").onclick=()=>go("invite");
   $("sCf").onclick=()=>closeFriends();
@@ -257,6 +260,44 @@ function settings(){
     const v=await askSecret(T("Enter your password to delete your account."),on,T("Delete account"));
     if(!v)return;
     try{await api("/api/me",{method:"DELETE",body:JSON.stringify(v)});logout(true)}catch(e){alert(e.message)}
+  };
+}
+
+// ---------- Passkey (sign in with Face ID / fingerprint; optional, the password keeps working) ----------
+async function passkeyPanel(open){
+  const row=$("sPk"),box=$("pPk"),pill=$("pkPill");
+  if(!row)return;
+  let st;try{st=await api("/api/passkeys")}catch{return}   // an older server: the row stays hidden
+  const can=!!(window.TVPK&&TVPK.supported);
+  if(!can&&!st.keys.length)return;
+  row.classList.remove("hidden");
+  pill.textContent=st.keys.length?T("On"):T("Off");
+  row.onclick=()=>box.classList.toggle("hidden");
+  if(open)box.classList.remove("hidden");
+  const note=t=>`<p class="mut" style="margin:0 0 8px">${esc(t)}</p>`;
+  box.innerHTML=note(T("Sign in with Face ID or fingerprint instead of typing your password. Your password keeps working."))+
+    st.keys.map((k,i)=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)"><span><b style="color:var(--fg)" translate="no">${esc(k.name||"Passkey")}</b><div class="mut" style="font-size:12px" translate="no">${new Date(k.created_at*1000).toLocaleDateString()}</div></span><span class="sp"></span><button type="button" class="btn ghost" data-pk="${i}">${T("Remove")}</button></div>`).join("")+
+    (can?`<button class="btn" id="pkAdd">${T("Add passkey")}</button>`:"")+`<div class="err" id="pkM"></div>`;
+  box.querySelectorAll("[data-pk]").forEach(b=>b.onclick=async()=>{
+    if(!await sure(T("Remove this passkey? You can still sign in with your password."),T("Remove")))return;
+    try{await post("/api/passkeys/remove",{id:st.keys[+b.dataset.pk].id});passkeyPanel(true)}catch(e){$("pkM").textContent=e.message}
+  });
+  if(!can)return;
+  $("pkAdd").onclick=async()=>{
+    const v=await askSecret(T("Enter your password to continue."),!!st.code);if(!v)return;
+    let o;try{o=await post("/api/passkeys/options",v)}catch(e){$("pkM").textContent=T(e.message);return}
+    // a second tap: iPhone only opens Face ID straight from a tap
+    const b=$("pkAdd");b.textContent=T("Create passkey");$("pkM").textContent="";
+    b.onclick=async()=>{
+      b.disabled=true;
+      try{await post("/api/passkeys",await TVPK.create(o));toast(T("Passkey added"));passkeyPanel(true)}
+      catch(e){
+        b.disabled=false;
+        if(e.name==="NotAllowedError"||e.name==="AbortError")return;   // closed the window: tap again
+        await passkeyPanel(true);
+        const m=$("pkM");if(m)m.textContent=e.name==="InvalidStateError"?T("This phone already has a passkey for this account."):T("The passkey could not be saved. Please try again.");
+      }
+    };
   };
 }
 
