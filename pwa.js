@@ -53,6 +53,7 @@
   function route(all) {
     var h = location.hash, m;
     if ((m = h.match(/^#chat=(\d+):(\w+)/))) whenReady(function () { go("chats"); setTimeout(function () { if (typeof chat === "function") chat(+m[1], m[2]); }, 250); });
+    else if ((m = h.match(/^#group=(\d+)/))) whenReady(function () { go("chats"); setTimeout(function () { if (typeof openGroup === "function") openGroup(+m[1]); }, 250); });
     else if (!all) return; // #user / #post on first load are opened by core.js
     else if ((m = h.match(/^#user=(\w+)/))) whenReady(function () { go("user", m[1]); });
     else if ((m = h.match(/^#(blood|bloodadmin)$/))) whenReady(function () { go(m[1]); });

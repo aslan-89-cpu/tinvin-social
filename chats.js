@@ -1,5 +1,6 @@
 async function chats(){
   $("view").innerHTML=`<div class="glass"><h4>${esc(T("Chats"))}</h4><div id="cl" class="mut">Loading...</div></div>`;
+  if(typeof groupsBlock==="function")groupsBlock();
   try{
     const l=(await api("/api/chats")).chats,box=$("cl");
     if(!box)return; // left Messages before the list arrived
@@ -724,7 +725,7 @@ function voiceEl(key,msgObj,onDeleteDone,onMenu){
 }
 window.voiceEl=voiceEl;
 
-async function toggleRec(peerId,onSent){
+async function toggleRec(peerId,onSent,deliver){ // deliver: where the recording goes (a group), else to peerId
   if(voiceRec&&voiceRec.state==="recording"){
     voiceRec.onSendDone=onSent||true;
     try{voiceRec.stop()}catch{}
@@ -793,7 +794,7 @@ async function toggleRec(peerId,onSent){
         headers:{"Content-Type":blob.type||"audio/webm"},
         body:blob
       });
-      await post("/api/message/"+encodeURIComponent(peerId),{audio:up.key});
+      await (deliver?deliver(up.key):post("/api/message/"+encodeURIComponent(peerId),{audio:up.key}));
       toast("Voice sent");
       if(doneCb)doneCb();
     }catch(e){
