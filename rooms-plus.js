@@ -84,7 +84,7 @@ var RoomPlus = (function () {
       box.innerHTML = (r.people || []).length ? r.people.map(function (u, i) {
         var av = u.av ? '<img src="' + API + "/img/" + esc(u.av) + '?w=160" alt="" draggable="false" class="avimg">' : esc((u.username || "?")[0].toUpperCase());
         return '<div class="mm-row" style="display:flex;align-items:center;gap:10px"><b style="min-width:22px">' + (i < 3 ? ["\ud83e\udd47", "\ud83e\udd48", "\ud83e\udd49"][i] : i + 1) + "</b>" +
-          '<span class="rm-av" style="flex:none;margin:0">' + av + '</span><b translate="no" style="flex:1">@' + esc(u.username) + "</b><b>" + Number(u.c).toLocaleString("en-US") + " \ud83e\ude99</b></div>";
+          '<span class="rm-av" style="flex:none;margin:0">' + av + '</span><b translate="no" style="flex:1">@' + esc(u.username) + "</b><b>" + Number(u.c).toLocaleString("en-US") + " " + COIN + "</b></div>";
       }).join("") : '<div class="mut">No gifts yet.</div>';
     }).catch(function (e) { if ($("rpTop")) $("rpTop").innerHTML = '<div class="mut">' + esc(e.message) + "</div>"; });
   }

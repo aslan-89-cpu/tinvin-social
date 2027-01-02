@@ -50,7 +50,7 @@ var RoomMore = (function () {
   }
   function earnings() {
     var mine = (roomState.members || []).find(function (m) { return me && String(m.uid) === String(me.id); }) || {};
-    function row(label, n) { return '<div class="mm-row" style="display:flex;justify-content:space-between;gap:10px"><span>' + label + "</span><b>" + num(n) + " \ud83e\ude99</b></div>"; }
+    function row(label, n) { return '<div class="mm-row" style="display:flex;justify-content:space-between;gap:10px"><span>' + label + "</span><b>" + num(n) + " " + COIN + "</b></div>"; }
     sheet(T("earn"), (isPlatformOwner(me) ? "" : row(T("bal"), coinsBalance)) + row(T("total"), mine.ern) + row(T("room"), window.RoomLive && me ? RoomLive.got(me.id) : 0));
   }
   async function report() {
@@ -84,7 +84,7 @@ var RoomMore = (function () {
       b = document.createElement("button"); b.type = "button"; b.className = "rmo-chest"; b.setAttribute("translate", "no");
       b.innerHTML = '<img src="gift-box.webp?v=1" alt="" width="74" height="74"><span><b></b></span>';
       b.onclick = function () {
-        sheet(T("chest"), '<div style="font-size:13px;line-height:1.6">' + T("rule").replace("{goal}", num(chest.goal)).replace("{prize}", num(chest.prize)) + '</div><div style="font-weight:900;margin-top:10px" dir="ltr">' + num(chest.at) + " / " + num(chest.goal) + " \ud83e\ude99</div>");
+        sheet(T("chest"), '<div style="font-size:13px;line-height:1.6">' + T("rule").replace("{goal}", num(chest.goal)).replace("{prize}", num(chest.prize)) + '</div><div style="font-weight:900;margin-top:10px" dir="ltr">' + num(chest.at) + " / " + num(chest.goal) + " " + COIN + "</div>");
       };
       stage.appendChild(b);
     }

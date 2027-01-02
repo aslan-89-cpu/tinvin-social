@@ -32,6 +32,7 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 <script src="i18n.js?v=32"></script>
 <script src="accounts.js?v=2"></script>
 <script src="star.js?v=6"></script>
+<script src="coin.js?v=1"></script>
 <script src="adchip.js?v=1" defer></script>
 <script src="assets/frames/frames.js?v=3"></script>
 <meta name="theme-color" content="#0b0a08">
@@ -40,7 +41,7 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 <script src="beasts.js?v=23"></script>
 <script src="gifts-free.js?v=1"></script>
 <script src="games-board.js?v=1"></script>
-<script src="games.js?v=13"></script>
+<script src="games.js?v=14"></script>
 <script src="rooms-live.js?v=2"></script>
 <script src="media.js?v=4"></script>
 <script src="person.js?v=7"></script>
@@ -643,7 +644,7 @@ img.avimg{pointer-events:none;-webkit-touch-callout:none;-webkit-user-select:non
     <button class="rm-pill-btn" id="btnShop">
       <svg width="14" height="14"><use href="#ico-shop"/></svg>
       <span>VIP &amp; Coins</span>
-      <span id="coinBal">0</span>
+      <i class="coin"></i><span id="coinBal">0</span>
     </button>
     <button class="rm-pill-btn" id="btnFrames" style="display:none"><span>Frames</span></button>
     <button type="button" class="rm-pill-btn" id="btnShare"><span>&#128279;</span><span>Share</span></button>
@@ -1928,14 +1929,14 @@ function openShopSheet() {
   var sh = $("rmSheet");
   sh.innerHTML =
     '<div class="rm-sh-top">' +
-      '<div class="rm-sh-title">VIP &amp; Coin Shop (' + (owner ? "FREE" : (coinsBalance + " Coins")) + ')</div>' +
+      '<div class="rm-sh-title">VIP &amp; Coin Shop (' + (owner ? "FREE" : (COIN + " " + coinsBalance)) + ')</div>' +
       '<button class="rm-close" id="shX"><svg width="16" height="16"><use href="#ico-close"/></svg></button>' +
     '</div>' +
     '<div class="rm-sec-lbl">Buy Coins</div>' +
     '<div class="rm-coin-grid">' +
       COIN_PACKS.map(function(p) {
         return '<div class="rm-cbox" data-coinpack="' + esc(p.id) + '">' +
-          '<b>+' + p.coins + ' Coins</b>' +
+          '<b>+' + p.coins + ' ' + COIN + '</b>' +
           '<span>' + (owner ? "FREE" : esc(p.label)) + '</span>' +
         '</div>';
       }).join("") +
@@ -1949,9 +1950,9 @@ function openShopSheet() {
           '<div class="rm-tthumb" style="background:' + (it.img ? ('url(' + it.img + ') center/cover') : it.grad) + '"><span class="rm-tbadge">' + esc(it.tier) + '</span></div>' +
           '<div class="rm-tbody">' +
             '<div class="rm-tname">' + esc(it.name) + '</div>' +
-            '<div class="rm-tprice">' + (owned ? "Unlocked" : (it.coins + " Coins")) + '</div>' +
+            '<div class="rm-tprice">' + (owned ? "Unlocked" : (COIN + " " + it.coins)) + '</div>' +
             '<button class="rm-tbtn ' + (owned ? "sec" : "") + '" data-buy="' + esc(it.id) + '">' +
-              (active ? "Active in Room" : (owned ? "Use in Room" : ("Buy (" + it.coins + ")"))) +
+              (active ? "Active in Room" : (owned ? "Use in Room" : ("Buy (" + COIN + " " + it.coins + ")"))) +
             '</button>' +
           '</div>' +
         '</div>';
@@ -2058,15 +2059,15 @@ function openGiftSheet(preTo) {
     var top = keep ? keep.scrollTop : 0;
     sh.innerHTML =
       '<div class="gf-top"><div class="rm-sh-title">Send a gift</div>' +
-      '<div style="display:flex;gap:8px;align-items:center"><span class="gf-bal">' + (owner ? "FREE" : (coinsBalance + " coins")) + '</span>' +
+      '<div style="display:flex;gap:8px;align-items:center"><span class="gf-bal">' + (owner ? "FREE" : (COIN + " " + coinsBalance)) + '</span>' +
       '<button class="rm-close" id="gfX"><svg width="16" height="16"><use href="#ico-close"/></svg></button></div></div>' +
       (people.length ? '<div class="gf-to-l">Send to</div><div class="gf-to">' + people.map(personChip).join("") + '</div>' : '') +
       '<div class="gf-tabs">' + TABS.map(function(t) { return '<button type="button" data-t="' + t[0] + '" class="' + (t[0] === tab ? "on" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>' +
       '<div class="gf-scroll"><div class="gf-grid">' + list.map(function(x) {
-        return '<button type="button" class="gf-card' + (x.id === sel ? " on" : "") + '" data-g="' + x.id + '">' + giftIcon(x.id) + '<span>' + (x.coins === 0 ? "FREE" : (owner ? "FREE" : x.coins)) + '</span></button>';
+        return '<button type="button" class="gf-card' + (x.id === sel ? " on" : "") + '" data-g="' + x.id + '">' + giftIcon(x.id) + '<span>' + (x.coins === 0 ? "FREE" : (owner ? "FREE" : COIN + " " + x.coins)) + '</span></button>';
       }).join("") + '</div></div>' +
       '<div class="gf-row"><div class="gf-qty">' + [1, 5, 10, 30].map(function(n) { return '<button type="button" data-q="' + n + '" class="' + (n === qty ? "on" : "") + '">x' + n + '</button>'; }).join("") + '</div>' +
-      '<button type="button" class="gf-send" id="gfGo"' + (broke ? " disabled" : "") + '>' + (broke ? "Need " + total : (total === 0 || owner ? "Send" : "Send " + total)) + '</button></div>';
+      '<button type="button" class="gf-send" id="gfGo"' + (broke ? " disabled" : "") + '>' + (broke ? "Need " + COIN + " " + total : (total === 0 || owner ? "Send" : "Send " + COIN + " " + total)) + '</button></div>';
     var sc = sh.querySelector(".gf-scroll"); if (sc) sc.scrollTop = top;
     $("gfX").onclick = closeModal;
     sh.querySelectorAll("[data-t]").forEach(function(b) { b.onclick = function() { tab = b.dataset.t; pick(); draw(); if (sh.querySelector(".gf-scroll")) sh.querySelector(".gf-scroll").scrollTop = 0; }; });
@@ -2239,9 +2240,9 @@ setInterval(function() {
 
 TVPerson.init({ api: apiReq, API: API, me: function() { return me; } });
 </script>
-<script src="rooms-plus.js?v=4"></script>
+<script src="rooms-plus.js?v=5"></script>
 <script src="rooms-about.js?v=2"></script>
-<script src="rooms-more.js?v=2"></script>
+<script src="rooms-more.js?v=3"></script>
 <script>
 initRoom();
 </script>
