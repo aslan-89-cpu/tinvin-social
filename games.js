@@ -480,7 +480,7 @@
       else if (cur) msg = T("turnOf", cur.n) + (seat < 0 ? " · " + T("watch") : "");
       if (seat >= 0) a.appendChild(btn(T("stand"), "", function () { rmSure(T("stand") + "?", T("yes")).then(function (ok) { if (ok) act({ do: "stand" }); }); }));
     }
-    el.msg.textContent = msg;
+    el.msg.innerHTML = esc(msg).replace("🪙", COIN);
     tick();
   }
 
@@ -500,7 +500,7 @@
       if (g.p[g.win]) msg = "🏆 " + msg + (g.prize ? " · " + T("prize", g.prize) : "");
       if (seat >= 0 || isMod()) a.appendChild(btn(T("again"), "gold", function () { act({ do: "again" }); }));
     } else if (seat >= 0) a.appendChild(btn(T("stand"), "", function () { rmSure(T("stand") + "?", T("yes")).then(function (ok) { if (ok) act({ do: "stand" }); }); }));
-    el.msg.textContent = msg;
+    el.msg.innerHTML = esc(msg).replace("🪙", COIN);
   }
 
   // ---------- dominoes ----------
@@ -698,7 +698,7 @@
         if (seat >= 0 || isMod()) a.appendChild(btn(T("again"), "gold", function () { act({ do: "again" }); }));
       } else if (seat >= 0 || isMod()) a.appendChild(btn(T("next"), "gold", function () { act({ do: "next" }); }));
     }
-    el.msg.textContent = msg;
+    el.msg.innerHTML = esc(msg).replace("🪙", COIN);
   }
   function seatsIn(g) { return [0, 1, 2, 3].filter(function (c) { return g.p[c]; }); }
 
