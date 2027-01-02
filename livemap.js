@@ -123,7 +123,9 @@
     var t = el("span", "t");
     var who = el("b", "", "@" + (l.username || "")); who.dir = "ltr"; t.appendChild(who);
     t.appendChild(el("br"));
-    t.appendChild(el("small", "", (l.title || "") + "  👁 " + num(Math.max(0, (+l.n || 0) - 1))));
+    var sm = el("small", "", (l.title || "") + "  "), ey = el("span");
+    ey.innerHTML = '<svg style="vertical-align:-2px;margin-inline-end:3px" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+    sm.appendChild(ey.firstChild); sm.appendChild(document.createTextNode(num(Math.max(0, (+l.n || 0) - 1)))); t.appendChild(sm);
     var go = el("button", "lm-go", T("Watch")); go.type = "button";
     go.onclick = function () { location.href = "live.html?id=" + encodeURIComponent(l.id); };
     d.appendChild(av); d.appendChild(t); d.appendChild(go);
