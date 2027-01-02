@@ -8,7 +8,7 @@ async function chats(){
     box.innerHTML="";
     l.forEach(c=>{
       const r=document.createElement("button");r.className="srow";
-      const pv=c.once?"View once photo":c.av?"After view message":c.audio_key?"Voice message":c.image_key?"Photo":LOC_RE.test(c.text||"")?'📍 <span>Location</span>':esc((c.text||"").slice(0,40));
+      const pv=c.once<0?"The photo was viewed and is gone":c.once?"View once photo":c.av?"After view message":c.audio_key?"Voice message":c.image_key?"Photo":LOC_RE.test(c.text||"")?'📍 <span>Location</span>':esc((c.text||"").slice(0,40));
       r.innerHTML=`${av(c.username,c.avatar_key,46)}<span class="sl"><b style="color:var(--fg)">${nm(c.username,c.verified)}</b><br><span class="mut">${c.from_id===me.id?"You: ":""}${pv}</span></span><span class="mut">${ago(c.created_at)}</span>${c.unread?`<span class="pill">${c.unread}</span>`:""}`;
       r.onclick=()=>chat(c.id,c.username,c.avatar_key);box.appendChild(r);
     });
