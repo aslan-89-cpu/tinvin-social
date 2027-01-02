@@ -572,9 +572,8 @@ function reelCss(){
   .rf-it.short .rf-bot{bottom:calc(68px + env(safe-area-inset-bottom,0px));gap:6px}
   .rf-it.hold .rf-bot{opacity:0}
   .rf-it.hold .rf-bot>*{pointer-events:none}
-  /* tall pictures fill the screen; holding a finger on one shows all of it */
+  /* tall pictures fill the screen, and keep that size while a finger is on them */
   .rf-img.rf-cover,.rf-it .mc .mc-s.rf-cover>img,.rf-it .mc .mc-s.rf-cover>video{object-fit:cover}
-  .rf-it.hold .rf-img.rf-cover,.rf-it.hold .mc .mc-s.rf-cover>img,.rf-it.hold .mc .mc-s.rf-cover>video{object-fit:contain}
   .rf-it .mc-dots{bottom:calc(80px + env(safe-area-inset-bottom,0px))!important}
   .rf-it .mc:not(.one)~.rf-bot{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
   .sv .rf-it .mc:not(.one)~.rf-bot{bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}
