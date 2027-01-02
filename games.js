@@ -133,7 +133,7 @@
     el.btn.onclick = function () { if (G && mine() >= 0) openLudo(); else openMenu(); };
     // on short phones there is almost no room left for the chat: the button goes next to Share instead
     var row = document.querySelector(".rm-row2");
-    if (row && window.innerHeight < 700) { el.btn.className = "top"; row.insertBefore(el.btn, row.querySelector(".rm-sp")); }
+    if (row && window.innerHeight < 700 && window.innerWidth >= 700) { el.btn.className = "top"; row.insertBefore(el.btn, row.querySelector(".rm-sp")); }
     else host.appendChild(el.btn);
     ["menu", "ludo"].forEach(function (k) {
       var w = mk("div", "gm-wrap"); w.setAttribute("translate", "no");
