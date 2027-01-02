@@ -33,7 +33,8 @@ if(window.parent!==window){try{if(parent.TVMini){parent.TVMini.go(location.href)
 <script src="accounts.js?v=2"></script>
 <script src="star.js?v=6"></script>
 <script src="adchip.js?v=1" defer></script>
-<script src="beasts.js?v=21"></script>
+<script src="beasts.js?v=22"></script>
+<script src="gifts-free.js?v=1"></script>
 <script src="giftside.js?v=9"></script>
 <script src="media.js?v=4"></script>
 <script src="person.js?v=7"></script>
@@ -659,7 +660,13 @@ var NEW_GIFTS = [["box1", 5000], ["snow1", 2000], ["autumn1", 2000], ["spring1",
 var SCENES = { snow1: ["assets/live/snow-bg.webp", "snow"], autumn1: ["assets/live/autumn-bg.webp", "leaves"],
   spring1: ["assets/live/spring-bg.webp", "clear", "assets/live/spring-wide.webp"] };   // third: the picture for a wide box
 // (spring1 needs a newer server still: S.sc >= 2)
-function giftList() { var l = giftListOld(); return l.length && S.v2 ? NEW_GIFTS.filter(function(g) { return g[0] !== "spring1" || S.sc >= 2; }).concat(l) : l; }
+function giftList() {
+  var l = giftListOld();
+  if (l.length && S.v2) l = NEW_GIFTS.filter(function(g) { return g[0] !== "spring1" || S.sc >= 2; }).concat(l);
+  // the gold diamond car and the newer free gifts: only once the server can take them (bz 9)
+  if (l.length && S.bz >= 9) l = [["c04", 60000]].concat(FREE_NEW.map(function(id) { return [id, 0]; }), l);
+  return l;
+}
 function giftListOld() { var l = typeof GIFT_LIST !== "undefined" ? GIFT_LIST : [];
   var n6 = (window.TVBEAST && TVBEAST.NEW6) || [];
   if (l.length && n6.length) l = n6.concat(l.filter(function(g) { return !NEW6_ID[g[0]]; }));
@@ -673,6 +680,8 @@ var GIFT_IMG = { g139: "data:image/webp;base64,UklGRhgLAABXRUJQVlA4WAoAAAAQAAAAf
 Object.keys(NEW6_ID).forEach(function(id) { GIFT_IMG[id] = "gift-" + id + "s.webp?v=1"; GIFT_HD[id] = "gift-" + id + ".webp?v=1"; });
 for (var jn = 1; jn <= 5; jn++) { GIFT_IMG["j0" + jn] = "gift-j0" + jn + "s.webp?v=1"; GIFT_HD["j0" + jn] = "gift-j0" + jn + ".webp?v=1"; }
 for (var kn = 1; kn <= 9; kn++) { GIFT_IMG["j1" + kn] = "gift-j1" + kn + "s.webp?v=1"; GIFT_HD["j1" + kn] = "gift-j1" + kn + ".webp?v=1"; }
+GIFT_IMG.c04 = "gift-c04s.webp?v=1"; GIFT_HD.c04 = "gift-c04.webp?v=1";
+FREE_NEW.forEach(function(id) { GIFT_IMG[id] = GIFT_HD[id] = "assets/gifts/" + id + ".webp?v=1"; });
 GIFT_IMG.box1 = "assets/live/box-s.webp"; GIFT_HD.box1 = "assets/live/box.webp";
 GIFT_IMG.snow1 = "assets/live/snow-s.webp"; GIFT_HD.snow1 = "assets/live/snow.webp";
 GIFT_IMG.autumn1 = "assets/live/leaf-s.webp"; GIFT_HD.autumn1 = "assets/live/leaf.webp";
@@ -2494,6 +2503,7 @@ function goldRain(ms, box) {
 var GS = { tab: "free", sel: null, qty: 1, to: null };
 var GTABS = [["free", "Free"], ["popular", "Popular"], ["luxury", "Luxury"], ["royal", "Royal"]];
 var GIFT_GONE = { k01: 1, k02: 1, k03: 1, k05: 1, k06: 1, k07: 1, k08: 1, k09: 1, a01: 1, a14: 1, g165: 1, g523: 1, v02: 1 };   // old lions, tigers and wolves: no longer offered
+var GIFT_BACK = {};   // still Royal gifts that are shown again, e.g. { a02: 1, v01: 1 }
 function giftMoves(id) { return !!(SCENES[id] || (window.TVBEAST && TVBEAST.has(id))); }
 function inTab(p, t) { return t === "free" ? p === 0 : t === "popular" ? p > 0 && p <= 500 : t === "luxury" ? p > 500 && p <= 3000 : p > 3000; }
 function isOwner() { return !!(me && String(me.username || "").toLowerCase() === "adam_mzuri"); }
@@ -2541,8 +2551,9 @@ function drawGiftSheet() {
   var rc = recipients();
   var owner = isOwner();
   var items = giftList().filter(function(g) { return !GIFT_GONE[g[0]] && inTab(g[1], GS.tab); });
-  // Royal shows only the moving gifts (films, lions, dragons, backgrounds); the still pictures are hidden for now, not deleted
-  if (GS.tab === "royal") items = items.filter(function(g) { return giftMoves(g[0]); });
+  // Royal shows only the moving gifts (films, lions, dragons, backgrounds). The still pictures are hidden, not deleted:
+  // to bring some back, write their ids in GIFT_BACK.
+  if (GS.tab === "royal") items = items.filter(function(g) { return giftMoves(g[0]) || GIFT_BACK[g[0]]; });
   items.forEach(function(g) { if (!GIFT_IMG[g[0]]) loadChunk(0, giftChunk(g[0], 0), true); });
   var h = '<div class="sh"><div class="hd"></div><h3>Send a gift<span class="sp"></span><span class="coinpill">' + COIN + (owner ? "FREE" : fmt(S.coins)) + '</span><button type="button" class="x" data-x="1">✕</button></h3>';
   // a viewer sees only the name of the person whose side they are on (the box they tapped, else the one they came in through,
@@ -2552,7 +2563,7 @@ function drawGiftSheet() {
     h += '<div class="torow">' + chips.map(function(m) { return '<button type="button" class="to' + (m.uid === GS.to ? " on" : "") + '" data-to="' + m.uid + '"><span class="a">' + avHTML(m.username, m.av) + '</span>' + esc(m.uid === L.host ? "Host" : m.username) + (S.recv[m.uid] ? '<small class="tc">' + COIN + fmt(S.recv[m.uid]) + '</small>' : "") + '</button>'; }).join("") + '</div>';
   }
   h += '<div class="tabs">' + GTABS.map(function(t) { return '<button type="button" data-tab="' + t[0] + '" class="' + (GS.tab === t[0] ? "on" : "") + '">' + t[1] + '</button>'; }).join("") + '</div>';
-  h += '<div class="ggrid">' + items.map(function(g) { return '<button type="button" class="gc' + (GS.sel === g[0] ? " on" : "") + '" data-g="' + g[0] + '"><img data-g="' + g[0] + '" src="' + giftSrc(g[0]) + '" alt="" decoding="async"><span>' + (g[1] === 0 || owner ? "FREE" : COIN + fmt(g[1])) + '</span></button>'; }).join("") + '</div>';
+  h += '<div class="ggrid">' + items.map(function(g) { return '<button type="button" class="gc' + (GS.sel === g[0] ? " on" : "") + '" data-g="' + g[0] + '"><img data-g="' + g[0] + '" src="' + giftSrc(g[0]) + '" alt="" loading="lazy" decoding="async"><span>' + (g[1] === 0 || owner ? "FREE" : COIN + fmt(g[1])) + '</span></button>'; }).join("") + '</div>';
   h += '<div class="gfoot"><div class="qty">' + [1, 5, 10, 30].map(function(q) { return '<button type="button" data-q="' + q + '" class="' + (GS.qty === q ? "on" : "") + '">x' + q + '</button>'; }).join("") + '</div><button type="button" class="sendg" id="gSend"' + (GS.sel ? "" : " disabled") + '>Send</button></div></div>';
   var sh = $("sheet");
   var keepScroll = sh.querySelector(".ggrid") ? sh.querySelector(".ggrid").scrollTop : 0;
@@ -3083,7 +3094,7 @@ function afterVideo() {
     var first = giftList().find(function(g) { return !GIFT_GONE[g[0]] && inTab(g[1], GS.tab); });
     if (first) loadChunk(0, giftChunk(first[0], 0), false);
     // the newer gifts have their own small picture files (a few KB each): fetch them before the sheet is opened
-    giftList().forEach(function(g) { var u = GIFT_IMG[g[0]]; if (u && !GIFT_GONE[g[0]] && u.indexOf("data:") !== 0) new Image().src = u; });
+    giftList().forEach(function(g) { var u = GIFT_IMG[g[0]]; if (u && !GIFT_GONE[g[0]] && u.indexOf("data:") !== 0 && u.indexOf("assets/gifts/") !== 0) new Image().src = u; });
   }, 3000);
 }
 async function init() {
