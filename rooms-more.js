@@ -4,12 +4,12 @@
 var RoomMore = (function () {
   var chest = null;
   var TXT = {
-    en: { more: "More", msgs: "Messages", earn: "My earnings", fx: "Gift effects", eye: "Eye comfort", inv: "Invite friends", rep: "Report", bg: "Background", on: "On", off: "Off", bal: "My coins now", total: "Received from gifts, all time", room: "Received in this room now", chest: "Room chest", rule: "Every {goal} coins of gifts opens the chest: {prize} coins are shared equally by everyone in the room.", open: "The room chest opened! +{n} coins each" },
-    ckb: { more: "زیاتر", msgs: "نامەکان", earn: "قازانجم", fx: "جوڵەی دیاری", eye: "ئاسوودەیی چاو", inv: "بانگهێشتی هاوڕێ", rep: "ڕیپۆرت", bg: "باکگراوند", on: "کراوەتەوە", off: "کوژاوەتەوە", bal: "کۆینی ئێستام", total: "لە دیاری وەرمگرتووە، هەمووی", room: "لەم ژوورە وەرمگرتووە", chest: "سندوقی ژوور", rule: "هەر {goal} کۆین دیاری سندوقەکە دەکاتەوە: {prize} کۆین بە یەکسانی بەسەر هەموو ئەوانەی لە ژوورەکەن دابەش دەبێت.", open: "سندوقی ژوور کرایەوە! +{n} کۆین بۆ هەر کەسێک" },
-    kmr: { more: "Zêdetir", msgs: "Peyam", earn: "Qezenca min", fx: "Efektên diyariyan", eye: "Rehetiya çavan", inv: "Hevalan vexwîne", rep: "Ragihîne", bg: "Paşxane", on: "Vekirî", off: "Girtî", bal: "Coinên min", total: "Ji diyariyan hatiye, hemû", room: "Di vê odeyê de hatiye", chest: "Sindoqa odeyê", rule: "Her {goal} coin diyarî sindoqê vedike: {prize} coin wekhev li hemûyên di odeyê de tê parvekirin.", open: "Sindoqa odeyê vebû! Her kesî +{n} coin" },
-    ar: { more: "المزيد", msgs: "الرسائل", earn: "أرباحي", fx: "مؤثرات الهدايا", eye: "راحة العين", inv: "دعوة الأصدقاء", rep: "إبلاغ", bg: "الخلفية", on: "مفعّل", off: "متوقف", bal: "رصيدي الآن", total: "من الهدايا، الإجمالي", room: "في هذه الغرفة الآن", chest: "صندوق الغرفة", rule: "كل {goal} عملة من الهدايا تفتح الصندوق: تُقسم {prize} عملة بالتساوي على كل من في الغرفة.", open: "انفتح صندوق الغرفة! +{n} عملة لكل شخص" },
-    fa: { more: "بیشتر", msgs: "پیام‌ها", earn: "درآمد من", fx: "جلوه‌های هدیه", eye: "آسایش چشم", inv: "دعوت دوستان", rep: "گزارش", bg: "پس‌زمینه", on: "روشن", off: "خاموش", bal: "سکه‌های من", total: "از هدیه‌ها، مجموع", room: "در این اتاق", chest: "صندوق اتاق", rule: "هر {goal} سکه هدیه صندوق را باز می‌کند: {prize} سکه به طور مساوی بین همه افراد اتاق تقسیم می‌شود.", open: "صندوق اتاق باز شد! +{n} سکه برای هر نفر" },
-    tr: { more: "Daha fazla", msgs: "Mesajlar", earn: "Kazancım", fx: "Hediye efektleri", eye: "Göz rahatlığı", inv: "Arkadaş davet et", rep: "Bildir", bg: "Arka plan", on: "Açık", off: "Kapalı", bal: "Jetonlarım", total: "Hediyelerden, toplam", room: "Bu odada", chest: "Oda sandığı", rule: "Her {goal} jetonluk hediye sandığı açar: {prize} jeton odadaki herkese eşit paylaştırılır.", open: "Oda sandığı açıldı! Herkese +{n} jeton" }
+    en: { more: "More", msgs: "Messages", earn: "My earnings", fx: "Gift effects", eye: "Eye comfort", inv: "Invite friends", rep: "Report", bg: "Background", on: "On", off: "Off", bal: "My coins now", total: "Received from gifts, all time", room: "Received in this room now", chest: "Room chest", rule: "Every {goal} coins of gifts opens the chest: {prize} coins are shared equally by everyone in the room.", open: "The room chest opened! +{n} coins each", shop: "VIP & Coins", frames: "Frames", people: "Members", manage: "Manage people", music: "Music", lock: "Password", leave: "Leave the group" },
+    ckb: { more: "زیاتر", msgs: "نامەکان", earn: "قازانجم", fx: "جوڵەی دیاری", eye: "ئاسوودەیی چاو", inv: "بانگهێشتی هاوڕێ", rep: "ڕیپۆرت", bg: "باکگراوند", on: "کراوەتەوە", off: "کوژاوەتەوە", bal: "کۆینی ئێستام", total: "لە دیاری وەرمگرتووە، هەمووی", room: "لەم ژوورە وەرمگرتووە", chest: "سندوقی ژوور", rule: "هەر {goal} کۆین دیاری سندوقەکە دەکاتەوە: {prize} کۆین بە یەکسانی بەسەر هەموو ئەوانەی لە ژوورەکەن دابەش دەبێت.", open: "سندوقی ژوور کرایەوە! +{n} کۆین بۆ هەر کەسێک", shop: "VIP و کۆین", frames: "چوارچێوە", people: "ئەندامان", manage: "بەڕێوەبردنی کەسەکان", music: "مۆسیقا", lock: "وشەی نهێنی", leave: "بەجێهێشتنی گرووپ" },
+    kmr: { more: "Zêdetir", msgs: "Peyam", earn: "Qezenca min", fx: "Efektên diyariyan", eye: "Rehetiya çavan", inv: "Hevalan vexwîne", rep: "Ragihîne", bg: "Paşxane", on: "Vekirî", off: "Girtî", bal: "Coinên min", total: "Ji diyariyan hatiye, hemû", room: "Di vê odeyê de hatiye", chest: "Sindoqa odeyê", rule: "Her {goal} coin diyarî sindoqê vedike: {prize} coin wekhev li hemûyên di odeyê de tê parvekirin.", open: "Sindoqa odeyê vebû! Her kesî +{n} coin", shop: "VIP û coin", frames: "Çarçove", people: "Endam", manage: "Kesan birêve bibe", music: "Muzîk", lock: "Şîfre", leave: "Ji komê derkeve" },
+    ar: { more: "المزيد", msgs: "الرسائل", earn: "أرباحي", fx: "مؤثرات الهدايا", eye: "راحة العين", inv: "دعوة الأصدقاء", rep: "إبلاغ", bg: "الخلفية", on: "مفعّل", off: "متوقف", bal: "رصيدي الآن", total: "من الهدايا، الإجمالي", room: "في هذه الغرفة الآن", chest: "صندوق الغرفة", rule: "كل {goal} عملة من الهدايا تفتح الصندوق: تُقسم {prize} عملة بالتساوي على كل من في الغرفة.", open: "انفتح صندوق الغرفة! +{n} عملة لكل شخص", shop: "VIP والعملات", frames: "الإطارات", people: "الأعضاء", manage: "إدارة الأشخاص", music: "الموسيقى", lock: "كلمة السر", leave: "مغادرة المجموعة" },
+    fa: { more: "بیشتر", msgs: "پیام‌ها", earn: "درآمد من", fx: "جلوه‌های هدیه", eye: "آسایش چشم", inv: "دعوت دوستان", rep: "گزارش", bg: "پس‌زمینه", on: "روشن", off: "خاموش", bal: "سکه‌های من", total: "از هدیه‌ها، مجموع", room: "در این اتاق", chest: "صندوق اتاق", rule: "هر {goal} سکه هدیه صندوق را باز می‌کند: {prize} سکه به طور مساوی بین همه افراد اتاق تقسیم می‌شود.", open: "صندوق اتاق باز شد! +{n} سکه برای هر نفر", shop: "VIP و سکه", frames: "قاب‌ها", people: "اعضا", manage: "مدیریت افراد", music: "موسیقی", lock: "رمز", leave: "ترک گروه" },
+    tr: { more: "Daha fazla", msgs: "Mesajlar", earn: "Kazancım", fx: "Hediye efektleri", eye: "Göz rahatlığı", inv: "Arkadaş davet et", rep: "Bildir", bg: "Arka plan", on: "Açık", off: "Kapalı", bal: "Jetonlarım", total: "Hediyelerden, toplam", room: "Bu odada", chest: "Oda sandığı", rule: "Her {goal} jetonluk hediye sandığı açar: {prize} jeton odadaki herkese eşit paylaştırılır.", open: "Oda sandığı açıldı! Herkese +{n} jeton", shop: "VIP ve jeton", frames: "Çerçeveler", people: "Üyeler", manage: "Kişileri yönet", music: "Müzik", lock: "Şifre", leave: "Gruptan ayrıl" }
   };
   function T(k) { return (TXT[(window.I18N && I18N.lang) || "en"] || TXT.en)[k]; }
   function dir() { return (window.I18N && I18N.rtl && I18N.rtl()) ? "rtl" : "ltr"; }
@@ -21,7 +21,7 @@ var RoomMore = (function () {
   css.textContent =
     ".rmo-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:6px 0}" +
     ".rmo-it{display:flex;flex-direction:column;align-items:center;gap:4px;border:1px solid rgba(212,175,55,.22);background:rgba(212,175,55,.08);color:inherit;border-radius:16px;padding:12px 4px;font:inherit;font-size:12px;font-weight:800}" +
-    ".rmo-it i{font-style:normal;font-size:28px;line-height:1.2}.rmo-it small{font-size:10.5px;opacity:.65;font-weight:700}" +
+    ".rmo-it>i{font-style:normal;font-size:28px;line-height:1.2}.rmo-it small{font-size:10.5px;opacity:.65;font-weight:700}" +
     ".rmo-eye{position:fixed!important;inset:0;z-index:200!important;pointer-events:none;background:rgba(255,140,20,.16);mix-blend-mode:multiply}" +
     ".rmo-chest{position:absolute;left:10px;top:38%;z-index:6;display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;color:inherit;padding:2px;font:inherit}" +
     ".rmo-chest img{display:block;width:74px;height:74px;object-fit:contain;animation:rmoFloat 2.4s ease-in-out infinite}" +
@@ -33,7 +33,12 @@ var RoomMore = (function () {
     ".rmo-win i{font-style:normal;font-size:96px;line-height:1;animation:rmoPop .6s cubic-bezier(.2,.9,.2,1.4)}" +
     ".rmo-win b{max-width:86%;text-align:center;padding:10px 20px;border-radius:24px;color:#1a1405;background:linear-gradient(135deg,#f7e4a3,#e2bd57 45%,#b8891f);font-size:15px}" +
     ".rmo-line{font-size:12.5px;font-weight:800;color:#e8c765;padding:3px 10px}" +
-    "@keyframes rmoPop{from{transform:scale(.2) rotate(-20deg);opacity:0}}";
+    "@keyframes rmoPop{from{transform:scale(.2) rotate(-20deg);opacity:0}}" +
+    ".rm-compact #rmMem,.rm-compact #rpMusicBtn,.rm-compact #rpLockBtn,.rm-compact .rm-row2,.rm-compact .rm-grp,.rm-compact #btnJoinGrp.on{display:none!important}" +
+    ".rm-compact .rm-top{padding-bottom:6px}.rm-compact .rm-stage{position:relative;margin-top:0}" +
+    "#rmSide{position:absolute;right:10px;top:44%;transform:translateY(-50%);z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:8px}" +
+    "#rmSide #rmE3{display:flex;flex-direction:column;align-items:flex-end;gap:8px}" +
+    ".rm-compact .rmo-grid{grid-template-columns:repeat(4,1fr);gap:8px}";
   document.head.appendChild(css);
 
   function eye(on) {
@@ -60,6 +65,28 @@ var RoomMore = (function () {
       notify("Thanks. We will review this.");
     } catch (e) { notify(e.message); }
   }
+  // On a phone the top of the room is one line. The other buttons live in this menu;
+  // the trophy, mic requests and Join float to the right of the host.
+  var phone = window.matchMedia("(max-width:699px)").matches;
+  function compact() {
+    var stage = document.querySelector(".rm-stage");
+    var side = document.createElement("div"); side.id = "rmSide";
+    side.appendChild($("rmE3")); side.appendChild($("btnJoinGrp")); stage.appendChild(side);
+    document.documentElement.classList.add("rm-compact");
+  }
+  function press(id) { return function () { closeModal(); $(id).click(); }; }
+  function shown(id) { var b = $(id); return !!b && b.style.display !== "none"; }
+  function headItems() {
+    var items = [["shop", "\ud83d\udc51", press("btnShop"), '<span dir="ltr">' + COIN + " " + $("coinBal").textContent + "</span>"]];
+    if (shown("btnFrames")) items.push(["frames", "\u2b55", press("btnFrames")]);
+    var g = roomState.grp;
+    if (g) items.push(["people", "\ud83d\udc65", openGrpSheet, num(g.n)]);
+    if (isHostMe() || roomState.mod) items.push(["manage", "\ud83d\udee1\ufe0f", openMembersSheet]);
+    if (shown("rpMusicBtn")) items.push(["music", "\ud83c\udfb5", press("rpMusicBtn")]);
+    if (shown("rpLockBtn")) items.push(["lock", "\ud83d\udd12", press("rpLockBtn")]);
+    if (g && g.mine && !isHostMe()) items.push(["leave", "\ud83d\udeaa", function () { closeModal(); toggleJoinGrp(); }]);
+    return items;
+  }
   function open() {
     var items = [
       ["msgs", "\u2709\ufe0f", function () { closeModal(); RoomPlus.minimize("chats"); }],
@@ -70,6 +97,7 @@ var RoomMore = (function () {
     ];
     if (isHostMe()) items.push(["bg", "\ud83d\uddbc\ufe0f", openBgSheet]);
     else items.push(["rep", "\u26a0\ufe0f", report]);
+    if (phone) items = headItems().concat(items);
     sheet(T("more"), '<div class="rmo-grid">' + items.map(function (x, i) {
       return '<button type="button" class="rmo-it" data-i="' + i + '"><i>' + x[1] + "</i>" + T(x[0]) + (x[3] ? "<small>" + x[3] + "</small>" : "") + "</button>";
     }).join("") + "</div>");
@@ -112,5 +140,6 @@ var RoomMore = (function () {
   }
 
   eye(get("tvs_eye") === "1");
+  if (phone) compact();
   return { open: open, sync: sync, line: line, fxOff: fxOff, label: function () { return T("more"); } };
 })();
