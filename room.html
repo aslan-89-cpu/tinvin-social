@@ -2039,6 +2039,7 @@ function openGiftSheet(preTo) {
   }
   function pick() {
     var l = GIFTS.filter(inTab);
+    if (tab === "roy") l.sort(function(a, b) { return (window.TVBEAST && TVBEAST.has(b.id) ? 1 : 0) - (window.TVBEAST && TVBEAST.has(a.id) ? 1 : 0); });
     if (!l.some(function(g) { return g.id === sel; })) sel = l.length ? l[0].id : sel;
   }
   pick();
@@ -2047,6 +2048,8 @@ function openGiftSheet(preTo) {
     var total = g.coins * qty;
     var broke = !owner && total > 0 && coinsBalance < total;
     var list = GIFTS.filter(inTab);
+    // Royal: the moving gifts come first, the still pictures after them
+    if (tab === "roy") { var moves = function(x) { return !!(window.TVBEAST && TVBEAST.has(x.id)); }; list = list.filter(moves).concat(list.filter(function(x) { return !moves(x); })); }
     var keep = sh.querySelector(".gf-scroll");
     var top = keep ? keep.scrollTop : 0;
     sh.innerHTML =
