@@ -2541,8 +2541,8 @@ function drawGiftSheet() {
   var rc = recipients();
   var owner = isOwner();
   var items = giftList().filter(function(g) { return !GIFT_GONE[g[0]] && inTab(g[1], GS.tab); });
-  // Royal: the moving gifts (films, lions, dragons, backgrounds) come first, the still pictures after them
-  if (GS.tab === "royal") items = items.filter(function(g) { return giftMoves(g[0]); }).concat(items.filter(function(g) { return !giftMoves(g[0]); }));
+  // Royal shows only the moving gifts (films, lions, dragons, backgrounds); the still pictures are hidden for now, not deleted
+  if (GS.tab === "royal") items = items.filter(function(g) { return giftMoves(g[0]); });
   items.forEach(function(g) { if (!GIFT_IMG[g[0]]) loadChunk(0, giftChunk(g[0], 0), true); });
   var h = '<div class="sh"><div class="hd"></div><h3>Send a gift<span class="sp"></span><span class="coinpill">' + COIN + (owner ? "FREE" : fmt(S.coins)) + '</span><button type="button" class="x" data-x="1">✕</button></h3>';
   // a viewer sees only the name of the person whose side they are on (the box they tapped, else the one they came in through,
