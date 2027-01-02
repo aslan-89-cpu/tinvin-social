@@ -100,8 +100,26 @@ var RoomMore = (function () {
     sheet(T("more"), '<div class="rmo-list">' + items.map(function (x, i) {
       return '<button type="button" class="rmo-it" data-i="' + i + '"><span>' + T(x[0]) + "</span>" + (x[3] ? "<small>" + x[3] + "</small>" : "") + "</button>";
     }).join("") + "</div>");
-    $("rmSheet").querySelectorAll("[data-i]").forEach(function (b) { b.onclick = items[+b.dataset.i][2]; });
+    $("rmSheet").querySelectorAll("[data-i]").forEach(function (b) {
+      var x = items[+b.dataset.i];
+      b.onclick = function () {
+        x[2]();                                  // some rows press a button in the room, so remember afterwards
+        fromMsgs = x[0] === "msgs";
+        fromList = !($("rmSheet").querySelector(".rmo-list") && $("rmModal").classList.contains("open"));   // not when still on the list
+      };
+    });
   }
+  // A screen opened from the list goes back to the list when it is closed (its ✕, or a tap beside it),
+  // and so does coming back from Messages. A tap on anything else in the room forgets this.
+  var fromList = false, fromMsgs = false;
+  document.addEventListener("click", function (e) {
+    var t = e.target, modal = $("rmModal");
+    if (fromMsgs && t.closest && t.closest(".rp-back")) { fromMsgs = fromList = false; setTimeout(open, 0); return; }
+    if (!modal.contains(t)) { fromList = false; return; }
+    if (!fromList || !(t === modal || (t.closest && t.closest("#rmSheet .rm-close")))) return;
+    e.stopPropagation(); e.preventDefault();
+    fromList = false; open();
+  }, true);
 
   function paintChest() {
     var stage = document.querySelector(".rm-stage"), b = stage.querySelector(".rmo-chest");
