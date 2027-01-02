@@ -2494,6 +2494,7 @@ function goldRain(ms, box) {
 var GS = { tab: "free", sel: null, qty: 1, to: null };
 var GTABS = [["free", "Free"], ["popular", "Popular"], ["luxury", "Luxury"], ["royal", "Royal"]];
 var GIFT_GONE = { k01: 1, k02: 1, k03: 1, k05: 1, k06: 1, k07: 1, k08: 1, k09: 1, a01: 1, a14: 1, g165: 1, g523: 1, v02: 1 };   // old lions, tigers and wolves: no longer offered
+function giftMoves(id) { return !!(SCENES[id] || (window.TVBEAST && TVBEAST.has(id))); }
 function inTab(p, t) { return t === "free" ? p === 0 : t === "popular" ? p > 0 && p <= 500 : t === "luxury" ? p > 500 && p <= 3000 : p > 3000; }
 function isOwner() { return !!(me && String(me.username || "").toLowerCase() === "adam_mzuri"); }
 function recipients() {
@@ -2540,6 +2541,8 @@ function drawGiftSheet() {
   var rc = recipients();
   var owner = isOwner();
   var items = giftList().filter(function(g) { return !GIFT_GONE[g[0]] && inTab(g[1], GS.tab); });
+  // Royal: the moving gifts (films, lions, dragons, backgrounds) come first, the still pictures after them
+  if (GS.tab === "royal") items = items.filter(function(g) { return giftMoves(g[0]); }).concat(items.filter(function(g) { return !giftMoves(g[0]); }));
   items.forEach(function(g) { if (!GIFT_IMG[g[0]]) loadChunk(0, giftChunk(g[0], 0), true); });
   var h = '<div class="sh"><div class="hd"></div><h3>Send a gift<span class="sp"></span><span class="coinpill">' + COIN + (owner ? "FREE" : fmt(S.coins)) + '</span><button type="button" class="x" data-x="1">✕</button></h3>';
   // a viewer sees only the name of the person whose side they are on (the box they tapped, else the one they came in through,
