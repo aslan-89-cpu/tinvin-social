@@ -185,6 +185,35 @@ body.ten .banners{top:calc(var(--st) + 100px + var(--mh) - 110px)}
 .duRow button{flex:1;min-width:84px;padding:11px 8px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);font-weight:800;font-size:14px}
 .duRow button.on{border-color:var(--gold);background:rgba(232,195,106,.16);color:#ffe39a}
 @media (prefers-reduced-motion:reduce){.duLine i{transition:none}}
+#duSeam{position:fixed;z-index:4;pointer-events:none}
+#duOrb{position:fixed;z-index:5;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;pointer-events:none;display:flex;align-items:center;justify-content:center;background:conic-gradient(#ffd45e var(--p,360deg),rgba(255,255,255,.14) 0);box-shadow:0 0 22px rgba(255,190,50,.75)}
+#duOrb:before{content:"";position:absolute;inset:-14px;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,90,.55) 0 5deg,transparent 5deg 30deg);-webkit-mask:radial-gradient(circle,transparent 56%,#000 58%,transparent 72%);mask:radial-gradient(circle,transparent 56%,#000 58%,transparent 72%);animation:duSpin 9s linear infinite}
+#duOrb b{position:relative;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 30%,#3a2c0a,#0b0803 75%);color:#ffe9a8;font-size:16px;font-weight:900;font-variant-numeric:tabular-nums}
+#duOrb.hot{animation:duBeat 1s infinite}#duOrb.hot b{color:#ff7a8d}
+@keyframes duBeat{50%{transform:scale(1.14)}}
+.duFans{position:fixed;z-index:4;display:flex;gap:5px;pointer-events:none;transform:translateX(-50%)}
+.duFans span{position:relative;width:32px;height:32px;border-radius:50%;border:2px solid #8b8d94;background:#1b1710;color:#ffe39a;font-size:13px;font-weight:900;display:flex;align-items:center;justify-content:center}
+.duFans span img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.duFans span i{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);min-width:15px;height:15px;border-radius:99px;background:#cfd1d6;color:#111;font:900 10px/15px sans-serif;font-style:normal;text-align:center}
+.duFans span:first-child{width:38px;height:38px;margin-top:-3px}
+.duFans.lead span:first-child{box-shadow:0 0 14px rgba(255,196,50,.9)}
+.duFans.lead span{border-color:#ffd35a}.duFans.lead span i{background:#ffd35a}
+#duHero{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;overflow:hidden;background:radial-gradient(circle at 50% 38%,rgba(110,78,8,.9),rgba(5,4,2,.95) 70%);animation:duIn .4s ease-out;cursor:pointer}
+#duHero:before{content:"";position:absolute;top:38%;left:50%;width:180vmax;height:180vmax;margin:-90vmax 0 0 -90vmax;background:repeating-conic-gradient(rgba(255,214,90,.13) 0 8deg,transparent 8deg 20deg);animation:duSpin 24s linear infinite}
+#duHero>*{position:relative}
+#duHero .crown{width:188px;height:auto;margin-bottom:-52px;z-index:1;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6));animation:duPop .7s .15s both cubic-bezier(.3,1.6,.5,1)}
+#duHero .face{width:132px;height:132px;border-radius:50%;border:5px solid #ffd35a;box-shadow:0 0 46px rgba(255,196,50,.9);overflow:hidden;background:#1b1710;color:#ffe39a;font-size:54px;font-weight:900;display:flex;align-items:center;justify-content:center;animation:duPop .6s both cubic-bezier(.3,1.5,.5,1)}
+#duHero .face img{width:100%;height:100%;object-fit:cover}
+#duHero .two{display:flex;gap:14px}#duHero .two .face{width:104px;height:104px}
+#duHero .win{display:flex;align-items:center;justify-content:center;width:260px}
+#duHero .leaf{width:62px;flex:0 0 auto;animation:duPop .7s .3s both cubic-bezier(.3,1.4,.5,1)}#duHero .leaf+.face,#duHero .leaf+.two{margin:0 2px}#duHero .leaf.r{transform:scaleX(-1)}
+@keyframes duShine{to{background-position:-200% 0,0 0}}
+#duHero h2{margin:6px 0 0;font-size:54px;font-weight:900;line-height:1.3;background:linear-gradient(110deg,transparent 42%,#fff 50%,transparent 58%) 0 0/200% 100%,linear-gradient(180deg,#fff7c9,#f4bd2f 55%,#a86f06);-webkit-background-clip:text;background-clip:text;color:transparent;animation:duShine 2.4s linear infinite}
+#duHero .nm{font-size:22px;font-weight:900;color:#fff}
+#duHero .sc{display:flex;gap:14px;align-items:center;color:#c9c4b6;font-size:16px;font-weight:800}#duHero .sc b{color:#ffe39a;font-size:20px}
+#duHero button{margin-top:16px;padding:13px 30px;border-radius:99px;background:var(--goldg);color:#1a1405;font-size:16px;font-weight:900}
+@keyframes duIn{from{opacity:0}}@keyframes duPop{from{transform:scale(0);opacity:0}}@keyframes duSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#duOrb:before,#duHero h2,#duHero .leaf,#duOrb.hot,#duHero,#duHero:before,#duHero .crown,#duHero .face{animation:none}}
 
 /* ---------- shading ---------- */
 .shade{position:fixed;left:0;right:0;pointer-events:none}
@@ -1776,12 +1805,12 @@ function updateLikeNum() {
 // DU.can: the server knows about challenges (an older server does not send room.duel, and then nothing is shown)
 var DU = { can: false, d: null, endAt: 0, done: "", sending: false, asked: 0, pick: 0, secs: 180 };
 var DU_WORDS = {
-  en: { start: "Challenge", stop: "Stop challenge", who: "Who is the challenge with?", time: "Time", go: "Start", min: "min", win: "Winner", tie: "Draw", how: "Gifts are the score. The longer line has more coins." },
-  ckb: { start: "تەحەددا", stop: "وەستاندنی تەحەددا", who: "تەحەددا لەگەڵ کێ؟", time: "کات", go: "دەستپێکردن", min: "خولەک", win: "براوە", tie: "یەکسان", how: "دیاری خاڵە. ئەوەی هێڵەکەی درێژترە کۆینی زیاترە." },
-  ar: { start: "التحدي", stop: "إيقاف التحدي", who: "مع من التحدي؟", time: "الوقت", go: "ابدأ", min: "دقيقة", win: "الفائز", tie: "تعادل", how: "الهدايا هي النقاط. صاحب الخط الأطول لديه عملات أكثر." },
-  fa: { start: "چالش", stop: "توقف چالش", who: "چالش با چه کسی؟", time: "زمان", go: "شروع", min: "دقیقه", win: "برنده", tie: "مساوی", how: "هدیه‌ها امتیاز هستند. هرکه خطش بلندتر است سکهٔ بیشتری دارد." },
-  kmr: { start: "Pêşbirk", stop: "Pêşbirkê rawestîne", who: "Pêşbirk bi kê re?", time: "Dem", go: "Dest pê bike", min: "deqe", win: "Serketî", tie: "Wekhev", how: "Diyarî xal in. Xeta kê dirêjtir be, coinên wî zêdetir in." },
-  tr: { start: "Yarışma", stop: "Yarışmayı durdur", who: "Kiminle yarışacaksın?", time: "Süre", go: "Başlat", min: "dk", win: "Kazanan", tie: "Berabere", how: "Hediyeler puandır. Çizgisi uzun olanın jetonu daha çok." }
+  en: { start: "Challenge", stop: "Stop challenge", who: "Who is the challenge with?", time: "Time", go: "Start", min: "min", win: "Winner", tie: "Draw", how: "Gifts are the score. The golden lightning pushes toward whoever is behind.", hero: "Champion!", again: "One more round" },
+  ckb: { start: "تەحەددا", stop: "وەستاندنی تەحەددا", who: "تەحەددا لەگەڵ کێ؟", time: "کات", go: "دەستپێکردن", min: "خولەک", win: "براوە", tie: "یەکسان", how: "دیاری خاڵە. بروسکە زێڕینەکە پاڵ بەوەوە دەنێت کە دواکەوتووە.", hero: "پاڵەوان!", again: "جارێکی تر" },
+  ar: { start: "التحدي", stop: "إيقاف التحدي", who: "مع من التحدي؟", time: "الوقت", go: "ابدأ", min: "دقيقة", win: "الفائز", tie: "تعادل", how: "الهدايا هي النقاط. البرق الذهبي يدفع نحو المتأخر.", hero: "البطل!", again: "جولة أخرى" },
+  fa: { start: "چالش", stop: "توقف چالش", who: "چالش با چه کسی؟", time: "زمان", go: "شروع", min: "دقیقه", win: "برنده", tie: "مساوی", how: "هدیه‌ها امتیاز هستند. صاعقهٔ طلایی به سمت کسی که عقب است فشار می‌آورد.", hero: "قهرمان!", again: "یک دور دیگر" },
+  kmr: { start: "Pêşbirk", stop: "Pêşbirkê rawestîne", who: "Pêşbirk bi kê re?", time: "Dem", go: "Dest pê bike", min: "deqe", win: "Serketî", tie: "Wekhev", how: "Diyarî xal in. Birûska zêrîn ber bi yê li paş ve dehf dide.", hero: "Pehlewan!", again: "Careke din" },
+  tr: { start: "Yarışma", stop: "Yarışmayı durdur", who: "Kiminle yarışacaksın?", time: "Süre", go: "Başlat", min: "dk", win: "Kazanan", tie: "Berabere", how: "Hediyeler puandır. Altın şimşek geride kalana doğru iter.", hero: "Şampiyon!", again: "Bir tur daha" }
 };
 function duW(k) { return (DU_WORDS[window.I18N ? I18N.lang : "en"] || DU_WORDS.en)[k]; }
 var DU_ICON = '<svg viewBox="0 0 14 14" aria-hidden="true" fill="currentColor"><rect x="2" y="6" width="4" height="8" rx="2"/><rect x="8" y="0" width="4" height="14" rx="2"/></svg>';
@@ -1804,7 +1833,13 @@ function duFromServer(x) {
   if (x === undefined) return;
   DU.can = true;
   DU.d = x;
-  if (x) DU.endAt = Date.now() + Math.max(0, x.left) * 1000;
+  if (x) {
+    DU.endAt = Date.now() + Math.max(0, x.left) * 1000;
+    var k = x.a + ":" + x.b + ":" + x.s;
+    if (DU.key !== k) { DU.key = k; DU.total = 0; }
+    if (!duCrownPic) { duCrownPic = new Image(); duCrownPic.src = "assets/live/champion-crown.webp"; }
+    DU.total = x.total || Math.max(DU.total, x.left);
+  }
 }
 function duEl(id, tag, cls) {
   var el = $(id);
@@ -1813,6 +1848,140 @@ function duEl(id, tag, cls) {
 }
 function duDrop(ids) { ids.forEach(function(id) { var el = $(id); if (el) el.remove(); }); }
 function duGuests() { return stageList().filter(function(m) { return m.uid !== L.host; }); }
+// ---- the golden lightning between the two sides: it pushes toward whoever is behind ----
+var SEAM = { on: false, x: 0, top: 0, h: 0, room: 0, push: 0, now: 0, dir: 0, raf: 0, last: 0, orb: "" };
+var DU_STILL = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
+// the two sides must stand next to each other; returns the edge they share
+function duEdge(A, B) {
+  var box = function(ts) {
+    var r = ts.map(function(t) { return t.getBoundingClientRect(); });
+    return { l: Math.min.apply(0, r.map(function(x) { return x.left; })), r: Math.max.apply(0, r.map(function(x) { return x.right; })), t: Math.min.apply(0, r.map(function(x) { return x.top; })), b: Math.max.apply(0, r.map(function(x) { return x.bottom; })) };
+  };
+  var a = box(A), b = box(B), aLeft = a.l < b.l, le = aLeft ? a : b, ri = aLeft ? b : a;
+  var top = Math.max(a.t, b.t), bottom = Math.min(a.b, b.b);
+  if (Math.abs(ri.l - le.r) > 14 || bottom - top < .7 * Math.min(a.b - a.t, b.b - b.t)) return null;
+  return { x: (le.r + ri.l) / 2, top: top, h: bottom - top, room: Math.min(le.r - le.l, ri.r - ri.l), aLeft: aLeft };
+}
+function duSeamShow(e, sa, sb, sec, total, over) {
+  var diff = (sa - sb) / Math.max(1, sa + sb);   // -1 … 1
+  SEAM.x = e.x; SEAM.top = e.top; SEAM.h = e.h; SEAM.room = e.room;
+  SEAM.push = diff * (e.aLeft ? 1 : -1) * e.room * .26;   // a bows into b's side when a leads
+  SEAM.dir = !diff ? 0 : (diff > 0) === e.aLeft ? -1 : 1;   // which side of the lightning the leader is on
+  var cv = duEl("duSeam", "canvas"), orb = duEl("duOrb");
+  if (!orb.firstChild) orb.innerHTML = "<b></b>";
+  orb.style.top = (e.top + 68) + "px";
+  orb.style.setProperty("--p", (over ? 360 : Math.round(360 * sec / Math.max(1, total))) + "deg");
+  orb.className = !over && sec <= 10 ? "hot" : "";
+  var txt = over ? "⚔" : Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2);
+  if (orb.firstChild.textContent !== txt) orb.firstChild.textContent = txt;
+  if (!SEAM.on) { SEAM.on = true; SEAM.now = 0; SEAM.born = performance.now(); SEAM.flip = 0; SEAM.was = SEAM.dir; SEAM.embers = []; SEAM.raf = requestAnimationFrame(duDraw); }
+  if (SEAM.dir && SEAM.was && SEAM.dir !== SEAM.was) SEAM.flip = performance.now();   // the lead just changed sides
+  if (SEAM.dir) SEAM.was = SEAM.dir;
+}
+function duSeamDrop() { SEAM.on = false; cancelAnimationFrame(SEAM.raf); duDrop(["duSeam", "duOrb"]); }
+function duDraw(t) {
+  var cv = $("duSeam");
+  if (!SEAM.on || !cv) return;
+  SEAM.raf = requestAnimationFrame(duDraw);
+  if (t - SEAM.last < (DU_STILL ? 400 : 45)) return;
+  SEAM.last = t;
+  SEAM.now += (SEAM.push - SEAM.now) * (DU_STILL ? 1 : .12);
+  var w = Math.round(SEAM.room * .8) + 40, h = Math.round(SEAM.h), dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (cv.width !== w * dpr || cv.height !== h * dpr) { cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + "px"; cv.style.height = h + "px"; }
+  cv.style.left = (SEAM.x - w / 2) + "px"; cv.style.top = SEAM.top + "px";
+  var c = cv.getContext("2d"), mid = w / 2, bow = function(y) { return mid + SEAM.now * Math.sin(Math.PI * y / h); };
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, w, h);
+  var orb = $("duOrb"); if (orb) orb.style.left = (SEAM.x + bow(68) - mid) + "px";   // it rides on the lightning
+  var born = DU_STILL ? 1 : Math.min(1, (t - SEAM.born) / 700), flip = DU_STILL || !SEAM.flip ? 1 : Math.min(1, (t - SEAM.flip) / 800);
+  var end = h * born;
+  // light on both sides: gold on the leader's, cold blue on the other
+  var wash = function(side, color) {
+    for (var k = 3; k >= 1; k--) {
+      c.beginPath(); c.moveTo(bow(0), 0);
+      for (var y = 0; y <= end; y += 8) c.lineTo(bow(y), y);
+      for (y = end; y >= 0; y -= 8) c.lineTo(bow(y) + side * k * 11 * (.35 + .65 * Math.sin(Math.PI * y / h)), y);
+      c.fillStyle = color; c.fill();
+    }
+  };
+  if (SEAM.dir) { wash(SEAM.dir, "rgba(255,190,40,.12)"); wash(-SEAM.dir, "rgba(70,140,255,.08)"); }
+  c.lineJoin = c.lineCap = "round";
+  var line = function(pts, width, color, glow, blur) {
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.lineWidth = width; c.strokeStyle = color; c.shadowColor = glow; c.shadowBlur = blur; c.stroke();
+  };
+  var bolt = function(jag, width, color, glow, blur) {
+    var pts = [[mid, 0]];
+    for (var y = 14; y < end; y += 14) pts.push([bow(y) + (DU_STILL ? 0 : (Math.random() - .5) * jag), y]);
+    pts.push([born < 1 ? bow(end) : mid, end]);
+    line(pts, width, color, glow, blur);
+    return pts;
+  };
+  bolt(6, 8 + 6 * (1 - flip), "rgba(255,170,20,.75)", "#ffb300", 22);
+  bolt(22, 2, "#ffd45e", "#ffb300", 12);
+  var core = bolt(9, 2.6, "#fffbe8", "#fff1b0", 8);
+  if (!DU_STILL) {
+    // forks that jump off the lightning
+    for (var f = 0; f < 4; f++) {
+      var p = core[1 + Math.floor(Math.random() * Math.max(1, core.length - 2))];
+      if (!p) break;
+      var dx = (Math.random() < .5 ? -1 : 1), q = [p];
+      for (var j = 1; j <= 3; j++) q.push([p[0] + dx * j * (6 + Math.random() * 8), p[1] + j * (4 + Math.random() * 9) * (f % 2 ? 1 : -1)]);
+      line(q, 1.2, "rgba(255,240,180,.8)", "#ffb300", 8);
+    }
+    // embers rise on the leader's side
+    if (born === 1 && SEAM.embers.length < 30) SEAM.embers.push({ y: h, off: 4 + Math.random() * 40, v: 3 + Math.random() * 5, r: .8 + Math.random() * 2 });
+    c.shadowColor = "#ffb300"; c.shadowBlur = 8;
+    SEAM.embers = SEAM.embers.filter(function(m) {
+      m.y -= m.v; m.off += .4;
+      if (m.y < 0) return false;
+      c.globalAlpha = Math.min(1, m.y / h * 1.6); c.fillStyle = "#ffe58a";
+      c.beginPath(); c.arc(bow(m.y) + (SEAM.dir || (m.r > 1.8 ? 1 : -1)) * m.off, m.y, m.r, 0, 7); c.fill();
+      return true;
+    });
+    c.globalAlpha = 1;
+  }
+  // the strike at the start, and a shockwave from the medallion when the lead changes
+  var ring = born < 1 ? born : flip;
+  if (ring < 1) {
+    c.shadowBlur = 16; c.strokeStyle = "rgba(255,246,200," + (1 - ring) + ")"; c.lineWidth = 5 * (1 - ring) + 1;
+    c.beginPath(); c.arc(bow(68), 68, 20 + ring * w * .6, 0, 7); c.stroke();
+    c.fillStyle = "rgba(255,240,180," + (.28 * (1 - ring)) + ")"; c.fillRect(0, 0, w, h);
+  }
+}
+// each side's three biggest supporters in this challenge, under the boxes
+function duFans(id, list, x, y, lead) {
+  if (!list || !list.length) { duDrop([id]); return; }
+  var el = duEl(id), h = list.slice(0, 3).map(function(p, i) { return "<span>" + avHTML(p.username, p.av) + "<i>" + (i + 1) + "</i></span>"; }).join("");
+  el.className = "duFans" + (lead ? " lead" : ""); el.dir = "ltr";
+  if (el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; }
+  el.style.left = x + "px"; el.style.top = y + "px";
+}
+function duLeaf(cls) {
+  var l = "";
+  for (var i = 0; i < 8; i++) {
+    var a = (205 - i * 18) * Math.PI / 180, x = 74 + Math.cos(a) * 58, y = 75 - Math.sin(a) * 66;
+    l += '<ellipse cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" rx="15" ry="6" transform="rotate(' + (i * 18 + 35) + " " + x.toFixed(1) + " " + y.toFixed(1) + ')"/>';
+  }
+  return '<svg class="leaf ' + cls + '" viewBox="0 0 66 150" fill="#e9b526" stroke="#fff0b0" stroke-width=".8" aria-hidden="true">' + l + "</svg>";
+}
+// a 3D-rendered royal crown (a picture, so it costs the phone nothing); fetched when a challenge starts so it is ready at the end
+var DU_CROWN = '<img class="crown" src="assets/live/champion-crown.webp" alt="" draggable="false">', duCrownPic = null;
+// the end: the winner fills the screen for a few seconds (a tap closes it)
+function duHero(d, lead) {
+  var ids = (lead === "a" ? [d.a, d.a2] : [d.b, d.b2]).filter(Boolean), people = ids.map(function(u) { return S.byUid[u]; }).filter(Boolean);
+  if (!people.length) return;
+  duDrop(["duHero"]);
+  var el = duEl("duHero"), win = lead === "a" ? d.sa : d.sb, lose = lead === "a" ? d.sb : d.sa;
+  var faces = people.map(function(m) { return '<div class="face">' + avHTML(m.username, m.av) + "</div>"; }).join("");
+  el.innerHTML = DU_CROWN + '<div class="win">' + (people.length > 1 ? '<div class="two">' + faces + "</div>" : duLeaf("l") + faces + duLeaf("r")) + "</div><h2>" + esc(duW("hero")) + '</h2><div class="nm">' + people.map(function(m) { return "<bdi>" + esc(m.username) + "</bdi>"; }).join(" + ") +
+    '</div><div class="sc" dir="ltr"><b>' + COIN + fmt(win) + "</b><span>–</span><span>" + COIN + fmt(lose) + "</span></div>" + (isHost() && !isReq() ? '<button type="button">' + esc(duW("again")) + "</button>" : "");
+  var close = function() { el.remove(); };
+  el.onclick = close;
+  var again = el.querySelector("button");
+  if (again) again.onclick = function(e) { e.stopPropagation(); close(); openDuel(); };
+  setTimeout(close, 8000);
+}
 function duRender() {
   if (!L) return;
   var st = $("stage"), d = DU.d;
@@ -1823,7 +1992,8 @@ function duRender() {
   var live = !!(ta && tb && !S.ended);
   document.querySelectorAll("#stage .tile").forEach(function(t) { if (t !== ta && t !== tb) t.classList.remove("duLead", "duLose"); });
   if (!live) {
-    duDrop(["duLineA", "duLineB", "duA", "duB"]);
+    duSeamDrop();
+    duDrop(["duLineA", "duLineB", "duA", "duB", "duFansA", "duFansB"]);
     if (ta) ta.classList.remove("duLead", "duLose");
     if (tb) tb.classList.remove("duLead", "duLose");
   }
@@ -1834,7 +2004,8 @@ function duRender() {
   if (d && d.left > 0 && sec === 0 && Date.now() - DU.asked > 1500) { DU.asked = Date.now(); poll(true); }
   var over = !!(d && d.left <= 0);
   var bar = duEl("duBar"), h = "";
-  if (live && !over) h += '<span class="' + (sec <= 10 ? "hot" : "") + '">' + DU_ICON + ' <b>' + Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2) + '</b></span>';
+  var edge = live ? duEdge([ta], [tb]) : null;
+  if (live && !over && !edge) h += '<span class="' + (sec <= 10 ? "hot" : "") + '">' + DU_ICON + ' <b>' + Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2) + '</b></span>';
   if (isHost() && (canStart || (d && !over))) h += '<button type="button">' + (canStart ? DU_ICON + " " + esc(duW("start")) : "✕") + '</button>';
   if (bar.dataset.h !== h) { bar.dataset.h = h; bar.innerHTML = h; var b = bar.querySelector("button"); if (b) b.onclick = openDuel; }
   bar.style.top = (st.getBoundingClientRect().bottom + 8) + "px";
@@ -1855,6 +2026,8 @@ function duRender() {
     if (el.dataset.h !== txt) { el.dataset.h = txt; el.innerHTML = txt; }
     el.style.left = (r.left + r.width / 2) + "px";
     el.style.top = (r.top + 52) + "px";
+    duFans(x[5] === "a" ? "duFansA" : "duFansB", x[5] === "a" ? d.fa : d.fb, r.left + r.width / 2, st.getBoundingClientRect().bottom + 8, isLead);
+    if (edge) line.remove();
     if (!line.firstChild) line.innerHTML = "<i></i>";
     line.className = "duLine" + (isLead ? " lead" : "");
     line.style.left = (onRight ? r.right - 11 : r.left + 11) + "px";
@@ -1864,12 +2037,19 @@ function duRender() {
     x[2].classList.toggle("duLead", isLead);
     x[2].classList.toggle("duLose", over && !!lead && !isLead);
   });
+  if (edge) duSeamShow(edge, d.sa, d.sb, sec, d.total || DU.total, over); else duSeamDrop();
+  duEnd(d, lead, over);
+}
+function duEnd(d, lead, over) {
   var key = d.a + ":" + d.b + ":" + d.s;
-  if (over && DU.done !== key) { DU.done = key; if (lead) goldRain(3500); }
+  if (!over) { duDrop(["duHero"]); return; }
+  if (DU.done !== key) { DU.done = key; if (lead) { duHero(d, lead); goldRain(3500); } }
 }
 // 2 against 2: the two team scores stand on the bar, the boxes of the team that is ahead shine
 function duTeams(st, d) {
   duDrop(["duLineA", "duLineB", "duA", "duB"]);
+  var ts = [d.a, d.a2, d.b, d.b2].map(function(u) { return tileEls[u]; });
+  var edge = !S.ended && ts.every(Boolean) ? duEdge([ts[0], ts[1]], [ts[2], ts[3]]) : null;
   var sec = Math.max(0, Math.ceil((DU.endAt - Date.now()) / 1000)), over = d.left <= 0;
   if (d.left > 0 && sec === 0 && Date.now() - DU.asked > 1500) { DU.asked = Date.now(); poll(true); }
   var lead = d.sa > d.sb ? "a" : d.sb > d.sa ? "b" : "";
@@ -1881,13 +2061,17 @@ function duTeams(st, d) {
   });
   var score = function(k, v) { return '<span class="' + (lead === k ? "duWin" : "") + '">' + (over && lead === k ? esc(duW("win")) + " · " : "") + COIN + "<bdi>" + fmt(v) + "</bdi></span>"; };
   var mid = over ? (lead ? "⚔️" : esc(duW("tie"))) : DU_ICON + " <b>" + Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2) + "</b>";
-  var h = score("a", d.sa) + '<span class="' + (!over && sec <= 10 ? "hot" : "") + '">' + mid + "</span>" + score("b", d.sb) + (isHost() && !over ? '<button type="button">✕</button>' : "");
+  var h = score("a", d.sa) + (edge ? "" : '<span class="' + (!over && sec <= 10 ? "hot" : "") + '">' + mid + "</span>") + score("b", d.sb) + (isHost() && !over ? '<button type="button">✕</button>' : "");
   var bar = duEl("duBar");
   bar.dir = "ltr";   // the left score belongs to the left column
   if (bar.dataset.h !== h) { bar.dataset.h = h; bar.innerHTML = h; var b = bar.querySelector("button"); if (b) b.onclick = openDuel; }
-  bar.style.top = (st.getBoundingClientRect().bottom + 8) + "px";
-  var key = d.a + ":" + d.b + ":" + d.s;
-  if (over && DU.done !== key) { DU.done = key; if (lead) goldRain(3500); }
+  var sb = st.getBoundingClientRect().bottom;
+  bar.style.top = (sb + 8) + "px";
+  var half = st.getBoundingClientRect().width / 2, sl = st.getBoundingClientRect().left;
+  duFans("duFansA", d.fa, sl + half * .5, sb + 46, lead === "a");
+  duFans("duFansB", d.fb, sl + half * 1.5, sb + 46, lead === "b");
+  if (edge) duSeamShow(edge, d.sa, d.sb, sec, d.total || DU.total, over); else duSeamDrop();
+  duEnd(d, lead, over);
 }
 function openDuel() {
   var sh = $("sheet"), guests = duGuests(), running = DU.d && DU.d.left > 0;
